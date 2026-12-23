@@ -19,6 +19,7 @@ export const FEATURE_KEYS = [
   'advocate.diary',
   'chamber.workspace',
   'evidence.workbench',
+  'court.workflows',
   'ai.tutor',
   'ai.analyze_doc',
   'ai.deep_research',

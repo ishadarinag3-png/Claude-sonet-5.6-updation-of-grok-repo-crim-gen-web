@@ -7,3 +7,6 @@ Status labels used: Implemented and verified / Implemented but not verified / Pa
 Baseline inventory: 90 unit files, 29 integration files, 1 security file, 3 browser scripts. Prior PHASE-AUDIT results are stale for this tree and are not claimed as current.
 
 Current run status at report creation: dependency install (`bun install --frozen-lockfile`) in progress; typecheck/lint/unit/security/build results pending and will replace this section with exact commands, exit codes and counts. No result is claimed before it runs.
+
+## Refresh 2026-12-24 01:18 IST (supersedes pending-install note above)
+Canonical HEAD `8e8e53d` on `muse/commercial-features-legal-data` (entitlements, Bob P0 rescue, a11y/performance merged). Exact evidence: unit **620/620**, security **7/7**, typecheck pass, lint pass (Manager 6/7 verification on merged tree). Dependency install is complete; the "in progress / pending" line above is superseded. Professional-gating branch `monkey/professional-gating` adds owner/entitlement route gates; its own run results are recorded in the branch commit report.

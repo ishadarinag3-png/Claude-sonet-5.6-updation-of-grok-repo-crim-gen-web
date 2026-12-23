@@ -1,4 +1,4 @@
-import { requireSoleOwner, ownerAuthorizationError } from '@/lib/ai-route-guard.server';
+import { ownerGate } from '@/lib/professional-gate.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -18,6 +18,7 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(request: NextRequest) {
+  const denied = await ownerGate(request); if (denied) return denied;
   const { searchParams } = new URL(request.url);
   const rawModule = searchParams.get('module')?.trim() || 'all';
 
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await ownerGate(request); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;
@@ -76,8 +78,6 @@ export async function POST(request: NextRequest) {
         headers: NO_STORE_HEADERS,
       });
     }
-    try { await requireSoleOwner(request); }
-    catch (error) { return ownerAuthorizationError(error); }
     return NextResponse.json({ ...result, approvalGranted: false }, { status: 200, headers: NO_STORE_HEADERS });
   }
 

@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { featureGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   DIARY_COURT_FORUMS,
@@ -27,6 +28,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await featureGate(request, 'advocate.diary'); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;

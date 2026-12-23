@@ -15,3 +15,6 @@ Status labels used: Implemented and verified / Implemented but not verified / Pa
 | Dependency install/test baseline | Running now | Results pending in TEST-RESULTS.md |
 
 Independent safe work continues despite blockers: audits, bounded code hardening on separate branches, tests, reports, pilot design.
+
+## Refresh 2026-12-24 01:18 IST
+Dependency install/test baseline blocker is **closed** (canonical `8e8e53d`, unit 620/620, security 7/7). Remaining blockers unchanged: live Firebase/host config, judgment source legality + counsel, BCI conduct + tax/GST, external AI owner authorisation, editorial verification, deployment/live-payment owner approval. IBM Bob headless produced zero output/no changes (30m timeout + smoke); Bob P0 lane was rescued by Manager 6 and merged — do not record Bob as having completed it.

@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { ownerGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   searchStatutoryMappings,
@@ -93,12 +94,16 @@ export async function POST(request: NextRequest) {
       ? (body.previousStage as EditorialStage)
       : undefined;
 
+  const isTransition = editorialStage !== 'draft' || previousStage !== undefined;
+  if (isTransition) {
+    const denied = await ownerGate(request); if (denied) return denied;
+  }
   // Fail closed: anonymous/unauthenticated callers can never assert Sole-Owner authority
   const validation = validateStatutoryMappingSubmission({
     correspondence,
     editorialStage,
     previousStage,
-    actorIsSoleOwner: false,
+    actorIsSoleOwner: isTransition, // true only after ownerGate above
     verification: body.verification as FourPartVerificationRecord | undefined,
   });
 
