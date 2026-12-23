@@ -14,3 +14,6 @@ Evidence-based counts: **0 verified complete**, 2 implemented-but-unverified (1�
 - 56–65: drafting/diary/FIR/evidence/simulator/chamber/workflows/tutor/plans/readiness are synthetic rehearsals or mock tiers; no real-data tenancy, filing-ready output, paid AI or launch approval.
 
 A heading, directory, placeholder, mock or frontend screen is not counted complete.
+
+## Phase-count reconciliation (Night Manager 4, 2026-12-24)
+Authoritative counts: **0 verified · 2 implemented-unverified (01,02) · 53 partial · 6 placeholder/sample/infrastructure (31,33,34,36,38,39) · 3 blocked (35,40,55) · 1 not implemented (10) = 65.** A second audit's promotion of Phases 06/07/08 to implemented-unverified is not supported (06 watchlist only pending requirement trace; 07 depends on unaccepted 06; 08 rests on stale PROJECT-STATUS) and is superseded. Verified requires requirement trace + acceptance in prod-like environment + legal/language sign-off + security/entitlement evidence + real data + owner sign-off on a dated commit; 0 verified cannot move on code alone while blockers remain open.
