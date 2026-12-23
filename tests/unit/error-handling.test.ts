@@ -20,7 +20,10 @@ describe('E01.07 & E01.10 — Secure Error Handling & Firestore Rules Baseline',
 
     const genericErr = formatGeminiError(new Error('Temporary network timeout'));
     assert.equal(genericErr.status, 500);
-    assert.equal(genericErr.message, 'Temporary network timeout');
+    assert.equal(genericErr.message, 'An unexpected error occurred while contacting Gemini.');
+    assert.ok(!formatGeminiError(new Error('upstream key=SECRET123 failed')).message.includes('SECRET123'));
+    assert.equal(formatGeminiError(new Error('case 14035 pending')).status, 500);
+    assert.equal(formatGeminiError('boom').status, 500);
   });
 
   it('verifies firestore.rules enforces Pillar 0 default-deny and verified Sole-Owner gate', () => {

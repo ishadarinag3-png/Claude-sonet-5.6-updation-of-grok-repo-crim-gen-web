@@ -47,21 +47,21 @@ export function getGeminiBetaImageClient(): GoogleGenAI {
 
 export function formatGeminiError(error: unknown): { status: number; message: string } {
   const raw = error instanceof Error ? error.message : String(error);
-  if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+  if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || /\b403\b/.test(raw)) {
     return {
       status: 403,
       message:
         'The Gemini API key could not authorize this request. Please check your key in Settings > Secrets.',
     };
   }
-  if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
+  if (raw.includes('RESOURCE_EXHAUSTED') || /\b429\b/.test(raw)) {
     return {
       status: 429,
       message:
         'Rate limit or paid-model quota reached. Switch to the Standard Free Tier mode or attach a billing-enabled API key in Settings > Secrets.',
     };
   }
-  if (raw.includes('NOT_FOUND') || raw.includes('404')) {
+  if (raw.includes('NOT_FOUND') || /\b404\b/.test(raw)) {
     return {
       status: 404,
       message:
