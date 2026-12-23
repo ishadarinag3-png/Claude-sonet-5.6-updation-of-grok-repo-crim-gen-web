@@ -9,7 +9,12 @@ export class RequestBodyError extends Error {
 }
 
 export function assertJsonContentType(request: Request): void {
-  const mediaType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const parts = (request.headers.get('content-type') || '').split(';');
+  const mediaType = parts[0].trim().toLowerCase();
+  const charset = parts.slice(1).map((v) => v.trim().toLowerCase()).find((v) => v.startsWith('charset='));
+  if (charset && charset !== 'charset=utf-8' && charset !== 'charset="utf-8"') {
+    throw new RequestBodyError('JSON request body must use UTF-8 charset.', 415);
+  }
   if (mediaType !== 'application/json' && !mediaType.endsWith('+json')) {
     throw new RequestBodyError('Expected an application/json request body.', 415);
   }

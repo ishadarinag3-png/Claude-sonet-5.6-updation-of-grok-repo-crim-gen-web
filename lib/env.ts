@@ -153,6 +153,9 @@ export function validateRuntimeEnvironment(
     }
   }
 
+  if (envInput.NEXT_PUBLIC_RESEARCH_TOKEN_SECRET) {
+    errors.push('Security violation: NEXT_PUBLIC_RESEARCH_TOKEN_SECRET must never be defined.');
+  }
   if (envInput.NEXT_PUBLIC_GEMINI_API_KEY) {
     errors.push(
       'Security violation: NEXT_PUBLIC_GEMINI_API_KEY must never be defined. Keep Gemini keys strictly server-side.'

@@ -27,16 +27,20 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
           // Report-only until a full CSP is tested against Firebase/Auth;
           // narrow directives only, so nothing is blocked by this header.
           {
             key: 'Content-Security-Policy-Report-Only',
             value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
           },
-          ...(process.env.NODE_ENV === 'production'
-            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+          // HSTS only on the real HTTPS production host (explicit opt-in),
+          // starting with a short max-age ramp; never preload without owner decision.
+          ...(process.env.CLPA_HTTPS_PRODUCTION === 'true'
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=86400' }]
             : []),
         ],
       },
