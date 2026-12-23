@@ -1,0 +1,235 @@
+import { FEATURE_KEYS, creditCostForFeature, type FeatureKey } from './features';
+import {
+  FREE_PLAN,
+  cheapestPlanForFeature,
+  getSeedPlan,
+  type PlanConfig,
+  type PlanId,
+  type PlanQuotas,
+} from './plans';
+
+/**
+ * Server-side entitlement resolution (pure logic).
+ *
+ * Authoritative subscription state will live in Firestore, written only by a
+ * trusted server process (never by clients; see firestore.rules). Until that
+ * store is wired, callers resolve to the free plan, except the verified sole
+ * owner who bypasses plan limits for administration/testing. Deny by
+ * default: unknown/expired/paused subscriptions fall back to free features.
+ */
+
+export type SubscriptionStatus =
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'cancelled'
+  | 'expired'
+  | 'paused';
+
+export interface SubscriptionRecord {
+  uid: string;
+  planId: PlanId;
+  planVersion: number;
+  status: SubscriptionStatus;
+  currentPeriodStart: string; // ISO timestamp
+  currentPeriodEnd: string; // ISO timestamp
+  cancelAtPeriodEnd?: boolean;
+  /** End of failed-payment grace window for past_due subscriptions. */
+  graceEndsAt?: string;
+  orgId?: string;
+  seats?: number;
+}
+
+export interface EntitlementCaller {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+}
+
+export type EntitlementSource = 'owner' | 'subscription' | 'free-default' | 'free-fallback';
+
+export interface EntitlementSnapshot {
+  uid: string;
+  planId: PlanId;
+  planVersion: number;
+  status: SubscriptionStatus | 'free' | 'owner';
+  source: EntitlementSource;
+  isOwner: boolean;
+  features: FeatureKey[];
+  /** null quota value = unlimited (owner only). */
+  quotas: { [K in keyof PlanQuotas]: number | null };
+  validUntil: string | null;
+  orgId: string | null;
+}
+
+export class EntitlementError extends Error {
+  readonly status = 403;
+  readonly code: 'ENTITLEMENT_REQUIRED' | 'INSUFFICIENT_CREDITS';
+  readonly feature: FeatureKey;
+  readonly upgradePlanId?: PlanId;
+
+  constructor(
+    code: EntitlementError['code'],
+    feature: FeatureKey,
+    message: string,
+    upgradePlanId?: PlanId
+  ) {
+    super(message);
+    this.name = 'EntitlementError';
+    this.code = code;
+    this.feature = feature;
+    this.upgradePlanId = upgradePlanId;
+  }
+}
+
+function snapshotFromPlan(
+  caller: EntitlementCaller,
+  plan: PlanConfig,
+  source: EntitlementSource,
+  status: EntitlementSnapshot['status'],
+  validUntil: string | null,
+  orgId: string | null = null
+): EntitlementSnapshot {
+  return {
+    uid: caller.uid,
+    planId: plan.id,
+    planVersion: plan.version,
+    status,
+    source,
+    isOwner: false,
+    features: [...plan.features],
+    quotas: { ...plan.quotas },
+    validUntil,
+    orgId,
+  };
+}
+
+function freeSnapshot(
+  caller: EntitlementCaller,
+  source: 'free-default' | 'free-fallback'
+): EntitlementSnapshot {
+  return snapshotFromPlan(caller, FREE_PLAN, source, 'free', null);
+}
+
+function parseTime(value: string | undefined): number | null {
+  if (!value) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export interface ResolveEntitlementOptions {
+  ownerEmail: string;
+  subscription?: SubscriptionRecord | null;
+  /** Plan lookup override (e.g. versioned Firestore plans). Defaults to seeds. */
+  getPlan?: (id: string, version?: number) => PlanConfig | undefined;
+  now?: Date;
+}
+
+export function resolveEntitlement(
+  caller: EntitlementCaller,
+  options: ResolveEntitlementOptions
+): EntitlementSnapshot {
+  const nowMs = (options.now ?? new Date()).getTime();
+
+  if (
+    caller.emailVerified &&
+    caller.email.trim().toLowerCase() === options.ownerEmail.trim().toLowerCase()
+  ) {
+    return {
+      uid: caller.uid,
+      planId: 'institutional',
+      planVersion: getSeedPlan('institutional')?.version ?? 1,
+      status: 'owner',
+      source: 'owner',
+      isOwner: true,
+      features: [...FEATURE_KEYS],
+      quotas: {
+        aiCreditsPerMonth: null,
+        draftingTemplates: null,
+        researchFolders: null,
+        judgmentSearchesPerDay: null,
+        exportsPerMonth: null,
+      },
+      validUntil: null,
+      orgId: null,
+    };
+  }
+
+  const sub = options.subscription ?? null;
+  if (!sub || sub.uid !== caller.uid) {
+    return freeSnapshot(caller, sub ? 'free-fallback' : 'free-default');
+  }
+
+  const getPlan = options.getPlan ?? ((id: string) => getSeedPlan(id));
+  const plan = getPlan(sub.planId, sub.planVersion);
+  if (!plan || plan.status === 'archived') {
+    return freeSnapshot(caller, 'free-fallback');
+  }
+
+  const periodEndMs = parseTime(sub.currentPeriodEnd);
+  if (periodEndMs === null) return freeSnapshot(caller, 'free-fallback');
+
+  switch (sub.status) {
+    case 'trialing':
+    case 'active':
+      return periodEndMs > nowMs
+        ? snapshotFromPlan(caller, plan, 'subscription', sub.status, sub.currentPeriodEnd, sub.orgId ?? null)
+        : freeSnapshot(caller, 'free-fallback');
+    case 'cancelled':
+      // Access continues until the paid period ends.
+      return periodEndMs > nowMs
+        ? snapshotFromPlan(caller, plan, 'subscription', 'cancelled', sub.currentPeriodEnd, sub.orgId ?? null)
+        : freeSnapshot(caller, 'free-fallback');
+    case 'past_due': {
+      const graceEndMs = parseTime(sub.graceEndsAt) ?? periodEndMs;
+      return graceEndMs > nowMs
+        ? snapshotFromPlan(
+            caller,
+            plan,
+            'subscription',
+            'past_due',
+            sub.graceEndsAt ?? sub.currentPeriodEnd,
+            sub.orgId ?? null
+          )
+        : freeSnapshot(caller, 'free-fallback');
+    }
+    case 'expired':
+    case 'paused':
+    default:
+      return freeSnapshot(caller, 'free-fallback');
+  }
+}
+
+export function hasFeature(snapshot: EntitlementSnapshot, feature: FeatureKey): boolean {
+  return snapshot.features.includes(feature);
+}
+
+/**
+ * Throws EntitlementError (403) when the snapshot does not grant the feature
+ * or the feature's credit cost exceeds the whole monthly allowance. Actual
+ * remaining-balance enforcement is the usage ledger's job at reserve time.
+ */
+export function requireEntitlement(
+  snapshot: EntitlementSnapshot,
+  feature: FeatureKey,
+  quotaCost: number = creditCostForFeature(feature)
+): EntitlementSnapshot {
+  if (!hasFeature(snapshot, feature)) {
+    throw new EntitlementError(
+      'ENTITLEMENT_REQUIRED',
+      feature,
+      `Your current plan (${snapshot.planId}) does not include this feature.`,
+      cheapestPlanForFeature(feature)
+    );
+  }
+  const allowance = snapshot.quotas.aiCreditsPerMonth;
+  if (quotaCost > 0 && allowance !== null && quotaCost > allowance) {
+    throw new EntitlementError(
+      'INSUFFICIENT_CREDITS',
+      feature,
+      `This feature costs ${quotaCost} AI credits, above your plan allowance of ${allowance} per month.`,
+      cheapestPlanForFeature(feature)
+    );
+  }
+  return snapshot;
+}

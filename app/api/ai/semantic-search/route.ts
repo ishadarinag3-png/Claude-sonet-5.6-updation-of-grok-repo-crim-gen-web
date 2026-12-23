@@ -7,6 +7,7 @@ import {
   guardErrorToResponse,
   jsonNoStore,
   readBoundedRequestBytes,
+  requireAiEntitlement,
   requireVerifiedAiCaller,
   withRequestTimeout,
 } from '@/lib/ai-route-guard.server';
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest) {
   let lease: { release: () => void } | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
+    await requireAiEntitlement(caller, 'ai.semantic_search');
     lease = acquireAiQuotaLease(caller, SEMANTIC_SEARCH_QUOTA);
 
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);

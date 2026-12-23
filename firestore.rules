@@ -1350,6 +1350,132 @@ service cloud.firestore {
       allow delete: if isBootstrappedOwner() && isValidId(reviewId);
     }
 
+    // ---------------------------------------------------------
+    // Commercial Foundation (Preview Mode — payments & paid AI hard-disabled)
+    // Plans: public read of published plans, sole-owner write only.
+    // Subscriptions/entitlements/usage/orgs are server-written only
+    // (Admin SDK bypasses rules, so client writes are denied outright);
+    // clients may read only their own records. Deliberately uses
+    // isBootstrappedOwner(), never isAdmin(): delegated admins must not
+    // price plans or read/grant subscriptions.
+    // ---------------------------------------------------------
+    function isOwnCommercialDoc() {
+      return isVerifiedUser() && existing().ownerUid == request.auth.uid;
+    }
+
+    function isOrgMember(orgId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isOrgAdmin(orgId) {
+      return isOrgMember(orgId) &&
+        get(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid)).data.role in ['owner', 'admin'];
+    }
+
+    function isValidPlan(data, planId) {
+      return data.keys().hasAll([
+          'id', 'version', 'status', 'name', 'tagline', 'prices', 'trialDays',
+          'seatsIncluded', 'features', 'quotas', 'visibility', 'mode',
+          'paymentProcessingEnabled', 'paidAiEnabled',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'version', 'status', 'name', 'tagline', 'prices', 'trialDays',
+          'seatsIncluded', 'features', 'quotas', 'visibility', 'mode',
+          'paymentProcessingEnabled', 'paidAiEnabled',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == planId &&
+        data.id in ['free', 'student', 'advocate', 'chamber', 'institutional'] &&
+        data.version is int && data.version >= 1 && data.version <= 1000 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.name is map && data.tagline is map &&
+        data.prices is list && data.prices.size() >= 1 && data.prices.size() <= 4 &&
+        data.trialDays is int && data.trialDays >= 0 && data.trialDays <= 90 &&
+        data.seatsIncluded is int && data.seatsIncluded >= 1 && data.seatsIncluded <= 10000 &&
+        data.features is list && data.features.size() <= 30 &&
+        (data.features.size() == 0 || data.features[0] is string) &&
+        data.quotas is map &&
+        data.visibility in ['public', 'hidden'] &&
+        data.mode == 'preview' &&
+        data.paymentProcessingEnabled == false &&
+        data.paidAiEnabled == false &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /plans/{planId} {
+      allow get: if isValidId(planId) &&
+        (existing().status == 'published' || isBootstrappedOwner());
+      allow list: if existing().status == 'published' || isBootstrappedOwner();
+      allow create: if isBootstrappedOwner() && isValidId(planId) &&
+        isValidPlan(incoming(), planId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isBootstrappedOwner() && isValidId(planId) &&
+        isValidPlan(incoming(), planId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      // Archive, do not delete, once published (price history for subscribers).
+      allow delete: if isBootstrappedOwner() && isValidId(planId) &&
+        existing().status == 'draft';
+    }
+
+    // Server-written only. No client write — including the sole owner — so a
+    // compromised client session cannot self-grant a subscription.
+    match /subscriptions/{subscriptionId} {
+      allow get: if isValidId(subscriptionId) &&
+        (isOwnCommercialDoc() || isBootstrappedOwner());
+      allow list: if isOwnCommercialDoc() || isBootstrappedOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /entitlements/{entitlementId} {
+      allow get: if isValidId(entitlementId) &&
+        (isOwnCommercialDoc() || isBootstrappedOwner());
+      allow list: if isOwnCommercialDoc() || isBootstrappedOwner();
+      allow create, update, delete: if false;
+    }
+
+    // Append-only usage ledger, written by the server metering path.
+    match /usageLedger/{entryId} {
+      allow get: if isValidId(entryId) &&
+        (isOwnCommercialDoc() || isBootstrappedOwner());
+      allow list: if isOwnCommercialDoc() || isBootstrappedOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /usageCounters/{counterId} {
+      allow get: if isValidId(counterId) &&
+        (isOwnCommercialDoc() || isBootstrappedOwner());
+      allow list: if isOwnCommercialDoc() || isBootstrappedOwner();
+      allow create, update, delete: if false;
+    }
+
+    // Orgs/members are server-written in preview (invite/accept/remove via
+    // server routes). Clients read only orgs they actively belong to.
+    match /orgs/{orgId} {
+      allow get: if isValidId(orgId) &&
+        (isOrgMember(orgId) || isBootstrappedOwner());
+      allow list: if isBootstrappedOwner() ||
+        (isVerifiedUser() && request.auth.uid in existing().memberUids);
+      allow create, update, delete: if false;
+
+      match /members/{memberUid} {
+        allow get: if isValidId(orgId) && isValidId(memberUid) &&
+          (isOwner(memberUid) || isOrgAdmin(orgId) || isBootstrappedOwner());
+        allow list: if isValidId(orgId) &&
+          (isOrgAdmin(orgId) || isBootstrappedOwner());
+        allow create, update, delete: if false;
+      }
+    }
+
 
 
   }

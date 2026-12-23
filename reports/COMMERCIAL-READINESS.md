@@ -7,3 +7,17 @@ Status labels used: Implemented and verified / Implemented but not verified / Pa
 Status: **Not commercially ready; launch blocked.** Mock tiers/prices exist (example ₹149/₹299/₹999 and chamber tiers) with payment processing hard-disabled in code and Firestore rules. No payment provider, checkout, order, signed webhook, invoice/GST, refund, renewal/cancellation, server entitlement, usage/AI-credit ledger, retention/conversion analytics, or advocate professional-conduct/BCI clearance evidence.
 
 Owner authority retained: production deployment, live payments, paid API spending, admin permissions, DB migration, public legal publication, data licensing, permanent deletion. Sandbox-only commercial build after ethics/tax advice; prices owner-configurable; no live activation without explicit owner authorisation.
+
+## Update — preview-mode entitlement foundation (Monkey Night Manager 1, 24 Dec 2026 night)
+
+Branch `monkey/security-entitlements`. Implemented but not deployed; payments and external AI remain OFF.
+
+- Feature-key catalogue (`lib/commercial/features.ts`): 18 keys, AI credit costs; code checks keys, never tier names.
+- Versioned seed plans (`lib/commercial/plans.ts`) mirroring demo tiers (parity unit-tested), integer paise, `CLPA_COMMERCIAL_MODE` default `preview`; payments require live mode + `CLPA_PAYMENTS_ENABLED=true` + `CLPA_OWNER_LIVE_APPROVAL=true`, and no payment provider exists yet.
+- Entitlement resolution (`lib/commercial/entitlements.ts` + `.server.ts`): free-tier default, verified sole-owner bypass, active/trialing/cancelled-in-period/past-due-grace handling, expired/paused/unknown fall back to free. No subscription store wired yet, so non-owners resolve to free.
+- AI route gate: all five `app/api/ai/*` routes now call `requireAiEntitlement` after token verification and before quota leasing; denial is structured `403 {code: ENTITLEMENT_REQUIRED, feature, upgradePlanId}`. This closes the "any verified account gets AI" gap for when external AI is authorised; owner testing still works via bypass.
+- Usage-credit ledger pure logic (`lib/commercial/usage-ledger.ts`): reserve/commit/release, idempotency, expiry reconciliation; durable Firestore counters not yet wired.
+- Firestore rules: `plans` public-read published / sole-owner write with preview hard locks (`mode == 'preview'`, `paymentProcessingEnabled == false`, `paidAiEnabled == false`); `subscriptions`/`entitlements`/`usageLedger`/`usageCounters`/`orgs` client-write denied, own-record read only, delegated admins excluded. Rules not deployed; emulator tests still required before any deploy.
+- `GET /api/me/entitlements` returns caller's snapshot for paywall UI.
+
+Still blocked before live: payment provider/checkout/webhook/invoice/GST/refund lifecycle, durable subscription + usage stores, advocate professional-conduct/BCI review, tax/consumer review, owner-approved pricing, rules emulator tests, deployment approval.

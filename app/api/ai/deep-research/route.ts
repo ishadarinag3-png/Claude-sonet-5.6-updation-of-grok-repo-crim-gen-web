@@ -7,6 +7,7 @@ import {
   guardErrorToResponse,
   jsonNoStore,
   readBoundedRequestBytes,
+  requireAiEntitlement,
   requireVerifiedAiCaller,
   verifyResearchPollToken,
   withRequestTimeout,
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
   let lease: { release: () => void } | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
+    await requireAiEntitlement(caller, 'ai.deep_research');
     lease = acquireAiQuotaLease(caller, DEEP_RESEARCH_START_QUOTA);
 
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);
@@ -200,6 +202,7 @@ export async function GET(req: NextRequest) {
   let lease: { release: () => void } | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
+    await requireAiEntitlement(caller, 'ai.deep_research', 0);
     lease = acquireAiQuotaLease(caller, DEEP_RESEARCH_POLL_QUOTA);
 
     const pollToken = req.headers.get('x-research-token')?.trim() || '';

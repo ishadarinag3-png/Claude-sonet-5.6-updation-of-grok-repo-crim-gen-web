@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ACADEMY_IDENTITY } from '@/lib/env';
+import { EntitlementError, type EntitlementSnapshot } from '@/lib/commercial/entitlements';
+import { requireEntitlementForCaller } from '@/lib/commercial/entitlements.server';
+import { creditCostForFeature, type FeatureKey } from '@/lib/commercial/features';
 
 const SECURE_TOKEN_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
@@ -239,6 +242,21 @@ export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> 
     throw new AiGuardError('Only the verified Sole Owner may perform this operation.', 403);
   }
   return caller;
+}
+
+/**
+ * Server-side entitlement gate for AI routes. Runs after token verification
+ * and before quota leasing / any external AI call. Deny by default: in
+ * preview mode (no subscription store) non-owner callers resolve to the free
+ * plan, which grants no AI features; the verified sole owner bypasses.
+ * This never enables payments or external AI by itself.
+ */
+export async function requireAiEntitlement(
+  caller: VerifiedAiCaller,
+  feature: FeatureKey,
+  quotaCost: number = creditCostForFeature(feature)
+): Promise<EntitlementSnapshot> {
+  return requireEntitlementForCaller(caller, feature, quotaCost);
 }
 
 // Preserve synthetic validation errors and existing JSON contracts; no data is persisted here.
@@ -530,6 +548,17 @@ export async function readBoundedRequestBytes(
 }
 
 export function guardErrorToResponse(error: unknown): NextResponse | null {
+  if (error instanceof EntitlementError) {
+    return jsonNoStore(
+      {
+        error: error.message,
+        code: error.code,
+        feature: error.feature,
+        ...(error.upgradePlanId ? { upgradePlanId: error.upgradePlanId } : {}),
+      },
+      { status: error.status }
+    );
+  }
   if (error instanceof AiGuardError) {
     const headers: Record<string, string> = {};
     if (error.retryAfterSeconds) {

@@ -5,6 +5,7 @@ import {
   guardErrorToResponse,
   jsonNoStore,
   readBoundedRequestBytes,
+  requireAiEntitlement,
   requireVerifiedAiCaller,
   withRequestTimeout,
 } from '@/lib/ai-route-guard.server';
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
   let lease: { release: () => void } | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
+    await requireAiEntitlement(caller, 'ai.analyze_doc');
     lease = acquireAiQuotaLease(caller, ANALYZE_DOC_QUOTA);
 
     const contentType = req.headers.get('content-type') || '';
