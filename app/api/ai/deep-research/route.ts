@@ -202,7 +202,8 @@ export async function GET(req: NextRequest) {
   let lease: { release: () => void } | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.deep_research', 0);
+    // No entitlement re-check on poll: job was authorised at start and the
+    // poll token is uid-bound; a mid-job plan lapse must not strand results.
     lease = acquireAiQuotaLease(caller, DEEP_RESEARCH_POLL_QUOTA);
 
     const pollToken = req.headers.get('x-research-token')?.trim() || '';
