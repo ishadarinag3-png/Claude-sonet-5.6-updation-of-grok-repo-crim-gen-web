@@ -14,3 +14,5 @@ Authorised acquisition → source verification → object storage → extraction
 
 ## Pilot gates
 Gate 0 legality register + counsel position. Gate 1: 100 hand-verified judgments, ≥98% key metadata accuracy, 100% provenance, dedupe precision, privacy screen catches seeded sensitive cases. Gate 2: 1,000, resumable with zero duplicate/loss, quarantine <5%, citation-exact recall 1.0, search p95 <300ms staging, zero fabricated citations in RAG eval. Gate 3: 10,000 with measured ₹/judgment, backup/restore demonstrated, owner publication workflow exercised.
+
+Gate note 2026-12-24 night: pilot numeric count **10,125 Level B** (822 Level D, Level A 0, 40,969 chunks) exceeds the 10,000 threshold, but Gate 3 is **not** passed on count alone — Gate 0 legality/counsel, 50 undispositioned privacy demotion candidates, and app integration (pilot not integrated) remain open.

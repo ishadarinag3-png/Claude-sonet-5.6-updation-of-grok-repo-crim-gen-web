@@ -1,2 +1,4 @@
 # Privacy and Security Report
 All judgment text/PDFs treated untrusted; embedded instructions must never control agents. Screen sexual-offence victim anonymity, juvenile/POCSO, sealed/in-camera/non-publication, sensitive identifiers. Pilot privacy keyword screen quarantined 52/897 SC records for review (over-inclusive by design). Private advocate documents must never enter public corpus/shared indexes. Parser isolation, size/page/time limits, no egress, pinned dependencies/models, takedown/redaction propagation to indexes/caches required before publication.
+
+Refresh 2026-12-24 night: full pilot **822 Level D** quarantined (SC 52 + PHHC 770). Full-text privacy rescan of the pre-expansion 1,828 Level B records found **50 demotion candidates** (25 missed by the original 20,000-char truncation, 25 expanded strong hits) still undispositioned inside the **10,125 Level B** total pending human review. Pilot not integrated into the app; no publication claim.

@@ -4,3 +4,5 @@ Pilot index actually built: SQLite FTS5 BM25, 15,730 chunks from 845 Level B SC 
 
 ## Search-engine decision (Night Manager 4, 2026-12-24)
 OpenSearch is the authoritative target (this report); earlier Meilisearch-pilot lines in DEPENDENCY-REGISTER.md/JUDGMENT-INGESTION.md/PERFORMANCE-REPORT.md are superseded. SQLite FTS5 stays as pilot smoke index until the 10k benchmark gate. Meilisearch not adopted: CE single-node with Enterprise/BUSL sharding, proximity ranking-only (no NEAR/slop, first 10 query words only), score-blending not RRF, no India managed region. Flip only if capped 10k–100k for 6–12 months, ops is the binding constraint, and single Mumbai VM + tested restore approved. Benchmark: 200→500 judged queries, FTS5 baseline now, OpenSearch at 10k; no paid infra without Babbu approval.
+
+Pilot index refresh 2026-12-24 night: SQLite FTS5 pilot index now holds **40,969 chunks** over **10,125 Level B** judgments/orders (SC 845 + PHHC 9,280), 822 Level D quarantined and excluded, Level A 0. Still a pilot smoke index, not production OpenSearch, and not integrated into the app. 50 privacy demotion candidates undispositioned inside Level B.
