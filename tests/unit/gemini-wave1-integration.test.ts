@@ -164,8 +164,8 @@ describe('Gemini Wave 1 — Phase 18 supplement and books reference', () => {
 
   it('mounts both new blocks on the courses page and records the Travel Professionals title note', () => {
     const courses = read('components/CoursesDirectoryClient.tsx');
-    assert.ok(courses.includes('<Phase18PracticeSupplement />'));
-    assert.ok(courses.includes('<EssentialLawBooksReference />'));
+    assert.ok(courses.includes('m.Phase18PracticeSupplement'));
+    assert.ok(courses.includes('m.EssentialLawBooksReference'));
     const p19 = read('lib/phase19-punjab-special-cyber-financial.ts');
     assert.ok(p19.includes('Title note: official Sangrur district'));
     assert.ok(p19.includes('ਨਾਂ ਬਾਰੇ ਨੋਟ'));

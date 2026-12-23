@@ -488,7 +488,7 @@ export function LegalDigestsBilingualClient() {
           </div>
 
           {showPrintable && (
-            <pre className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto">
+            <pre tabIndex={0} role="region" aria-label="Printable legal digest" className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto">
               {compiledDigest.printableDigestText}
             </pre>
           )}

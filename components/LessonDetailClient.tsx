@@ -176,7 +176,7 @@ export function LessonDetailClient({
         <p className="text-xs text-[var(--ink-muted)]">
           Module {moduleCode} · {course.subjectTag} · {course.jurisdictionFocus}
         </p>
-        <h1 className="type-chapter-heading text-3xl sm:text-4xl mt-2 leading-tight">
+        <h1 lang={language === 'pa' ? 'pa' : language === 'hi' ? 'hi' : 'en'} className="type-chapter-heading text-3xl sm:text-4xl mt-2 leading-tight">
           {language === 'pa'
             ? lesson.titlePa
             : language === 'hi'
@@ -184,9 +184,9 @@ export function LessonDetailClient({
               : lesson.title}
         </h1>
         {language === 'bilingual' && (
-          <p className="text-lg text-[var(--accent-burgundy)] mt-1.5">{lesson.titlePa}</p>
+          <p lang="pa" className="text-lg text-[var(--accent-burgundy)] mt-1.5">{lesson.titlePa}</p>
         )}
-        <p className="text-sm sm:text-base text-[var(--ink-secondary)] mt-3">
+        <p lang={language === 'pa' ? 'pa' : 'en'} className="text-sm sm:text-base text-[var(--ink-secondary)] mt-3">
           {language === 'pa' ? lesson.summaryPa : language === 'hi' ? 'English summary · '+lesson.summary : lesson.summary}
         </p>
 
@@ -239,7 +239,7 @@ export function LessonDetailClient({
       <section className="py-8 border-b border-[var(--border-hairline)]">
         {language === 'bilingual' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div lang="en" className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
                 English Legal Commentary
               </p>
@@ -247,7 +247,7 @@ export function LessonDetailClient({
                 <Markdown>{lesson.contentEn}</Markdown>
               </div>
             </div>
-            <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <div lang="pa" className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-3">
                 ਪੰਜਾਬੀ ਅਮਲੀ ਵਿਆਖਿਆ (Punjabi Gurmukhi)
               </p>
@@ -258,7 +258,7 @@ export function LessonDetailClient({
           </div>
         ) : (
           <div className="p-6 sm:p-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="legal-prose text-sm sm:text-base">
+            <div lang={language === 'pa' ? 'pa' : language === 'hi' ? 'hi' : 'en'} className="legal-prose text-sm sm:text-base">
               <Markdown>
                 {language === 'pa'
                   ? lesson.contentPa

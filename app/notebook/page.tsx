@@ -482,7 +482,7 @@ export default function NotebookPage() {
                 Close Export Preview
               </button>
             </div>
-            <pre className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-xs whitespace-pre-wrap font-mono-legal max-h-72 overflow-y-auto">
+            <pre tabIndex={0} role="region" aria-label="Notebook export preview" className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-xs whitespace-pre-wrap font-mono-legal max-h-72 overflow-y-auto">
               {exportPreview}
             </pre>
           </div>

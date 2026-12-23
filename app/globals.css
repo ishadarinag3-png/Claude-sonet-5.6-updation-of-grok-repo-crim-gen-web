@@ -15,6 +15,16 @@
   --bg-canvas: #F8F4EA;           /* Marble Ivory */
   --bg-surface: #FFFFFF;          /* Pure White elevated cards */
   --bg-subtle: #EFE0C9;           /* Biscuit secondary surface */
+  --bg-elevated: #FDFBF6;         /* Warm paper-white between ivory canvas and white surface */
+  --bg-paper: #F8F4EA;            /* Marble Ivory paper */
+  --bg-card: #FFFFFF;
+  --border-subtle: #DAD1C1;
+  --border-warm: #D6B477;
+  --text-primary: #202124;
+  --text-secondary: #3D3539;
+  --accent-primary: #782C3C;
+  --status-danger-fg: #8E1E2B;
+  --status-danger-bg: #FCEEEF;
   --border-hairline: #DAD1C1;     /* Travertine architectural divider */
   --border-ornamental: #D6B477;   /* Antique Gold ornamental border */
 
@@ -87,6 +97,16 @@
   --bg-canvas: #17263D;           /* Imperial Navy canvas */
   --bg-surface: #241B20;          /* Roman Charcoal elevated surface */
   --bg-subtle: #1D2E48;           /* Deep Navy subtle surface */
+  --bg-elevated: #2B2126;         /* One step above Roman Charcoal surface */
+  --bg-paper: #1D2E48;            /* Deep Navy paper */
+  --bg-card: #241B20;
+  --border-subtle: #394861;
+  --border-warm: #D6B477;
+  --text-primary: #F8F4EA;
+  --text-secondary: #EFE0C9;
+  --accent-primary: #9E3E52;
+  --status-danger-fg: #F5A3AE;
+  --status-danger-bg: #451B22;
   --border-hairline: #394861;     /* Restrained architectural border */
   --border-ornamental: #D6B477;   /* Antique Gold accent border */
 
@@ -152,6 +172,16 @@
   --bg-canvas: #F8F4EA;
   --bg-surface: #FDFBF6;
   --bg-subtle: #F2E8D8;
+  --bg-elevated: #FFFFFF;
+  --bg-paper: #F8F4EA;
+  --bg-card: #FDFBF6;
+  --border-subtle: #DAD1C1;
+  --border-warm: #DAD1C1;
+  --text-primary: #202124;
+  --text-secondary: #343133;
+  --accent-primary: #782C3C;
+  --status-danger-fg: #8E1E2B;
+  --status-danger-bg: #FCEEEF;
   --border-hairline: #DAD1C1;
   --border-ornamental: #DAD1C1;   /* Reduced ornamental contrast in Focused Reading */
 

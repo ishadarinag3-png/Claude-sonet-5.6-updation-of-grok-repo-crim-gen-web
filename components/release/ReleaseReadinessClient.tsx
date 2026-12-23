@@ -506,7 +506,7 @@ export function ReleaseReadinessClient() {
                     READY-FOR-PRODUCTION-DEPLOY: FALSE
                   </span>
                 </div>
-                <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                <pre tabIndex={0} role="region" aria-label="Release staging dossier" className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
                   {dossier.printableText}
                 </pre>
               </div>

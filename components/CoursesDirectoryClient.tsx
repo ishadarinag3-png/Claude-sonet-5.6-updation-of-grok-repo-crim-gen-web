@@ -9,19 +9,76 @@ import { ACADEMY_COURSES, type AcademyCourse } from '@/lib/legal-data';
 import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EmptyState } from '@/components/ui/States';
-import { Phase11ComplaintJourneyPanel } from '@/components/courses/Phase11ComplaintJourneyPanel';
-import { Phase12CustodyBailOfficesPanel } from '@/components/courses/Phase12CustodyBailOfficesPanel';
-import { Phase13MedicalForensicRecordsPanel } from '@/components/courses/Phase13MedicalForensicRecordsPanel';
-import { Phase14ExhibitsElectronicEvidencePanel } from '@/components/courses/Phase14ExhibitsElectronicEvidencePanel';
-import { Phase15TrialAdvocacyPanel } from '@/components/courses/Phase15TrialAdvocacyPanel';
-import { Phase16VigilanceNdpsArmsPanel } from '@/components/courses/Phase16VigilanceNdpsArmsPanel';
-import { Phase17MatrimonialProtectiveRemediesPanel } from '@/components/courses/Phase17MatrimonialProtectiveRemediesPanel';
-import { Phase18MotorAccidentsMactPanel } from '@/components/courses/Phase18MotorAccidentsMactPanel';
-import { Phase19PunjabSpecialCyberFinancialPanel } from '@/components/courses/Phase19PunjabSpecialCyberFinancialPanel';
-import { Phase18PracticeSupplement } from '@/components/courses/Phase18PracticeSupplement';
-import { EssentialLawBooksReference } from '@/components/courses/EssentialLawBooksReference';
-import { AcademicPhase01CompanionPanel } from '@/components/AcademicPhase01CompanionPanel';
-import { AcademicPhasesCompanionPanel } from '@/components/AcademicPhasesCompanionPanel';
+import dynamic from 'next/dynamic';
+
+const panelLoading = () => (
+  <p role="status" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4 text-sm text-[var(--ink-secondary)]">
+    Loading module…
+  </p>
+);
+
+// Heavy subject/academic panels are code-split and mounted only on user
+// intent (or matching hash deep-link), keeping their corpora out of the
+// /courses First Load JS. Content is unchanged once opened.
+const LAZY_PANELS: Array<{ id: string; title: string; Panel: React.ComponentType }> = [
+  { id: 'academic-phase-01-companion', title: 'Academic Phase 01 · Deep Study Companion', Panel: dynamic(() => import('@/components/AcademicPhase01CompanionPanel').then((m) => m.AcademicPhase01CompanionPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'academic-phases-companion', title: 'Academic Phases · Deep Study Companions', Panel: dynamic(() => import('@/components/AcademicPhasesCompanionPanel').then((m) => m.AcademicPhasesCompanionPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase11-complaint-to-police-report', title: 'Phase 11 · Complaint to Police Report', Panel: dynamic(() => import('@/components/courses/Phase11ComplaintJourneyPanel').then((m) => m.Phase11ComplaintJourneyPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase12-custody-bail-offices', title: 'Phase 12 · Custody, Bail & Court Offices', Panel: dynamic(() => import('@/components/courses/Phase12CustodyBailOfficesPanel').then((m) => m.Phase12CustodyBailOfficesPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase13-medical-forensic-records', title: 'Phase 13 · Medical & Forensic Records', Panel: dynamic(() => import('@/components/courses/Phase13MedicalForensicRecordsPanel').then((m) => m.Phase13MedicalForensicRecordsPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase14-exhibits-electronic-evidence', title: 'Phase 14 · Exhibits & Electronic Evidence', Panel: dynamic(() => import('@/components/courses/Phase14ExhibitsElectronicEvidencePanel').then((m) => m.Phase14ExhibitsElectronicEvidencePanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase15-trial-advocacy', title: 'Phase 15 · Trial Advocacy', Panel: dynamic(() => import('@/components/courses/Phase15TrialAdvocacyPanel').then((m) => m.Phase15TrialAdvocacyPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase16-vigilance-ndps-arms', title: 'Phase 16 · Vigilance, NDPS & Arms Act', Panel: dynamic(() => import('@/components/courses/Phase16VigilanceNdpsArmsPanel').then((m) => m.Phase16VigilanceNdpsArmsPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase17-matrimonial-protective-remedies', title: 'Phase 17 · Matrimonial & Protective Remedies', Panel: dynamic(() => import('@/components/courses/Phase17MatrimonialProtectiveRemediesPanel').then((m) => m.Phase17MatrimonialProtectiveRemediesPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase18-motor-accidents-mact', title: 'Phase 18 · Motor Accidents & MACT', Panel: dynamic(() => import('@/components/courses/Phase18MotorAccidentsMactPanel').then((m) => m.Phase18MotorAccidentsMactPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'phase18-practice-supplement', title: 'Phase 18 Supplement · Motor Accident Practice Points', Panel: dynamic(() => import('@/components/courses/Phase18PracticeSupplement').then((m) => m.Phase18PracticeSupplement), { ssr: false, loading: panelLoading }) },
+  { id: 'phase19-punjab-special-cyber-financial', title: 'Phase 19 · Punjab Special, Cyber & Financial', Panel: dynamic(() => import('@/components/courses/Phase19PunjabSpecialCyberFinancialPanel').then((m) => m.Phase19PunjabSpecialCyberFinancialPanel), { ssr: false, loading: panelLoading }) },
+  { id: 'essential-law-books', title: 'Reference · Essential Law Books & Bare Acts', Panel: dynamic(() => import('@/components/courses/EssentialLawBooksReference').then((m) => m.EssentialLawBooksReference), { ssr: false, loading: panelLoading }) },
+];
+
+function LazyPanelShell({ id, title, Panel }: { id: string; title: string; Panel: React.ComponentType }) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const checkHash = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash === id || (id.startsWith('academic-') && hash.startsWith('academic-phase-'))) {
+        setMounted(true);
+        setOpen(true);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, [id]);
+
+  return (
+    <section id={mounted ? undefined : id} className="mt-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <h2>
+        <button
+          type="button"
+          suppressHydrationWarning
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          onClick={() => {
+            setMounted(true);
+            setOpen((v) => !v);
+          }}
+          className="flex min-h-[44px] w-full items-center justify-between gap-3 px-5 py-3 text-left font-display text-lg font-semibold text-[var(--ink-primary)]"
+        >
+          <span>{title}</span>
+          <span aria-hidden="true" className="text-[var(--link-color)]">{open ? '−' : '+'}</span>
+        </button>
+      </h2>
+      {mounted && (
+        <div id={`${id}-body`} hidden={!open}>
+          <Panel />
+        </div>
+      )}
+    </section>
+  );
+}
 
 type TrackFilter = 'all' | 'pre-trial' | 'special-property' | 'trial-evidence' | 'appellate-remedies';
 
@@ -395,44 +452,9 @@ export function CoursesDirectoryClient() {
         )}
       </section>
 
-      {/* Academic Content Phase 01 (AC01) — Additive Deep Study Companion */}
-      <AcademicPhase01CompanionPanel />
-
-      {/* Academic Content Phases AC02 (Phase 12) & AC03 (Phase 13) — Additive Deep Study Companions (Neon High) */}
-      <AcademicPhasesCompanionPanel />
-
-      {/* Phase 11 — Complaint to Police Report Bilingual Subject Module */}
-      <Phase11ComplaintJourneyPanel />
-
-      {/* Phase 12 — Custody, Bail & Court Offices Bilingual Subject Module */}
-      <Phase12CustodyBailOfficesPanel />
-
-      {/* Phase 13 — Medical & Forensic Records Bilingual Subject Module */}
-      <Phase13MedicalForensicRecordsPanel />
-
-      {/* Phase 14 — Exhibits & Electronic Evidence Bilingual Subject Module */}
-      <Phase14ExhibitsElectronicEvidencePanel />
-
-      {/* Phase 15 — Trial Advocacy Bilingual Subject Module */}
-      <Phase15TrialAdvocacyPanel />
-
-      {/* Phase 16 — Vigilance, NDPS & Arms Act Bilingual Subject Module */}
-      <Phase16VigilanceNdpsArmsPanel />
-
-      {/* Phase 17 — Matrimonial & Protective Remedies Bilingual Subject Module */}
-      <Phase17MatrimonialProtectiveRemediesPanel />
-
-      {/* Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordination Subject Module */}
-      <Phase18MotorAccidentsMactPanel />
-
-      {/* Phase 18 supplement — motor accident practice points (Gemini research notes) */}
-      <Phase18PracticeSupplement />
-
-      {/* Phase 19 — Punjab Special Statutes, Cyber & Financial Crime Files Subject Module */}
-      <Phase19PunjabSpecialCyberFinancialPanel />
-
-      {/* Reference — Essential Law Books & Bare Acts */}
-      <EssentialLawBooksReference />
+      {LAZY_PANELS.map(({ id, title, Panel }) => (
+        <LazyPanelShell key={id} id={id} title={title} Panel={Panel} />
+      ))}
 
       {/* Owner-Published Custom Firestore Modules (if any) */}
       {ownerCourses.length > 0 && (

@@ -79,7 +79,7 @@ export function SiteHeader() {
             type="button"
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
-            aria-label="Open global academy search"
+            aria-label={`${strings.nav.search} — Open global academy search (Ctrl K)`}
             className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-[40px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
           >
             <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
