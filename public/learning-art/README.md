@@ -1,0 +1,1 @@
+fictional-punjab-court-study.webp — AI-generated illustrative district-court study room, 23 Dec 2026. Not a photograph of an identifiable court, actual record, or real advocate. No official endorsement. For education only.

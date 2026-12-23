@@ -1,0 +1,92 @@
+import { requireSoleOwner, ownerAuthorizationError } from '@/lib/ai-route-guard.server';
+import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { NextResponse } from 'next/server';
+import {
+  evaluateLegalUpdatePublication,
+  queryPunjabLegalUpdates,
+  type LegalUpdatePublicationPayload,
+} from '@/lib/punjab-legal-updates';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const result = queryPunjabLegalUpdates({
+    q: searchParams.get('q') ?? undefined,
+    court: searchParams.get('court') ?? undefined,
+    topic: searchParams.get('topic') ?? undefined,
+    editorialStage: searchParams.get('editorialStage') ?? undefined,
+    statutoryMappingId: searchParams.get('statutoryMappingId') ?? undefined,
+    caseId: searchParams.get('caseId') ?? undefined,
+    treatment: searchParams.get('treatment') ?? undefined,
+  });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        errors: result.errors,
+        storagePolicy: result.storagePolicy,
+        editorialPolicy: result.editorialPolicy,
+      },
+      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      items: result.items,
+      totalCount: result.totalCount,
+      facets: result.facets,
+      storagePolicy: result.storagePolicy,
+      editorialPolicy: result.editorialPolicy,
+    },
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
+  );
+}
+
+export async function POST(request: Request) {
+  let body: LegalUpdatePublicationPayload;
+  try {
+    body = (await readJsonObject(request)) as unknown as LegalUpdatePublicationPayload;
+  } catch (error) {
+    const oversized = bodyTooLargeResponse(error);
+    if (oversized) return oversized;
+    return NextResponse.json(
+      { ok: false, errors: ['Invalid JSON request body.'] },
+      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  const evaluation = evaluateLegalUpdatePublication({ ...body, actorIsSoleOwner: true });
+  if (evaluation.ok && (body.toStage === 'verified' || body.fromStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence')) {
+    try { await requireSoleOwner(request); }
+    catch (error) { return ownerAuthorizationError(error); }
+  }
+  if (!evaluation.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        errors: evaluation.errors,
+        resultingStage: evaluation.resultingStage,
+        storagePolicy: evaluation.storagePolicy,
+      },
+      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      stagingOnly: true,
+      approvalGranted: false,
+      resultingStage: evaluation.resultingStage,
+      storagePolicy: evaluation.storagePolicy,
+      editorialPolicy: {
+        goodLawForbidden: true,
+        officialUrlAloneInsufficient: true,
+        soleOwnerRequiredForVerification: true,
+      },
+    },
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
+  );
+}

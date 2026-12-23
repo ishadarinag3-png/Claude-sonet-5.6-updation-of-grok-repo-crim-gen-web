@@ -1,0 +1,55 @@
+// Server-only bounded JSON parsing. Do not trust Content-Length as the actual size.
+export class RequestBodyError extends Error {
+  readonly status: 400 | 413;
+  constructor(message: string, status: 400 | 413) {
+    super(message);
+    this.name = 'RequestBodyError';
+    this.status = status;
+  }
+}
+
+export async function readJsonObject(
+  request: Request,
+  maxBytes = 512 * 1024,
+): Promise<Record<string, unknown>> {
+  const length = request.headers.get('content-length');
+  if (length !== null && Number(length) > maxBytes) {
+    throw new RequestBodyError('Request payload exceeds the maximum allowed size.', 413);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new RequestBodyError('Missing JSON request body.', 400);
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '';
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        // Cancellation must not delay the rejection response.
+        void reader.cancel().catch(() => {});
+        throw new RequestBodyError('Request payload exceeds the maximum allowed size.', 413);
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    const parsed: unknown = JSON.parse(text);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new RequestBodyError('Expected a JSON object.', 400);
+    }
+    return parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof RequestBodyError) throw error;
+    throw new RequestBodyError('Malformed JSON request body.', 400);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function bodyTooLargeResponse(error: unknown): Response | null {
+  if (!(error instanceof RequestBodyError) || error.status !== 413) return null;
+  return Response.json({ ok: false, error: error.message, errors: [error.message] }, {
+    status: 413, headers: { 'Cache-Control': 'no-store' },
+  });
+}

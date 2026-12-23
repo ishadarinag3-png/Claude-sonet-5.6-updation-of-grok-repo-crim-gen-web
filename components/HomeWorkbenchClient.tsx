@@ -1,0 +1,90 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
+import { HeroSection } from '@/components/home/HeroSection';
+import { PracticalQuestionLauncher } from '@/components/home/PracticalQuestionLauncher';
+import { ContinueLearningSection } from '@/components/home/ContinueLearningSection';
+import { CriminalRoadmapSection } from '@/components/CriminalRoadmapSection';
+import { PracticeDirectoriesSection } from '@/components/home/PracticeDirectoriesSection';
+import { EvidenceSpotlightSection } from '@/components/home/EvidenceSpotlightSection';
+import { JudgmentsHomeSection } from '@/components/home/JudgmentsHomeSection';
+import { TerminologyOfDaySection } from '@/components/home/TerminologyOfDaySection';
+import { DashboardAndToolsSection } from '@/components/home/DashboardAndToolsSection';
+import { StatuteTransitionSection } from '@/components/home/StatuteTransitionSection';
+import { AiChamberSection } from '@/components/AiChamberSection';
+import { EditableDiagramStudio } from '@/components/EditableDiagramStudio';
+import { DraftingLabSection } from '@/components/DraftingLabSection';
+
+/**
+ * Modular Phase 02 Homepage Orchestrator (P02.16, E02.01)
+ * Preserves all Phase 01 interactive workbenches while delivering the complete
+ * 13-section Roman legal academy homepage architecture.
+ */
+export function HomeWorkbenchClient() {
+  return (
+    <div>
+      {/* Persistent Language, Display Mode & Focused Reading Ergonomics Bar */}
+      <ReadingToolbar showJurisdiction />
+
+      {/* Section 2: Roman Hero with Original Lady Justice Artwork & Animated Bronze Scales */}
+      <HeroSection />
+      <section aria-label="Study pathways" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8">
+        <div className="grid gap-4 lg:grid-cols-2 items-stretch">
+          <div className="grid gap-3">
+            <Link className="block border border-[var(--border-hairline)] border-l-4 border-l-[var(--accent-burgundy)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/advanced-practice">
+              <p className="font-display text-xl sm:text-2xl font-semibold">Advanced Punjab Criminal Practice</p>
+              <p lang="pa" className="mt-1">ਪੰਜਾਬ ਦੀ ਅਦਾਲਤੀ ਪ੍ਰੈਕਟਿਸ</p>
+              <p className="text-sm mt-2">Phases 20–30 · Court offices, vernacular, case files, drafting and cross-examination · Private practice preview</p>
+              <span className="block underline mt-2 font-medium">Explore advanced workspaces</span>
+            </Link>
+            <Link className="block border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/development-roadmap">
+              <p className="font-display text-xl sm:text-2xl font-semibold">65-phase development roadmap</p>
+              <p lang="pa" className="mt-1">ਅਕੈਡਮੀ ਦੇ 65 ਪੜਾਅ</p>
+              <p className="text-sm mt-2">Find academic workspaces, original engineering requirements, legal research tools and fictional professional training. Acceptance remains open.</p>
+              <span className="block underline mt-2 font-medium">Open the roadmap and training workbenches</span>
+            </Link>
+          </div>
+          <figure className="border border-[var(--border-ornamental)] flex flex-col bg-[var(--bg-subtle)]">
+            <div className="relative aspect-video lg:aspect-auto lg:flex-1 lg:min-h-64">
+              <Image src="/learning-art/fictional-punjab-court-study.webp" alt="Illustrated law-study desk with open book, bound files and bronze scales beneath an imagined Punjab courtyard colonnade." fill sizes="(max-width: 1023px) 100vw, 50vw" className="object-cover object-right" />
+            </div>
+            <figcaption className="px-4 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">AI-generated fictional court-study illustration · Not a depiction of an actual court or court file.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* Section 3: Practical Question Launcher — "Where Does This File Go Next?" */}
+      <PracticalQuestionLauncher />
+
+      {/* Section 4: Continue Learning (Truthful Empty State / Real Progress) */}
+      <ContinueLearningSection />
+
+      {/* Section 5: Criminal Case Lifecycle Roadmap (00–17) — Preserved & Accessible */}
+      <CriminalRoadmapSection />
+
+      {/* Section 6: 14 Frequently Used Practice Directories + Active Modules 00–04 */}
+      <PracticeDirectoriesSection />
+
+      {/* Section 7: Evidence Law Spotlight (BSA / IEA / Cross-Examination / Exhibits) */}
+      <EvidenceSpotlightSection />
+
+      {/* Sections 8 & 9: Landmark Judgments & Daily Judgments (Official Court Portals) */}
+      <JudgmentsHomeSection />
+
+      {/* Section 10: Legal Terminology of the Day & Punjab Criminal Court Glossary */}
+      <TerminologyOfDaySection />
+
+      {/* Sections 11 & 12: Learning Dashboard Preview, 8 Practice Tools, Julius Caesar Cultural Visual & Proposed Access Models */}
+      <DashboardAndToolsSection />
+
+      {/* Preserved Interactive Workbenches (M02 Continuity) */}
+      <StatuteTransitionSection />
+      <AiChamberSection />
+      <EditableDiagramStudio />
+      <DraftingLabSection />
+    </div>
+  );
+}
