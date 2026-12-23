@@ -51,7 +51,7 @@ export default function PricingPreviewPage() {
           return (
             <article
               key={plan.id}
-              className="border border-[var(--border-hairline)] rounded-lg p-5 space-y-3"
+              className="border border-[var(--border-hairline)] p-5 space-y-3"
             >
               <h2 className="type-chapter-heading text-xl">
                 {plan.name.en} · <span lang="pa">{plan.name.pa}</span> ·{' '}
@@ -76,7 +76,7 @@ export default function PricingPreviewPage() {
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="w-full min-h-[44px] rounded border border-[var(--border-hairline)] opacity-60 cursor-not-allowed text-sm"
+                className="w-full min-h-[44px] border border-[var(--border-hairline)] opacity-60 cursor-not-allowed text-sm"
               >
                 {COPY.notForPurchase.en} · <span lang="pa">{COPY.notForPurchase.pa}</span> ·{' '}
                 <span lang="hi">{COPY.notForPurchase.hi}</span>

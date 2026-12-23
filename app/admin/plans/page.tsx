@@ -1,7 +1,7 @@
 'use client';
 
 import { useAcademy } from '@/components/AcademyProvider';
-import { SEED_PLANS, resolveCommercialMode, validatePlanConfig } from '@/lib/commercial/plans';
+import { SEED_PLANS, validatePlanConfig } from '@/lib/commercial/plans';
 
 /**
  * Owner-only, read-only plan configuration preview. Editing/publishing plan
@@ -10,7 +10,6 @@ import { SEED_PLANS, resolveCommercialMode, validatePlanConfig } from '@/lib/com
  */
 export default function AdminPlansPreviewPage() {
   const { authReady, isOwner } = useAcademy();
-  const { mode, paymentsEnabled, externalAiEnabled } = resolveCommercialMode();
 
   if (!authReady) {
     return <div className="mx-auto max-w-[1100px] px-4 py-10 text-sm">Loading…</div>;
@@ -31,9 +30,9 @@ export default function AdminPlansPreviewPage() {
       <header className="pb-4 border-b border-[var(--border-hairline)] space-y-2">
         <h1 className="type-chapter-heading text-3xl">Plan Configuration Preview (read-only)</h1>
         <p className="text-sm text-[var(--ink-muted)]">
-          Commercial mode: {mode} · payments {paymentsEnabled ? 'enabled' : 'disabled'} · external
-          AI {externalAiEnabled ? 'enabled' : 'disabled'}. Seed prices are unapproved examples;
-          editing is not available in preview.
+          Seed configuration in code — read-only preview. Live commercial mode is resolved
+          server-side (see /api/me/entitlements); payments remain disabled unless the triple
+          owner gate is set. Seed prices are unapproved examples; editing is not available.
         </p>
       </header>
       <div className="overflow-x-auto">
