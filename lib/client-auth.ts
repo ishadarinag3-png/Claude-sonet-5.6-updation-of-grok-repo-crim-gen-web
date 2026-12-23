@@ -35,9 +35,9 @@ const UPGRADE_MESSAGE: Record<'en' | 'pa' | 'hi', string> = {
 };
 
 const OWNER_MESSAGE: Record<'en' | 'pa' | 'hi', string> = {
-  en: 'This action is restricted to the verified sole-owner account (403).',
-  pa: 'ਇਹ ਕਾਰਵਾਈ ਸਿਰਫ਼ ਤਸਦੀਕਸ਼ੁਦਾ ਇਕੱਲੇ ਮਾਲਕ ਖਾਤੇ ਲਈ ਹੈ (403)।',
-  hi: 'यह क्रिया केवल सत्यापित एकल-मालिक खाते तक सीमित है (403)।',
+  en: 'Access is restricted for this account (403). Verify your email and sign in again; some actions are limited to the verified sole-owner account, and a plan upgrade will not unlock those.',
+  pa: 'ਇਸ ਖਾਤੇ ਲਈ ਪਹੁੰਚ ਸੀਮਤ ਹੈ (403)। ਆਪਣਾ ਈਮੇਲ ਤਸਦੀਕ ਕਰਕੇ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ; ਕੁਝ ਕਾਰਵਾਈਆਂ ਸਿਰਫ਼ ਤਸਦੀਕਸ਼ੁਦਾ ਇਕੱਲੇ ਮਾਲਕ ਖਾਤੇ ਲਈ ਹਨ ਅਤੇ ਯੋਜਨਾ ਅੱਪਗ੍ਰੇਡ ਨਾਲ ਨਹੀਂ ਖੁੱਲ੍ਹਣਗੀਆਂ।',
+  hi: 'इस खाते के लिए पहुँच सीमित है (403)। अपना ईमेल सत्यापित करके फिर साइन इन करें; कुछ क्रियाएँ केवल सत्यापित एकल-मालिक खाते तक सीमित हैं और योजना अपग्रेड से नहीं खुलेंगी।',
 };
 
 function localize(

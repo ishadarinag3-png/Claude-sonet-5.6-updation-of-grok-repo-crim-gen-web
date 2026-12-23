@@ -29,7 +29,7 @@ describe('client-auth gated POST helpers', () => {
       gatedRequestMessage(403, { code: 'ENTITLEMENT_REQUIRED' }, 'en') ?? '',
       /not included in your current plan/
     );
-    assert.match(gatedRequestMessage(403, { error: 'owner only' }, 'en') ?? '', /sole-owner/);
+    assert.match(gatedRequestMessage(403, { error: 'owner only' }, 'en') ?? '', /Access is restricted/);
     assert.equal(gatedRequestMessage(422, { errors: [] }, 'en'), null);
     assert.equal(gatedRequestMessage(200, { ok: true }, 'en'), null);
   });
