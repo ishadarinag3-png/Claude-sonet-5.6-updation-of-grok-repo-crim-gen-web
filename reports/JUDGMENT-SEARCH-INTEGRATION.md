@@ -23,3 +23,5 @@ Current `JudgmentSearchClient` is synchronous over 25 sample/draft records, has 
 - Pilot swallows SQLite FTS errors into empty results — production adapter must return 503 INDEX_UNAVAILABLE.
 - Production contract: cursor pagination, exact totalCount/facets or RESULTS_TRUNCATED notice, snippet ≤400 chars with highlight ranges, paragraph/page null until captured, authLevel C withheld pending Gate 0, search requires verified caller + judgment.search.basic, full text separate judgment.fulltext endpoint, Level C/D/unknown full-text = 404.
 - Level B badge wording: "Level B — Bulk-dataset copy · Not official-verified" with EN/PA subtext in junior contract design.
+
+Corpus note 2026-12-24 night: pilot corpus is **10,125 Level B / 822 Level D / Level A 0 / 40,969 chunks**, but the **pilot is not integrated into the app** — app search still serves the 25 in-memory sample/draft records. 10,125 must never be read as app-searchable coverage. 50 privacy demotion candidates undispositioned.
