@@ -801,27 +801,26 @@ service cloud.firestore {
 
     // Authoritative Source Corrections & Error Reports (M11)
     match /corrections/{correctionId} {
-      allow get: if isValidId(correctionId) && (isAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid));
-      allow list: if isAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid);
+      allow get: if isValidId(correctionId) && (isBootstrappedOwner() || (isSignedIn() && existing().reporterUid == request.auth.uid));
+      allow list: if isBootstrappedOwner() || (isSignedIn() && existing().reporterUid == request.auth.uid);
       allow create: if isVerifiedUser() && isValidId(correctionId) && isValidCorrection(incoming()) &&
         incoming().reporterUid == request.auth.uid &&
         incoming().status == 'open' &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isSignedIn() && isValidId(correctionId) && isValidCorrection(incoming()) &&
-        isAdmin() &&
-        (existing().status != 'resolved' || isBootstrappedOwner()) &&
+        isBootstrappedOwner() &&
         incoming().reporterUid == existing().reporterUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerNotes', 'updatedAt']);
-      allow delete: if isValidId(correctionId) && isAdmin();
+      allow delete: if isValidId(correctionId) && isBootstrappedOwner();
     }
 
     // Private User Profiles & Student Notebook/Progress/Practice Attempts
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedOwner());
+      allow list: if isBootstrappedOwner();
       allow create: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
         isValidUserProfile(incoming(), userId) &&
         request.auth.token.email != null &&
@@ -847,8 +846,8 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isBootstrappedOwner();
 
       match /notes/{noteId} {
-        allow get: if isValidId(userId) && isValidId(noteId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid));
         allow create: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) &&
           isOwner(userId) &&
           isValidStudentNote(incoming(), userId) &&
@@ -856,35 +855,35 @@ service cloud.firestore {
           incoming().updatedAt == request.time;
         allow update: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) &&
           isValidStudentNote(incoming(), userId) &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           incoming().ownerId == existing().ownerId &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'linkedSlug', 'updatedAt']);
-        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) && (isOwner(userId) || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) && isOwner(userId);
       }
 
       match /progress/{lessonId} {
-        allow get: if isValidId(userId) && isValidId(lessonId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+        allow get: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid));
         allow create: if isVerifiedUser() && isValidId(userId) && isValidId(lessonId) &&
           isOwner(userId) &&
           isValidLessonProgress(incoming(), userId, lessonId) &&
           incoming().updatedAt == request.time;
         allow update: if isVerifiedUser() && isValidId(userId) && isValidId(lessonId) &&
           isValidLessonProgress(incoming(), userId, lessonId) &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           incoming().ownerId == existing().ownerId &&
           incoming().lessonId == existing().lessonId &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['courseSlug', 'completed', 'mcqScore', 'mcqTotal', 'updatedAt']);
-        allow delete: if isValidId(userId) && isValidId(lessonId) && isAdmin();
+        allow delete: if isValidId(userId) && isValidId(lessonId) && (isOwner(userId) || isBootstrappedOwner());
       }
 
       // Phase 06 Learner-Scoped Practice Lab Branches (Isolated from Lesson Progress)
       match /practiceAttempts/{attemptId} {
-        allow get: if isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isValidId(userId) && ((isOwner(userId) && existing().ownerId == request.auth.uid));
         allow create: if isVerifiedUser() && isValidId(userId) && isValidId(attemptId) &&
           isOwner(userId) &&
           isValidPracticeAttempt(incoming(), userId, attemptId) &&
@@ -892,7 +891,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time;
         allow update: if isVerifiedUser() && isValidId(userId) && isValidId(attemptId) &&
           isValidPracticeAttempt(incoming(), userId, attemptId) &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           incoming().ownerId == existing().ownerId &&
           incoming().branchId == existing().branchId &&
           incoming().createdAt == existing().createdAt &&
@@ -902,7 +901,7 @@ service cloud.firestore {
             'currentStepId', 'outcomeStatus', 'draftRevCount', 'hasAttachmentA',
             'objectionResolved', 'orderIssued', 'latestOrderRef', 'updatedAt'
           ]);
-        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(attemptId) && (isOwner(userId) || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(attemptId) && isOwner(userId);
       }
 
       // Phase 07 Private Learner Research Reference Cards (Strictly Owner-Only)
@@ -938,9 +937,9 @@ service cloud.firestore {
         incoming().updatedByUid == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        isAdmin() && (isBootstrappedOwner() || incoming().status == 'draft');
       allow update: if isSignedIn() && isValidId(sourceId) && isValidSourceRegistry(incoming(), sourceId) &&
-        isAdmin() &&
+        isAdmin() && (isBootstrappedOwner() || (existing().status == 'draft' && incoming().status == 'draft')) &&
         incoming().sourceId == existing().sourceId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedByUid == request.auth.uid &&
@@ -950,7 +949,7 @@ service cloud.firestore {
           'permissions', 'verificationDate', 'healthStatus', 'replacementHistory',
           'notes', 'status', 'updatedByUid', 'updatedAt'
         ]);
-      allow delete: if isValidId(sourceId) && isAdmin();
+      allow delete: if isValidId(sourceId) && isBootstrappedOwner();
     }
 
     // Phase 07 Versioned Precedent Library (P07.05-P07.12)
@@ -1008,7 +1007,7 @@ service cloud.firestore {
 
     // Sole-Owner Admin Registry (Exclusive Delegation by Bootstrapped Sole Owner Only)
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isBootstrappedOwner());
       allow list: if isBootstrappedOwner();
       allow create: if isBootstrappedOwner() && isValidId(adminUid) && isValidAdminGrant(incoming(), adminUid) &&
         exists(/databases/$(database)/documents/users/$(adminUid)) &&
@@ -1020,8 +1019,8 @@ service cloud.firestore {
 
     // Immutable Sole-Owner Audit Log (Phase 04 / M09)
     match /auditEvents/{eventId} {
-      allow get: if isValidId(eventId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(eventId) && isBootstrappedOwner();
+      allow list: if isBootstrappedOwner();
       allow create: if isSignedIn() && isValidId(eventId) && isValidAuditEvent(incoming()) &&
         incoming().actorUid == request.auth.uid &&
         request.auth.token.email != null &&
@@ -1060,15 +1059,15 @@ service cloud.firestore {
 
     // Phase 08 Official Court Connectors (Admin-Only Internal Configuration)
     match /courtAdapters/{adapterId} {
-      allow get: if isValidId(adapterId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(adapterId) && isBootstrappedOwner();
+      allow list: if isBootstrappedOwner();
       allow create: if isSignedIn() && isValidId(adapterId) && isValidCourtAdapter(incoming(), adapterId) &&
         incoming().updatedByUid == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        isBootstrappedOwner();
       allow update: if isSignedIn() && isValidId(adapterId) && isValidCourtAdapter(incoming(), adapterId) &&
-        isAdmin() &&
+        isBootstrappedOwner() &&
         incoming().adapterId == existing().adapterId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedByUid == request.auth.uid &&
@@ -1079,7 +1078,7 @@ service cloud.firestore {
           'consecutiveFailures', 'lookbackDays', 'lastAttemptAt', 'lastSuccessAt',
           'updatedByUid', 'updatedAt'
         ]);
-      allow delete: if isValidId(adapterId) && isAdmin();
+      allow delete: if isValidId(adapterId) && isBootstrappedOwner();
     }
 
     // Phase 08 Public Court Connector Status Desk (Public Read-Only; Admin Write)
@@ -1088,9 +1087,9 @@ service cloud.firestore {
       allow list: if true;
       allow create: if isSignedIn() && isValidId(adapterId) && isValidPublicCourtStatus(incoming(), adapterId) &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        isBootstrappedOwner();
       allow update: if isSignedIn() && isValidId(adapterId) && isValidPublicCourtStatus(incoming(), adapterId) &&
-        isAdmin() &&
+        isBootstrappedOwner() &&
         incoming().adapterId == existing().adapterId &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1099,7 +1098,7 @@ service cloud.firestore {
           'lastSuccessAt', 'reviewedPublishedCount', 'pendingReviewCount',
           'neverAssumeEmptyNotice', 'updatedAt'
         ]);
-      allow delete: if isValidId(adapterId) && isAdmin();
+      allow delete: if isValidId(adapterId) && isBootstrappedOwner();
     }
 
     // Phase 08 Staged Intake Items (Strictly Admin-Only Prior to Owner Publish)
@@ -1131,8 +1130,8 @@ service cloud.firestore {
 
     // Phase 08 Opt-In Reader Alerts (Strictly Owner-Only & Explicit Consent)
     match /readerAlertSubscriptions/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
       allow create: if isVerifiedUser() && isValidId(userId) &&
         isOwner(userId) &&
         isValidReaderAlertSubscription(incoming(), userId) &&
@@ -1147,7 +1146,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'optedIn', 'courtTabs', 'topics', 'includeStatutes', 'frequency', 'updatedAt'
         ]);
-      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
     }
     // ---------------------------------------------------------
     // Phase 41 & Phase 49 — Verified Legal-Data & Statutory Mapping Guards
