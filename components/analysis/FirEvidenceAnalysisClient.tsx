@@ -33,6 +33,7 @@ import {
   type ContradictionSeverity,
 } from '@/lib/fir-evidence-analysis';
 import type { LanguageMode } from '@/lib/legal-data';
+import { gatedRequestMessage, jsonAuthHeaders } from '@/lib/client-auth';
 
 const LANG_OPTIONS: Array<{ id: LanguageMode; label: string }> = [
   { id: 'en', label: 'EN' },
@@ -52,7 +53,7 @@ function getSeverityBadgeClass(severity: ContradictionSeverity): string {
 }
 
 export function FirEvidenceAnalysisClient() {
-  const { language: academyLanguage } = useAcademy();
+  const { language: academyLanguage, user } = useAcademy();
   const [localLanguage, setLocalLanguage] = useState<LanguageMode | null>(null);
   const lang: LanguageMode = localLanguage ?? academyLanguage;
 
@@ -86,7 +87,7 @@ export function FirEvidenceAnalysisClient() {
     try {
       const res = await fetch('/api/fir-evidence-analysis', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           dossierId: dossier.id,
           category: selectedCategory,
@@ -102,7 +103,11 @@ export function FirEvidenceAnalysisClient() {
         errors?: string[];
       };
       if (!res.ok || !payload.ok || !payload.briefExport) {
-        setExportError(payload.errors?.join(' ') || 'Unable to generate brief export preview.');
+        setExportError(
+          gatedRequestMessage(res.status, payload, lang) ??
+            payload.errors?.join(' ') ??
+            'Unable to generate brief export preview.'
+        );
         return;
       }
       setBriefPreview(payload.briefExport);

@@ -24,7 +24,7 @@ describe('Phase 44 & 62 — /api/court-workflows & /court-workflows live HTTP ch
     assert.equal(data.watchEvaluation.demoLabel, 'DRAFT · SYNTHETIC DEMO');
   });
 
-  it('POST /api/court-workflows evaluates alerts & compiles workflows, and rejects violations with HTTP 422', async () => {
+  it('POST /api/court-workflows returns 401 anonymous for alert, compile and bad payloads (entitlement gate)', async () => {
     const alertRes = await fetch(`${BASE_URL}/api/court-workflows`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -39,13 +39,9 @@ describe('Phase 44 & 62 — /api/court-workflows & /court-workflows live HTTP ch
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(alertRes.status, 200);
+    assert.equal(alertRes.status, 401);
     assert.equal(alertRes.headers.get('cache-control'), 'no-store');
     const alertData = await alertRes.json();
-    assert.equal(alertData.ok, true);
-    assert.equal(alertData.evaluation.filingReady, false);
-    assert.equal(alertData.evaluation.demoLabel, 'DRAFT · SYNTHETIC DEMO');
-    assert.ok(alertData.evaluation.statutoryMatches.length >= 1);
 
     const compileRes = await fetch(`${BASE_URL}/api/court-workflows`, {
       method: 'POST',
@@ -58,12 +54,9 @@ describe('Phase 44 & 62 — /api/court-workflows & /court-workflows live HTTP ch
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(compileRes.status, 200);
+    assert.equal(compileRes.status, 401);
     assert.equal(compileRes.headers.get('cache-control'), 'no-store');
     const compileData = await compileRes.json();
-    assert.equal(compileData.ok, true);
-    assert.equal(compileData.compiled.exportReadiness.filingReady, false);
-    assert.equal(compileData.compiled.documentPack.filingReady, false);
 
     const badPayloads = [
       {
@@ -118,7 +111,7 @@ describe('Phase 44 & 62 — /api/court-workflows & /court-workflows live HTTP ch
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(10000),
       });
-      assert.equal(badRes.status, 422, `Expected 422 for payload ${JSON.stringify(payload)}`);
+      assert.equal(badRes.status, 401, `Expected 401 anonymous for payload ${JSON.stringify(payload)}`);
       assert.equal(badRes.headers.get('cache-control'), 'no-store');
     }
   });

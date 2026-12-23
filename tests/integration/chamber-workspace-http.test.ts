@@ -61,7 +61,7 @@ describe('Phase 45, 61 & 64 — Chamber Workspace, Research Folders & Commercial
     assert.equal(storageRes.status, 422);
   });
 
-  it('POST /api/chamber-workspace compiles a non-filing-ready printable brief and validates owner demo tier preview', async () => {
+  it('POST /api/chamber-workspace compile_brief returns 401 anonymous (entitlement gate); tier validation stays public', async () => {
     const briefRes = await fetch(`${BASE_URL}/api/chamber-workspace`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,12 +73,9 @@ describe('Phase 45, 61 & 64 — Chamber Workspace, Research Folders & Commercial
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(briefRes.status, 200);
+    assert.equal(briefRes.status, 401);
     assert.equal(briefRes.headers.get('cache-control'), 'no-store');
     const briefData = await briefRes.json();
-    assert.equal(briefData.ok, true);
-    assert.equal(briefData.brief.filingReady, false);
-    assert.equal(briefData.brief.requiresAdvocateVerification, true);
 
     const tierRes = await fetch(`${BASE_URL}/api/chamber-workspace`, {
       method: 'POST',

@@ -38,6 +38,7 @@ import {
   type ResearchFolder,
 } from '@/lib/chamber-workspace';
 import type { LanguageMode } from '@/lib/legal-data';
+import { gatedRequestMessage, jsonAuthHeaders } from '@/lib/client-auth';
 
 type ActiveTab = 'folders' | 'chamber' | 'tiers';
 
@@ -49,7 +50,7 @@ const LANG_OPTIONS: Array<{ id: LanguageMode; label: string }> = [
 ];
 
 export function ChamberWorkspaceClient() {
-  const { language: academyLanguage } = useAcademy();
+  const { language: academyLanguage, user } = useAcademy();
   const [localLanguage, setLocalLanguage] = useState<LanguageMode | null>(null);
   const lang: LanguageMode = localLanguage ?? academyLanguage;
 
@@ -129,7 +130,7 @@ export function ChamberWorkspaceClient() {
       if (isSeeded) {
         const res = await fetch('/api/chamber-workspace', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await jsonAuthHeaders(user),
           body: JSON.stringify({
             action: 'compile_brief',
             folderId: selectedFolder.id,
@@ -140,6 +141,11 @@ export function ChamberWorkspaceClient() {
         const data = await res.json();
         if (res.ok && data.ok && data.brief) {
           setCompiledBrief(data.brief as PrintableResearchBrief);
+          return;
+        }
+        const gated = gatedRequestMessage(res.status, data, lang);
+        if (gated) {
+          setFolderFeedback({ kind: 'err', message: gated });
           return;
         }
       }
@@ -203,7 +209,7 @@ export function ChamberWorkspaceClient() {
     try {
       const res = await fetch('/api/chamber-workspace', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           action: 'validate_tier_config',
           config: {
@@ -223,7 +229,9 @@ export function ChamberWorkspaceClient() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        const msg = Array.isArray(data.errors) ? data.errors.join(' ') : data.error || 'Rejected by server guardrail.';
+        const msg =
+          gatedRequestMessage(res.status, data, lang) ??
+          (Array.isArray(data.errors) ? data.errors.join(' ') : data.error || 'Rejected by server guardrail.');
         setTierValidationMsg({ kind: 'err', message: `HTTP ${res.status} Guardrail Enforced: ${msg}` });
         return;
       }

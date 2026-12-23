@@ -1,32 +1,20 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-const BASE_URL = process.env.INTEGRATION_BASE_URL || 'http://127.0.0.1:3000';
+const BASE_URL = process.env.SMOKE_BASE_URL || process.env.INTEGRATION_BASE_URL || 'http://127.0.0.1:3000';
 
 describe('Phase 55 & 65 HTTP Integration: /api/release-readiness and /release-readiness', () => {
-  it('GET /api/release-readiness returns 200 with 10-point gate, at most 5 policy checks PASS, Gate #10 HOLD, and no-store', async () => {
+  it('GET /api/release-readiness returns 401 anonymous (sole-owner gate) with no-store', async () => {
     const res = await fetch(`${BASE_URL}/api/release-readiness`, {
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 401);
     assert.ok((res.headers.get('cache-control') || '').includes('no-store'));
 
     const data = await res.json();
-    assert.equal(data.policy.readyForProductionDeploy, false);
-    assert.equal(data.policy.paymentProcessingEnabled, false);
-    assert.equal(data.policy.paidAiEnabled, false);
-    assert.equal(data.policy.goodLawAllowed, false);
-    assert.equal(data.policy.filingReadyAllowed, false);
-    assert.equal(data.report.readyForProductionDeploy, false);
-    assert.equal(data.report.gates.length, 10);
-    assert.ok(data.report.technicalGatesPassed <= 5);
-    for (const index of [4, 5, 6, 8]) assert.equal(data.report.gates[index].status, 'hold_pending_owner_signoff');
-    assert.equal(data.report.gates[9].status, 'hold_pending_owner_signoff');
-    assert.equal(data.report.legalAuditSummary.rulesPassed, 7);
-    assert.equal(data.report.firestoreCollections.length, 7);
   });
 
-  it('POST /api/release-readiness compiles printable staging dossier locked to filingReady: false & readyForProductionDeploy: false', async () => {
+  it('POST /api/release-readiness compile_dossier returns 401 anonymous (sole-owner gate)', async () => {
     const res = await fetch(`${BASE_URL}/api/release-readiness`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -37,18 +25,13 @@ describe('Phase 55 & 65 HTTP Integration: /api/release-readiness and /release-re
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 401);
     assert.ok((res.headers.get('cache-control') || '').includes('no-store'));
 
     const data = await res.json();
-    assert.equal(data.ok, true);
-    assert.equal(data.filingReady, false);
-    assert.equal(data.readyForProductionDeploy, false);
-    assert.ok(data.printableText.includes('FILING-READY: FALSE'));
-    assert.ok(data.printableText.includes('READY-FOR-PRODUCTION-DEPLOY: FALSE'));
   });
 
-  it('POST /api/release-readiness rejects unsafe override attempts with HTTP 422', async () => {
+  it('POST /api/release-readiness unsafe overrides return 401 anonymous before validation (sole-owner gate)', async () => {
     const badPayloads = [
       { action: 'validate_override', readyForProductionDeploy: true },
       { action: 'validate_override', filingReady: true },
@@ -70,11 +53,9 @@ describe('Phase 55 & 65 HTTP Integration: /api/release-readiness and /release-re
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(10000),
       });
-      assert.equal(res.status, 422);
+      assert.equal(res.status, 401);
       assert.ok((res.headers.get('cache-control') || '').includes('no-store'));
       const data = await res.json();
-      assert.equal(data.ok, false);
-      assert.ok(Array.isArray(data.reasons) && data.reasons.length > 0);
     }
   });
 

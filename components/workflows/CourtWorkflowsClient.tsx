@@ -34,6 +34,8 @@ import {
   type WorkflowLanguageMode,
 } from '@/lib/court-workflows-alerts';
 import type { LegalUpdateCourt } from '@/lib/punjab-legal-updates';
+import { useAcademy } from '@/components/AcademyProvider';
+import { gatedRequestMessage, jsonAuthHeaders } from '@/lib/client-auth';
 
 const LANGUAGE_OPTIONS: ReadonlyArray<{ id: WorkflowLanguageMode; label: string }> = [
   { id: 'en', label: 'English' },
@@ -43,6 +45,7 @@ const LANGUAGE_OPTIONS: ReadonlyArray<{ id: WorkflowLanguageMode; label: string 
 ];
 
 export function CourtWorkflowsClient() {
+  const { user } = useAcademy();
   const [language, setLanguage] = useState<WorkflowLanguageMode>('en');
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<CourtWorkflowId>(
     'anticipatory-bail-bnss-482'
@@ -110,7 +113,7 @@ export function CourtWorkflowsClient() {
     try {
       const res = await fetch('/api/court-workflows', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           action: 'compile_workflow',
           workflowId: activeWorkflow.id,
@@ -121,7 +124,8 @@ export function CourtWorkflowsClient() {
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setCompileStatusMsg(
-          Array.isArray(data.errors) ? data.errors.join(' ') : 'Compilation rejected.'
+          gatedRequestMessage(res.status, data, language) ??
+            (Array.isArray(data.errors) ? data.errors.join(' ') : 'Compilation rejected.')
         );
       } else {
         setServerCompiled(data.compiled as CompiledWorkflowSuccess);
@@ -158,7 +162,7 @@ export function CourtWorkflowsClient() {
     try {
       const res = await fetch('/api/court-workflows', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           action: 'evaluate_alert',
           rule: {
@@ -173,7 +177,8 @@ export function CourtWorkflowsClient() {
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setAlertError(
-          Array.isArray(data.errors) ? data.errors.join(' ') : 'Watch rule rejected.'
+          gatedRequestMessage(res.status, data, language) ??
+            (Array.isArray(data.errors) ? data.errors.join(' ') : 'Watch rule rejected.')
         );
       } else {
         setAlertResult(data.evaluation as CitationAlertEvaluationSuccess);

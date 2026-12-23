@@ -30,7 +30,7 @@ describe('Phase 57 — Digital Advocate Diary HTTP Integration', () => {
     assert.equal(data.matters.every((m) => m.syntheticPracticeRecord === true), true);
   });
 
-  it('POST /api/advocate-diary rejects unencrypted confidential client notes with HTTP 422 and validates synthetic matter/adjournment/task actions', async () => {
+  it('POST /api/advocate-diary returns 401 anonymous for all actions (entitlement gate)', async () => {
     const blockedRes = await fetch(`${BASE_URL}/api/advocate-diary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -47,7 +47,7 @@ describe('Phase 57 — Digital Advocate Diary HTTP Integration', () => {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(blockedRes.status, 422);
+    assert.equal(blockedRes.status, 401);
     assert.match(blockedRes.headers.get('cache-control') || '', /no-store/i);
 
     const createRes = await fetch(`${BASE_URL}/api/advocate-diary`, {
@@ -65,14 +65,11 @@ describe('Phase 57 — Digital Advocate Diary HTTP Integration', () => {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(createRes.status, 200);
+    assert.equal(createRes.status, 401);
     const created = (await createRes.json()) as {
       ok: boolean;
       matter: { id: string; syntheticPracticeRecord: boolean; confidentialClientNotesBlocked: boolean };
     };
-    assert.equal(created.ok, true);
-    assert.equal(created.matter.syntheticPracticeRecord, true);
-    assert.equal(created.matter.confidentialClientNotesBlocked, true);
 
     const adjRes = await fetch(`${BASE_URL}/api/advocate-diary`, {
       method: 'POST',
@@ -87,10 +84,8 @@ describe('Phase 57 — Digital Advocate Diary HTTP Integration', () => {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(adjRes.status, 200);
+    assert.equal(adjRes.status, 401);
     const adjData = (await adjRes.json()) as { ok: boolean; matter: { nextHearingDate: string } };
-    assert.equal(adjData.ok, true);
-    assert.equal(adjData.matter.nextHearingDate, '2027-01-08');
 
     const taskRes = await fetch(`${BASE_URL}/api/advocate-diary`, {
       method: 'POST',
@@ -104,9 +99,7 @@ describe('Phase 57 — Digital Advocate Diary HTTP Integration', () => {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(taskRes.status, 200);
+    assert.equal(taskRes.status, 401);
     const taskData = (await taskRes.json()) as { ok: boolean; matter: { tasks: unknown[] } };
-    assert.equal(taskData.ok, true);
-    assert.ok(taskData.matter.tasks.length >= 1);
   });
 });

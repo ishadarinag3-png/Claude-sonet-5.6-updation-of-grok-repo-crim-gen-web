@@ -20,7 +20,7 @@ describe('Phase 58 & 59 — FIR, Charge-Sheet & Evidence Analysis HTTP Integrati
     assert.equal(data.dossiers[0].editorialStage, 'draft');
   });
 
-  it('POST /api/fir-evidence-analysis rejects filingReady: true and unencrypted localStorage persistence with HTTP 422', async () => {
+  it('POST /api/fir-evidence-analysis returns 401 anonymous before validation (entitlement gate)', async () => {
     const filingRes = await fetch(`${BASE_URL}/api/fir-evidence-analysis`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -30,7 +30,7 @@ describe('Phase 58 & 59 — FIR, Charge-Sheet & Evidence Analysis HTTP Integrati
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(filingRes.status, 422);
+    assert.equal(filingRes.status, 401);
     assert.equal(filingRes.headers.get('cache-control'), 'no-store');
 
     const storageRes = await fetch(`${BASE_URL}/api/fir-evidence-analysis`, {
@@ -43,11 +43,11 @@ describe('Phase 58 & 59 — FIR, Charge-Sheet & Evidence Analysis HTTP Integrati
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(storageRes.status, 422);
+    assert.equal(storageRes.status, 401);
     assert.equal(storageRes.headers.get('cache-control'), 'no-store');
   });
 
-  it('POST /api/fir-evidence-analysis returns contradiction matrix and non-filing-ready brief summary', async () => {
+  it('POST /api/fir-evidence-analysis brief export returns 401 anonymous (entitlement gate)', async () => {
     const res = await fetch(`${BASE_URL}/api/fir-evidence-analysis`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -59,13 +59,9 @@ describe('Phase 58 & 59 — FIR, Charge-Sheet & Evidence Analysis HTTP Integrati
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 401);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     const data = await res.json();
-    assert.equal(data.ok, true);
-    assert.ok(Array.isArray(data.analysis.contradictions) && data.analysis.contradictions.length >= 4);
-    assert.ok(data.analysis.customNoteFindings.length >= 1);
-    assert.equal(data.briefExport.readiness.filingReady, false);
-    assert.equal(data.briefExport.readiness.requiresAdvocateVerification, true);
+    
   });
 });

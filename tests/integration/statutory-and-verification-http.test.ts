@@ -16,7 +16,7 @@ describe('Phase 41 & Legal-Verification Server Endpoint Enforcement (HTTP Integr
     assert.ok(data.results.some((r) => r.id === 'map-ipc-415-420-bns-318' && r.cardinality === 'many-to-one'));
   });
 
-  it('POST /api/statutory-comparison rejects URL-only verification and invalid correspondence with HTTP 422', async () => {
+  it('POST /api/statutory-comparison verified-stage transition returns 401 anonymous (sole-owner gate)', async () => {
     const res = await fetch(`${BASE_URL}/api/statutory-comparison`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -36,18 +36,18 @@ describe('Phase 41 & Legal-Verification Server Endpoint Enforcement (HTTP Integr
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(res.status, 422);
+    assert.equal(res.status, 401);
     assert.match(res.headers.get('cache-control') || '', /no-store/i);
   });
 
-  it('POST /api/legal-verification rejects good_law, blocks unencrypted client notes, and marks briefs non-filing-ready', async () => {
+  it('POST /api/legal-verification returns 401 anonymous for all actions (sole-owner gate)', async () => {
     const goodLawRes = await fetch(`${BASE_URL}/api/legal-verification`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'validate_treatment', status: 'good_law', evidenceCount: 0 }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(goodLawRes.status, 422);
+    assert.equal(goodLawRes.status, 401);
 
     const storageRes = await fetch(`${BASE_URL}/api/legal-verification`, {
       method: 'POST',
@@ -60,7 +60,7 @@ describe('Phase 41 & Legal-Verification Server Endpoint Enforcement (HTTP Integr
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(storageRes.status, 422);
+    assert.equal(storageRes.status, 401);
 
     const briefRes = await fetch(`${BASE_URL}/api/legal-verification`, {
       method: 'POST',
@@ -71,10 +71,8 @@ describe('Phase 41 & Legal-Verification Server Endpoint Enforcement (HTTP Integr
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(briefRes.status, 200);
+    assert.equal(briefRes.status, 401);
     const brief = (await briefRes.json()) as { filingReady: boolean; excludedUnverifiedIds: string[] };
-    assert.equal(brief.filingReady, false);
-    assert.deepEqual(brief.excludedUnverifiedIds, ['d1']);
   });
 
   it('GET /law-comparison renders Phase 41 Bidirectional Statutory Engine', async () => {

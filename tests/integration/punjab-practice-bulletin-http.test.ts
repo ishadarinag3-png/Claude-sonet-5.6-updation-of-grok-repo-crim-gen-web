@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const BASE_URL = process.env.SMOKE_BASE_URL || process.env.INTEGRATION_BASE_URL || process.env.CLPAV4_BASE_URL || 'http://127.0.0.1:3000';
 
 describe('Phase 49 — Punjab Practice Bulletin live HTTP API', () => {
-  it('GET /api/punjab-practice-bulletin returns synthetic bulletins, policy locks, and compiled brief preview', async () => {
+  it('GET /api/punjab-practice-bulletin returns synthetic bulletins and policy locks; compile returns 401 anonymous (sole-owner gate)', async () => {
     const res = await fetch(`${BASE_URL}/api/punjab-practice-bulletin`);
     assert.equal(res.status, 200);
     const data = await res.json();
@@ -17,11 +17,8 @@ describe('Phase 49 — Punjab Practice Bulletin live HTTP API', () => {
 
     const firstId = data.items[0].id;
     const compileRes = await fetch(`${BASE_URL}/api/punjab-practice-bulletin?compile=${encodeURIComponent(firstId)}&lang=bilingual`);
-    assert.equal(compileRes.status, 200);
+    assert.equal(compileRes.status, 401);
     const compiled = await compileRes.json();
-    assert.equal(compiled.ok, true);
-    assert.equal(compiled.brief.filingReady, false);
-    assert.equal(compiled.brief.readiness.requiresAdvocateVerification, true);
   });
 
   it('GET /api/punjab-practice-bulletin rejects good_law query with HTTP 422', async () => {
@@ -92,7 +89,5 @@ describe('Phase 49 — Punjab Practice Bulletin live HTTP API', () => {
     });
     assert.equal(okTransition.status, 401);
     const okData = await okTransition.json();
-    assert.equal(okData.ok, false);
-    assert.equal(okData.filingReady, false);
   });
 });

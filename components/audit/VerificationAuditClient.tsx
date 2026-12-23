@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAcademy } from '@/components/AcademyProvider';
+import { gatedRequestMessage, jsonAuthHeaders } from '@/lib/client-auth';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -155,7 +156,7 @@ export function VerificationAuditClient() {
     try {
       const res = await fetch('/api/verification-audit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           action: 'compile_audit_report',
           moduleFilter,
@@ -163,7 +164,11 @@ export function VerificationAuditClient() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setCompileError(data.error || 'Failed to compile audit summary.');
+        setCompileError(
+          gatedRequestMessage(res.status, data, language) ??
+            data.error ??
+            'Failed to compile audit summary.'
+        );
         return;
       }
       setCompiledReport(data as CompiledAuditReportSuccess);

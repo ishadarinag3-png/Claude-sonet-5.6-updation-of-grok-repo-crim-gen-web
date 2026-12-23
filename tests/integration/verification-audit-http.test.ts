@@ -1,30 +1,21 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-const BASE_URL = process.env.INTEGRATION_BASE_URL || 'http://127.0.0.1:3000';
+const BASE_URL = process.env.SMOKE_BASE_URL || process.env.INTEGRATION_BASE_URL || 'http://127.0.0.1:3000';
 
 describe('Phase 53 & 54 — /api/verification-audit & /verification-audit live HTTP integration', () => {
-  it('GET /api/verification-audit returns 7-rule compliance scorecard, editorial queue, and policy with Cache-Control: no-store', async () => {
+  it('GET /api/verification-audit returns 401 anonymous (sole-owner gate) with Cache-Control: no-store', async () => {
     const res = await fetch(`${BASE_URL}/api/verification-audit?module=statutory_mapping`, {
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 401);
     assert.equal(res.headers.get('cache-control'), 'no-store');
 
     const data = await res.json();
-    assert.equal(data.report.overallPassed, true);
-    assert.equal(data.report.totalRulesChecked, 7);
-    assert.equal(data.report.rulesPassedCount, 7);
-    assert.equal(data.report.exportReadiness.filingReady, false);
-    assert.equal(data.policy.goodLawAllowed, false);
-    assert.equal(data.policy.paymentProcessingEnabled, false);
-    assert.equal(data.policy.paidAiEnabled, false);
-    assert.equal(data.policy.paidClientReferralsAllowed, false);
-    assert.ok(Array.isArray(data.queue) && data.queue.length > 0);
-    assert.ok(data.queue.every((q: { moduleKey: string }) => q.moduleKey === 'statutory_mapping'));
+    assert.ok(typeof data.error === 'string');
   });
 
-  it('POST /api/verification-audit evaluates valid 4-part review & compiles audit report, and rejects guardrail violations with HTTP 422', async () => {
+  it('POST /api/verification-audit returns 401 anonymous for review, compile and bad payloads (sole-owner gate)', async () => {
     const validReviewRes = await fetch(`${BASE_URL}/api/verification-audit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -46,8 +37,6 @@ describe('Phase 53 & 54 — /api/verification-audit & /verification-audit live H
     assert.equal(validReviewRes.status, 401);
     assert.equal(validReviewRes.headers.get('cache-control'), 'no-store');
     const validReview = await validReviewRes.json();
-    assert.equal(validReview.ok, false);
-    assert.equal(validReview.filingReady, false);
 
     const compileRes = await fetch(`${BASE_URL}/api/verification-audit`, {
       method: 'POST',
@@ -58,11 +47,9 @@ describe('Phase 53 & 54 — /api/verification-audit & /verification-audit live H
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(compileRes.status, 200);
+    assert.equal(compileRes.status, 401);
     assert.equal(compileRes.headers.get('cache-control'), 'no-store');
     const compiled = await compileRes.json();
-    assert.equal(compiled.ok, true);
-    assert.equal(compiled.filingReady, false);
 
     const badPayloads = [
       {
@@ -148,7 +135,7 @@ describe('Phase 53 & 54 — /api/verification-audit & /verification-audit live H
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(10000),
       });
-      assert.equal(badRes.status, 422, `Expected 422 for payload ${JSON.stringify(payload)}`);
+      assert.equal(badRes.status, 401, `Expected 401 anonymous for payload ${JSON.stringify(payload)}`);
       assert.equal(badRes.headers.get('cache-control'), 'no-store');
     }
   });

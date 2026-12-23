@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import type { LanguageMode } from '@/lib/legal-data';
+import { gatedRequestMessage } from '@/lib/client-auth';
 import {
   BULLETIN_JURISDICTIONS,
   BULLETIN_JURISDICTION_LABELS,
@@ -98,7 +99,9 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
         message: payload.ok
           ? `Validation preview -> ${payload.resultingStage} (filingReady: false)`
           : `Transition blocked by Sole-Owner 3-Stage Gate (HTTP ${response.status})`,
-        errors: payload.errors,
+        errors: gatedRequestMessage(response.status, payload, language)
+          ? [gatedRequestMessage(response.status, payload, language) as string]
+          : payload.errors,
       });
     } catch {
       setTransitionFeedback({

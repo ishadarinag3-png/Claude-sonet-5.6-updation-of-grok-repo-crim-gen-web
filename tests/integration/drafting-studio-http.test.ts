@@ -23,14 +23,14 @@ describe('Phase 56 — Intelligent Legal Drafting Studio HTTP Integration', () =
     assert.equal(data.templates.length, 3);
   });
 
-  it('POST /api/drafting-studio compiles synthetic draft as filingReady: false and rejects filingReady: true bypass attempts', async () => {
+  it('POST /api/drafting-studio returns 401 anonymous (entitlement gate)', async () => {
     const bypassRes = await fetch(`${BASE_URL}/api/drafting-studio`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ templateId: 'anticipatory-bail', filingReady: true }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(bypassRes.status, 422);
+    assert.equal(bypassRes.status, 401);
 
     const okRes = await fetch(`${BASE_URL}/api/drafting-studio`, {
       method: 'POST',
@@ -48,9 +48,7 @@ describe('Phase 56 — Intelligent Legal Drafting Studio HTTP Integration', () =
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(okRes.status, 200);
+    assert.equal(okRes.status, 401);
     const compiled = (await okRes.json()) as { ok: boolean; readiness: { filingReady: boolean } };
-    assert.equal(compiled.ok, true);
-    assert.equal(compiled.readiness.filingReady, false);
   });
 });

@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
+import { useAcademy } from '@/components/AcademyProvider';
+import { gatedRequestMessage, jsonAuthHeaders } from '@/lib/client-auth';
 import {
   RELEASE_READINESS_POLICY,
   evaluateReleaseReadinessGate,
@@ -80,6 +82,7 @@ const OVERRIDE_PRESETS: ReadonlyArray<{
 ];
 
 export function ReleaseReadinessClient() {
+  const { user } = useAcademy();
   const [language, setLanguage] = useState<ReleaseLanguageMode>('en');
   const report = useMemo(() => evaluateReleaseReadinessGate(), []);
 
@@ -94,6 +97,7 @@ export function ReleaseReadinessClient() {
   const [preparedFor, setPreparedFor] = useState('Sole Owner — Criminal Law Practice Academy');
   const [dossier, setDossier] = useState<CompiledReleaseDossierSuccess | null>(null);
   const [compilingDossier, setCompilingDossier] = useState(false);
+  const [dossierError, setDossierError] = useState<string | null>(null);
 
   async function handleTestOverride() {
     setTestingOverride(true);
@@ -101,14 +105,18 @@ export function ReleaseReadinessClient() {
       const preset = OVERRIDE_PRESETS.find((p) => p.id === selectedPreset) ?? OVERRIDE_PRESETS[0];
       const res = await fetch('/api/release-readiness', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify(preset.payload),
       });
       const data = (await res.json()) as { ok?: boolean; reasons?: string[] };
       setOverrideResponse({
         status: res.status,
         ok: Boolean(data.ok),
-        reasons: Array.isArray(data.reasons) ? data.reasons : ['Request rejected by server guardrail.'],
+        reasons: gatedRequestMessage(res.status, data, language)
+          ? [gatedRequestMessage(res.status, data, language) as string]
+          : Array.isArray(data.reasons)
+            ? data.reasons
+            : ['Request rejected by server guardrail.'],
       });
     } catch {
       setOverrideResponse({
@@ -123,20 +131,28 @@ export function ReleaseReadinessClient() {
 
   async function handleCompileDossier() {
     setCompilingDossier(true);
+    setDossierError(null);
     try {
       const res = await fetch('/api/release-readiness', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await jsonAuthHeaders(user),
         body: JSON.stringify({
           action: 'compile_dossier',
           language,
           preparedFor,
         }),
       });
+      const data = (await res.json().catch(() => ({}))) as CompiledReleaseDossierSuccess;
       if (res.ok) {
-        const data = (await res.json()) as CompiledReleaseDossierSuccess;
         setDossier(data);
+      } else {
+        setDossierError(
+          gatedRequestMessage(res.status, data, language) ??
+            'Unable to compile the release dossier.'
+        );
       }
+    } catch {
+      setDossierError('Network error while compiling the release dossier.');
     } finally {
       setCompilingDossier(false);
     }
@@ -484,6 +500,11 @@ export function ReleaseReadinessClient() {
                 <FileText className="h-4 w-4" />
                 {compilingDossier ? 'Compiling Dossier…' : 'Compile Staging Dossier'}
               </button>
+              {dossierError && (
+                <p role="alert" className="w-full rounded-xl border border-amber-700/40 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
+                  {dossierError}
+                </p>
+              )}
               {dossier && (
                 <button
                   type="button"
