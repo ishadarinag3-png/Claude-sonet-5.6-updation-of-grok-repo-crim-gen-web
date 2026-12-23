@@ -17,3 +17,9 @@ Replace fixture engine with server-side adapter over offset-bearing corpus/OpenS
 
 ## Existing UI finding (junior review)
 Current `JudgmentSearchClient` is synchronous over 25 sample/draft records, has no loading state, and its error state co-renders with empty state. Prototype therefore uses a discriminated idle/loading/error/empty/results state union and renders exactly one. Existing 25 records must not be labelled Level B; level comes only from real corpus provenance. EN/PA/HI strings for new states are required before production UI integration.
+
+## Junior findings incorporated
+- Pilot `search_grouped.py` has NO default Level D exclusion (exact/BM25/registry paths) — prototype fixes this by filtering D before ranking; pilot must be patched before any exposure.
+- Pilot swallows SQLite FTS errors into empty results — production adapter must return 503 INDEX_UNAVAILABLE.
+- Production contract: cursor pagination, exact totalCount/facets or RESULTS_TRUNCATED notice, snippet ≤400 chars with highlight ranges, paragraph/page null until captured, authLevel C withheld pending Gate 0, search requires verified caller + judgment.search.basic, full text separate judgment.fulltext endpoint, Level C/D/unknown full-text = 404.
+- Level B badge wording: "Level B — Bulk-dataset copy · Not official-verified" with EN/PA subtext in junior contract design.
