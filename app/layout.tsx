@@ -88,7 +88,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('clpa_theme');var r=document.documentElement;if(t==='imperial'){r.classList.add('dark');}else if(t==='reading'){r.classList.add('reading-mode');}var w=localStorage.getItem('clpa_reading_width');if(w){r.dataset.readingWidth=w;}var s=localStorage.getItem('clpa_reading_size');if(s){r.dataset.readingSize=s;}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('clpa_theme');var r=document.documentElement;if(t==='imperial'){r.classList.add('dark');}else if(t==='reading'){r.classList.add('reading-mode');}var w=localStorage.getItem('clpa_reading_width');if(w){r.dataset.readingWidth=w;}var s=localStorage.getItem('clpa_reading_size');if(s){r.dataset.readingSize=s;}var l=localStorage.getItem('clpa_lang');r.lang=(l==='pa'||l==='hi')?l:'en';}catch(e){}})();`;
 
 export default function RootLayout({
   children,

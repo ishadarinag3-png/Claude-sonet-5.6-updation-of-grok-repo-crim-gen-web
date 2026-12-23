@@ -422,7 +422,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
           </p>
         )}
         {sheetText && (
-          <pre
+          <pre tabIndex={0} role="region" aria-label="Printable study sheet"
             data-testid="phase52-study-sheet"
             className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto"
           >

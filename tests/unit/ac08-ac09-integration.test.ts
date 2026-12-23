@@ -269,8 +269,8 @@ describe('Academic Content AC08 (Phase 18) & AC09 (Phase 19) additive Neon High 
     const root = process.cwd();
     const courses = readFileSync(path.join(root, 'components/CoursesDirectoryClient.tsx'), 'utf8');
     const lesson = readFileSync(path.join(root, 'components/LessonDetailClient.tsx'), 'utf8');
-    assert.ok(courses.includes('<AcademicPhase01CompanionPanel />'));
-    assert.ok(courses.includes('<AcademicPhasesCompanionPanel />'));
+    assert.ok(courses.includes('m.AcademicPhase01CompanionPanel'));
+    assert.ok(courses.includes('m.AcademicPhasesCompanionPanel'));
     assert.ok(lesson.includes('<AcademicPhase01CompanionPanel compactHeader />'));
     assert.ok(lesson.includes('getAcademicStudyPhasesForLesson(course.slug, lesson.slug)'));
     assert.ok(lesson.includes('<AcademicPhasesCompanionPanel'));

@@ -186,7 +186,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setExploreSheetOpen(!exploreSheetOpen)}
             aria-expanded={exploreSheetOpen}
-            aria-label="Toggle explore academy navigation drawer"
+            aria-label={`${strings.nav.explore} — Toggle explore academy navigation drawer`}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               exploreSheetOpen
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
@@ -201,7 +201,7 @@ export function MobileNavigation() {
             type="button"
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
-            aria-label="Open global academy search"
+            aria-label={`${strings.nav.search} — Open global academy search`}
             className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />

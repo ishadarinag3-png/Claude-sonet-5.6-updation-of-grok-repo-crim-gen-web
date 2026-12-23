@@ -673,7 +673,7 @@ export function FirEvidenceAnalysisClient() {
               </ul>
             </div>
 
-            <pre className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto max-h-72">
+            <pre tabIndex={0} role="region" aria-label="FIR evidence brief preview" className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto max-h-72">
               {briefPreview.summaryText}
             </pre>
           </div>
