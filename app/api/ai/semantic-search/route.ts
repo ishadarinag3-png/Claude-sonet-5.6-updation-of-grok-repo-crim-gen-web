@@ -4,6 +4,7 @@ import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
 import { SEARCHABLE_KNOWLEDGE_CORPUS } from '@/lib/legal-data';
 import {
   acquireAiQuotaLease,
+  assertJsonContentType,
   guardErrorToResponse,
   jsonNoStore,
   readBoundedRequestBytes,
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
     await requireAiEntitlement(caller, 'ai.semantic_search');
     lease = acquireAiQuotaLease(caller, SEMANTIC_SEARCH_QUOTA);
 
+    assertJsonContentType(req);
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);
     let body: unknown;
     try {

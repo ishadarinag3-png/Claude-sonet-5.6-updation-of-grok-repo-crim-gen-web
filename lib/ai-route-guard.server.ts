@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import net from 'node:net';
 import { NextResponse } from 'next/server';
 import { ACADEMY_IDENTITY } from '@/lib/env';
 import { EntitlementError, type EntitlementSnapshot } from '@/lib/commercial/entitlements';
@@ -207,14 +208,25 @@ export async function verifyFirebaseIdToken(
 }
 
 export function extractClientIp(req: Request): string {
+  // Forwarded headers are spoofable unless a trusted proxy overwrites them.
+  // Only honour them when the deployment explicitly opts in.
+  if (process.env.CLPA_TRUST_PROXY_HEADERS !== 'true') return 'unknown';
   const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first.slice(0, 64);
+  const candidates = [
+    ...(forwarded ? forwarded.split(',').map((v) => v.trim()) : []),
+    req.headers.get('x-real-ip')?.trim() ?? '',
+  ];
+  for (const candidate of candidates) {
+    if (candidate && net.isIP(candidate)) return candidate.slice(0, 64);
   }
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp.slice(0, 64);
   return 'unknown';
+}
+
+export function assertJsonContentType(req: Request): void {
+  const mediaType = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json' && !mediaType.endsWith('+json')) {
+    throw new AiGuardError('Expected an application/json request body.', 415);
+  }
 }
 
 export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiCaller> {
@@ -267,108 +279,104 @@ export function ownerAuthorizationError(error: unknown) {
     filingReady: false, stagingOnly: true, approvalGranted: false }, { status });
 }
 
-interface QuotaBucket {
-  timestamps: number[];
-}
+interface QuotaBucket { timestamps: number[]; expiresAt: number; }
+interface ConcurrencyEntry { count: number; expiresAt: number; }
+
+export const AI_QUOTA_STORE_MAX_KEYS = 10_000;
+export const AI_CONCURRENCY_STORE_MAX_KEYS = 10_000;
+const CONCURRENCY_TTL_MS = 10 * 60_000;
 
 const quotaStore = new Map<string, QuotaBucket>();
-const concurrencyStore = new Map<string, number>();
+const concurrencyStore = new Map<string, ConcurrencyEntry>();
 
-function pruneAndCheckBucket(
-  bucketKey: string,
-  maxRequests: number,
-  windowMs: number,
-  nowMs: number
-): { allowed: boolean; retryAfterSeconds: number } {
-  let bucket = quotaStore.get(bucketKey);
-  if (!bucket) {
-    bucket = { timestamps: [] };
-    quotaStore.set(bucketKey, bucket);
+function sweepExpired<V extends { expiresAt: number }>(store: Map<string, V>, nowMs: number): void {
+  for (const [key, value] of store) {
+    if (value.expiresAt <= nowMs) store.delete(key);
   }
+}
 
-  const cutoff = nowMs - windowMs;
-  bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
+let lastQuotaSweepMs = 0;
+function ensureCapacity<V extends { expiresAt: number }>(
+  store: Map<string, V>, maxKeys: number, nowMs: number, newKeys = 1
+): void {
+  if (store.size + newKeys <= maxKeys) return;
+  sweepExpired(store, nowMs);
+  // Fail closed: never evict unexpired quota/concurrency state, as that
+  // would hand an attacker a quota reset by flooding distinct keys.
+  if (store.size + newKeys > maxKeys) {
+    throw new AiGuardError('AI request capacity is temporarily full. Please retry shortly.', 429, 30);
+  }
+}
 
-  if (bucket.timestamps.length >= maxRequests) {
-    const oldest = bucket.timestamps[0] ?? nowMs;
-    const retryMs = Math.max(1000, oldest + windowMs - nowMs);
+function checkBucket(key: string, max: number, windowMs: number, nowMs: number) {
+  const bucket = quotaStore.get(key);
+  if (!bucket) return { allowed: true, retryAfterSeconds: 0 };
+  bucket.timestamps = bucket.timestamps.filter((ts) => ts > nowMs - windowMs);
+  if (bucket.timestamps.length === 0) { quotaStore.delete(key); return { allowed: true, retryAfterSeconds: 0 }; }
+  if (bucket.timestamps.length >= max) {
+    const retryMs = Math.max(1000, (bucket.timestamps[0] ?? nowMs) + windowMs - nowMs);
     return { allowed: false, retryAfterSeconds: Math.ceil(retryMs / 1000) };
   }
-
-  bucket.timestamps.push(nowMs);
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
-export interface QuotaLease {
-  release: () => void;
+function commitBucket(key: string, windowMs: number, nowMs: number): void {
+  let bucket = quotaStore.get(key);
+  if (bucket) quotaStore.delete(key); // refresh LRU position
+  else { ensureCapacity(quotaStore, AI_QUOTA_STORE_MAX_KEYS, nowMs); bucket = { timestamps: [], expiresAt: 0 }; }
+  bucket.timestamps.push(nowMs);
+  bucket.expiresAt = nowMs + windowMs;
+  quotaStore.set(key, bucket);
 }
+
+export interface QuotaLease { release: () => void; }
 
 export function acquireAiQuotaLease(
   caller: { uid: string; ip: string },
   config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
   nowMs = Date.now()
 ): QuotaLease {
+  sweepExpired(concurrencyStore, nowMs);
+  if (nowMs - lastQuotaSweepMs >= 60_000) { sweepExpired(quotaStore, nowMs); lastQuotaSweepMs = nowMs; }
   const concKey = `${config.routeKey}:conc:${caller.uid}`;
-  const currentConcurrent = concurrencyStore.get(concKey) ?? 0;
-  if (currentConcurrent >= config.maxConcurrentPerUser) {
-    throw new AiGuardError(
-      'You already have an active AI request in progress for this tool. Please wait for it to finish.',
-      429,
-      5
-    );
+  const current = concurrencyStore.get(concKey);
+  if ((current?.count ?? 0) >= config.maxConcurrentPerUser) {
+    throw new AiGuardError('You already have an active AI request in progress for this tool. Please wait for it to finish.', 429, 5);
   }
+  const uidKey = `${config.routeKey}:uid:${caller.uid}`;
+  const uidCheck = checkBucket(uidKey, config.maxRequestsPerWindow, config.windowMs, nowMs);
+  if (!uidCheck.allowed) throw new AiGuardError(`Rate limit reached for this AI tool. Please wait ${uidCheck.retryAfterSeconds}s before retrying.`, 429, uidCheck.retryAfterSeconds);
 
-  const uidCheck = pruneAndCheckBucket(
-    `${config.routeKey}:uid:${caller.uid}`,
-    config.maxRequestsPerWindow,
-    config.windowMs,
-    nowMs
-  );
-  if (!uidCheck.allowed) {
-    throw new AiGuardError(
-      `Rate limit reached for this AI tool. Please wait ${uidCheck.retryAfterSeconds}s before retrying.`,
-      429,
-      uidCheck.retryAfterSeconds
-    );
-  }
-
-  if (caller.ip && caller.ip !== 'unknown') {
+  let ipKey: string | null = null;
+  if (caller.ip && caller.ip !== 'unknown' && net.isIP(caller.ip)) {
+    ipKey = `${config.routeKey}:ip:${caller.ip}`;
     const ipLimit = Math.max(config.maxRequestsPerWindow * 3, config.maxRequestsPerWindow + 5);
-    const ipCheck = pruneAndCheckBucket(
-      `${config.routeKey}:ip:${caller.ip}`,
-      ipLimit,
-      config.windowMs,
-      nowMs
-    );
-    if (!ipCheck.allowed) {
-      throw new AiGuardError(
-        `Network rate limit reached for this AI tool. Please wait ${ipCheck.retryAfterSeconds}s.`,
-        429,
-        ipCheck.retryAfterSeconds
-      );
-    }
+    const ipCheck = checkBucket(ipKey, ipLimit, config.windowMs, nowMs);
+    if (!ipCheck.allowed) throw new AiGuardError(`Network rate limit reached for this AI tool. Please wait ${ipCheck.retryAfterSeconds}s.`, 429, ipCheck.retryAfterSeconds);
   }
 
-  concurrencyStore.set(concKey, currentConcurrent + 1);
-  let released = false;
+  const newQuotaKeys = (quotaStore.has(uidKey) ? 0 : 1) + (ipKey && !quotaStore.has(ipKey) ? 1 : 0);
+  ensureCapacity(quotaStore, AI_QUOTA_STORE_MAX_KEYS, nowMs, newQuotaKeys);
+  if (!current) ensureCapacity(concurrencyStore, AI_CONCURRENCY_STORE_MAX_KEYS, nowMs);
+  commitBucket(uidKey, config.windowMs, nowMs);
+  if (ipKey) commitBucket(ipKey, config.windowMs, nowMs);
 
-  return {
-    release: () => {
-      if (released) return;
-      released = true;
-      const active = concurrencyStore.get(concKey) ?? 0;
-      if (active <= 1) {
-        concurrencyStore.delete(concKey);
-      } else {
-        concurrencyStore.set(concKey, active - 1);
-      }
-    },
-  };
+  if (current) concurrencyStore.delete(concKey);
+  else ensureCapacity(concurrencyStore, AI_CONCURRENCY_STORE_MAX_KEYS, nowMs);
+  concurrencyStore.set(concKey, { count: (current?.count ?? 0) + 1, expiresAt: nowMs + CONCURRENCY_TTL_MS });
+
+  let released = false;
+  return { release: () => {
+    if (released) return; released = true;
+    const active = concurrencyStore.get(concKey);
+    if (!active || active.count <= 1) concurrencyStore.delete(concKey);
+    else concurrencyStore.set(concKey, { count: active.count - 1, expiresAt: active.expiresAt });
+  } };
 }
 
-export function resetAiQuotaStoresForTests(): void {
-  quotaStore.clear();
-  concurrencyStore.clear();
+export function resetAiQuotaStoresForTests(): void { quotaStore.clear(); concurrencyStore.clear(); }
+export function aiQuotaStoreSizesForTests(): { quota: number; concurrency: number } {
+  return { quota: quotaStore.size, concurrency: concurrencyStore.size };
 }
 
 export async function withRequestTimeout<T>(
@@ -399,6 +407,14 @@ let ephemeralResearchSecret: Buffer | null = null;
 
 function getResearchSigningSecret(): Buffer {
   const envSecret = process.env.RESEARCH_TOKEN_SECRET?.trim();
+  const productionAiEnabled =
+    process.env.NODE_ENV === 'production' && process.env.CLPA_EXTERNAL_AI_ENABLED === 'true';
+  if (productionAiEnabled && (!envSecret || envSecret.length < 32)) {
+    throw new AiGuardError(
+      'Research polling is unavailable: server signing secret is not configured.',
+      503
+    );
+  }
   if (envSecret && envSecret.length >= 16) {
     return Buffer.from(envSecret, 'utf8');
   }

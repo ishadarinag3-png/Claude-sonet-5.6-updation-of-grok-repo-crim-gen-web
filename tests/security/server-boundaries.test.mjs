@@ -19,7 +19,7 @@ test('owner-only review writes and immutable citation alert ownership', () => {
 });
 test('bounded JSON request parser authenticates input shape and size', async () => {
   const { readJsonObject } = await import('../../lib/request-body.server.ts');
-  const request = body => new Request('https://example.test/',{method:'POST',body});
+  const request = body => new Request('https://example.test/',{method:'POST',body,headers:{'content-type':'application/json'}});
   assert.deepEqual(await readJsonObject(request('{"ok":true}')), {ok:true});
   for (const bad of ['null','[]','0','"abc"','{']) {
     await assert.rejects(readJsonObject(request(bad)),error=>error.status===400);
@@ -36,12 +36,22 @@ test('streamed body size enforcement ignores untrusted Content-Length; accepts U
     },
   });
   const req = new Request('https://example.test/', {
-    method:'POST', body:stream, duplex:'half', headers:{'content-length':'1'}
+    method:'POST', body:stream, duplex:'half', headers:{'content-length':'1','content-type':'application/json'}
   });
   await assert.rejects(readJsonObject(req, 16), error => error.status===413);
-  const unicode = new Request('https://example.test/',{method:'POST',body:'{"data":"ਪੰਜਾਬੀ"}'});
+  const unicode = new Request('https://example.test/',{method:'POST',body:'{"data":"ਪੰਜਾਬੀ"}',headers:{'content-type':'application/json'}});
   assert.deepEqual(await readJsonObject(unicode), {data:'ਪੰਜਾਬੀ'});
   const response = bodyTooLargeResponse(new RequestBodyError('oversize', 413));
   assert.equal(response.status, 413);
   assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('non-JSON bodies are rejected with 415', async () => {
+  const { readJsonObject } = await import('../../lib/request-body.server.ts');
+  const req = new Request('https://example.test/',{method:'POST',body:'{"ok":true}',headers:{'content-type':'text/plain'}});
+  await assert.rejects(readJsonObject(req), error => error.status===415);
+});
+test('security headers baseline present in next.config', () => {
+  const cfg = source('next.config.ts');
+  for (const h of ['X-Frame-Options','Strict-Transport-Security','Content-Security-Policy-Report-Only','X-Content-Type-Options']) assert.match(cfg, new RegExp(h));
 });

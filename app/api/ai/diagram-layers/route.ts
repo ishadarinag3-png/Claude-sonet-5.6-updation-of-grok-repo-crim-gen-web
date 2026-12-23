@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getGeminiClient, getGeminiBetaImageClient, formatGeminiError } from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
+  assertJsonContentType,
   guardErrorToResponse,
   jsonNoStore,
   readBoundedRequestBytes,
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
     await requireAiEntitlement(caller, 'ai.diagram');
     lease = acquireAiQuotaLease(caller, DIAGRAM_QUOTA);
 
+    assertJsonContentType(req);
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);
     let body: unknown;
     try {

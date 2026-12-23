@@ -4,6 +4,7 @@ import { ACADEMY_IDENTITY } from '@/lib/env';
 import {
   guardErrorToResponse,
   jsonNoStore,
+  assertJsonContentType,
   readBoundedRequestBytes,
   requireVerifiedAiCaller,
 } from '@/lib/ai-route-guard.server';
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    assertJsonContentType(req);
     const rawBytes = await readBoundedRequestBytes(req, 512 * 1024);
     let parsedBody: unknown;
     try {

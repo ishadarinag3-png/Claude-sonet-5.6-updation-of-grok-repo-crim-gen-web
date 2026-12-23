@@ -1,10 +1,17 @@
 // Server-only bounded JSON parsing. Do not trust Content-Length as the actual size.
 export class RequestBodyError extends Error {
-  readonly status: 400 | 413;
-  constructor(message: string, status: 400 | 413) {
+  readonly status: 400 | 413 | 415;
+  constructor(message: string, status: 400 | 413 | 415) {
     super(message);
     this.name = 'RequestBodyError';
     this.status = status;
+  }
+}
+
+export function assertJsonContentType(request: Request): void {
+  const mediaType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json' && !mediaType.endsWith('+json')) {
+    throw new RequestBodyError('Expected an application/json request body.', 415);
   }
 }
 
@@ -12,6 +19,7 @@ export async function readJsonObject(
   request: Request,
   maxBytes = 512 * 1024,
 ): Promise<Record<string, unknown>> {
+  assertJsonContentType(request);
   const length = request.headers.get('content-length');
   if (length !== null && Number(length) > maxBytes) {
     throw new RequestBodyError('Request payload exceeds the maximum allowed size.', 413);
@@ -48,7 +56,7 @@ export async function readJsonObject(
 }
 
 export function bodyTooLargeResponse(error: unknown): Response | null {
-  if (!(error instanceof RequestBodyError) || error.status !== 413) return null;
+  if (!(error instanceof RequestBodyError) || (error.status !== 413 && error.status !== 415)) return null;
   return Response.json({ ok: false, error: error.message, errors: [error.message] }, {
     status: 413, headers: { 'Cache-Control': 'no-store' },
   });

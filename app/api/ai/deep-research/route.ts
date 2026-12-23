@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
+  assertJsonContentType,
   createResearchPollToken,
   guardErrorToResponse,
   jsonNoStore,
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
     await requireAiEntitlement(caller, 'ai.deep_research');
     lease = acquireAiQuotaLease(caller, DEEP_RESEARCH_START_QUOTA);
 
+    assertJsonContentType(req);
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);
     let body: unknown;
     try {

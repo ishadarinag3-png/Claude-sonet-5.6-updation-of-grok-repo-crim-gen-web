@@ -142,6 +142,17 @@ export function validateRuntimeEnvironment(
     warnings.push('GEMINI_API_KEY is not configured; server-side AI features require a runtime key.');
   }
 
+  const externalAiEnabled = envInput.CLPA_EXTERNAL_AI_ENABLED === 'true';
+  if (envInput.NODE_ENV === 'production' && externalAiEnabled) {
+    const secret = envInput.RESEARCH_TOKEN_SECRET?.trim() ?? '';
+    if (secret.length < 32) {
+      errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production when external AI is enabled.');
+    }
+    if (!geminiKeyConfigured) {
+      errors.push('GEMINI_API_KEY must be configured in production when external AI is enabled.');
+    }
+  }
+
   if (envInput.NEXT_PUBLIC_GEMINI_API_KEY) {
     errors.push(
       'Security violation: NEXT_PUBLIC_GEMINI_API_KEY must never be defined. Keep Gemini keys strictly server-side.'

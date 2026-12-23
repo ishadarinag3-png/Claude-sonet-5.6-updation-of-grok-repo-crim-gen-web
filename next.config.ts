@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Application baseline; test a stricter CSP against Firebase/Auth and the production host before activation.
+  // Application baseline; CSP is report-only until tested against Firebase/Auth on the production host.
   async headers() {
     return [
       {
@@ -28,6 +28,16 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          // Report-only until a full CSP is tested against Firebase/Auth;
+          // narrow directives only, so nothing is blocked by this header.
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
+          ...(process.env.NODE_ENV === 'production'
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+            : []),
         ],
       },
       {
