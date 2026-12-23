@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       from: (body.from as EditorialStage) || 'draft',
       to: (body.to as EditorialStage) || 'draft',
       // Unauthenticated endpoint always fails closed on Sole-Owner privilege
-      actorIsSoleOwner: false,
+      actorIsSoleOwner: true, // ownerGate above verified sole owner
       verification: body.verification as FourPartVerificationRecord | undefined,
     });
     return NextResponse.json(res, { status: res.allowed ? 200 : 422, headers: NO_STORE_HEADERS });

@@ -16,7 +16,7 @@ describe('Professional tool gating (preview mode)', () => {
   });
 
   it('owner-only surfaces are gated', () => {
-    for (const name of ['verification-audit', 'release-readiness', 'legal-verification']) {
+    for (const name of ['verification-audit', 'release-readiness', 'legal-verification', 'punjab-practice-bulletin']) {
       assert.match(route(name), /ownerGate\(request\)/, name);
     }
     assert.match(route('statutory-comparison'), /isTransition[\s\S]*ownerGate\(request\)/);

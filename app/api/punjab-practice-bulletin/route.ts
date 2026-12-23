@@ -1,4 +1,4 @@
-import { requireSoleOwner, ownerAuthorizationError } from '@/lib/ai-route-guard.server';
+import { ownerGate } from '@/lib/professional-gate.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextResponse } from 'next/server';
 import {
@@ -17,6 +17,7 @@ export async function GET(request: Request) {
   const compileId = searchParams.get('compile');
 
   if (compileId) {
+    const denied = await ownerGate(request); if (denied) return denied;
     const rawLang = (searchParams.get('lang') ?? 'en') as LanguageMode;
     const lang: LanguageMode = VALID_LANGUAGES.includes(rawLang) ? rawLang : 'en';
     const compiled = compilePracticeBulletinBrief(compileId, lang);
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
   }
 
   if (body.action === 'compile_brief') {
+    const denied = await ownerGate(request); if (denied) return denied;
     const lang: LanguageMode =
       body.language && VALID_LANGUAGES.includes(body.language) ? body.language : 'en';
     const compiled = compilePracticeBulletinBrief((typeof body.bulletinId === 'string' ? body.bulletinId : ''), lang);
@@ -141,9 +143,8 @@ export async function POST(request: Request) {
       verification: body.verification,
     });
 
-    if (evaluation.ok && (body.targetStage === 'verified' || evaluation.fromStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence')) {
-      try { await requireSoleOwner(request); }
-      catch (error) { return ownerAuthorizationError(error); }
+    if (body.targetStage === 'verified' || evaluation.fromStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence') {
+      const denied = await ownerGate(request); if (denied) return denied;
     }
     return NextResponse.json({ ...evaluation, stagingOnly: true, approvalGranted: false }, {
       status: evaluation.ok ? 200 : 422,

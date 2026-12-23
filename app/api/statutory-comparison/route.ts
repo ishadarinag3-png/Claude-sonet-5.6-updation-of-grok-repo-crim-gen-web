@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     correspondence,
     editorialStage,
     previousStage,
-    actorIsSoleOwner: false,
+    actorIsSoleOwner: isTransition, // true only after ownerGate above
     verification: body.verification as FourPartVerificationRecord | undefined,
   });
 
