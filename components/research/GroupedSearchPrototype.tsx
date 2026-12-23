@@ -1,9 +1,31 @@
 'use client';
 import { useState } from 'react';
-import type { GroupedSearchResponse } from '@/lib/judgment-search-grouped';
-import { LEVEL_DEFINITIONS } from '@/lib/judgment-search-grouped';
+import type { GroupedSearchResponse, GroupedSearchResult } from '@/lib/judgment-search-contract';
+import { LEVEL_DEFINITIONS, formatPassageLocator } from '@/lib/judgment-search-contract';
+import { isValidHighlightRange } from '@/lib/chunk-offsets';
 
-/** Prototype UI states: error, empty and results are visually distinct. */
+/**
+ * Prototype UI states: error, empty and results are visually distinct.
+ * Imports only the client-safe contract + pure offset helpers — never
+ * the server engine module that holds fixture canonical text.
+ * Highlight <mark> is rendered only from the server-supplied,
+ * offset-verified UTF-16 range (shape-guarded here); the client never
+ * derives a highlight or locator from query terms itself.
+ */
+function Passage({ result }: { result: GroupedSearchResult }) {
+  const h = result.highlight_utf16;
+  if (result.locator.kind !== 'chunk_v2' || !isValidHighlightRange(result.bestPassage, h)) {
+    return <blockquote>{result.bestPassage}</blockquote>;
+  }
+  return (
+    <blockquote>
+      {result.bestPassage.slice(0, h.start)}
+      <mark>{result.bestPassage.slice(h.start, h.end)}</mark>
+      {result.bestPassage.slice(h.end)}
+    </blockquote>
+  );
+}
+
 export function GroupedSearchPrototype() {
   const [q, setQ] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'empty' | 'results'>('idle');
@@ -45,7 +67,8 @@ export function GroupedSearchPrototype() {
               <strong>{r.title}</strong> — {r.court}, {r.decisionDate}
               <div>Level {r.authenticationLevel}: {r.levelDefinition}</div>
               <div>{r.citation ?? r.cnr ?? ''} · {r.matchType} · {r.sourceLabel}</div>
-              <blockquote>{r.bestPassage}</blockquote>
+              <div>Fixture sample · {formatPassageLocator(r.locator)}</div>
+              <Passage result={r} />
             </li>
           ))}
         </ul>
