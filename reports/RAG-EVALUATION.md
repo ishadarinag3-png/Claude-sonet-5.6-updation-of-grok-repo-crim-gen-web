@@ -1,0 +1,2 @@
+# RAG Evaluation
+Smoke queries (bail, FIR quashing, NDPS bail, cheque dishonour, temporary injunction, exact citation) each returned source-linked Level B passages; no-evidence query returned 0 hits and abstains. This is not the required 500-question qualified benchmark. Before commercial reliance: Recall@K, Precision@K, citation existence/correctness/support, jurisdiction, statute-version, treatment, hallucination, abstention, Punjabi/Hindi, latency and cost/query must be measured. Zero tolerance for fabricated citations; deterministic validation before display.

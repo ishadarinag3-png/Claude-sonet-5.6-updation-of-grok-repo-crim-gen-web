@@ -1,0 +1,2 @@
+# Legal Citator Report
+Not implemented as verified citator. Existing precedent graph is synthetic demo. Required: deterministic citation extraction, passage-backed cites/follows/distinguishes/relies/overrules/disapproves, bench strength, binding vs persuasive, adverse/conflicting retrieval, amendment checks, and explicit "subsequent treatment not fully verified" where incomplete. Never label good law from absence of negative treatment. LLM graph extraction is not authoritative.

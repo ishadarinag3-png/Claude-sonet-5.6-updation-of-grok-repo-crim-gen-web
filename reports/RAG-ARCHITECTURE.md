@@ -1,0 +1,3 @@
+# RAG Architecture
+Primary orchestration selected: Haystack in separate Python worker. Canonical corpus: object storage + Parquet; DuckDB/Polars/Arrow processing; Docling primary PDF parser, OCRmyPDF/Tesseract conditional; OpenSearch hybrid BM25+dense kNN+RRF+filters; Qwen3-Embedding-0.6B vs BGE-M3 bake-off; Qwen3/BGE reranker bake-off; Promptfoo + deterministic citation tests. Reject RAGFlow/GraphRAG/LlamaIndex core duplication; defer LightRAG/LangGraph/Qdrant/pgvector/LiteLLM/Langfuse/vLLM until measured triggers. Ollama dev-only.
+Pilot index actually built: SQLite FTS5 BM25, 15,730 chunks from 845 Level B SC judgments. This is a smoke index, not production OpenSearch.

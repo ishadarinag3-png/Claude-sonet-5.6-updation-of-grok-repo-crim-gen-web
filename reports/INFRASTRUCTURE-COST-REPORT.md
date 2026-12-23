@@ -1,0 +1,2 @@
+# Infrastructure Cost Report
+Measured sizes: HC tar 1.585 TB; PHHC tars 170.45 GB; SC bulk 74.51 GB; NyayaShastra 18.05 GB. Pilot source ~230 MB. Object storage at illustrative $0.023/GB-month: pilot negligible, SC ~$1.71/mo, PHHC ~$3.95/mo, full HC ~$36.78/mo. Real cost drivers: search/vector RAM/NVMe, replicas/backups, extraction/OCR, embeddings, reranking/LLM, legal/privacy review. Planning ranges: 10k pilot $20-80/mo; PHHC+SC $150-500/mo; 12.4M rows $600-2,000/mo; full HC $1,000-4,000+/mo. No paid infrastructure activated; owner approval required.

@@ -1,0 +1,2 @@
+# Privacy and Security Report
+All judgment text/PDFs treated untrusted; embedded instructions must never control agents. Screen sexual-offence victim anonymity, juvenile/POCSO, sealed/in-camera/non-publication, sensitive identifiers. Pilot privacy keyword screen quarantined 52/897 SC records for review (over-inclusive by design). Private advocate documents must never enter public corpus/shared indexes. Parser isolation, size/page/time limits, no egress, pinned dependencies/models, takedown/redaction propagation to indexes/caches required before publication.
