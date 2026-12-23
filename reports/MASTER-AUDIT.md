@@ -24,3 +24,6 @@ Commercial cores inside “partial” phases remain not implemented: real subscr
 
 ## Priority order
 P0 security/entitlement/data isolation → P1 build/reliability → P2 lawful judgment pipeline/search → P3 subscription sandbox/professional tools → P4 grounded AI → P5 content/language verification → P6 performance/SEO/accessibility → P7 staging/monitoring/recovery/release decision.
+
+## Phase-count reconciliation (Night Manager 4, 2026-12-24)
+Authoritative counts: **0 verified · 2 implemented-unverified (01,02) · 53 partial · 6 placeholder/sample/infrastructure (31,33,34,36,38,39) · 3 blocked (35,40,55) · 1 not implemented (10) = 65.** A second audit's promotion of Phases 06/07/08 to implemented-unverified is not supported (06 watchlist only pending requirement trace; 07 depends on unaccepted 06; 08 rests on stale PROJECT-STATUS) and is superseded. Verified requires requirement trace + acceptance in prod-like environment + legal/language sign-off + security/entitlement evidence + real data + owner sign-off on a dated commit; 0 verified cannot move on code alone while blockers remain open.
