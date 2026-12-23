@@ -10,3 +10,6 @@ Current run status at report creation: dependency install (`bun install --frozen
 
 ## Refresh 2026-12-24 01:18 IST (supersedes pending-install note above)
 Canonical HEAD `8e8e53d` on `muse/commercial-features-legal-data` (entitlements, Bob P0 rescue, a11y/performance merged). Exact evidence: unit **620/620**, security **7/7**, typecheck pass, lint pass (Manager 6/7 verification on merged tree). Dependency install is complete; the "in progress / pending" line above is superseded. Professional-gating branch `monkey/professional-gating` adds owner/entitlement route gates; its own run results are recorded in the branch commit report.
+
+## Refresh 2026-12-24 04:43 IST (supersedes 620/620 above)
+Canonical HEAD `c7ce8aa` on `muse/commercial-features-legal-data`, clean tree. `npm test` (`bun test tests/unit`): **673 pass, 0 fail, 673 tests across 98 files**, exit 0. Security/typecheck/lint/build were not re-run in this check and are not claimed here.

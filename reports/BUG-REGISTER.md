@@ -16,3 +16,6 @@ Status labels used: Implemented and verified / Implemented but not verified / Pa
 | BUG-008 | Medium | Search is substring/facet demo; no boolean/phrase/proximity/citation-exact index | `lib/judgment-search.ts` | Open |
 | BUG-009 | Low | Non-JSON bodies accepted by deterministic APIs | F12 | Assigned to Bob |
 | BUG-010 | Low | Dead runtime env validation | F13 | Open |
+
+## Refresh 2026-12-24 04:43 IST — table above is baseline, superseded where noted
+BUG-001: preview-mode AI entitlements merged and gating all five AI routes (implemented-but-not-deployed/partial; no subscription store, durable counters unwired, payments/external AI OFF) — no longer simply Open, not live-closed either. BUG-002/BUG-009 "assigned to Bob" is stale: Bob produced zero output, his branch remains baseline `1bb231a`, and the P0 rescue was Manager 6 work merged into canonical. BUG-007/BUG-008 remain open for the app (in-app corpus still 25 in-memory records; pilot corpus not integrated), though a grouped judgment-search prototype and pilot SQLite FTS5 index now exist outside production. Canonical HEAD `c7ce8aa`, unit tests 673/673.
