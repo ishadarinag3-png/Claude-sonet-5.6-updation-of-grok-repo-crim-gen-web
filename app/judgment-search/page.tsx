@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { JudgmentSearchClient } from '@/components/research/JudgmentSearchClient';
+import { GroupedSearchPrototype } from '@/components/research/GroupedSearchPrototype';
 
 export const metadata: Metadata = {
   title: 'Advanced Judgment & Citation Search · Criminal Law Practice Academy',
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function JudgmentSearchPage() {
-  return <JudgmentSearchClient />;
+  return (<><JudgmentSearchClient /><GroupedSearchPrototype /></>);
 }
