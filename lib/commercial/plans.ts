@@ -71,6 +71,7 @@ const ADVOCATE_FEATURES: FeatureKey[] = [
   'drafting.studio',
   'advocate.diary',
   'evidence.workbench',
+  'court.workflows',
   'ai.analyze_doc',
   'ai.diagram',
 ];

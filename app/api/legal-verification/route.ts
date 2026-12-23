@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { ownerGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   canPersistToUnencryptedLocalStorage,
@@ -17,6 +18,7 @@ import {
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest) {
+  const denied = await ownerGate(request); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;

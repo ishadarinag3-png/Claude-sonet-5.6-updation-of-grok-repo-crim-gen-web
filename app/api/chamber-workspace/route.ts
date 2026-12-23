@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { featureGate } from '@/lib/professional-gate.server';
 import { NextResponse } from 'next/server';
 import {
   COMMERCIAL_SAFETY_POLICY,
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
   const action = typeof body.action === 'string' ? body.action : '';
 
   if (action === 'compile_brief') {
+    const denied = await featureGate(request, 'chamber.workspace'); if (denied) return denied;
     if (body.filingReady === true) {
       return NextResponse.json(
         {

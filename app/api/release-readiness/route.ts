@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { ownerGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   RELEASE_READINESS_POLICY,
@@ -14,7 +15,8 @@ const NO_STORE_HEADERS = {
 
 const ALLOWED_LANGUAGES: ReadonlySet<string> = new Set(['en', 'pa', 'hi', 'en-pa']);
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = await ownerGate(request); if (denied) return denied;
   const report = evaluateReleaseReadinessGate();
   return NextResponse.json(
     {
@@ -27,6 +29,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await ownerGate(request); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await readJsonObject(request);

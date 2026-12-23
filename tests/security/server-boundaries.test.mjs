@@ -3,8 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source = path => readFileSync(new URL('../../'+path, import.meta.url), 'utf8');
 test('owner status is derived from authenticated caller, never JSON', () => {
-  for (const path of ['judgment-search','punjab-legal-updates','punjab-practice-bulletin','precedent-intelligence','verification-audit']) {
+  for (const path of ['judgment-search','punjab-legal-updates','punjab-practice-bulletin','precedent-intelligence']) {
     assert.match(source('app/api/'+path+'/route.ts'), /requireSoleOwner/);
+  }
+  // ownerGate delegates to requireSoleOwner (verified token, never JSON)
+  assert.match(source('lib/professional-gate.server.ts'), /requireSoleOwner\(request\)/);
+  for (const path of ['verification-audit','release-readiness','legal-verification','statutory-comparison']) {
+    assert.match(source('app/api/'+path+'/route.ts'), /ownerGate\(request\)/);
+  }
+  for (const path of ['drafting-studio','chamber-workspace','advocate-diary','fir-evidence-analysis','court-workflows']) {
+    assert.match(source('app/api/'+path+'/route.ts'), /featureGate\(request,/);
   }
 });
 test('Gemini construction is locked by default', () => {

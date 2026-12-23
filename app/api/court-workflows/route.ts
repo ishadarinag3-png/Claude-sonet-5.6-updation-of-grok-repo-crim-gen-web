@@ -1,4 +1,5 @@
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
+import { featureGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   COURT_WORKFLOWS_ALERTS_POLICY,
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await featureGate(request, 'court.workflows'); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;
