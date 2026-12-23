@@ -1,0 +1,26 @@
+# Master Audit
+
+**Date:** 24 December 2026 (IST) · **Baseline:** `1bb231a` from `CLPAV4-Grok-Repaired-Preview.zip` (SHA-256 `e6b49d45f61dc2369a907575dd65568b5a7247ba2f7b07fc279c91b1348c4e10`) · **Branches:** Muse `muse/commercial-features-legal-data`, IBM Bob `bob/security-backend-hardening`
+
+Status labels used: Implemented and verified / Implemented but not verified / Partially implemented / Not implemented / Blocked / Deferred with justification.
+
+## Repository
+- 510 files, Next.js 15.4.9 / React 19 / TypeScript 5.9 / Firebase client 13.5 / Gemini server-side / Tailwind 4 / Zod / DOMPurify. Bun lockfile present.
+- 40 API route files, 90 unit test files, 29 integration files, 1 security file, 3 browser scripts (inventory only; current results in TEST-RESULTS.md).
+- Roman identity, artwork, English/Punjabi/Hindi/bilingual modes, owner admin and existing routes preserved. No production deployment, live payment, paid provisioning or live Firebase change authorised or performed.
+- Stale/conflicting status sources found: `docs/PROJECT-STATUS.md` (Phase 08, “working and verified”), `docs/NEXT-SESSION.md` (do not start Phase 09 above later handoffs), `PHASE-AUDIT.md` stale counts, `lib/final-phase-plan.json` labels differ from roadmap UI. This reports/ set is the new evidence register; old requirement IDs are preserved, not renumbered.
+
+## Evidence-based phase position (65)
+| Status | Count |
+|---|---:|
+| Implemented and verified (phase acceptance) | 0 |
+| Implemented but not verified | 2 (Phases 1–2) |
+| Partially implemented | 53 |
+| Placeholder/sample/infrastructure only | 6 (31,33,34,36,38,39) |
+| Blocked | 3 (35,40,55) |
+| Not implemented | 1 (10) |
+
+Commercial cores inside “partial” phases remain not implemented: real subscriptions/entitlements, verified judgment database, citation-grounded RAG, real-data professional tools.
+
+## Priority order
+P0 security/entitlement/data isolation → P1 build/reliability → P2 lawful judgment pipeline/search → P3 subscription sandbox/professional tools → P4 grounded AI → P5 content/language verification → P6 performance/SEO/accessibility → P7 staging/monitoring/recovery/release decision.
