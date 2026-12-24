@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
-import { SEARCHABLE_KNOWLEDGE_CORPUS } from '@/lib/legal-data';
+import { SEARCHABLE_KNOWLEDGE_CORPUS } from '@/lib/searchable-knowledge-corpus.server';
 import {
   acquireAiQuotaLease,
   assertJsonContentType,

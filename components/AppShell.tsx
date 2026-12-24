@@ -9,8 +9,9 @@ import { SiteFooter } from '@/components/SiteFooter';
 import dynamic from 'next/dynamic';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 
-// Lazy-load global search (and its legal-data index) only when first opened,
-// keeping the ~766KB search chunk out of every page's initial bundle.
+// Lazy-load global search (and its slim generated index,
+// lib/global-search-index.ts) only when first opened, keeping the search
+// chunk out of every page's initial bundle.
 const GlobalSearchDialog = dynamic(
   () => import('@/components/ui/AccessibleDialog').then((m) => m.GlobalSearchDialog),
   { ssr: false },
