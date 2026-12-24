@@ -5,7 +5,7 @@ import { PrecedentIntelligenceClient } from '@/components/research/PrecedentInte
 export const metadata: Metadata = {
   title: 'Evidence-Backed Precedent Intelligence · Criminal Law Practice Academy',
   description:
-    'Phase 43 evidence-backed precedent intelligence: inspect citing and cited relationships, exact paragraph/excerpt citations, and 4-part Sole-Owner verification records. Never assumes good_law.',
+    'See how judgments cite, and are cited by, other judgments, with the exact paragraph or excerpt relied on. A judgment is never treated as settled law just because no later criticism was found; check the official court record before relying on it.',
   robots: { index: false, follow: false },
 };
 

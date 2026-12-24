@@ -184,7 +184,7 @@ export function JudgmentSearchClient() {
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold">{copy.storageNoticeLabel}</p>
               <p className="text-[var(--ink-muted)] leading-relaxed break-words">
-                {searchResult.storagePolicy.clientNoteGuardReason}
+                Searches and notes here are kept only while this page is open.
               </p>
             </div>
           </div>

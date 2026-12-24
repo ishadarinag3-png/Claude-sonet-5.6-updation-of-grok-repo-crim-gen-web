@@ -18,6 +18,7 @@ const COPY = {
     hi: 'जल्द आ रहा है — भुगतान सक्षम नहीं हैं और कोई खरीद प्रस्तावित नहीं है। नीचे दी गई कीमतें केवल अस्वीकृत उदाहरण हैं।',
   },
   perMonth: { en: '/month (example only)', pa: '/ਮਹੀਨਾ (ਸਿਰਫ਼ ਉਦਾਹਰਣ)', hi: '/माह (केवल उदाहरण)' },
+  seat: { en: 'seat', pa: 'ਸੀਟ', hi: 'सीट' },
   seats: { en: 'seats', pa: 'ਸੀਟਾਂ', hi: 'सीटें' },
   aiCredits: { en: 'AI credits/month', pa: 'AI ਕ੍ਰੈਡਿਟ/ਮਹੀਨਾ', hi: 'AI क्रेडिट/माह' },
   notForPurchase: { en: 'Not for purchase', pa: 'ਖਰੀਦ ਲਈ ਨਹੀਂ', hi: 'खरीद के लिए नहीं' },
@@ -68,7 +69,7 @@ export default function PricingPreviewPage() {
                 </span>
               </p>
               <ul className="text-xs text-[var(--ink-muted)] space-y-1">
-                <li>{plan.seatsIncluded} {COPY.seats.en} · <span lang="pa">{COPY.seats.pa}</span> · <span lang="hi">{COPY.seats.hi}</span></li>
+                <li>{plan.seatsIncluded} {plan.seatsIncluded === 1 ? COPY.seat.en : COPY.seats.en} · <span lang="pa">{plan.seatsIncluded === 1 ? COPY.seat.pa : COPY.seats.pa}</span> · <span lang="hi">{plan.seatsIncluded === 1 ? COPY.seat.hi : COPY.seats.hi}</span></li>
                 <li>{plan.quotas.aiCreditsPerMonth} {COPY.aiCredits.en}</li>
                 <li>{plan.features.length} features included</li>
               </ul>
