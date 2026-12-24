@@ -127,10 +127,10 @@ export function StatusIndicator({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium border whitespace-nowrap ${cfg.toneClass} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1.5 px-2 py-0.5 text-xs font-medium border ${cfg.toneClass} ${className}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      <span>{text}</span>
+      <span className="min-w-0">{text}</span>
     </span>
   );
 }

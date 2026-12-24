@@ -58,7 +58,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
     { id: 'en', label: 'English', shortLabel: 'EN' },
     { id: 'pa', label: 'ਪੰਜਾਬੀ', shortLabel: 'ਪੰਜਾਬੀ' },
     { id: 'hi', label: 'हिन्दी', shortLabel: 'हिन्दी' },
-    { id: 'bilingual', label: 'EN + ਪੰਜਾਬੀ', shortLabel: 'EN+ਪੰ' },
+    { id: 'bilingual', label: 'EN + ਪੰਜਾਬੀ', shortLabel: 'EN+ਪੰਜਾਬੀ' },
   ];
 
   return (
@@ -79,6 +79,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
             type="button"
             suppressHydrationWarning
             aria-pressed={active}
+            aria-label={opt.label}
             lang={opt.id === 'pa' ? 'pa' : opt.id === 'hi' ? 'hi' : 'en'}
             onClick={() => setLanguage(opt.id)}
             className={`inline-flex items-center justify-center min-w-11 px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-11 ${
