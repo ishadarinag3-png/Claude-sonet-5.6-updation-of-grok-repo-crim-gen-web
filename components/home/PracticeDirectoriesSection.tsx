@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, BookOpen, CheckCircle2 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { PRACTICE_DIRECTORIES } from '@/lib/navigation/catalogue';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
@@ -24,6 +25,7 @@ const COURSE_IMAGES = [
 
 export function PracticeDirectoriesSection() {
   const { language, progressMap } = useAcademy();
+  const strings = getUiStrings(language);
   const [directoryFilter, setDirectoryFilter] = useState<'all' | 'available' | 'pending'>('all');
 
   const visibleDirectories = PRACTICE_DIRECTORIES.filter((dir) => {
@@ -60,7 +62,7 @@ export function PracticeDirectoriesSection() {
             <div
               className="inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 self-start lg:self-end"
               role="group"
-              aria-label="Filter practice directories by availability"
+              aria-label={strings.homeAria.filterPracticeDirectories}
             >
               {(
                 [

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import type { GroupedSearchResponse, GroupedSearchResult } from '@/lib/judgment-search-contract';
 import { LEVEL_DEFINITIONS, formatPassageLocator } from '@/lib/judgment-search-contract';
 import { isValidHighlightRange } from '@/lib/chunk-offsets';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 /**
  * Prototype UI states: error, empty and results are visually distinct.
@@ -11,6 +13,9 @@ import { isValidHighlightRange } from '@/lib/chunk-offsets';
  * Highlight <mark> is rendered only from the server-supplied,
  * offset-verified UTF-16 range (shape-guarded here); the client never
  * derives a highlight or locator from query terms itself.
+ * UI chrome is localised via ui-strings `groupedSearch`; LEVEL_DEFINITIONS /
+ * levelDefinition legal wording from the contract is intentionally left
+ * untranslated (residual for legally reviewed translation).
  */
 function Passage({ result }: { result: GroupedSearchResult }) {
   const h = result.highlight_utf16;
@@ -27,6 +32,8 @@ function Passage({ result }: { result: GroupedSearchResult }) {
 }
 
 export function GroupedSearchPrototype() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language).groupedSearch;
   const [q, setQ] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'empty' | 'results'>('idle');
   const [data, setData] = useState<Extract<GroupedSearchResponse, { ok: true }> | null>(null);
@@ -41,33 +48,33 @@ export function GroupedSearchPrototype() {
       setData(json);
       setState(json.state);
     } catch {
-      setError('Search request failed. This is a failure, not an empty result set. Please retry.');
+      setError(strings.requestFailed);
       setState('error');
     }
   }
 
   return (
-    <section aria-label="Grouped judgment search (sample records)" style={{ margin: '2rem auto', maxWidth: 880, padding: '0 1rem' }}>
-      <h2>Grouped Judgment Search — sample records only</h2>
+    <section aria-label={strings.sectionAria} style={{ margin: '2rem auto', maxWidth: 880, padding: '0 1rem' }}>
+      <h2>{strings.heading}</h2>
       <p>{LEVEL_DEFINITIONS.B}</p>
-      <p>No official-verified badge is shown: Level A count is currently 0. {LEVEL_DEFINITIONS.A}</p>
+      <p>{strings.noBadgeNotice} {LEVEL_DEFINITIONS.A}</p>
       <label>
-        Search sample judgments
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="bail, quashing, citation or CNR" />
+        {strings.searchLabel}
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.searchPlaceholder} />
       </label>
       <button type="button" onClick={run} disabled={state === 'loading'}>
-        {state === 'loading' ? 'Searching…' : 'Search'}
+        {state === 'loading' ? strings.searchingButton : strings.searchButton}
       </button>
-      {state === 'error' && <div role="alert"><strong>Search failed.</strong> {error}</div>}
-      {state === 'empty' && <div role="status">No matching judgments in these sample records. The search completed successfully.</div>}
+      {state === 'error' && <div role="alert"><strong>{strings.searchFailedHeading}</strong> {error}</div>}
+      {state === 'empty' && <div role="status">{strings.emptyStatus}</div>}
       {state === 'results' && data && (
         <ul>
           {data.results.map((r) => (
             <li key={r.judgmentId}>
               <strong>{r.title}</strong> — {r.court}, {r.decisionDate}
-              <div>Level {r.authenticationLevel}: {r.levelDefinition}</div>
+              <div>{strings.levelLabel} {r.authenticationLevel}: {r.levelDefinition}</div>
               <div>{r.citation ?? r.cnr ?? ''} · {r.matchType} · {r.sourceLabel}</div>
-              <div>Sample record · {formatPassageLocator(r.locator)}</div>
+              <div>{strings.sampleRecord} · {formatPassageLocator(r.locator)}</div>
               <Passage result={r} />
             </li>
           ))}
