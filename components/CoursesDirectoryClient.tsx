@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { ArrowRight, BookOpen, CheckCircle2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { ACADEMY_COURSES, type AcademyCourse } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA, type CourseMetadata } from '@/lib/course-metadata';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -139,7 +139,7 @@ export function CoursesDirectoryClient() {
       .then((snap) => {
         if (cancelled || snap.empty) return;
         const rows: CustomCourseRow[] = [];
-        const baseIds = new Set(ACADEMY_COURSES.map((c) => c.id));
+        const baseIds = new Set(ACADEMY_COURSE_METADATA.map((c) => c.id));
         snap.forEach((docSnap) => {
           if (baseIds.has(docSnap.id)) return;
           const d = docSnap.data();
@@ -166,15 +166,15 @@ export function CoursesDirectoryClient() {
     };
   }, []);
 
-  const totalLessons = ACADEMY_COURSES.reduce((sum, c) => sum + c.lessons.length, 0);
-  const completedLessons = ACADEMY_COURSES.reduce(
+  const totalLessons = ACADEMY_COURSE_METADATA.reduce((sum, c) => sum + c.lessons.length, 0);
+  const completedLessons = ACADEMY_COURSE_METADATA.reduce(
     (sum, c) => sum + c.lessons.filter((l) => progressMap[l.id]?.completed).length,
     0
   );
 
-  const filteredCourses = useMemo<AcademyCourse[]>(() => {
+  const filteredCourses = useMemo<CourseMetadata[]>(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ACADEMY_COURSES.filter((course) => {
+    return ACADEMY_COURSE_METADATA.filter((course) => {
       if (!matchesTrack(course.moduleNumber, track)) return false;
       if (!q) return true;
       return (
@@ -225,7 +225,7 @@ export function CoursesDirectoryClient() {
             {completedLessons} / {totalLessons} {strings.courses.lessons}
           </p>
           <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-            {ACADEMY_COURSES.length} {strings.courses.modulesActiveFree}
+            {ACADEMY_COURSE_METADATA.length} {strings.courses.modulesActiveFree}
           </p>
         </div>
       </header>

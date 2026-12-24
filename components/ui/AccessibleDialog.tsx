@@ -4,23 +4,22 @@ import React, { useRef, useState, useMemo, type RefObject } from 'react';
 import Link from 'next/link';
 import { X, Search, ArrowRight } from 'lucide-react';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
+// Slim generated search index (only the fields the search below reads);
+// importing the full source datasets would pull every lesson body and the
+// whole lib/legal-data module graph into the client bundle on search open.
 import {
   ACADEMY_COURSES,
+  CANONICAL_LOCALITY_PROFILES,
   CRIMINAL_CASE_ROADMAP,
-  PUNJAB_COURT_GLOSSARY,
-  STATUTE_TRANSITION_TABLE,
-  SAMPLE_JUDGMENTS,
-} from '@/lib/legal-data';
-import {
   PRACTICAL_QUESTIONS,
   PRACTICE_DIRECTORIES,
-} from '@/lib/navigation/catalogue';
-import {
+  PUNJAB_COURT_GLOSSARY,
   PUNJAB_CRIMINAL_LAWS,
   PUNJAB_POLICE_REGISTERS,
-} from '@/lib/punjab-criminal-laws';
-import { SPECIAL_STATUTE_WORKSPACES } from '@/lib/practice-lab/special-statutes';
-import { CANONICAL_LOCALITY_PROFILES } from '@/lib/practice-lab/localities';
+  SAMPLE_JUDGMENTS,
+  SPECIAL_STATUTE_WORKSPACES,
+  STATUTE_TRANSITION_TABLE,
+} from '@/lib/global-search-index';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 
 export function AccessibleDialog({
