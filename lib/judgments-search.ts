@@ -309,7 +309,7 @@ export function filterAndSortJudgments(
     }
 
     // 5. Verification status filter
-    if (filter.verificationFilter === 'verified' && j.isSample) {
+    if (filter.verificationFilter === 'verified' && (j.isSample || j.status === 'draft')) {
       continue;
     }
     if (filter.verificationFilter === 'sample' && !j.isSample) {
@@ -529,7 +529,7 @@ export function getActiveFilterDescriptors(
     active.push({
       key: 'verificationFilter',
       label: 'Verification',
-      value: filter.verificationFilter === 'verified' ? 'Owner Verified Only' : 'Sample Previews Only',
+      value: filter.verificationFilter === 'verified' ? 'Owner-Reviewed Only' : 'Sample Previews Only',
     });
   }
   if (filter.dateFrom.trim() || filter.dateTo.trim()) {

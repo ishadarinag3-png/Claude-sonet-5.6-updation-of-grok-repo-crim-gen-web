@@ -190,6 +190,13 @@ describe('Daily Judgments Multi-Field Search & Date Range Filter Engine', () => 
     assert.equal(verifiedOnly.items.length, 1);
     assert.equal(verifiedOnly.items[0].judgment.id, 'fixture-pre-bns-verified');
 
+    const draftPending = { ...FIXTURE_JUDGMENTS[0], id: 'fixture-draft-pending', status: 'draft' as const, isSample: false };
+    const verifiedWithDraft = filterAndSortJudgments(
+      [...FIXTURE_JUDGMENTS, draftPending],
+      withFilter({ verificationFilter: 'verified' })
+    );
+    assert.ok(!verifiedWithDraft.items.some((i) => i.judgment.id === 'fixture-draft-pending'));
+
     const pdfOnly = filterAndSortJudgments(
       FIXTURE_JUDGMENTS,
       withFilter({ hasPdfOnly: true })

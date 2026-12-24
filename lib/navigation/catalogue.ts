@@ -640,7 +640,7 @@ export const DAILY_JUDGMENT_PORTALS: DailyCourtPortalEntry[] = [
     directSearchLabel: 'Search SCI Daily Judgments by Date',
     sourceStatus: 'official-source-available',
     feedStatus: 'integration-pending',
-    lastSourceCheckLabel: 'Verified manual link · Automation off by default (Phase 08)',
+    lastSourceCheckLabel: 'Manual link · Automation off by default',
     scopeNote: 'Official judgments, daily orders, neutral citations, and constitution bench pronouncements.',
   },
   {
@@ -652,7 +652,7 @@ export const DAILY_JUDGMENT_PORTALS: DailyCourtPortalEntry[] = [
     directSearchLabel: 'Search P&H High Court Orders & Judgments',
     sourceStatus: 'official-source-available',
     feedStatus: 'integration-pending',
-    lastSourceCheckLabel: 'Verified manual link · Automation off by default (Phase 08)',
+    lastSourceCheckLabel: 'Manual link · Automation off by default',
     scopeNote: 'Official criminal bail orders, Section 528 BNSS / 482 CrPC quashing judgments, NDPS rulings, and cause lists.',
   },
   {
@@ -664,7 +664,7 @@ export const DAILY_JUDGMENT_PORTALS: DailyCourtPortalEntry[] = [
     directSearchLabel: 'Search eCourts CNR & Daily Orders',
     sourceStatus: 'official-source-available',
     feedStatus: 'integration-pending',
-    lastSourceCheckLabel: 'Verified manual link · Automation off by default (Phase 08)',
+    lastSourceCheckLabel: 'Manual link · Automation off by default',
     scopeNote: 'CNR status lookup, daily zimni orders, and district court cause lists.',
   },
   {
@@ -676,7 +676,7 @@ export const DAILY_JUDGMENT_PORTALS: DailyCourtPortalEntry[] = [
     directSearchLabel: 'Open Sangrur / Sunam Court Orders Desk',
     sourceStatus: 'official-source-available',
     feedStatus: 'no-reviewed-judgments',
-    lastSourceCheckLabel: 'Verified official district reference link (Phase 08)',
+    lastSourceCheckLabel: 'Official district reference link',
     scopeNote: 'Official district court notices, court complex roster, and judicial officer postings for Sangrur & Sunam.',
   },
 ];

@@ -85,7 +85,7 @@ function mapFirestorePrecedent(id: string, d: Record<string, unknown>): Preceden
           ? p.contentClassification
           : 'fictional_illustration',
       statutoryProvision: String(p.statutoryProvision || 'Criminal Statutory Matrix'),
-      sourceVersionNote: String(p.sourceVersionNote || 'Verified Revision'),
+      sourceVersionNote: String(p.sourceVersionNote || 'Revision (verification status not recorded)'),
     }));
 
   return {
@@ -114,7 +114,7 @@ function mapFirestorePrecedent(id: string, d: Record<string, unknown>): Preceden
             {
               id: 'pin-default',
               paragraphRef: 'Para 1',
-              proposition: String(d.ratio || 'Verified legal holding.'),
+              proposition: String(d.ratio || 'Legal holding (verification pending).'),
               quoteOrSummary: String(d.ratio || ''),
               speakerRole: 'court_reasoning',
               contentClassification: 'paraphrase',
@@ -436,7 +436,7 @@ export function PrecedentLibraryClient() {
               Precedent Library, Citation Inspector &amp; Official Source Registry
             </h1>
             <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
-              Every legal proposition is mapped to a verified paragraph locator, speaker role, content classification, and official court source. Discovery indexes (Indian Kanoon, SCC Online, LiveLaw) are strictly separated from primary official court authorities.
+              Legal propositions are mapped to paragraph locators, speaker role, content classification, and source links where recorded; verification is pending unless a record shows completed review. Discovery indexes (Indian Kanoon, SCC Online, LiveLaw) are strictly separated from primary official court authorities.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
@@ -1186,7 +1186,7 @@ export function PrecedentLibraryClient() {
                       )}
                       {notice.afterText && (
                         <div className="p-3 border border-[var(--accent-navy)] bg-[var(--bg-canvas)]">
-                          <p className="font-semibold text-[var(--accent-navy)] mb-1">After (Verified)</p>
+                          <p className="font-semibold text-[var(--accent-navy)] mb-1">After (revised)</p>
                           <p>{notice.afterText}</p>
                         </div>
                       )}

@@ -236,6 +236,8 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-sans), var(--font-gurmukhi), var(--font-devanagari), system-ui, -apple-system, sans-serif;
   text-rendering: optimizeLegibility;
+  /* Plus Jakarta Sans space glyph is ~0.17em; widen to match serif/display */
+  word-spacing: 0.08em;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
@@ -274,6 +276,7 @@ summary:focus-visible,
 :lang(pa) {
   font-family: var(--font-gurmukhi), var(--font-sans), sans-serif;
   letter-spacing: 0 !important;
+  word-spacing: normal;
   line-height: 1.75;
 }
 
@@ -281,6 +284,7 @@ summary:focus-visible,
 :lang(hi) {
   font-family: var(--font-devanagari), var(--font-sans), sans-serif;
   letter-spacing: 0 !important;
+  word-spacing: normal;
   line-height: 1.75;
 }
 

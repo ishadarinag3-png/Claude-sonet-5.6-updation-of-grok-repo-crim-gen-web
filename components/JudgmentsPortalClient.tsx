@@ -475,16 +475,15 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div className="max-w-2xl">
           <p className="text-xs font-medium tracking-wider uppercase text-[var(--link-color)] mb-2">
-            Daily Judgments Portal · Verified Criminal Precedents &amp; Court Desks
+            Daily Judgments Portal · Educational Digests &amp; Court Desks
           </p>
           <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl">
             Indian Criminal Law Judgments &amp; Multilingual Headnotes
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[var(--ink-secondary)]">
-            Filter verified rulings by configured court desk, document class, case number, statutory
+            Filter sample and draft judgment digests by configured court desk, document class, case number, statutory
             section (BNS, BNSS, BSA, NDPS, NI Act), case title, neutral citation, bench,
-            multilingual headnote, and decision date range. Preview records remain explicitly marked
-            until replaced by the Sole Owner.
+            multilingual headnote, and decision date range. Every record shows its verification status; none is official-source-verified yet (Level A: 0). Always check the official court portal before relying on or citing any record.
           </p>
         </div>
 
@@ -644,7 +643,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[42px]"
               >
                 <option value="all">All Records</option>
-                <option value="verified">Owner Verified Only</option>
+                <option value="verified">Owner-Reviewed Only</option>
                 <option value="sample">Sample Previews Only</option>
               </select>
             </div>
@@ -1108,7 +1107,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   )}
                   <span>
                     {j.courtName} · Decided {j.decisionDate} · {j.citation}
-                    {j.isSample ? ' · Sample Preview Record' : isDraftVerificationPending(j) ? ' · Draft — Legal Verification Pending' : ' · Owner Verified'}
+                    {j.isSample ? ' · Sample Preview Record' : isDraftVerificationPending(j) ? ' · Draft — Legal Verification Pending' : ' · Published record — verification status not recorded'}
                     {j.pdfUrl ? ' · PDF Attached' : ''}
                   </span>
                 </div>
@@ -1231,7 +1230,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   Opt-In Reader Alerts
                 </h3>
                 <p className="text-xs text-[var(--ink-muted)] mt-1">
-                  Disabled by default. Alerts fire only for Sole-Owner verified releases matching
+                  Disabled by default. Alerts fire only for owner-reviewed releases matching
                   your chosen courts or statutory topics.
                 </p>
               </div>
@@ -1244,7 +1243,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 onChange={(e) => setAlertOptedIn(e.target.checked)}
                 className="w-4 h-4 accent-[var(--accent-burgundy)]"
               />
-              <span>Opt in to Owner-verified judgment &amp; statute alerts</span>
+              <span>Opt in to owner-reviewed judgment &amp; statute alerts</span>
             </label>
 
             <div className="space-y-2">
@@ -1318,7 +1317,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               >
                 <option value="daily_digest">Daily Summary Digest</option>
-                <option value="immediate_owner_verified">Immediate on Owner Verification</option>
+                <option value="immediate_owner_verified">Immediate on Owner Review</option>
               </select>
             </div>
 

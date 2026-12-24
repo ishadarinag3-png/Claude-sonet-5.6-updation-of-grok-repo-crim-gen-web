@@ -18,7 +18,7 @@ export async function generateMetadata({
   return {
     title: `Criminal Judgment Digest — ${slug.replace(/-/g, ' ')}`,
     description:
-      'Verified Indian criminal judgment digest with statutory sections and multilingual headnotes on Criminal Law Practice Academy.',
+      'Indian criminal judgment digest (educational; verification status shown on the record) with statutory sections and multilingual headnotes on Criminal Law Practice Academy.',
   };
 }
 

@@ -174,7 +174,7 @@ export default async function ExploreTopicPage({
               Want to inspect official bare acts or daily court portals now?
             </p>
             <p className="mt-0.5">
-              Visit our verified Daily Judgments Entry Portal or browse the complete 11-module curriculum.
+              Visit our Daily Judgments Entry Portal or browse the complete 11-module curriculum.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">

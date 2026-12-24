@@ -24,7 +24,7 @@ const COPY = {
 };
 
 export default function PricingPreviewPage() {
-  const { mode, paymentsEnabled } = resolveCommercialMode();
+  const { paymentsEnabled } = resolveCommercialMode();
   const plans = SEED_PLANS.filter((p) => p.status === 'published' && p.visibility === 'public');
   return (
     <div className="mx-auto max-w-[1100px] px-4 sm:px-6 py-10 space-y-8">
@@ -34,7 +34,7 @@ export default function PricingPreviewPage() {
         parentLabel="Academy Home"
       />
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-3">
-        <StatusIndicator kind="pending" label={`Commercial mode: ${mode} · payments ${paymentsEnabled ? 'enabled' : 'disabled'}`} />
+        <StatusIndicator kind="pending" label={paymentsEnabled ? 'Payments switched on' : 'Coming soon — payments are not switched on'} />
         <h1 className="type-chapter-heading text-3xl sm:text-4xl">
           {COPY.heading.en} · <span lang="pa">{COPY.heading.pa}</span> ·{' '}
           <span lang="hi">{COPY.heading.hi}</span>
@@ -70,7 +70,7 @@ export default function PricingPreviewPage() {
               <ul className="text-xs text-[var(--ink-muted)] space-y-1">
                 <li>{plan.seatsIncluded} {COPY.seats.en} · <span lang="pa">{COPY.seats.pa}</span> · <span lang="hi">{COPY.seats.hi}</span></li>
                 <li>{plan.quotas.aiCreditsPerMonth} {COPY.aiCredits.en}</li>
-                <li>{plan.features.length} features · v{plan.version}</li>
+                <li>{plan.features.length} features included</li>
               </ul>
               <button
                 type="button"

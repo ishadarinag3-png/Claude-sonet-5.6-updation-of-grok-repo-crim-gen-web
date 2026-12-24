@@ -201,8 +201,10 @@ describe('E01.10 & E02.10 — Live Application Routing, Branding, Navigation & P
       assert.equal(res.status, 200);
       const html = (await res.text()).replace(/<!--[\s\S]*?-->/g, '');
       assert.ok(html.includes('Neutral Citation Format Validator'), 'Missing Precedent Inspector panel');
-      assert.ok(html.includes('Owner Verified Only'), 'Missing Verification Status filter');
+      assert.ok(html.includes('Owner-Reviewed Only'), 'Missing Verification Status filter');
       assert.ok(html.includes('All Configured Courts'), 'Missing Phase 08 court desk tabs');
+      assert.ok(!html.includes('Verified Criminal Precedents'), 'Overclaims verified precedents while Level A is 0');
+      assert.ok(html.includes('Level A: 0'), 'Missing honest Level A disclosure');
       assert.ok(html.includes('case number'), 'Missing case number search prompt');
       assert.ok(html.includes('Opt-In Reader Alerts'), 'Missing Phase 08 opt-in reader alerts panel');
 
