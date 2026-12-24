@@ -208,18 +208,25 @@ export async function verifyFirebaseIdToken(
 }
 
 export function extractClientIp(req: Request): string {
-  // Forwarded headers are spoofable unless a trusted proxy overwrites them.
+  // Forwarded headers are spoofable unless a trusted proxy sets/appends them.
   // Only honour them when the deployment explicitly opts in.
   if (process.env.CLPA_TRUST_PROXY_HEADERS !== 'true') return 'unknown';
   const forwarded = req.headers.get('x-forwarded-for');
-  const candidates = [
-    ...(forwarded ? forwarded.split(',').map((v) => v.trim()) : []),
-    req.headers.get('x-real-ip')?.trim() ?? '',
-  ];
-  for (const candidate of candidates) {
-    if (candidate && net.isIP(candidate)) return candidate.slice(0, 64);
+  if (forwarded) {
+    // Entries left of the trusted proxies are client-supplied and spoofable:
+    // a proxy appends the address it saw on the right. With N trusted hops
+    // (CLPA_TRUSTED_PROXY_HOPS, default 1) the client address is the entry
+    // N places from the right. A chain shorter than the configured hops, or
+    // a non-IP at that position, fails closed to 'unknown' (the per-uid
+    // bucket still applies; no IP bucket is created).
+    const hopsRaw = Number(process.env.CLPA_TRUSTED_PROXY_HOPS ?? '1');
+    const hops = Number.isInteger(hopsRaw) && hopsRaw >= 1 && hopsRaw <= 5 ? hopsRaw : 1;
+    const entries = forwarded.split(',').map((v) => v.trim());
+    const candidate = entries[entries.length - hops] ?? '';
+    return candidate && net.isIP(candidate) ? candidate.slice(0, 64) : 'unknown';
   }
-  return 'unknown';
+  const realIp = req.headers.get('x-real-ip')?.trim() ?? '';
+  return realIp && net.isIP(realIp) ? realIp.slice(0, 64) : 'unknown';
 }
 
 export function assertJsonContentType(req: Request): void {
@@ -285,7 +292,7 @@ export function ownerAuthorizationError(error: unknown) {
 }
 
 interface QuotaBucket { timestamps: number[]; expiresAt: number; }
-interface ConcurrencyEntry { count: number; expiresAt: number; }
+interface ConcurrencyEntry { leaseIds: Set<number>; expiresAt: number; }
 
 export const AI_QUOTA_STORE_MAX_KEYS = 10_000;
 export const AI_CONCURRENCY_STORE_MAX_KEYS = 10_000;
@@ -334,7 +341,19 @@ function commitBucket(key: string, windowMs: number, nowMs: number): void {
   quotaStore.set(key, bucket);
 }
 
-export interface QuotaLease { release: () => void; }
+export interface QuotaLease {
+  release: () => void;
+  /**
+   * Transfer release ownership to background work: release() becomes a no-op
+   * and the concurrency slot is freed only when `work` settles, or after
+   * `graceMs` (default 60s) if it never settles despite an abort signal.
+   * This stops a timed-out request freeing its slot while provider work is
+   * still running, without leaking the slot forever on a hung provider.
+   */
+  deferUntilSettled: (work: Promise<unknown>, graceMs?: number) => void;
+}
+
+let nextLeaseId = 1;
 
 export function acquireAiQuotaLease(
   caller: { uid: string; ip: string },
@@ -345,7 +364,7 @@ export function acquireAiQuotaLease(
   if (nowMs - lastQuotaSweepMs >= 60_000) { sweepExpired(quotaStore, nowMs); lastQuotaSweepMs = nowMs; }
   const concKey = `${config.routeKey}:conc:${caller.uid}`;
   const current = concurrencyStore.get(concKey);
-  if ((current?.count ?? 0) >= config.maxConcurrentPerUser) {
+  if ((current?.leaseIds.size ?? 0) >= config.maxConcurrentPerUser) {
     throw new AiGuardError('You already have an active AI request in progress for this tool. Please wait for it to finish.', 429, 5);
   }
   const uidKey = `${config.routeKey}:uid:${caller.uid}`;
@@ -366,17 +385,37 @@ export function acquireAiQuotaLease(
   commitBucket(uidKey, config.windowMs, nowMs);
   if (ipKey) commitBucket(ipKey, config.windowMs, nowMs);
 
-  if (current) concurrencyStore.delete(concKey);
-  else ensureCapacity(concurrencyStore, AI_CONCURRENCY_STORE_MAX_KEYS, nowMs);
-  concurrencyStore.set(concKey, { count: (current?.count ?? 0) + 1, expiresAt: nowMs + CONCURRENCY_TTL_MS });
+  const leaseId = nextLeaseId++;
+  if (current) {
+    current.leaseIds.add(leaseId);
+    current.expiresAt = nowMs + CONCURRENCY_TTL_MS;
+  } else {
+    ensureCapacity(concurrencyStore, AI_CONCURRENCY_STORE_MAX_KEYS, nowMs);
+    concurrencyStore.set(concKey, { leaseIds: new Set([leaseId]), expiresAt: nowMs + CONCURRENCY_TTL_MS });
+  }
 
   let released = false;
-  return { release: () => {
+  let deferred = false;
+  const doRelease = () => {
     if (released) return; released = true;
+    // Remove only this lease's identity: a stale release after TTL expiry
+    // and re-acquisition must not free a newer lease's slot.
     const active = concurrencyStore.get(concKey);
-    if (!active || active.count <= 1) concurrencyStore.delete(concKey);
-    else concurrencyStore.set(concKey, { count: active.count - 1, expiresAt: active.expiresAt });
-  } };
+    if (!active) return;
+    active.leaseIds.delete(leaseId);
+    if (active.leaseIds.size === 0) concurrencyStore.delete(concKey);
+  };
+  return {
+    release: () => { if (!deferred) doRelease(); },
+    deferUntilSettled: (work, graceMs = 60_000) => {
+      if (released || deferred) return;
+      deferred = true;
+      const graceTimer = setTimeout(doRelease, Math.max(0, graceMs));
+      graceTimer.unref?.();
+      const settle = () => { clearTimeout(graceTimer); doRelease(); };
+      work.then(settle, settle);
+    },
+  };
 }
 
 export function resetAiQuotaStoresForTests(): void { quotaStore.clear(); concurrencyStore.clear(); }
@@ -384,6 +423,78 @@ export function aiQuotaStoreSizesForTests(): { quota: number; concurrency: numbe
   return { quota: quotaStore.size, concurrency: concurrencyStore.size };
 }
 
+export interface AiWorkOptions {
+  lease?: QuotaLease | null;
+  timeoutMs: number;
+  label: string;
+  /** Client disconnect signal (req.signal); aborts provider work. */
+  clientSignal?: AbortSignal;
+  /** Max time the lease stays held after abort if work never settles. */
+  leaseGraceMs?: number;
+}
+
+/**
+ * Run provider work bounded by a timeout and client disconnect.
+ *
+ * Unlike a bare Promise.race, the work receives an AbortSignal (pass it to
+ * the provider SDK, e.g. config.abortSignal) that fires on timeout or client
+ * disconnect, and the quota lease is held until the work actually settles
+ * (bounded by leaseGraceMs) instead of being freed by the caller's finally
+ * while background work continues. The caller still gets a prompt 504/499.
+ * Note: abort is client-side; a provider may still bill work it already
+ * started. This bounds in-process concurrency, not provider-side spend, and
+ * remains per-instance until a shared store exists.
+ */
+export async function runAiWorkWithTimeout<T>(
+  options: AiWorkOptions,
+  work: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
+  const { lease, timeoutMs, label, clientSignal, leaseGraceMs } = options;
+  if (clientSignal?.aborted) {
+    throw new AiGuardError('Client disconnected before the AI request started.', 499);
+  }
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onClientAbort: (() => void) | undefined;
+  const boundPromise = new Promise<never>((_, reject) => {
+    // Reject before aborting: abort synchronously triggers the work's own
+    // rejection, which must not win the race over the 504/499.
+    timer = setTimeout(() => {
+      reject(
+        new AiGuardError(
+          `${label} exceeded the server time budget (${Math.round(timeoutMs / 1000)}s). Please narrow your request and retry.`,
+          504
+        )
+      );
+      controller.abort();
+    }, timeoutMs);
+    if (clientSignal) {
+      onClientAbort = () => {
+        reject(new AiGuardError('Client disconnected; AI request cancelled.', 499));
+        controller.abort();
+      };
+      clientSignal.addEventListener('abort', onClientAbort, { once: true });
+    }
+  });
+  let workPromise: Promise<T>;
+  try {
+    workPromise = Promise.resolve(work(controller.signal));
+  } catch (error) {
+    workPromise = Promise.reject(error);
+  }
+  lease?.deferUntilSettled(workPromise, leaseGraceMs);
+  try {
+    return await Promise.race([workPromise, boundPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (clientSignal && onClientAbort) clientSignal.removeEventListener('abort', onClientAbort);
+  }
+}
+
+/**
+ * @deprecated Bare Promise.race: does not abort or bound the underlying work
+ * and frees the caller's lease while it continues. Use runAiWorkWithTimeout.
+ */
 export async function withRequestTimeout<T>(
   work: Promise<T>,
   timeoutMs: number,

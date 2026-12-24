@@ -7,7 +7,8 @@ import {
   readBoundedRequestBytes,
   requireAiEntitlement,
   requireVerifiedAiCaller,
-  withRequestTimeout,
+  runAiWorkWithTimeout,
+  type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -40,7 +41,7 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
 };
 
 export async function POST(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     await requireAiEntitlement(caller, 'ai.analyze_doc');
@@ -129,8 +130,9 @@ User Specific Instruction / Question:
 ${promptInput || 'Provide a comprehensive structured legal analysis and procedural checklist.'}`;
 
     const ai = getGeminiClient();
-    const response = await withRequestTimeout(
-      ai.models.generateContent({
+    const response = await runAiWorkWithTimeout(
+      { lease, timeoutMs: ANALYZE_DOC_QUOTA.timeoutMs, label: 'Document analysis', clientSignal: req.signal },
+      (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: {
           parts: [
@@ -145,9 +147,8 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
             },
           ],
         },
-      }),
-      ANALYZE_DOC_QUOTA.timeoutMs,
-      'Document analysis'
+        config: { abortSignal: signal },
+      })
     );
 
     return jsonNoStore({

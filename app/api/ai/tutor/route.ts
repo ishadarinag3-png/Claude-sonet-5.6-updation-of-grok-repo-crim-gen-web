@@ -10,7 +10,8 @@ import {
   readBoundedRequestBytes,
   requireAiEntitlement,
   requireVerifiedAiCaller,
-  withRequestTimeout,
+  runAiWorkWithTimeout,
+  type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
@@ -50,7 +51,7 @@ STRICT LEGAL ACCURACY & INTEGRITY RULES (MANDATORY):
 5. EDUCATIONAL DISCLAIMER: Clarify briefly that this response is for legal education and chamber training, and final court filings require independent verification against official bare acts and judgments.`;
 
 export async function POST(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     await requireAiEntitlement(caller, 'ai.tutor');
@@ -111,14 +112,13 @@ export async function POST(req: NextRequest) {
       model = 'gemini-3.5-flash-lite';
     }
 
-    const response = await withRequestTimeout(
-      ai.models.generateContent({
+    const response = await runAiWorkWithTimeout(
+      { lease, timeoutMs: TUTOR_QUOTA.timeoutMs, label: 'AI legal tutor', clientSignal: req.signal },
+      (signal) => ai.models.generateContent({
         model,
         contents: prompt,
-        config,
-      }),
-      TUTOR_QUOTA.timeoutMs,
-      'AI legal tutor'
+        config: { ...config, abortSignal: signal },
+      })
     );
 
     return jsonNoStore({

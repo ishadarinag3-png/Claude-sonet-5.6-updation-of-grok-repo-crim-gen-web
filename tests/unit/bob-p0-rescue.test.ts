@@ -43,7 +43,9 @@ describe('Bob P0 rescue (Monkey implementation, Bob headless produced no output)
     assert.equal(extractClientIp(req), 'unknown');
     process.env.CLPA_TRUST_PROXY_HEADERS = 'true';
     try {
-      assert.equal(extractClientIp(req), '203.0.113.9');
+      // Default 1 trusted hop: rightmost (proxy-appended) entry wins; the
+      // client-supplied left entry is spoofable and must not pick the bucket.
+      assert.equal(extractClientIp(req), '10.0.0.1');
       const spoof = new Request('https://example.test/', {
         headers: { 'x-forwarded-for': 'not-an-ip' },
       });

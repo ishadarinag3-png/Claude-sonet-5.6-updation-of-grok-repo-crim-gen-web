@@ -10,7 +10,8 @@ import {
   readBoundedRequestBytes,
   requireAiEntitlement,
   requireVerifiedAiCaller,
-  withRequestTimeout,
+  runAiWorkWithTimeout,
+  type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
@@ -29,7 +30,7 @@ const diagramSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     await requireAiEntitlement(caller, 'ai.diagram');
@@ -56,8 +57,9 @@ export async function POST(req: NextRequest) {
 
     if (engine === 'nano-banana-3') {
       const imageBetaAi = getGeminiBetaImageClient();
-      const response = await withRequestTimeout(
-        imageBetaAi.models.generateContent({
+      const response = await runAiWorkWithTimeout(
+        { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Nano Banana 3 SVG layering', clientSignal: req.signal },
+        (signal) => imageBetaAi.models.generateContent({
           model: 'gemini-nano-banana-3',
           contents: {
             parts: [
@@ -71,10 +73,9 @@ export async function POST(req: NextRequest) {
             imageConfig: {
               task: ImageTask.SVG_LAYERING,
             },
+            abortSignal: signal,
           },
-        }),
-        DIAGRAM_QUOTA.timeoutMs,
-        'Nano Banana 3 SVG layering'
+        })
       );
 
       let svgMarkup = '';
@@ -119,13 +120,13 @@ Strict Structural Requirements for Interactive Layer Editing:
    - <g id="layer-labels" data-layer-name="Statutory & Stage Text"> (Crisp editable <text> elements with readable font-size 12-20, no overlapping text, accurate Indian criminal law terms, zero fabricated case citations)
 3. Do NOT include <script>, event handlers, or external image hrefs.`;
 
-    const response = await withRequestTimeout(
-      ai.models.generateContent({
+    const response = await runAiWorkWithTimeout(
+      { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Procedural diagram generation', clientSignal: req.signal },
+      (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: svgPrompt,
-      }),
-      DIAGRAM_QUOTA.timeoutMs,
-      'Procedural diagram generation'
+        config: { abortSignal: signal },
+      })
     );
 
     const raw = (response.text ?? '').trim();
