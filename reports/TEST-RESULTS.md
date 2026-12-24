@@ -13,3 +13,6 @@ Canonical HEAD `8e8e53d` on `muse/commercial-features-legal-data` (entitlements,
 
 ## Refresh 2026-12-24 04:43 IST (supersedes 620/620 above)
 Canonical HEAD `c7ce8aa` on `muse/commercial-features-legal-data`, clean tree. `npm test` (`bun test tests/unit`): **673 pass, 0 fail, 673 tests across 98 files**, exit 0. Security/typecheck/lint/build were not re-run in this check and are not claimed here.
+
+## Refresh 2026-12-24 06:40 IST (night-shift check)
+Canonical HEAD `bda1e2c` on `muse/commercial-features-legal-data`, clean tree before this note. `npm run test:security` (`bun test tests/security`): **7 pass, 0 fail**, exit 0. `npm run typecheck` (`tsc --noEmit`): exit 0. `npm run lint` (`eslint .`): exit 0. Unit tests not re-run in this check; last verified unit result remains 673/673 at `c7ce8aa` above. Build not re-run and not claimed. Pilot V2 full-DB verification (separate workspace) last completed verdict was FAIL on canonical-text dedupe (59 duplicate canonical_sha256 among 10,567 publishable; Level A 0) with a re-verification in progress under Night Manager 23 — pilot not integrated into the app, no commercial coverage claim.
