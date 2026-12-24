@@ -148,7 +148,7 @@ export function JudgmentSearchClient() {
           <div
             className="flex flex-wrap items-center gap-1.5 shrink-0"
             role="group"
-            aria-label="Language switcher"
+            aria-label={copy.languageSwitcherAria}
           >
             {LANG_OPTIONS.map((opt) => {
               const active = language === opt.id;
@@ -192,7 +192,7 @@ export function JudgmentSearchClient() {
       </header>
 
       <section
-        aria-label="Judgment search and facet filters"
+        aria-label={copy.filtersAria}
         className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 sm:p-5 space-y-4"
       >
         <div className="relative">
@@ -205,7 +205,7 @@ export function JudgmentSearchClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.searchPlaceholder}
-            aria-label="Search judgments and citations"
+            aria-label={copy.searchInputAria}
             className="w-full pl-10 pr-4 py-2.5 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent-burgundy)]"
           />
         </div>
@@ -337,7 +337,7 @@ export function JudgmentSearchClient() {
         )}
       </section>
 
-      <section aria-label="Judgment search results" className="space-y-4">
+      <section aria-label={copy.resultsAria} className="space-y-4">
         {searchResult.results.length === 0 ? (
           <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-8 text-center space-y-2">
             <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">

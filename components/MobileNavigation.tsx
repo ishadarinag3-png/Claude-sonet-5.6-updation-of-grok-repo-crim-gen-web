@@ -86,7 +86,7 @@ export function MobileNavigation() {
             </div>
 
             <nav
-              aria-label="Explore Academy Navigation Groups"
+              aria-label={strings.chrome.exploreGroupsAria}
               className="overflow-y-auto px-4 py-3 space-y-4"
             >
               {groups.map((group) => {
@@ -164,7 +164,7 @@ export function MobileNavigation() {
 
       {/* Fixed 5-item Mobile Bottom Navigation Bar */}
       <nav
-        aria-label="Mobile Bottom Navigation"
+        aria-label={strings.chrome.mobileNavAria}
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-16 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="grid grid-cols-5 h-full max-w-lg mx-auto">

@@ -50,3 +50,50 @@ describe('PA/HI chrome parity (Monkey Night Manager 28)', () => {
     }
   });
 });
+
+describe('Full chrome dictionary parity (i18n audit 2026-12-24)', () => {
+  const flatten = (value: unknown, prefix = ''): [string, string][] => {
+    if (typeof value === 'string') return [[prefix, value]];
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+      flatten(child, prefix ? `${prefix}.${key}` : key),
+    );
+  };
+  // Brand name and credit line intentionally stay in English in every locale.
+  const ENGLISH_BY_DESIGN = new Set(['brandTitle', 'credit']);
+
+  test('ui-strings: identical key sets, no empty or English-fallback PA/HI values', () => {
+    const en = new Map(flatten(getUiStrings('en')));
+    for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
+      const localised = new Map(flatten(getUiStrings(locale)));
+      assert.deepEqual([...localised.keys()].sort(), [...en.keys()].sort(), `${locale} key set`);
+      for (const [key, value] of localised) {
+        assert.ok(value.trim().length > 0, `${locale}.${key} empty`);
+        if (ENGLISH_BY_DESIGN.has(key)) continue;
+        assert.match(value, script, `${locale}.${key} lacks target script: ${value}`);
+        assert.notEqual(value, en.get(key), `${locale}.${key} is English fallback`);
+      }
+    }
+  });
+
+  test('judgment-search strings: identical key sets, PA/HI script throughout', () => {
+    const en = getLocalizedJudgmentSearchStrings('en');
+    for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
+      const localised = getLocalizedJudgmentSearchStrings(locale);
+      assert.deepEqual(Object.keys(localised).sort(), Object.keys(en).sort(), `${locale} key set`);
+      for (const [key, value] of Object.entries(localised)) {
+        assert.ok(value.trim().length > 0, `${locale}.${key} empty`);
+        assert.match(value, script, `${locale}.${key} lacks target script: ${value}`);
+        assert.notEqual(value, en[key as keyof typeof en], `${locale}.${key} is English fallback`);
+      }
+    }
+  });
+
+  test('footer chrome is localised in PA and HI', () => {
+    for (const [key, value] of Object.entries(getUiStrings('pa').footer)) {
+      assert.match(value, GURMUKHI, `pa.footer.${key}`);
+    }
+    for (const [key, value] of Object.entries(getUiStrings('hi').footer)) {
+      assert.match(value, DEVANAGARI, `hi.footer.${key}`);
+    }
+  });
+});
