@@ -1,0 +1,88 @@
+# Monkey Night Manager 30 — Morning Summary + Spot Re-capture (2026-12-24)
+
+Three juniors coordinated and completed: capture, summary evidence, hard gates.
+No deploy, live payments, paid infra, destructive deletion, Vaquill, or CAPTCHA bypass.
+
+Junior reports:
+- `reports/night-manager30-junior2-evidence.md` (evidence)
+- `reports/night-manager30-junior3-gates.md` (hard gates + next decisions)
+- Screenshot pack: `~/workspace/projects/clpa-commercial-legaltech/screenshot-pack/spot-2026-12-24-b85961c/`
+
+## 1. Spot re-capture at canonical `b85961c` — 36/36
+
+- Canonical HEAD verified exact `b85961c3161c254f300dcc8a1cc610c4e5da32e8`, clean before/after, no repo code edited by capture.
+- Fresh local production build exit 0, localhost guest pages only, external AI/payments OFF, no credentials; server stopped and verified unreachable.
+- Matrix: EN/PA/HI × iPhone 390×844 + desktop 1440×900 × home `/`, `/judgment-search`, `/pricing` × above-fold + full-page = **36 PNGs**, all HTTP 200, no login redirects, networkIdle 36/36.
+- Contact sheet, `manifest.json`, `axe-report.md`, `spacing-report.md` in pack; screenshot-pack `INDEX.md` updated, prior packs preserved.
+- **Axe: 0 violation nodes** across EN desktop+iPhone × 3 pages (initial DOM only).
+- **Spacing:** residual joins fixed on checked pages — none of StartLearning / ClassicalLight/Dark / AllConfiguredCourts / JudgmentDate / PracticeHub / CaseRoadmap etc. found in rendered text; spaced forms present. Computed word-spacing EN pills 1.8px, hero CTA 2.1px, judgment-search Search 2.4px; PA/HI native-script pills 0px.
+- Residual findings: iPhone home bilingual pill truncates to "EN+ਪੰ"; judgment-search guest jargon remains (`localStorage`, `good_law`, "Phase 42", "4-Part Verification Gate"); pricing honest/trilingual but "1 seats" grammar remains; home still very long (iPhone EN full-page 69,908px ≈ 82.8 screens) with desktop horizontal overflow below fold (1,468px > 1,440 viewport).
+
+## 2. Exact state (Junior 2 evidence, freshly run)
+
+- Canonical: branch `muse/commercial-features-legal-data`, HEAD `b85961c`, clean.
+  Unit **676 pass / 0 fail / 99 files**, security **7/7**, typecheck exit 0, lint exit 0.
+- Bob: worktree `CLPAV4-bob`, branch `bob/security-backend-hardening`, HEAD `1bb231a` (baseline), clean, `evidence/bob-run.log` 0 bytes, no Bob process. Headless Bob timed out zero-output; P0 rescue was Manager 6, **not Bob's work**.
+- Phases: **0/65 verified complete**, 2 implemented-unverified (01, 02), 53 partial,
+  6 placeholder/sample (31, 33, 34, 36, 38, 39), 3 blocked (35, 40, 55), 1 not implemented (10).
+- Payments/external AI OFF; Firestore rules not deployed.
+
+## 3. Judgment pilot corpus (separate, not integrated, Level A 0, Gate 0 open)
+
+- Live registry: SC 897 (B 800 / D 97) + PHHC 10,050 (B 9,931 / D 119) =
+  **10,947 total, Level B 10,731, Level D 216, Level A 0**; live chunks **40,244**, quarantine leak 0.
+- OCR: **656 promoted** D→B (pre-holdout B 10,781 / D 166 / 41,673 chunks).
+- Privacy hold-out: **50 demoted B→D**, 1,429 chunks purged, human-review queue 50 lines (IDs/categories/offsets only).
+- V2-full DB (alongside old, verified PASS): **Level B 10,508** (SC 791 + PHHC 9,717),
+  **Level D 439, Level A 0, 50,570 chunks, quarantine leak 0**, offset invariant 0 violations.
+- Relaxed search draft eval (unreviewed, not a benchmark): n=500, p50 126.2ms / p95 236.4ms,
+  exact Recall@10/MRR/rank1 1.0, adversarial abstention 0.833, quarantine leaks 0, PA/HI abstention 0.
+- In-app corpus still 25 in-memory records; **no commercial coverage claim** is supportable yet.
+- Flag: older reports call the 50 privacy candidates undispositioned inside Level B; v2-full
+  full-text rescreen of all 10,508 publishable flagged 0 with 439 quarantined — consistent with
+  hold-out in v2 build, but explicit disposition of the 50 against quarantine rows is unconfirmed.
+
+## 4. Sim / Knight King status
+
+- Sim reviewed build `d8ceca4` (10 guest pages, 120 PNGs): missing-space joins, Search label
+  mismatch ×10, partial PA/HI parity, guest jargon, very long mobile pages, "verified" wording
+  vs Level A 0; pricing honesty good. Fixes merged: `5ad574d` (spacing/Search label/verified
+  wording/jargon), `6fa413c` (PA/HI chrome parity, 165 PA + 165 HI strings), `b85961c`
+  (residuals + owner-gate API tester). Flagged PA/HI translations await Sim/Babbu review.
+- Knight King verdict: **not commercially ready, not deployable, external AI locked off, 0/65 verified**.
+  Mobile/accessibility QA plan delivered (plan only, untested against a build); repo-access decision
+  and repos-installed answer still open; updated gate list requested, not yet complete.
+
+## 5. Hard gates (Junior 3, cited in gates report)
+
+- **Deployment:** blocked — no owner release, live Firebase/host config unknown, rules undeployed
+  pending emulator tests, security findings open, no staging/CSP-HSTS/backup/monitoring/load test.
+- **Live payments/launch:** not ready — advocate conduct (BCI) + tax/GST unresolved, no provider/
+  checkout/webhook/durable entitlement/usage stores, mock pricing unapproved, Gate 0 counsel sign-off
+  absent, Vaquill licence-blocked for competing search/RAG.
+- **External AI:** hard-locked OFF — shared quotas/spend cap and lease fixes open, no citation-grounded
+  RAG in app, 500-question gold set draft/unreviewed, Level A 0.
+- **Pilot integration:** Gate 0, production adapter unbuilt (app on 25-record fixtures), production
+  contract (pagination/entitlements/full-text gating) unbuilt, OpenSearch target not stood up.
+  Not gates: v2-full integrity PASS, relaxed-search latency.
+- **Bulk ingestion:** no source approved for bulk/commercial acquisition; counsel sign-off required;
+  vanga scraper (CAPTCHA-solving) must not run, NyayaShastra Level C/D, Vaquill blocked;
+  eCourts CAPTCHA never bypassed; paid-infra cost needs Babbu approval.
+
+## 6. Next decisions for Babbu (priority order)
+
+1. Gate 0 counsel route for source legality/privacy register sign-off.
+2. Advocate professional-conduct (BCI) + tax/GST position before commercial operations/payments.
+3. Level A access mode: human-scale official matching vs written permission vs defer (no bulk/API route found).
+4. Human privacy review: 439 v2-quarantined + 50 hold-out candidates disposition.
+5. Gold-set legal review: qualified professionals author/review 500 questions + relevance, freeze held-out 100.
+6. Pricing + payment provider choice (seed prices are examples only).
+7. OpenSearch benchmark gate approval (SQLite FTS5 pilot until then; Meilisearch not adopted).
+8. Bob restart route: interactive/trusted workspace, Codespaces Bob, or continue Monkey-only with Bob lane preserved.
+9. Live Firebase/host configuration check (owner-only access).
+10. Deployment / live-payment release — last, only after gates above pass.
+
+Team-executable without Babbu: Firestore emulator rules tests, quota/lease/cache fixes, pilot
+adapter on fixtures, EN/PA/HI string completion, benchmark design, residual jargon/mobile-length fixes.
+Babbu retains: production deployment, live payments, paid spending, admin permissions, DB migration,
+public legal publication, data licensing, permanent deletion.
