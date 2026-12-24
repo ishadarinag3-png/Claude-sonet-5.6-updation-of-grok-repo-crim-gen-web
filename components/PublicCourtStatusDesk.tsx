@@ -10,7 +10,7 @@ import {
   derivePublicAdapterStatus,
   type CourtDeskTabKey,
   type PublicCourtStatusRecord,
-} from '@/lib/phase08/daily-judgments-adapters';
+} from '@/lib/phase08/court-adapter-constants';
 
 const DEFAULT_PUBLIC_STATUSES: PublicCourtStatusRecord[] = OFFICIAL_COURT_ADAPTERS.map((adapter) =>
   derivePublicAdapterStatus(adapter, { reviewedPublishedCount: 0, pendingReviewCount: 0 })

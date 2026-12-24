@@ -1,5 +1,5 @@
 import type { JudgmentDocumentClass, JudgmentRecord } from '@/lib/sample-judgments';
-import type { CourtDeskTabKey } from '@/lib/phase08/daily-judgments-adapters';
+import type { CourtDeskTabKey } from '@/lib/phase08/court-adapter-constants';
 
 export type JudgmentVerificationFilter = 'all' | 'verified' | 'sample';
 
