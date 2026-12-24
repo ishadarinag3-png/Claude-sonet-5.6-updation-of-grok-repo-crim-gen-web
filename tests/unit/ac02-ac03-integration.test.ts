@@ -164,7 +164,7 @@ describe('Academic Content AC02 (Phase 12) & AC03 (Phase 13) additive Neon High 
     assert.ok(courses.includes('m.AcademicPhase01CompanionPanel'));
     assert.ok(courses.includes('m.AcademicPhasesCompanionPanel'));
     assert.ok(lesson.includes('<AcademicPhase01CompanionPanel compactHeader />'));
-    assert.ok(lesson.includes('getAcademicStudyPhasesForLesson(course.slug, lesson.slug)'));
+    assert.ok(lesson.includes('getAcademicPhaseIdsForLesson(course.slug, lesson.slug)'));
     assert.ok(lesson.includes('<AcademicPhasesCompanionPanel'));
   });
 });

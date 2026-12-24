@@ -237,7 +237,7 @@ describe('Academic Content AC10 (Phase 20) additive Neon High integration', () =
     assert.ok(courses.includes('m.AcademicPhase01CompanionPanel'));
     assert.ok(courses.includes('m.AcademicPhasesCompanionPanel'));
     assert.ok(lesson.includes('<AcademicPhase01CompanionPanel compactHeader />'));
-    assert.ok(lesson.includes('getAcademicStudyPhasesForLesson(course.slug, lesson.slug)'));
+    assert.ok(lesson.includes('getAcademicPhaseIdsForLesson(course.slug, lesson.slug)'));
     assert.ok(lesson.includes('<AcademicPhasesCompanionPanel'));
   });
 

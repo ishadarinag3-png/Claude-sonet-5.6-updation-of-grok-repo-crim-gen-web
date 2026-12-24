@@ -37,5 +37,6 @@ export default async function CourseLessonPage({
     notFound();
   }
 
-  return <LessonDetailClient course={course} lesson={lesson} />;
+  // Client never reads course.lessons; omit sibling lesson bodies from RSC payload.
+  return <LessonDetailClient course={{ ...course, lessons: [] }} lesson={lesson} />;
 }

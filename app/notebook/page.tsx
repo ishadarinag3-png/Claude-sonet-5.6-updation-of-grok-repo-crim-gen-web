@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import {
   CONTENT_CLASSIFICATION_LABELS,
   SAMPLE_PRECEDENT_RECORDS,
@@ -358,7 +358,7 @@ export default function NotebookPage() {
     );
   }
 
-  const allLessons = ACADEMY_COURSES.flatMap((c) =>
+  const allLessons = ACADEMY_COURSE_METADATA.flatMap((c) =>
     c.lessons.map((l) => ({ course: c, lesson: l }))
   );
   const completedLessons = allLessons.filter(

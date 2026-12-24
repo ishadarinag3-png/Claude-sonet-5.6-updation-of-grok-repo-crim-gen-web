@@ -6,18 +6,33 @@ import { CheckCircle2, BookmarkPlus, Check } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import {
-  ACADEMY_COURSES,
-  type AcademyCourse,
-  type PracticalLesson,
-} from '@/lib/legal-data';
+import type { AcademyCourse, PracticalLesson } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { evaluateLessonAssessment } from '@/lib/learner-progress';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
-import { getAc01ChaptersForLesson } from '@/lib/academic-phases/ac01-phase01';
-import { AcademicPhase01CompanionPanel } from '@/components/AcademicPhase01CompanionPanel';
-import { getAcademicStudyPhasesForLesson } from '@/lib/academic-phases/registry';
-import { AcademicPhasesCompanionPanel } from '@/components/AcademicPhasesCompanionPanel';
+import dynamic from 'next/dynamic';
+import {
+  getAcademicPhaseIdsForLesson,
+  hasAc01ChaptersForLesson,
+} from '@/lib/academic-phases/lesson-link-index';
+
+// Companion panels carry the full academic-phase content; load them as
+// separate chunks only on lessons that actually link to them.
+const AcademicPhase01CompanionPanel = dynamic(
+  () =>
+    import('@/components/AcademicPhase01CompanionPanel').then(
+      (m) => m.AcademicPhase01CompanionPanel
+    ),
+  { ssr: false }
+);
+const AcademicPhasesCompanionPanel = dynamic(
+  () =>
+    import('@/components/AcademicPhasesCompanionPanel').then(
+      (m) => m.AcademicPhasesCompanionPanel
+    ),
+  { ssr: false }
+);
 
 export function LessonDetailClient({
   course,
@@ -61,7 +76,7 @@ export function LessonDetailClient({
   }, [lesson.title, lessonHref, moduleCode, course.title, courseOverviewHref, recordVisit]);
 
   // Compute Previous / Next chapter across canonical sequence
-  const allLessons = ACADEMY_COURSES.flatMap((c) =>
+  const allLessons = ACADEMY_COURSE_METADATA.flatMap((c) =>
     c.lessons.map((l) => ({
       courseNumber: c.moduleNumber,
       title: l.title,
@@ -420,17 +435,15 @@ export function LessonDetailClient({
       </section>
 
       {/* Academic Content Phase 01 (AC01) — Additive Deep Study Companion for linked parent lesson */}
-      {getAc01ChaptersForLesson(course.slug, lesson.slug).length > 0 && (
+      {hasAc01ChaptersForLesson(course.slug, lesson.slug) && (
         <AcademicPhase01CompanionPanel compactHeader />
       )}
 
       {/* Academic Content Phases AC02/AC03 (and later AC04–AC09) — Additive Deep Study Companions for linked Phase 12 / Phase 13 lessons */}
-      {getAcademicStudyPhasesForLesson(course.slug, lesson.slug).length > 0 && (
+      {getAcademicPhaseIdsForLesson(course.slug, lesson.slug).length > 0 && (
         <AcademicPhasesCompanionPanel
           compactHeader
-          onlyPhaseIds={getAcademicStudyPhasesForLesson(course.slug, lesson.slug).map(
-            (phase) => phase.academicPhase
-          )}
+          onlyPhaseIds={getAcademicPhaseIdsForLesson(course.slug, lesson.slug)}
         />
       )}
 
