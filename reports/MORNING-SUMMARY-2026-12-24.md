@@ -169,3 +169,8 @@ OFF; no commercial coverage claim.
   `1bb231a`, 0 commits, no process — rescue/hardening is Monkey work, not
   Bob's; Gate 0 open, Level A 0, pilot not integrated, payments/external
   AI OFF, Firestore rules undeployed. No deploy/paid/Vaquill/CAPTCHA bypass.
+
+## 10. Night continuation to `45022ab` (2026-12-25 00:40 IST run)
+- Body-status `06c48ed` (BUG-009) and env-failclosed `0fc514b` (BUG-005/BUG-010, F10/F13) are in canonical (merge `45022ab`); implemented-not-deployed. §9 figures are historical at `2721534`+`3181e6c`, not HEAD evidence; spot pack `spot-2026-12-24-70984cf/` predates `3181e6c`, no re-capture at `45022ab` yet.
+- Verified this run at `45022ab`: unit 729/729, security 7/7, typecheck/lint pass; build not re-run. Reports reconciled (BUG-REGISTER, SECURITY-AUDIT, TEST-RESULTS, this summary).
+- Unchanged: phases 0/65 verified; Bob baseline `1bb231a`, 0 commits, no process; no PHHC expansion process running; pilot v2 stands at 10,508 Level B / 439 Level D / Level A 0, not integrated; Gate 0 open; payments/external AI OFF; rules undeployed. No deploy/paid/Vaquill/CAPTCHA bypass.
