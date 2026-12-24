@@ -4,6 +4,7 @@ import {
   selectPaymentProvider,
 } from '@/lib/commercial/payment-provider';
 import { resolveCommercialMode, type PlanId } from '@/lib/commercial/plans';
+import { readJsonObject, RequestBodyError } from '@/lib/request-body.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,18 @@ export async function POST(request: Request) {
       { status: 503 }
     );
   }
-  let body: unknown;
+  let body: Record<string, unknown>;
   try {
-    body = await request.json();
-  } catch {
+    // Bounded, Content-Type-checked parse (BUG-009): non-JSON → 415,
+    // oversized → 413, malformed/non-object → 400 INVALID_JSON as before.
+    body = await readJsonObject(request, 16 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyError && error.status !== 400) {
+      return NextResponse.json(
+        { code: error.status === 415 ? 'UNSUPPORTED_MEDIA_TYPE' : 'PAYLOAD_TOO_LARGE' },
+        { status: error.status }
+      );
+    }
     return NextResponse.json({ code: 'INVALID_JSON' }, { status: 400 });
   }
   const { uid, planId } = (body ?? {}) as { uid?: unknown; planId?: unknown };

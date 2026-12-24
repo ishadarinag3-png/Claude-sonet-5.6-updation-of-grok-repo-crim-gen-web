@@ -62,7 +62,9 @@ export async function readJsonObject(
 
 export function bodyTooLargeResponse(error: unknown): Response | null {
   if (!(error instanceof RequestBodyError) || (error.status !== 413 && error.status !== 415)) return null;
+  // Preserve the real status: 415 (wrong Content-Type/charset) must not be
+  // reported as 413 (payload too large) — clients and monitors act on it.
   return Response.json({ ok: false, error: error.message, errors: [error.message] }, {
-    status: 413, headers: { 'Cache-Control': 'no-store' },
+    status: error.status, headers: { 'Cache-Control': 'no-store' },
   });
 }

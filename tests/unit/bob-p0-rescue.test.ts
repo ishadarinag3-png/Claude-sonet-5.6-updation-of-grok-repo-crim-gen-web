@@ -9,7 +9,7 @@ import {
   extractClientIp,
   resetAiQuotaStoresForTests,
 } from '../../lib/ai-route-guard.server';
-import { readJsonObject } from '../../lib/request-body.server';
+import { bodyTooLargeResponse, readJsonObject, RequestBodyError } from '../../lib/request-body.server';
 import { validateRuntimeEnvironment } from '../../lib/env';
 import { ACADEMY_IDENTITY } from '../../lib/env';
 
@@ -33,6 +33,13 @@ describe('Bob P0 rescue (Monkey implementation, Bob headless produced no output)
       headers: { 'content-type': 'application/vnd.clpa+json; charset=utf-8' },
     });
     assert.deepEqual(await readJsonObject(good), { ok: true });
+  });
+
+  it('bodyTooLargeResponse preserves 415 vs 413 (BUG-009 residual)', () => {
+    assert.equal(bodyTooLargeResponse(new RequestBodyError('ct', 415))?.status, 415);
+    assert.equal(bodyTooLargeResponse(new RequestBodyError('big', 413))?.status, 413);
+    assert.equal(bodyTooLargeResponse(new RequestBodyError('bad', 400)), null);
+    assert.equal(bodyTooLargeResponse(new Error('x')), null);
   });
 
   it('ignores spoofable forwarded headers unless trusted proxy is opted in', () => {
