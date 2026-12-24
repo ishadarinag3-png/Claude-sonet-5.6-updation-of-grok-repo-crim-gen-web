@@ -26,7 +26,7 @@ export function PracticalQuestionLauncher() {
               Where Does This File Go Next?
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
-              Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Available modules open directly; upcoming topics show an honest pending status rather than unchecked summaries.
+              Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Each question opens a draft module under legal review; nothing here is verified yet.
             </p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function PracticalQuestionLauncher() {
                     />
                     <StatusIndicator
                       kind={isAvailable ? 'available' : 'pending'}
-                      label={isAvailable ? 'Module available' : 'Content pending'}
+                      label={isAvailable ? 'Draft module — under review' : 'Content pending'}
                     />
                   </div>
                   <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors leading-snug">

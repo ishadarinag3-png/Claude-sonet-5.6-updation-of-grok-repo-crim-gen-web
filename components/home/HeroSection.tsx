@@ -107,7 +107,7 @@ export function HeroSection() {
               {completedCount} / {totalLessons}
             </p>
             <p className="text-xs text-[var(--ink-muted)] mt-1">
-              Canonical Practice Lessons Completed (Real Session Progress)
+              Draft Practice Lessons Completed (Session Progress · 0 Verified)
             </p>
           </div>
         </div>

@@ -69,7 +69,7 @@ export function ContinueLearningSection() {
 
             <div className="lg:col-span-4 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)] font-medium">Module Progress</span>
+                <span className="text-[var(--ink-secondary)] font-medium">Draft-lesson progress</span>
                 <span className="font-mono-legal font-semibold text-[var(--ink-primary)]">
                   {completedCount}/{totalLessons} ({pct}%)
                 </span>
@@ -80,7 +80,7 @@ export function ContinueLearningSection() {
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Canonical lesson completion percentage"
+                aria-label="Draft lesson completion percentage"
               >
                 <div
                   className="h-full bg-[var(--accent-burgundy)] transition-all duration-200"

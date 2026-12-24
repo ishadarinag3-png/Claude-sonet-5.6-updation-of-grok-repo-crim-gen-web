@@ -144,16 +144,16 @@ export function PracticeDirectoriesSection() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-                Active Practice Curriculum · Modules 00–10 ({ACADEMY_COURSES.length} Canonical Modules)
+                Draft Practice Curriculum · Modules 00–10 ({ACADEMY_COURSES.length} modules · draft lessons under legal review · 0 verified)
               </p>
               <h2
                 id="active-modules-heading"
                 className="type-chapter-heading text-2xl sm:text-3xl lg:text-4xl"
               >
-                Structured Criminal Practice Courses &amp; Interactive Assessments
+                Draft Criminal Practice Modules &amp; Self-Check Assessments
               </h2>
               <p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-2">
-                Every lesson details who acts, which Punjab court office handles the file, required papers, governing statutes (Old vs New Law), objections, and remedies.
+                Draft sample lessons under legal review — not yet verified for courtroom reliance. Each outlines who acts, which Punjab court office handles the file, required papers, governing statutes (Old vs New Law), objections, and remedies.
               </p>
             </div>
             <Link
@@ -232,7 +232,7 @@ export function PracticeDirectoriesSection() {
                           <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>
                             {course.lessons.length}{' '}
-                            {course.lessons.length === 1 ? 'Chapter' : 'Chapters'} + MCQ
+                            {course.lessons.length === 1 ? 'draft chapter' : 'draft chapters'} + MCQ · under review
                           </span>
                         </>
                       )}
@@ -249,7 +249,7 @@ export function PracticeDirectoriesSection() {
                           href={`/courses/${course.slug}/${firstLesson.slug}`}
                           className="text-[var(--link-color)] hover:underline whitespace-nowrap"
                         >
-                          Open Lesson →
+                          Open draft lesson →
                         </Link>
                       )}
                     </div>

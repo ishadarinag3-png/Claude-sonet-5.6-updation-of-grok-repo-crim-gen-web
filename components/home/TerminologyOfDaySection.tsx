@@ -40,7 +40,7 @@ export function TerminologyOfDaySection() {
                 Legal Terminology of the Day
               </p>
             </div>
-            <StatusIndicator kind="verified" label="Academy glossary term · See the full glossary" />
+            <StatusIndicator kind="info" label="Academy glossary term (draft) · See the full glossary" />
           </div>
 
           <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

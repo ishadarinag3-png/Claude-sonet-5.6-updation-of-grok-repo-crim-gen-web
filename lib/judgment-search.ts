@@ -889,7 +889,7 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     repealed: 'निरसित',
     stage: 'चरण:',
     syntheticDemo: 'नमूना डेमो — वास्तविक निर्णय नहीं',
-    redacted: 'संपादित / वैधानिक गोपनीयता',
+    redacted: 'छिपाया गया / वैधानिक गोपनीयता',
     decisionDate: 'निर्णय तिथि:',
     precedentChain: 'पूर्वनिर्णय श्रृंखला (चरण 43)',
     officialPortal: 'आधिकारिक पोर्टल संदर्भ',

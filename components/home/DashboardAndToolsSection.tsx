@@ -24,8 +24,8 @@ export function DashboardAndToolsSection() {
   // Truthful metrics: zero fabricated stats; upcoming metrics marked transparently
   const dashboardCards = [
     { label: 'Completed Lessons', value: `${completedLessons}`, note: 'Lessons completed so far' },
-    { label: 'Remaining Lessons', value: `${remainingLessons}`, note: `Out of ${totalLessons} active lessons` },
-    { label: 'Study Progress', value: `${progressPct}%`, note: 'Real completion ratio' },
+    { label: 'Remaining Lessons', value: `${remainingLessons}`, note: `Out of ${totalLessons} draft lessons under review · 0 verified` },
+    { label: 'Study Progress', value: `${progressPct}%`, note: 'Draft-lesson completion ratio' },
     { label: 'Daily Study Time', value: '—', note: 'Time tracking pending' },
     { label: 'Weekly Study Time', value: '—', note: 'Time tracking pending' },
     { label: 'Learning Streak', value: '—', note: 'Streak ledger pending' },
@@ -213,7 +213,7 @@ export function DashboardAndToolsSection() {
                 Free Learning &amp; Proposed Future Plans
               </h2>
               <p className="text-sm text-[var(--ink-secondary)] mt-2">
-                All currently published content is free to read. No payment gateways, subscriptions, or paid walls are active in this phase.
+                All draft preview content is free to read while under legal review. No payment gateways, subscriptions, or paid walls are active in this phase.
               </p>
             </div>
             <StatusIndicator kind="proposed" label="Payments disabled · Separate approval required" />

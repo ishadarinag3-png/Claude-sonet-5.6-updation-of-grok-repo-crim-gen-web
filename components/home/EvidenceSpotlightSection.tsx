@@ -27,10 +27,10 @@ export function EvidenceSpotlightSection() {
               Criminal Evidence Academy
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
-              Active Bharatiya Sakshya Adhiniyam (BSA 2023) &amp; Indian Evidence Act (IEA 1872) courtroom curriculum covering Modules 04, 07, and 08—electronic certificates, Sec. 23 discovery memos, Exhibits vs Marks, and structured cross-examination.
+              Draft Bharatiya Sakshya Adhiniyam (BSA 2023) &amp; Indian Evidence Act (IEA 1872) evidence-law topics drawn from Modules 04, 07, and 08 — under legal review—electronic certificates, Sec. 23 discovery memos, Exhibits vs Marks, and structured cross-examination.
             </p>
           </div>
-          <StatusIndicator kind="available" label="Modules 04, 07 & 08 active" />
+          <StatusIndicator kind="available" label="Modules 04, 07 & 08 · draft" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -47,7 +47,7 @@ export function EvidenceSpotlightSection() {
                     <Scale className="w-4 h-4 text-[var(--link-color)] shrink-0" aria-hidden="true" />
                     <StatusIndicator
                       kind={isAvailable ? 'available' : 'pending'}
-                      label={isAvailable ? 'Active chapter' : 'Pending'}
+                      label={isAvailable ? 'Draft chapter — under review' : 'Pending'}
                     />
                   </div>
                   <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors">
@@ -62,7 +62,7 @@ export function EvidenceSpotlightSection() {
                 </div>
 
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link-color)]">
-                  <span>{isAvailable ? 'Open Chapter' : 'Inspect Scope'}</span>
+                  <span>{isAvailable ? 'Open draft chapter' : 'Inspect Scope'}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </Link>

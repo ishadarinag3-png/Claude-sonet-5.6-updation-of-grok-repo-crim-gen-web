@@ -575,10 +575,10 @@ export const PRACTICE_TOOLS: PracticeToolEntry[] = [
   {
     slug: 'practical-assessments',
     title: 'Practical Assessments',
-    summary: 'Module-linked self-assessment MCQs across Modules 00–10 with statutory explanations and canonical progress tracking.',
+    summary: 'Module-linked self-assessment MCQs across draft Modules 00–10 with statutory explanations and session progress tracking.',
     status: 'available',
     href: '/courses',
-    targetPhase: 'Available Now (Modules 00–10)',
+    targetPhase: 'Draft preview (Modules 00–10)',
   },
 ];
 
@@ -587,10 +587,10 @@ export const COMMERCIAL_TIERS_PROPOSED: CommercialTierEntry[] = [
     id: 'tier-free',
     name: 'Free Educational Access',
     status: 'available',
-    availabilityLabel: 'Available Now',
-    summary: 'Open public reading access to published orientation & trial modules (00–10), transitional tables, glossary, and official court links.',
+    availabilityLabel: 'Free draft preview',
+    summary: 'Free reading access to draft orientation & trial modules (00–10) under legal review (0 verified), transitional tables, glossary, and official court links.',
     highlights: [
-      'Complete Modules 00–10 & Criminal Case Roadmap (00–17)',
+      'Draft Modules 00–10 & Criminal Case Roadmap (00–17)',
       'BNS/BNSS/BSA Transitional Matrix & Punjab Glossary',
       'Official Supreme Court & P&H High Court portal links',
     ],
