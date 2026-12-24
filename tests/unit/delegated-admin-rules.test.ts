@@ -48,4 +48,31 @@ describe('delegated-admin least privilege', () => {
     assert.ok(b.includes("incoming().status == 'draft'"));
     assert.match(b, /allow delete:.*isBootstrappedOwner/);
   });
+
+  it('delegated audit create is scoped by action and entity, owner exempt', () => {
+    const audit = block('match /auditEvents/{eventId}');
+    const create = audit.slice(audit.indexOf('allow create'));
+    assert.ok(create.includes('isBootstrappedOwner()'), 'owner exemption on audit create');
+    // Scope check may live in the create clause or a helper; exclude the
+    // isValidAuditEvent enum lists so they cannot satisfy this by accident.
+    const scoped = rules.replace(block('function isValidAuditEvent(data)'), '');
+    assert.match(scoped, /\.action\s*(==|in\b)[^;\n]*'update'/, 'delegated audit action scope');
+    assert.match(scoped, /\.entityType\s*(==|in\b)\s*\[[\s\S]*?'sourceRegistry'/, 'delegated audit entity scope');
+    assert.doesNotMatch(scoped, /\.action[^\n]*'publish'/, 'publish stays owner-only for delegated audit');
+  });
+
+  it('audit sourceUrl must be https when present', () => {
+    const validator = block('function isValidAuditEvent(data)');
+    assert.ok(validator.includes('sourceUrl'));
+    assert.match(validator, /[Hh]ttps/, 'sourceUrl routed through https guard');
+    assert.match(rules, /https:\/\//, 'https-only sourceUrl guard');
+  });
+
+  it('reporter cannot pre-fill reviewerNotes at correction create, owner update keeps it', () => {
+    assert.match(rules, /!\s*\(?\s*['"]reviewerNotes['"]\s+in\b/, 'create-time reviewerNotes ban');
+    const corrections = block('match /corrections/{correctionId}');
+    const update = corrections.slice(corrections.indexOf('allow update'));
+    assert.ok(update.includes('reviewerNotes'), 'owner update may still set reviewerNotes');
+    assert.ok(update.includes('isBootstrappedOwner()'), 'correction update stays sole-owner');
+  });
 });

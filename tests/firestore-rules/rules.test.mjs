@@ -32,7 +32,7 @@ beforeEach(async () => {
   // build (same for PUT :securityRules). Reseed by overwriting fixtures rules-disabled instead.
   await env.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
-    for (const [col, id] of [['admins', OTHER.uid], ['admins', 'ghostUid'], ['corrections', 'corr2'], ['corrections', 'corr3'], ['corrections', 'corr4'], ['corrections', 'corr5'], ['sourceRegistry', 'src2'], ['sourceRegistry', 'src3'], ['sourceRegistry', 'src9'], ['auditEvents', 'ev2'], ['auditEvents', 'ev3'], ['auditEvents', 'ev4'], ['auditEvents', 'ev5'], ['auditEvents', 'ev6'], ['auditEvents', 'ev7'], ['auditEvents', 'ev8'], ['unknownCollection', 'x1']]) {
+    for (const [col, id] of [['admins', OTHER.uid], ['admins', 'ghostUid'], ['corrections', 'corr2'], ['corrections', 'corr3'], ['corrections', 'corr4'], ['corrections', 'corr5'], ['sourceRegistry', 'src2'], ['sourceRegistry', 'src3'], ['sourceRegistry', 'src9'], ['auditEvents', 'ev2'], ['auditEvents', 'ev3'], ['auditEvents', 'ev4'], ['auditEvents', 'ev5'], ['auditEvents', 'ev6'], ['auditEvents', 'ev7'], ['auditEvents', 'ev8'], ['auditEvents', 'ev9'], ['auditEvents', 'ev10'], ['auditEvents', 'ev11'], ['auditEvents', 'ev12'], ['auditEvents', 'ev13'], ['auditEvents', 'ev14'], ['unknownCollection', 'x1']]) {
       await deleteDoc(doc(db, col, id));
     }
     await setDoc(doc(db, 'users', OWNER.uid), profile(OWNER, 'admin'));
@@ -101,8 +101,9 @@ test('corrections: reporter/owner read, delegated denied, owner-only update/dele
   await assertSucceeds(setDoc(doc(ctx(LEARN), 'corrections', 'corr2'), { ...correction(LEARN.uid), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(ctx(LEARN), 'corrections', 'corr3'), { ...correction(LEARN.uid, { status: 'resolved' }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(ctx(LEARN), 'corrections', 'corr4'), { ...correction(OTHER.uid), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
-  // KNOWN GAP characterisation: reporter can pre-fill reviewerNotes at create
-  await assertSucceeds(setDoc(doc(ctx(LEARN), 'corrections', 'corr5'), { ...correction(LEARN.uid, { reviewerNotes: 'injected' }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  // reviewerNotes is owner-review output: reporter must not pre-fill it at create
+  // (positives above: plain reporter create corr2, owner reviewerNotes update corr1)
+  await assertFails(setDoc(doc(ctx(LEARN), 'corrections', 'corr5'), { ...correction(LEARN.uid, { reviewerNotes: 'injected' }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
 });
 
 test('source registry: delegated draft-only, public active read, owner any', async () => {
@@ -117,7 +118,7 @@ test('source registry: delegated draft-only, public active read, owner any', asy
   await assertFails(getDocs(collection(guest(), 'sourceRegistry'))); // draft present poisons unconstrained list
 });
 
-test('audit: delegated write-only, forgery/backdating/mutation denied, pairing gap pinned', async () => {
+test('audit: delegated write-only within delegated action/entity scope, owner publish allowed, https sourceUrl only, forgery/backdating/mutation denied', async () => {
   await assertSucceeds(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev2'), audit(DELEG)));
   await assertFails(getDoc(doc(ctx(DELEG), 'auditEvents', 'ev2')));
   await assertFails(getDocs(collection(ctx(DELEG), 'auditEvents')));
@@ -130,8 +131,18 @@ test('audit: delegated write-only, forgery/backdating/mutation denied, pairing g
   await assertFails(updateDoc(doc(ctx(OWNER), 'auditEvents', 'ev1'), { summary: 'tampered summary' }));
   await assertFails(deleteDoc(doc(ctx(OWNER), 'auditEvents', 'ev1')));
   await assertFails(deleteDoc(doc(ctx(DELEG), 'auditEvents', 'ev1')));
-  // KNOWN GAP: unpaired/forged-content audit within enums succeeds (pairing is client convention)
-  await assertSucceeds(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev8'), audit(DELEG, { action: 'publish', entityType: 'judgment', entityId: 'j999', summary: 'Published a judgment' })));
+  // Delegated audit scope pairs permitted actions with permitted entities
+  // (in-scope positive: update/sourceRegistry ev2 above). Split the dimensions
+  // so action-scope and entity-scope are pinned independently:
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev8'), audit(DELEG, { action: 'publish', entityType: 'judgment', entityId: 'j999', summary: 'Published a judgment' }))); // publish is owner-only
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev9'), audit(DELEG, { action: 'publish', summary: 'Published a source registry entry' }))); // action out, entity in scope
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev10'), audit(DELEG, { entityType: 'correction', entityId: 'corr1', summary: 'Updated a correction' }))); // entity out, action in scope
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev14'), audit(DELEG, { entityType: 'judgment', entityId: 'j999', summary: 'Updated a judgment' }))); // judgment entity in scope for update: ev8 fails on publish, not judgment
+  // Sole owner is not scope-limited: publish/judgment succeeds for owner.
+  await assertSucceeds(setDoc(doc(ctx(OWNER), 'auditEvents', 'ev11'), audit(OWNER, { action: 'publish', entityType: 'judgment', entityId: 'j999', summary: 'Published a judgment' })));
+  // sourceUrl, when present, must be https (both otherwise in delegated scope):
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev12'), audit(DELEG, { sourceUrl: 'http://example.gov.in/source' })));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev13'), audit(DELEG, { sourceUrl: 'https://example.gov.in/source' })));
 });
 
 test('court adapters owner-only; default deny; invalid ids', async () => {
