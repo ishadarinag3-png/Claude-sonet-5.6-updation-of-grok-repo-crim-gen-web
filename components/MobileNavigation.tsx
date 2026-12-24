@@ -68,17 +68,17 @@ export function MobileNavigation() {
                   id="clpa-explore-drawer-title"
                   className="font-display text-lg font-semibold text-[var(--ink-primary)]"
                 >
-                  Explore the Academy
+                  {strings.chrome.exploreAcademy}
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Core Academy, Research, Practice &amp; Governance
+                  {strings.chrome.exploreAcademySub}
                 </p>
               </div>
               <button
                 ref={closeBtnRef}
                 type="button"
                 onClick={handleCloseDrawer}
-                aria-label="Close explore navigation drawer"
+                aria-label={strings.chrome.closeExploreDrawer}
                 className="inline-flex items-center justify-center w-10 h-10 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -152,7 +152,7 @@ export function MobileNavigation() {
                     aria-current={pathname === '/admin' ? 'page' : undefined}
                     className="flex items-center justify-between gap-3 px-3 py-3 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)] font-medium text-sm min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
                   >
-                    <span>Owner Administration Studio</span>
+                    <span>{strings.chrome.ownerAdminStudio}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -186,7 +186,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setExploreSheetOpen(!exploreSheetOpen)}
             aria-expanded={exploreSheetOpen}
-            aria-label={`${strings.nav.explore} — Toggle explore academy navigation drawer`}
+            aria-label={`${strings.nav.explore} — ${strings.chrome.toggleExploreDrawer}`}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               exploreSheetOpen
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
@@ -201,7 +201,7 @@ export function MobileNavigation() {
             type="button"
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
-            aria-label={`${strings.nav.search} — Open global academy search`}
+            aria-label={`${strings.nav.search} — ${strings.chrome.openGlobalSearch}`}
             className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function MobileNavigation() {
             }`}
           >
             <Bookmark className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-full px-0.5">Saved</span>
+            <span className="truncate max-w-full px-0.5">{strings.chrome.saved}</span>
           </Link>
 
           <Link
@@ -226,7 +226,7 @@ export function MobileNavigation() {
             className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-full px-0.5">Learning</span>
+            <span className="truncate max-w-full px-0.5">{strings.chrome.learning}</span>
           </Link>
         </div>
       </nav>

@@ -725,6 +725,35 @@ export interface JudgmentSearchUiStrings {
   storageNoticeLabel: string;
   disclaimerHeading: string;
   disclaimerBody: string;
+  breadcrumbTitle: string;
+  phaseBadge: string;
+  verificationGate: string;
+  allCourts: string;
+  allBenches: string;
+  allTreatmentStatuses: string;
+  allStatutes: string;
+  anyYear: string;
+  newlyIntroduced: string;
+  repealed: string;
+  stage: string;
+  syntheticDemo: string;
+  redacted: string;
+  decisionDate: string;
+  precedentChain: string;
+  officialPortal: string;
+  pillarDocument: string;
+  pillarIdentity: string;
+  pillarParagraphs: string;
+  pillarTreatment: string;
+  complete: string;
+  pendingReview: string;
+  typeLabel: string;
+  citingLabel: string;
+  targetLabel: string;
+  excerptLabel: string;
+  sourceLabel: string;
+  verificationIdLabel: string;
+  reviewerLabel: string;
 }
 
 const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
@@ -748,6 +777,35 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     storageNoticeLabel: 'Privacy Guard: Confidential client research notes are blocked from unencrypted localStorage.',
     disclaimerHeading: 'Verification & Zero-Fabrication Policy',
     disclaimerBody: JUDGMENT_SEARCH_DISCLAIMER.en,
+    breadcrumbTitle: 'Judgment & Citation Search',
+    phaseBadge: 'Phase 42 · Legal Research',
+    verificationGate: '4-Part Verification Gate',
+    allCourts: 'All Courts',
+    allBenches: 'All Benches',
+    allTreatmentStatuses: 'All Evidence-Gated Statuses',
+    allStatutes: 'All Statutes & Phase 41 Mappings',
+    anyYear: 'Any Year',
+    newlyIntroduced: 'Newly Introduced',
+    repealed: 'Repealed',
+    stage: 'Stage:',
+    syntheticDemo: 'SYNTHETIC DEMO — NOT A REAL JUDGMENT',
+    redacted: 'Redacted / Statutory Confidentiality',
+    decisionDate: 'Decision Date:',
+    precedentChain: 'Precedent Chain (Phase 43)',
+    officialPortal: 'Official Portal Reference',
+    pillarDocument: '1. Document Verified',
+    pillarIdentity: '2. Case Identity Verified',
+    pillarParagraphs: '3. Relevant Paragraphs Verified',
+    pillarTreatment: '4. Subsequent Treatment Checked',
+    complete: 'Complete',
+    pendingReview: 'Pending Sole-Owner Review',
+    typeLabel: 'Type:',
+    citingLabel: 'Citing:',
+    targetLabel: 'Target:',
+    excerptLabel: 'Excerpt:',
+    sourceLabel: 'Source:',
+    verificationIdLabel: 'Verification ID:',
+    reviewerLabel: 'Reviewer:',
   },
   pa: {
     pageTitle: 'ਐਡਵਾਂਸਡ ਫੈਸਲੇ ਅਤੇ ਹਵਾਲਾ ਖੋਜ',
@@ -769,6 +827,35 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     storageNoticeLabel: 'ਗੋਪਨੀਯਤਾ ਸੁਰੱਖਿਆ: ਗੁਪਤ ਕਲਾਇੰਟ ਨੋਟਸ ਨੂੰ ਅਣ-ਇਨਕ੍ਰਿਪਟਡ localStorage ਵਿੱਚ ਸੇਵ ਕਰਨ ਦੀ ਮਨਾਹੀ ਹੈ।',
     disclaimerHeading: 'ਤਸਦੀਕ ਅਤੇ ਜ਼ੀਰੋ-ਫੈਬਰੀਕੇਸ਼ਨ ਨੀਤੀ',
     disclaimerBody: JUDGMENT_SEARCH_DISCLAIMER.pa,
+    breadcrumbTitle: 'ਫ਼ੈਸਲਾ ਅਤੇ ਹਵਾਲਾ ਖੋਜ',
+    phaseBadge: 'ਫੇਜ਼ 42 · ਕਾਨੂੰਨੀ ਖੋਜ',
+    verificationGate: '4-ਭਾਗਾਂ ਵਾਲੀ ਤਸਦੀਕ ਗੇਟ',
+    allCourts: 'ਸਾਰੀਆਂ ਅਦਾਲਤਾਂ',
+    allBenches: 'ਸਾਰੇ ਬੈਂਚ',
+    allTreatmentStatuses: 'ਸਾਰੀਆਂ ਸਬੂਤ-ਅਧਾਰਤ ਸਥਿਤੀਆਂ',
+    allStatutes: 'ਸਾਰੇ ਕਾਨੂੰਨ ਅਤੇ ਫੇਜ਼ 41 ਮੈਪਿੰਗਾਂ',
+    anyYear: 'ਕੋਈ ਵੀ ਸਾਲ',
+    newlyIntroduced: 'ਨਵਾਂ ਪੇਸ਼ ਕੀਤਾ',
+    repealed: 'ਰੱਦ ਕੀਤਾ',
+    stage: 'ਪੜਾਅ:',
+    syntheticDemo: 'ਨਮੂਨਾ ਡੈਮੋ — ਅਸਲ ਫ਼ੈਸਲਾ ਨਹੀਂ',
+    redacted: 'ਛੁਪਾਇਆ / ਕਾਨੂੰਨੀ ਗੋਪਨੀਯਤਾ',
+    decisionDate: 'ਫ਼ੈਸਲੇ ਦੀ ਤਾਰੀਖ਼:',
+    precedentChain: 'ਨਜ਼ੀਰ ਲੜੀ (ਫੇਜ਼ 43)',
+    officialPortal: 'ਅਧਿਕਾਰਤ ਪੋਰਟਲ ਹਵਾਲਾ',
+    pillarDocument: '1. ਦਸਤਾਵੇਜ਼ ਤਸਦੀਕ',
+    pillarIdentity: '2. ਕੇਸ ਪਛਾਣ ਤਸਦੀਕ',
+    pillarParagraphs: '3. ਸੰਬੰਧਿਤ ਪੈਰੇ ਤਸਦੀਕ',
+    pillarTreatment: '4. ਬਾਅਦ ਦਾ ਟ੍ਰੀਟਮੈਂਟ ਜਾਂਚਿਆ',
+    complete: 'ਪੂਰਾ',
+    pendingReview: 'ਮਾਲਕ ਸਮੀਖਿਆ ਬਾਕੀ',
+    typeLabel: 'ਕਿਸਮ:',
+    citingLabel: 'ਹਵਾਲਾ ਦੇਣ ਵਾਲਾ:',
+    targetLabel: 'ਨਿਸ਼ਾਨਾ:',
+    excerptLabel: 'ਅੰਸ਼:',
+    sourceLabel: 'ਸਰੋਤ:',
+    verificationIdLabel: 'ਤਸਦੀਕ ID:',
+    reviewerLabel: 'ਸਮੀਖਿਅਕ:',
   },
   hi: {
     pageTitle: 'उन्नत निर्णय एवं उद्धरण खोज',
@@ -790,6 +877,35 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     storageNoticeLabel: 'गोपनीयता सुरक्षा: गोपनीय क्लाइंट नोट्स को अनएन्क्रिप्टेड localStorage में सहेजना प्रतिबंधित है।',
     disclaimerHeading: 'सत्यापन एवं शून्य-निर्माण नीति',
     disclaimerBody: JUDGMENT_SEARCH_DISCLAIMER.hi,
+    breadcrumbTitle: 'निर्णय एवं उद्धरण खोज',
+    phaseBadge: 'चरण 42 · कानूनी शोध',
+    verificationGate: '4-स्तरीय सत्यापन गेट',
+    allCourts: 'सभी न्यायालय',
+    allBenches: 'सभी पीठें',
+    allTreatmentStatuses: 'सभी साक्ष्य-आधारित स्थितियाँ',
+    allStatutes: 'सभी क़ानून एवं चरण 41 मैपिंग',
+    anyYear: 'कोई भी वर्ष',
+    newlyIntroduced: 'नया प्रस्तुत',
+    repealed: 'निरसित',
+    stage: 'चरण:',
+    syntheticDemo: 'नमूना डेमो — वास्तविक निर्णय नहीं',
+    redacted: 'संपादित / वैधानिक गोपनीयता',
+    decisionDate: 'निर्णय तिथि:',
+    precedentChain: 'पूर्वनिर्णय श्रृंखला (चरण 43)',
+    officialPortal: 'आधिकारिक पोर्टल संदर्भ',
+    pillarDocument: '1. दस्तावेज़ सत्यापित',
+    pillarIdentity: '2. केस पहचान सत्यापित',
+    pillarParagraphs: '3. प्रासंगिक पैरे सत्यापित',
+    pillarTreatment: '4. पश्चातवर्ती उपचार जाँचा गया',
+    complete: 'पूर्ण',
+    pendingReview: 'स्वामी समीक्षा लंबित',
+    typeLabel: 'प्रकार:',
+    citingLabel: 'उद्धरण देने वाला:',
+    targetLabel: 'लक्ष्य:',
+    excerptLabel: 'अंश:',
+    sourceLabel: 'स्रोत:',
+    verificationIdLabel: 'सत्यापन ID:',
+    reviewerLabel: 'समीक्षक:',
   },
 };
 
@@ -817,6 +933,35 @@ export function getLocalizedJudgmentSearchStrings(mode: LanguageMode): JudgmentS
       storageNoticeLabel: `${en.storageNoticeLabel} / ${pa.storageNoticeLabel}`,
       disclaimerHeading: `${en.disclaimerHeading} / ${pa.disclaimerHeading}`,
       disclaimerBody: `${en.disclaimerBody} | ${pa.disclaimerBody}`,
+      breadcrumbTitle: `${en.breadcrumbTitle} / ${pa.breadcrumbTitle} `,
+      phaseBadge: `${en.phaseBadge} / ${pa.phaseBadge} `,
+      verificationGate: `${en.verificationGate} / ${pa.verificationGate} `,
+      allCourts: `${en.allCourts} / ${pa.allCourts} `,
+      allBenches: `${en.allBenches} / ${pa.allBenches} `,
+      allTreatmentStatuses: `${en.allTreatmentStatuses} / ${pa.allTreatmentStatuses} `,
+      allStatutes: `${en.allStatutes} / ${pa.allStatutes} `,
+      anyYear: `${en.anyYear} / ${pa.anyYear} `,
+      newlyIntroduced: `${en.newlyIntroduced} / ${pa.newlyIntroduced} `,
+      repealed: `${en.repealed} / ${pa.repealed} `,
+      stage: `${en.stage} / ${pa.stage} `,
+      syntheticDemo: `${en.syntheticDemo} / ${pa.syntheticDemo} `,
+      redacted: `${en.redacted} / ${pa.redacted} `,
+      decisionDate: `${en.decisionDate} / ${pa.decisionDate} `,
+      precedentChain: `${en.precedentChain} / ${pa.precedentChain} `,
+      officialPortal: `${en.officialPortal} / ${pa.officialPortal} `,
+      pillarDocument: `${en.pillarDocument} / ${pa.pillarDocument} `,
+      pillarIdentity: `${en.pillarIdentity} / ${pa.pillarIdentity} `,
+      pillarParagraphs: `${en.pillarParagraphs} / ${pa.pillarParagraphs} `,
+      pillarTreatment: `${en.pillarTreatment} / ${pa.pillarTreatment} `,
+      complete: `${en.complete} / ${pa.complete} `,
+      pendingReview: `${en.pendingReview} / ${pa.pendingReview} `,
+      typeLabel: `${en.typeLabel} / ${pa.typeLabel} `,
+      citingLabel: `${en.citingLabel} / ${pa.citingLabel} `,
+      targetLabel: `${en.targetLabel} / ${pa.targetLabel} `,
+      excerptLabel: `${en.excerptLabel} / ${pa.excerptLabel} `,
+      sourceLabel: `${en.sourceLabel} / ${pa.sourceLabel} `,
+      verificationIdLabel: `${en.verificationIdLabel} / ${pa.verificationIdLabel} `,
+      reviewerLabel: `${en.reviewerLabel} / ${pa.reviewerLabel} `,
     };
   }
   return UI_STRINGS[mode];

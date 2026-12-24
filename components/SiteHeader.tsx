@@ -14,11 +14,11 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 const TOP_NAV_LINKS = [
-  { href: '/#academy', label: 'Practice' },
-  { href: '/#roadmap', label: 'Roadmap' },
-  { href: '/daily-judgments', label: 'Judgments' },
-  { href: '/notebook', label: 'Notebook' },
-];
+  { href: '/#academy', labelKey: 'practice' },
+  { href: '/#roadmap', labelKey: 'roadmap' },
+  { href: '/daily-judgments', labelKey: 'judgments' },
+  { href: '/notebook', labelKey: 'notebook' },
+] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -49,12 +49,11 @@ export function SiteHeader() {
 
         {/* Zone 2: Concise Single-Line Primary Navigation Links */}
         <nav
-          aria-label="Primary Header Navigation"
+          aria-label={strings.chrome.primaryNavAria}
           className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--ink-secondary)]"
         >
           {TOP_NAV_LINKS.map((item) => {
             const active =
-              item.href !== '/' &&
               !item.href.startsWith('/#') &&
               pathname.startsWith(item.href);
             return (
@@ -68,7 +67,7 @@ export function SiteHeader() {
                     : 'border-transparent hover:text-[var(--ink-primary)] hover:border-[var(--border-ornamental)]'
                 }`}
               >
-                {item.label}
+                {strings.nav[item.labelKey]}
               </Link>
             );
           })}
@@ -80,7 +79,7 @@ export function SiteHeader() {
             type="button"
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
-            aria-label={`${strings.nav.search} Ctrl K — Open global academy search`}
+            aria-label={`${strings.nav.search} Ctrl K — ${strings.chrome.openGlobalSearch}`}
             className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-[40px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
           >
             <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -100,12 +99,12 @@ export function SiteHeader() {
                 onClick={() => setAccountOpen((prev) => !prev)}
                 className="px-3.5 py-2 text-xs sm:text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity whitespace-nowrap shrink-0 min-h-[40px]"
               >
-                {isOwner ? 'Owner Studio' : user.displayName?.split(' ')[0] || 'Account'}
+                {isOwner ? strings.chrome.ownerStudio : user.displayName?.split(' ')[0] || strings.chrome.account}
               </button>
               {accountOpen && (
                 <div className="absolute right-0 mt-2 w-64 border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
                   <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
-                    {user.displayName || 'Advocate Learner'}
+                    {user.displayName || strings.chrome.advocateLearner}
                   </p>
                   <p className="text-xs text-[var(--ink-muted)] truncate mb-3">
                     {user.email}
@@ -118,7 +117,7 @@ export function SiteHeader() {
                         className="flex items-center gap-2 px-2 py-2 text-xs font-medium text-[var(--link-color)] hover:bg-[var(--bg-subtle)] transition-colors"
                       >
                         <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>Owner Administration Studio</span>
+                        <span>{strings.chrome.ownerAdminStudio}</span>
                       </Link>
                     )}
                     <Link
@@ -126,7 +125,7 @@ export function SiteHeader() {
                       onClick={() => setAccountOpen(false)}
                       className="px-2 py-2 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
-                      Saved Materials &amp; Notebook
+                      {strings.chrome.savedNotebook}
                     </Link>
                     <Link
                       href="/settings"
@@ -134,7 +133,7 @@ export function SiteHeader() {
                       className="flex items-center gap-2 px-2 py-2 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       <Settings className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Appearance &amp; Reading Settings</span>
+                      <span>{strings.chrome.appearanceSettings}</span>
                     </Link>
                     <button
                       type="button"

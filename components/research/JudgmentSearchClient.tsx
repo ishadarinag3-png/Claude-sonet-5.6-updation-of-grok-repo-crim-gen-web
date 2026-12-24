@@ -19,6 +19,7 @@ import {
   Gavel,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import {
@@ -72,6 +73,7 @@ function getTreatmentStyles(status: PrecedentTreatmentStatus): string {
 export function JudgmentSearchClient() {
   const { language, setLanguage } = useAcademy();
   const copy = useMemo(() => getLocalizedJudgmentSearchStrings(language), [language]);
+  const uiStrings = getUiStrings(language);
 
   // Memory-only search/filter state — confidential client research notes are NEVER persisted to unencrypted localStorage
   const [query, setQuery] = useState('');
@@ -120,10 +122,10 @@ export function JudgmentSearchClient() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 min-w-0">
       <Breadcrumbs
         parentHref="/"
-        parentLabel="Home"
+        parentLabel={uiStrings.nav.home}
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Judgment & Citation Search' },
+          { label: uiStrings.nav.home, href: '/' },
+          { label: copy.breadcrumbTitle },
         ]}
       />
 
@@ -133,9 +135,9 @@ export function JudgmentSearchClient() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 bg-[var(--bg-elevated)] border border-[var(--border-ornamental)] text-[var(--accent-burgundy)]">
                 <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                Phase 42 · Legal Research
+                {copy.phaseBadge}
               </span>
-              <StatusIndicator kind="unverified" label="4-Part Verification Gate" />
+              <StatusIndicator kind="unverified" label={copy.verificationGate} />
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] break-words">
               {copy.pageTitle}
@@ -216,7 +218,7 @@ export function JudgmentSearchClient() {
               onChange={(e) => setCourt(e.target.value as CourtFacetKey | 'all')}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="all">All Courts ({totalCorpusCount})</option>
+              <option value="all">{copy.allCourts} ({totalCorpusCount})</option>
               {COURT_OPTIONS.map((c) => (
                 <option key={c} value={c}>
                   {formatJudgmentLocalizedText(COURT_FACET_LABELS[c], language)} ({searchResult.facets.courts[c] ?? 0})
@@ -232,7 +234,7 @@ export function JudgmentSearchClient() {
               onChange={(e) => setBench(e.target.value as BenchStrengthKey | 'all')}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="all">All Benches</option>
+              <option value="all">{copy.allBenches}</option>
               {BENCH_OPTIONS.map((b) => (
                 <option key={b} value={b}>
                   {formatJudgmentLocalizedText(BENCH_FACET_LABELS[b], language)} ({searchResult.facets.benches[b] ?? 0})
@@ -248,7 +250,7 @@ export function JudgmentSearchClient() {
               onChange={(e) => setTreatment(e.target.value as PrecedentTreatmentStatus | 'all')}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="all">All Evidence-Gated Statuses</option>
+              <option value="all">{copy.allTreatmentStatuses}</option>
               {PRECEDENT_TREATMENT_STATUSES.map((st) => (
                 <option key={st} value={st}>
                   {formatJudgmentLocalizedText(TREATMENT_BADGE_LABELS[st], language)} ({searchResult.facets.treatments[st] ?? 0})
@@ -264,10 +266,10 @@ export function JudgmentSearchClient() {
               onChange={(e) => setStatute(e.target.value)}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="all">All Statutes &amp; Phase 41 Mappings</option>
+              <option value="all">{copy.allStatutes}</option>
               {STATUTORY_MAPPINGS.map((m) => {
-                const legacyText = m.legacyProvisions.length > 0 ? m.legacyProvisions.map((p) => p.label).join(', ') : 'Newly Introduced';
-                const newText = m.newProvisions.length > 0 ? m.newProvisions.map((p) => p.label).join(', ') : 'Repealed';
+                const legacyText = m.legacyProvisions.length > 0 ? m.legacyProvisions.map((p) => p.label).join(', ') : copy.newlyIntroduced;
+                const newText = m.newProvisions.length > 0 ? m.newProvisions.map((p) => p.label).join(', ') : copy.repealed;
                 return (
                   <option key={m.id} value={m.id}>
                     {legacyText} ↔ {newText} ({searchResult.facets.statuteMappings[m.id] ?? 0})
@@ -284,7 +286,7 @@ export function JudgmentSearchClient() {
               onChange={(e) => setYearFrom(e.target.value)}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="">Any Year</option>
+              <option value="">{copy.anyYear}</option>
               {YEAR_OPTIONS.map((y) => (
                 <option key={y} value={String(y)}>
                   {y} ({searchResult.facets.years[String(y)] ?? 0})
@@ -300,7 +302,7 @@ export function JudgmentSearchClient() {
               onChange={(e) => setYearTo(e.target.value)}
               className="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)]"
             >
-              <option value="">Any Year</option>
+              <option value="">{copy.anyYear}</option>
               {YEAR_OPTIONS.map((y) => (
                 <option key={y} value={String(y)}>
                   {y} ({searchResult.facets.years[String(y)] ?? 0})
@@ -359,7 +361,7 @@ export function JudgmentSearchClient() {
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
-                    Stage: {record.editorialStage}
+                    {copy.stage} {record.editorialStage}
                   </span>
                   <span className={treatmentClass}>
                     {formatJudgmentLocalizedText(TREATMENT_BADGE_LABELS[record.precedentTreatment], language)}
@@ -367,12 +369,12 @@ export function JudgmentSearchClient() {
                   {record.syntheticDemoRecord && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
                       <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      SYNTHETIC DEMO — NOT A REAL JUDGMENT
+                      {copy.syntheticDemo}
                     </span>
                   )}
                   {record.redactedOrConfidential && (
                     <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold border border-rose-700/40 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-                      Redacted / Statutory Confidentiality
+                      {copy.redacted}
                     </span>
                   )}
                 </div>
@@ -390,7 +392,7 @@ export function JudgmentSearchClient() {
                       <Gavel className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       {record.benchLabel}
                     </span>
-                    <span>Decision Date: {record.decisionDate}</span>
+                    <span>{copy.decisionDate} {record.decisionDate}</span>
                     <span className="font-mono break-all">{record.citation}</span>
                   </div>
                 </div>
@@ -418,8 +420,8 @@ export function JudgmentSearchClient() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {linkedMappings.map((m) => {
-                        const legacyText = m.legacyProvisions.length > 0 ? m.legacyProvisions.map((p) => p.label).join(', ') : 'Newly Introduced';
-                        const newText = m.newProvisions.length > 0 ? m.newProvisions.map((p) => p.label).join(', ') : 'Repealed';
+                        const legacyText = m.legacyProvisions.length > 0 ? m.legacyProvisions.map((p) => p.label).join(', ') : copy.newlyIntroduced;
+                        const newText = m.newProvisions.length > 0 ? m.newProvisions.map((p) => p.label).join(', ') : copy.repealed;
                         return (
                           <Link
                             key={m.id}
@@ -446,13 +448,13 @@ export function JudgmentSearchClient() {
                         className="p-2.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1 break-words"
                       >
                         <div className="flex flex-wrap gap-x-3 gap-y-1 font-medium text-[var(--ink-primary)]">
-                          <span>Type: {rel.relationshipType}</span>
-                          <span>Citing: {rel.citingCaseId}</span>
-                          <span>Target: {rel.targetCaseId}</span>
+                          <span>{copy.typeLabel} {rel.relationshipType}</span>
+                          <span>{copy.citingLabel} {rel.citingCaseId}</span>
+                          <span>{copy.targetLabel} {rel.targetCaseId}</span>
                         </div>
-                        <p className="text-[var(--ink-muted)]">Excerpt: {rel.paragraphOrExcerptRef}</p>
+                        <p className="text-[var(--ink-muted)]">{copy.excerptLabel} {rel.paragraphOrExcerptRef}</p>
                         <p className="text-[var(--ink-muted)]">
-                          Source: {rel.sourceReference} · Verification ID: {rel.verificationRecordId} · Reviewer:{' '}
+                          {copy.sourceLabel} {rel.sourceReference} · {copy.verificationIdLabel} {rel.verificationRecordId} · {copy.reviewerLabel}{' '}
                           {rel.reviewerId} ({rel.reviewedAt})
                         </p>
                       </div>
@@ -480,7 +482,7 @@ export function JudgmentSearchClient() {
                       href={'/precedent-intelligence?caseId=' + encodeURIComponent(record.id)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline"
                     >
-                      Precedent Chain (Phase 43)
+                      {copy.precedentChain}
                     </Link>
                     <a
                       href={record.officialSourceUrl}
@@ -488,7 +490,7 @@ export function JudgmentSearchClient() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-[var(--link-color)] hover:underline break-all"
                     >
-                      Official Portal Reference
+                      {copy.officialPortal}
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </a>
                   </div>
@@ -499,10 +501,10 @@ export function JudgmentSearchClient() {
                     <p className="text-[var(--ink-muted)]">{record.treatmentScopeNote}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {[
-                        { label: '1. Document Verified', done: v.documentVerified },
-                        { label: '2. Case Identity Verified', done: v.caseIdentityVerified },
-                        { label: '3. Relevant Paragraphs Verified', done: v.relevantParagraphsVerified },
-                        { label: '4. Subsequent Treatment Checked', done: v.subsequentTreatmentChecked },
+                        { label: copy.pillarDocument, done: v.documentVerified },
+                        { label: copy.pillarIdentity, done: v.caseIdentityVerified },
+                        { label: copy.pillarParagraphs, done: v.relevantParagraphsVerified },
+                        { label: copy.pillarTreatment, done: v.subsequentTreatmentChecked },
                       ].map((pillar) => (
                         <div
                           key={pillar.label}
@@ -514,7 +516,7 @@ export function JudgmentSearchClient() {
                             <XCircle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
                           )}
                           <span className="text-[var(--ink-primary)] font-medium">
-                            {pillar.label}: {pillar.done ? 'Complete' : 'Pending Sole-Owner Review'}
+                            {pillar.label}: {pillar.done ? copy.complete : copy.pendingReview}
                           </span>
                         </div>
                       ))}

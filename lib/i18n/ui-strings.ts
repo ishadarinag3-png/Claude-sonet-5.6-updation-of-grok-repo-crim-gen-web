@@ -24,6 +24,31 @@ export interface UiStrings {
     settings: string;
     search: string;
     designSystem: string;
+    practice: string;
+    roadmap: string;
+    notebook: string;
+    caseRoadmap: string;
+    developmentRoadmap: string;
+    advancedPractice: string;
+    practiceHub: string;
+    specialStatutes: string;
+    judgmentSearch: string;
+    precedentIntelligence: string;
+    judgmentsArchive: string;
+    precedentsSources: string;
+    legalUpdates: string;
+    digestsBilingual: string;
+    practiceLab: string;
+    draftingStudio: string;
+    advocateDiary: string;
+    chamberFolders: string;
+    courtroomSimulator: string;
+    firEvidence: string;
+    alertsWorkflows: string;
+    practiceTutor: string;
+    verificationAudit: string;
+    releaseReadiness: string;
+    noticesPrivacy: string;
   };
   themes: {
     classical: string;
@@ -40,6 +65,125 @@ export interface UiStrings {
     resumeMotion: string;
     back: string;
     upToParent: string;
+  };
+  navMobile: {
+    criminalPracticeModules: string;
+    caseRoadmap: string;
+    developmentRoadmap: string;
+    advancedPractice: string;
+    displaySettings: string;
+    practiceHub: string;
+    statuteComparison: string;
+    specialStatutes: string;
+    judgmentSearch: string;
+    precedentIntelligence: string;
+    dailyJudgments: string;
+    judgmentsArchive: string;
+    precedentsSources: string;
+    legalUpdates: string;
+    digestsBilingual: string;
+    terminology: string;
+    practiceLab: string;
+    draftingStudio: string;
+    advocateDiary: string;
+    chamberFolders: string;
+    courtroomSimulator: string;
+    evidenceWorkbench: string;
+    firEvidence: string;
+    alertsWorkflows: string;
+    practiceTutor: string;
+    verificationAudit: string;
+    releaseReadiness: string;
+    designSystem: string;
+    noticesPrivacy: string;
+  };
+  chrome: {
+    ownerStudio: string;
+    ownerAdminStudio: string;
+    account: string;
+    advocateLearner: string;
+    savedNotebook: string;
+    appearanceSettings: string;
+    exploreAcademy: string;
+    exploreAcademySub: string;
+    closeExploreDrawer: string;
+    saved: string;
+    learning: string;
+    navigation: string;
+    expandSidebar: string;
+    collapseSidebar: string;
+    openGlobalSearch: string;
+    toggleExploreDrawer: string;
+    primaryNavAria: string;
+  };
+  courses: {
+    practiceDirectories: string;
+    canonicalCurriculum: string;
+    eyebrow: string;
+    title: string;
+    canonicalProgress: string;
+    lessons: string;
+    modulesActiveFree: string;
+    jumpToSubject: string;
+    filterPlaceholder: string;
+    filterAria: string;
+    trackFilterAria: string;
+    trackAll: string;
+    trackPreTrial: string;
+    trackSpecialProperty: string;
+    trackTrialEvidence: string;
+    trackAppellate: string;
+    noMatchStatus: string;
+    noMatchTitle: string;
+    noMatchBody: string;
+    roadmapAction: string;
+    module: string;
+    chapter: string;
+    chapters: string;
+    jurisdiction: string;
+    completed: string;
+    done: string;
+    overview: string;
+    start: string;
+    completedAria: string;
+    loadingModule: string;
+  };
+  practiceHub: {
+    phaseBadge: string;
+    indexedRecords: string;
+    domains: string;
+    crossAcademyHeading: string;
+    showing: string;
+    of: string;
+    academyRecords: string;
+    filteredToHub: string;
+    clearFilters: string;
+    searchSrLabel: string;
+    searchPlaceholder: string;
+    quickQueries: string;
+    domainFilterAria: string;
+    all: string;
+    noMatchBefore: string;
+    noMatchAfter: string;
+    noMatchHint: string;
+    status: string;
+    openModule: string;
+    showingFirstBefore: string;
+    showingFirstAfter: string;
+    topicHubsHeading: string;
+    topicHubsIntro: string;
+    linkedResources: string;
+    draftDemo: string;
+    viewingHub: string;
+    openTopicHub: string;
+    filterSearch: string;
+    activeTopicHub: string;
+    compileStudyPack: string;
+    launchPrimaryModule: string;
+    verificationChecklistHeading: string;
+    linkedResourcesHeading: string;
+    printableStudyPack: string;
+    printStudyPack: string;
   };
   notices: {
     educationalHeading: string;
@@ -65,6 +209,31 @@ const EN_STRINGS: UiStrings = {
     settings: 'Settings',
     search: 'Search',
     designSystem: 'Design System',
+    practice: 'Practice',
+    roadmap: 'Roadmap',
+    notebook: 'Notebook',
+    caseRoadmap: 'Case Roadmap (00–17)',
+    developmentRoadmap: '65-phase Roadmap',
+    advancedPractice: 'Advanced Practice 20–30',
+    practiceHub: 'Practice Hub & Search',
+    specialStatutes: '18 Special Statutes',
+    judgmentSearch: 'Judgment Search',
+    precedentIntelligence: 'Precedent Intelligence',
+    judgmentsArchive: 'Judgments Archive',
+    precedentsSources: 'Precedents & Sources',
+    legalUpdates: 'Legal Updates',
+    digestsBilingual: 'Digests & Bilingual',
+    practiceLab: 'Punjab Practice Lab',
+    draftingStudio: 'Drafting Studio',
+    advocateDiary: 'Advocate Diary',
+    chamberFolders: 'Chamber & Folders',
+    courtroomSimulator: 'Courtroom Simulator',
+    firEvidence: 'FIR & Evidence',
+    alertsWorkflows: 'Alerts & Workflows',
+    practiceTutor: 'Practice Tutor & Analytics',
+    verificationAudit: 'Verification Audit',
+    releaseReadiness: 'Release Readiness',
+    noticesPrivacy: 'Notices & Privacy',
   },
   themes: {
     classical: 'Classical Light',
@@ -81,6 +250,125 @@ const EN_STRINGS: UiStrings = {
     resumeMotion: 'Resume scales motion',
     back: 'Back',
     upToParent: 'Up to parent directory',
+  },
+  navMobile: {
+    criminalPracticeModules: 'Criminal Practice Modules (00–10)',
+    caseRoadmap: 'Criminal Case Roadmap (00–17)',
+    developmentRoadmap: '65-phase Development Roadmap',
+    advancedPractice: 'Advanced Punjab Practice · Phases 20–30',
+    displaySettings: 'Display Modes, Language & Motion Settings',
+    practiceHub: 'Unified Search & Topic Hubs (Phase 50–51)',
+    statuteComparison: 'IPC/BNS · CrPC/BNSS · IEA/BSA Comparison',
+    specialStatutes: 'Special Criminal Statutes (18 Subjects)',
+    judgmentSearch: 'Judgment & Citation Search (Phase 42)',
+    precedentIntelligence: 'Precedent Intelligence (Phase 43)',
+    dailyJudgments: 'Daily Judgments & Official Court Portals',
+    judgmentsArchive: 'Judgments Digest Archive',
+    precedentsSources: 'Precedent Library, Citation Inspector & Sources',
+    legalUpdates: 'Punjab Legal Updates (Phase 46)',
+    digestsBilingual: 'Legal Digests & Punjabi-English Hub (Phase 47–48)',
+    terminology: 'Multilingual Legal Terminology Glossary',
+    practiceLab: 'Punjab Practice Lab (Tracker, Drafting & Courtroom)',
+    draftingStudio: 'Intelligent Legal Drafting Studio (Phase 56)',
+    advocateDiary: 'Digital Advocate Diary (Phase 57)',
+    chamberFolders: 'Chamber, Folders & Tiers (Phase 45/61/64)',
+    courtroomSimulator: 'Virtual Courtroom Simulator (Phase 60)',
+    evidenceWorkbench: 'Evidence Workbench (BSA 2023 & IEA 1872)',
+    firEvidence: 'FIR & Evidence Analysis (Phase 58–59)',
+    alertsWorkflows: 'Citation Alerts & Court Workflows (Phase 44 & 62)',
+    practiceTutor: 'Practice Tutor & Study Analytics (Phase 63 & 52)',
+    verificationAudit: 'Verification Audit & Editorial Queue (Phase 53 & 54)',
+    releaseReadiness: 'Release Readiness Gate (Phase 55 & 65)',
+    designSystem: 'Roman Design System Reference',
+    noticesPrivacy: 'Educational Use, Privacy & Accessibility',
+  },
+  chrome: {
+    ownerStudio: 'Owner Studio',
+    ownerAdminStudio: 'Owner Administration Studio',
+    account: 'Account',
+    advocateLearner: 'Advocate Learner',
+    savedNotebook: 'Saved Materials & Notebook',
+    appearanceSettings: 'Appearance & Reading Settings',
+    exploreAcademy: 'Explore the Academy',
+    exploreAcademySub: 'Core Academy, Research, Practice & Governance',
+    closeExploreDrawer: 'Close explore navigation drawer',
+    saved: 'Saved',
+    learning: 'Learning',
+    navigation: 'Navigation',
+    expandSidebar: 'Expand sidebar navigation',
+    collapseSidebar: 'Collapse sidebar navigation',
+    openGlobalSearch: 'Open global academy search',
+    toggleExploreDrawer: 'Toggle explore academy navigation drawer',
+    primaryNavAria: 'Primary Header Navigation',
+  },
+  courses: {
+    practiceDirectories: 'Practice Directories',
+    canonicalCurriculum: 'Canonical Curriculum (Modules 00–10)',
+    eyebrow: 'Directory-First Canonical Curriculum · Modules 00 to 10',
+    title: 'Criminal Law Practice Curriculum Directory',
+    canonicalProgress: 'Canonical Progress',
+    lessons: 'Lessons',
+    modulesActiveFree: 'Modules Active · Free Educational Access',
+    jumpToSubject: 'Jump to subject module:',
+    filterPlaceholder: 'Filter by module, statute (BNSS, BSA, NDPS, NI Act), or Punjabi term...',
+    filterAria: 'Filter canonical curriculum modules',
+    trackFilterAria: 'Filter curriculum by litigation track',
+    trackAll: 'All Modules (00–10)',
+    trackPreTrial: 'Orientation, FIR & Bail (00–02)',
+    trackSpecialProperty: 'NDPS, Forensics & Superdari (03–05)',
+    trackTrialEvidence: 'Trial, BSA Evidence & Cross-Exam (06–08)',
+    trackAppellate: 'Appeals, Quashing & Complaints (09–10)',
+    noMatchStatus: 'No matching modules',
+    noMatchTitle: 'No Curriculum Modules Match Your Filter',
+    noMatchBody: 'Clear the search keyword or switch back to All Modules (00–10) to inspect the complete canonical syllabus.',
+    roadmapAction: 'Inspect Criminal Case Roadmap (00–17)',
+    module: 'Module',
+    chapter: 'Chapter',
+    chapters: 'Chapters',
+    jurisdiction: 'Jurisdiction:',
+    completed: 'Completed',
+    done: 'done',
+    overview: 'Overview',
+    start: 'Start',
+    completedAria: 'Completed',
+    loadingModule: 'Loading module…',
+  },
+  practiceHub: {
+    phaseBadge: 'Phase 50 & 51 · Unified Search & Topic Hubs',
+    indexedRecords: 'Indexed Records',
+    domains: 'Domains',
+    crossAcademyHeading: 'Cross-Academy Search (English · ਪੰਜਾਬੀ · Section Numbers)',
+    showing: 'Showing',
+    of: 'of',
+    academyRecords: 'academy records',
+    filteredToHub: '· filtered to active topic hub',
+    clearFilters: 'Clear Filters',
+    searchSrLabel: 'Search across all CLPAV4 modules',
+    searchPlaceholder: 'Search e.g. 482, ਜ਼ਮਾਨਤ, BSA 63, 173, NDPS, Sangrur, challan, ਜਿਰਾਹ...',
+    quickQueries: 'Quick queries:',
+    domainFilterAria: 'Filter search results by academy domain',
+    all: 'All',
+    noMatchBefore: 'No academy records matched',
+    noMatchAfter: 'under the current facet filter.',
+    noMatchHint: 'Try clearing the domain or topic hub filter, or search by section number (482, 173, 63, 23) or Gurmukhi term (ਜ਼ਮਾਨਤ, ਜਿਰਾਹ).',
+    status: 'Status:',
+    openModule: 'Open Module',
+    showingFirstBefore: 'Showing first 16 of',
+    showingFirstAfter: 'matching records. Narrow with a query or domain pill above.',
+    topicHubsHeading: '5 Punjab Criminal-Practice Topic Hubs (Sangrur · Sunam · P&H High Court)',
+    topicHubsIntro: 'Select a topic hub to inspect cross-linked statutes, synthetic judgments, precedent chains, Punjab updates, Punjabi-English terminology, drafting templates, and courtroom drills.',
+    linkedResources: 'Linked Resources',
+    draftDemo: 'DRAFT · DEMO',
+    viewingHub: 'Viewing Hub',
+    openTopicHub: 'Open Topic Hub',
+    filterSearch: 'Filter Search',
+    activeTopicHub: 'Active Topic Hub',
+    compileStudyPack: 'Compile Study Pack (Not Filing-Ready)',
+    launchPrimaryModule: 'Launch Primary Module',
+    verificationChecklistHeading: 'Punjab Advocate Verification Checklist (Practice Guidance — Not Legal Advice)',
+    linkedResourcesHeading: 'Linked Cross-Academy Resources',
+    printableStudyPack: 'Printable Study Pack:',
+    printStudyPack: 'Print Study Pack',
   },
   notices: {
     educationalHeading: 'Educational Purpose & Institutional Independence Notice',
@@ -107,6 +395,31 @@ const PA_STRINGS: UiStrings = {
     settings: 'ਸੈਟਿੰਗਾਂ',
     search: 'ਖੋਜ',
     designSystem: 'ਡਿਜ਼ਾਈਨ ਸਿਸਟਮ',
+    practice: 'ਅਭਿਆਸ',
+    roadmap: 'ਰੋਡਮੈਪ',
+    notebook: 'ਨੋਟਬੁੱਕ',
+    caseRoadmap: 'ਕੇਸ ਰੋਡਮੈਪ (00–17)',
+    developmentRoadmap: '65-ਫੇਜ਼ ਰੋਡਮੈਪ',
+    advancedPractice: 'ਐਡਵਾਂਸਡ ਅਭਿਆਸ 20–30',
+    practiceHub: 'ਅਭਿਆਸ ਹੱਬ ਅਤੇ ਖੋਜ',
+    specialStatutes: '18 ਵਿਸ਼ੇਸ਼ ਕਾਨੂੰਨ',
+    judgmentSearch: 'ਫ਼ੈਸਲਾ ਖੋਜ',
+    precedentIntelligence: 'ਨਜ਼ੀਰ ਇੰਟੈਲੀਜੈਂਸ',
+    judgmentsArchive: 'ਫ਼ੈਸਲਿਆਂ ਦਾ ਅਕਾਇਵ',
+    precedentsSources: 'ਨਜ਼ੀਰਾਂ ਅਤੇ ਸਰੋਤ',
+    legalUpdates: 'ਕਾਨੂੰਨੀ ਅਪਡੇਟਸ',
+    digestsBilingual: 'ਡਾਇਜੈਸਟ ਅਤੇ ਦੁਭਾਸ਼ੀ',
+    practiceLab: 'ਪੰਜਾਬ ਅਭਿਆਸ ਲੈਬ',
+    draftingStudio: 'ਡਰਾਫ਼ਟਿੰਗ ਸਟੂਡੀਓ',
+    advocateDiary: 'ਵਕੀਲ ਡਾਇਰੀ',
+    chamberFolders: 'ਚੈਂਬਰ ਅਤੇ ਫ਼ਾਈਲਾਂ',
+    courtroomSimulator: 'ਅਦਾਲਤ ਸਿਮੂਲੇਟਰ',
+    firEvidence: 'FIR ਅਤੇ ਸਬੂਤ',
+    alertsWorkflows: 'ਅਲਰਟ ਅਤੇ ਵਰਕਫਲੋ',
+    practiceTutor: 'ਅਭਿਆਸ ਟਿਊਟਰ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ',
+    verificationAudit: 'ਤਸਦੀਕ ਆਡਿਟ',
+    releaseReadiness: 'ਰਿਲੀਜ਼ ਤਿਆਰੀ',
+    noticesPrivacy: 'ਨੋਟਿਸ ਅਤੇ ਗੋਪਨੀਯਤਾ',
   },
   themes: {
     classical: 'ਕਲਾਸੀਕਲ ਲਾਈਟ',
@@ -123,6 +436,125 @@ const PA_STRINGS: UiStrings = {
     resumeMotion: 'ਤੱਕੜੀ ਦੀ ਗਤੀ ਚਲਾਓ',
     back: 'ਪਿੱਛੇ',
     upToParent: 'ਮੁੱਖ ਡਾਇਰੈਕਟਰੀ ਵੱਲ',
+  },
+  navMobile: {
+    criminalPracticeModules: 'ਫੌਜਦਾਰੀ ਅਭਿਆਸ ਮਾਡਿਊਲ (00–10)',
+    caseRoadmap: 'ਫੌਜਦਾਰੀ ਕੇਸ ਰੋਡਮੈਪ (00–17)',
+    developmentRoadmap: '65-ਫੇਜ਼ ਵਿਕਾਸ ਰੋਡਮੈਪ',
+    advancedPractice: 'ਐਡਵਾਂਸਡ ਪੰਜਾਬ ਅਭਿਆਸ · ਫੇਜ਼ 20–30',
+    displaySettings: 'ਡਿਸਪਲੇ ਮੋਡ, ਭਾਸ਼ਾ ਅਤੇ ਮੋਸ਼ਨ ਸੈਟਿੰਗਾਂ',
+    practiceHub: 'ਸਾਂਝੀ ਖੋਜ ਅਤੇ ਵਿਸ਼ਾ ਹੱਬ (ਫੇਜ਼ 50–51)',
+    statuteComparison: 'IPC/BNS · CrPC/BNSS · IEA/BSA ਤੁਲਨਾ',
+    specialStatutes: 'ਵਿਸ਼ੇਸ਼ ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ (18 ਵਿਸ਼ੇ)',
+    judgmentSearch: 'ਫ਼ੈਸਲਾ ਅਤੇ ਹਵਾਲਾ ਖੋਜ (ਫੇਜ਼ 42)',
+    precedentIntelligence: 'ਨਜ਼ੀਰ ਇੰਟੈਲੀਜੈਂਸ (ਫੇਜ਼ 43)',
+    dailyJudgments: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਅਤੇ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲ',
+    judgmentsArchive: 'ਫ਼ੈਸਲਾ ਡਾਇਜੈਸਟ ਅਕਾਇਵ',
+    precedentsSources: 'ਨਜ਼ੀਰ ਲਾਇਬ੍ਰੇਰੀ, ਹਵਾਲਾ ਜਾਂਚ ਅਤੇ ਸਰੋਤ',
+    legalUpdates: 'ਪੰਜਾਬ ਕਾਨੂੰਨੀ ਅਪਡੇਟਸ (ਫੇਜ਼ 46)',
+    digestsBilingual: 'ਕਾਨੂੰਨੀ ਡਾਇਜੈਸਟ ਅਤੇ ਪੰਜਾਬੀ-ਅੰਗਰੇਜ਼ੀ ਹੱਬ (ਫੇਜ਼ 47–48)',
+    terminology: 'ਬਹੁਭਾਸ਼ੀ ਕਾਨੂੰਨੀ ਸ਼ਬਦਾਵਲੀ',
+    practiceLab: 'ਪੰਜਾਬ ਅਭਿਆਸ ਲੈਬ (ਟ੍ਰੈਕਰ, ਡਰਾਫ਼ਟਿੰਗ ਅਤੇ ਅਦਾਲਤ)',
+    draftingStudio: 'ਬੁੱਧੀਮਾਨ ਕਾਨੂੰਨੀ ਡਰਾਫ਼ਟਿੰਗ ਸਟੂਡੀਓ (ਫੇਜ਼ 56)',
+    advocateDiary: 'ਡਿਜੀਟਲ ਵਕੀਲ ਡਾਇਰੀ (ਫੇਜ਼ 57)',
+    chamberFolders: 'ਚੈਂਬਰ, ਫ਼ਾਈਲਾਂ ਅਤੇ ਪੱਧਰ (ਫੇਜ਼ 45/61/64)',
+    courtroomSimulator: 'ਵਰਚੁਅਲ ਅਦਾਲਤ ਸਿਮੂਲੇਟਰ (ਫੇਜ਼ 60)',
+    evidenceWorkbench: 'ਸਬੂਤ ਵਰਕਬੈਂਚ (BSA 2023 ਅਤੇ IEA 1872)',
+    firEvidence: 'FIR ਅਤੇ ਸਬੂਤ ਵਿਸ਼ਲੇਸ਼ਣ (ਫੇਜ਼ 58–59)',
+    alertsWorkflows: 'ਹਵਾਲਾ ਅਲਰਟ ਅਤੇ ਅਦਾਲਤੀ ਵਰਕਫਲੋ (ਫੇਜ਼ 44 ਅਤੇ 62)',
+    practiceTutor: 'ਅਭਿਆਸ ਟਿਊਟਰ ਅਤੇ ਅਧਿਐਨ ਵਿਸ਼ਲੇਸ਼ਣ (ਫੇਜ਼ 63 ਅਤੇ 52)',
+    verificationAudit: 'ਤਸਦੀਕ ਆਡਿਟ ਅਤੇ ਸੰਪਾਦਕੀ ਕਤਾਰ (ਫੇਜ਼ 53 ਅਤੇ 54)',
+    releaseReadiness: 'ਰਿਲੀਜ਼ ਤਿਆਰੀ ਗੇਟ (ਫੇਜ਼ 55 ਅਤੇ 65)',
+    designSystem: 'ਰੋਮਨ ਡਿਜ਼ਾਈਨ ਸਿਸਟਮ ਹਵਾਲਾ',
+    noticesPrivacy: 'ਵਿਦਿਅਕ ਵਰਤੋਂ, ਗੋਪਨੀਯਤਾ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ',
+  },
+  chrome: {
+    ownerStudio: 'ਮਾਲਕ ਸਟੂਡੀਓ',
+    ownerAdminStudio: 'ਮਾਲਕ ਪ੍ਰਸ਼ਾਸਨ ਸਟੂਡੀਓ',
+    account: 'ਖਾਤਾ',
+    advocateLearner: 'ਵਕੀਲ ਸਿਖਿਆਰਥੀ',
+    savedNotebook: 'ਸੰਭਾਲੀ ਸਮੱਗਰੀ ਅਤੇ ਨੋਟਬੁੱਕ',
+    appearanceSettings: 'ਦਿੱਖ ਅਤੇ ਪੜ੍ਹਨ ਸੈਟਿੰਗਾਂ',
+    exploreAcademy: 'ਅਕੈਡਮੀ ਵੇਖੋ',
+    exploreAcademySub: 'ਮੂਲ ਅਕੈਡਮੀ, ਖੋਜ, ਅਭਿਆਸ ਅਤੇ ਪ੍ਰਸ਼ਾਸਨ',
+    closeExploreDrawer: 'ਖੋਜ ਨੇਵੀਗੇਸ਼ਨ ਬੰਦ ਕਰੋ',
+    saved: 'ਸੰਭਾਲਿਆ',
+    learning: 'ਪੜ੍ਹਾਈ',
+    navigation: 'ਨੇਵੀਗੇਸ਼ਨ',
+    expandSidebar: 'ਸਾਈਡਬਾਰ ਨੇਵੀਗੇਸ਼ਨ ਖੋਲ੍ਹੋ',
+    collapseSidebar: 'ਸਾਈਡਬਾਰ ਨੇਵੀਗੇਸ਼ਨ ਬੰਦ ਕਰੋ',
+    openGlobalSearch: 'ਅਕੈਡਮੀ ਦੀ ਸਾਂਝੀ ਖੋਜ ਖੋਲ੍ਹੋ',
+    toggleExploreDrawer: 'ਅਕੈਡਮੀ ਖੋਜ ਨੇਵੀਗੇਸ਼ਨ ਖੋਲ੍ਹੋ/ਬੰਦ ਕਰੋ',
+    primaryNavAria: 'ਮੁੱਖ ਹੈੱਡਰ ਨੇਵੀਗੇਸ਼ਨ',
+  },
+  courses: {
+    practiceDirectories: 'ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ',
+    canonicalCurriculum: 'ਮੂਲ ਪਾਠਕ੍ਰਮ (ਮਾਡਿਊਲ 00–10)',
+    eyebrow: 'ਡਾਇਰੈਕਟਰੀ-ਪਹਿਲਾਂ ਮੂਲ ਪਾਠਕ੍ਰਮ · ਮਾਡਿਊਲ 00 ਤੋਂ 10',
+    title: 'ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਪਾਠਕ੍ਰਮ ਡਾਇਰੈਕਟਰੀ',
+    canonicalProgress: 'ਮੂਲ ਤਰੱਕੀ',
+    lessons: 'ਪਾਠ',
+    modulesActiveFree: 'ਮਾਡਿਊਲ ਸਰਗਰਮ · ਮੁਫ਼ਤ ਵਿਦਿਅਕ ਪਹੁੰਚ',
+    jumpToSubject: 'ਵਿਸ਼ਾ ਮਾਡਿਊਲ \'ਤੇ ਜਾਓ:',
+    filterPlaceholder: 'ਮਾਡਿਊਲ, ਕਾਨੂੰਨ (BNSS, BSA, NDPS, NI Act) ਜਾਂ ਪੰਜਾਬੀ ਸ਼ਬਦ ਨਾਲ ਫਿਲਟਰ ਕਰੋ...',
+    filterAria: 'ਮੂਲ ਪਾਠਕ੍ਰਮ ਮਾਡਿਊਲ ਫਿਲਟਰ ਕਰੋ',
+    trackFilterAria: 'ਮੁਕੱਦਮਾ ਟ੍ਰੈਕ ਅਨੁਸਾਰ ਪਾਠਕ੍ਰਮ ਫਿਲਟਰ ਕਰੋ',
+    trackAll: 'ਸਾਰੇ ਮਾਡਿਊਲ (00–10)',
+    trackPreTrial: 'ਜਾਣ-ਪਛਾਣ, FIR ਅਤੇ ਜ਼ਮਾਨਤ (00–02)',
+    trackSpecialProperty: 'NDPS, ਫੋਰੈਂਸਿਕ ਅਤੇ ਸੁਪਰਦਾਰੀ (03–05)',
+    trackTrialEvidence: 'ਮੁਕੱਦਮਾ, BSA ਸਬੂਤ ਅਤੇ ਜਿਰਾਹ (06–08)',
+    trackAppellate: 'ਅਪੀਲਾਂ, ਕੁਆਸ਼ਿੰਗ ਅਤੇ ਸ਼ਿਕਾਇਤਾਂ (09–10)',
+    noMatchStatus: 'ਕੋਈ ਮਿਲਦਾ ਮਾਡਿਊਲ ਨਹੀਂ',
+    noMatchTitle: 'ਤੁਹਾਡੇ ਫਿਲਟਰ ਨਾਲ ਕੋਈ ਪਾਠਕ੍ਰਮ ਮਾਡਿਊਲ ਨਹੀਂ ਮਿਲਦਾ',
+    noMatchBody: 'ਖੋਜ ਸ਼ਬਦ ਸਾਫ਼ ਕਰੋ ਜਾਂ ਪੂਰਾ ਮੂਲ ਪਾਠਕ੍ਰਮ ਵੇਖਣ ਲਈ ਸਾਰੇ ਮਾਡਿਊਲ (00–10) \'ਤੇ ਵਾਪਸ ਜਾਓ।',
+    roadmapAction: 'ਫੌਜਦਾਰੀ ਕੇਸ ਰੋਡਮੈਪ ਵੇਖੋ (00–17)',
+    module: 'ਮਾਡਿਊਲ',
+    chapter: 'ਅਧਿਆਇ',
+    chapters: 'ਅਧਿਆਇ',
+    jurisdiction: 'ਅਧਿਕਾਰ ਖੇਤਰ:',
+    completed: 'ਪੂਰਾ ਹੋਇਆ',
+    done: 'ਪੂਰੇ',
+    overview: 'ਸੰਖੇਪ',
+    start: 'ਸ਼ੁਰੂ ਕਰੋ',
+    completedAria: 'ਪੂਰਾ ਹੋਇਆ',
+    loadingModule: 'ਮਾਡਿਊਲ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…',
+  },
+  practiceHub: {
+    phaseBadge: 'ਫੇਜ਼ 50 ਅਤੇ 51 · ਸਾਂਝੀ ਖੋਜ ਅਤੇ ਵਿਸ਼ਾ ਹੱਬ',
+    indexedRecords: 'ਸੂਚੀਬੱਧ ਰਿਕਾਰਡ',
+    domains: 'ਡੋਮੇਨ',
+    crossAcademyHeading: 'ਸਾਂਝੀ ਅਕੈਡਮੀ ਖੋਜ (ਅੰਗਰੇਜ਼ੀ · ਪੰਜਾਬੀ · ਧਾਰਾ ਨੰਬਰ)',
+    showing: 'ਵਿਖਾਏ ਜਾ ਰਹੇ ਹਨ',
+    of: 'ਵਿੱਚੋਂ',
+    academyRecords: 'ਅਕੈਡਮੀ ਰਿਕਾਰਡ',
+    filteredToHub: '· ਸਰਗਰਮ ਵਿਸ਼ਾ ਹੱਬ ਅਨੁਸਾਰ ਫਿਲਟਰ ਕੀਤਾ',
+    clearFilters: 'ਫਿਲਟਰ ਸਾਫ਼ ਕਰੋ',
+    searchSrLabel: 'ਸਾਰੇ CLPAV4 ਮਾਡਿਊਲਾਂ ਵਿੱਚ ਖੋਜੋ',
+    searchPlaceholder: 'ਖੋਜੋ ਜਿਵੇਂ 482, ਜ਼ਮਾਨਤ, BSA 63, 173, NDPS, ਸੰਗਰੂਰ, ਚਲਾਨ, ਜਿਰਾਹ...',
+    quickQueries: 'ਤੇਜ਼ ਖੋਜਾਂ:',
+    domainFilterAria: 'ਅਕੈਡਮੀ ਡੋਮੇਨ ਅਨੁਸਾਰ ਖੋਜ ਨਤੀਜੇ ਫਿਲਟਰ ਕਰੋ',
+    all: 'ਸਾਰੇ',
+    noMatchBefore: 'ਕੋਈ ਅਕੈਡਮੀ ਰਿਕਾਰਡ ਨਹੀਂ ਮਿਲਿਆ',
+    noMatchAfter: 'ਮੌਜੂਦਾ ਫਿਲਟਰ ਅਧੀਨ।',
+    noMatchHint: 'ਡੋਮੇਨ ਜਾਂ ਵਿਸ਼ਾ ਹੱਬ ਫਿਲਟਰ ਸਾਫ਼ ਕਰੋ, ਜਾਂ ਧਾਰਾ ਨੰਬਰ (482, 173, 63, 23) ਜਾਂ ਗੁਰਮੁਖੀ ਸ਼ਬਦ (ਜ਼ਮਾਨਤ, ਜਿਰਾਹ) ਨਾਲ ਖੋਜੋ।',
+    status: 'ਸਥਿਤੀ:',
+    openModule: 'ਮਾਡਿਊਲ ਖੋਲ੍ਹੋ',
+    showingFirstBefore: 'ਪਹਿਲੇ 16 ਵਿਖਾਏ ਜਾ ਰਹੇ ਹਨ, ਕੁੱਲ',
+    showingFirstAfter: 'ਮਿਲਦੇ ਰਿਕਾਰਡ। ਉੱਪਰ ਖੋਜ ਜਾਂ ਡੋਮੇਨ ਨਾਲ ਸੀਮਤ ਕਰੋ।',
+    topicHubsHeading: '5 ਪੰਜਾਬ ਫੌਜਦਾਰੀ ਅਭਿਆਸ ਵਿਸ਼ਾ ਹੱਬ (ਸੰਗਰੂਰ · ਸੁਨਾਮ · ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ)',
+    topicHubsIntro: 'ਜੁੜੇ ਕਾਨੂੰਨ, ਨਮੂਨਾ ਫ਼ੈਸਲੇ, ਨਜ਼ੀਰ ਲੜੀਆਂ, ਪੰਜਾਬ ਅਪਡੇਟਸ, ਪੰਜਾਬੀ-ਅੰਗਰੇਜ਼ੀ ਸ਼ਬਦਾਵਲੀ, ਡਰਾਫ਼ਟਿੰਗ ਨਮੂਨੇ ਅਤੇ ਅਦਾਲਤੀ ਅਭਿਆਸ ਵੇਖਣ ਲਈ ਵਿਸ਼ਾ ਹੱਬ ਚੁਣੋ।',
+    linkedResources: 'ਜੁੜੇ ਸਰੋਤ',
+    draftDemo: 'ਡਰਾਫ਼ਟ · ਡੈਮੋ',
+    viewingHub: 'ਹੱਬ ਵੇਖ ਰਹੇ ਹੋ',
+    openTopicHub: 'ਵਿਸ਼ਾ ਹੱਬ ਖੋਲ੍ਹੋ',
+    filterSearch: 'ਖੋਜ ਫਿਲਟਰ ਕਰੋ',
+    activeTopicHub: 'ਸਰਗਰਮ ਵਿਸ਼ਾ ਹੱਬ',
+    compileStudyPack: 'ਅਧਿਐਨ ਪੈਕ ਤਿਆਰ ਕਰੋ (ਫਾਈਲਿੰਗ ਲਈ ਤਿਆਰ ਨਹੀਂ)',
+    launchPrimaryModule: 'ਮੁੱਖ ਮਾਡਿਊਲ ਖੋਲ੍ਹੋ',
+    verificationChecklistHeading: 'ਪੰਜਾਬ ਵਕੀਲ ਤਸਦੀਕ ਚੈੱਕਲਿਸਟ (ਅਭਿਆਸ ਮਾਰਗਦਰਸ਼ਨ — ਕਾਨੂੰਨੀ ਸਲਾਹ ਨਹੀਂ)',
+    linkedResourcesHeading: 'ਜੁੜੇ ਸਾਂਝੇ ਅਕੈਡਮੀ ਸਰੋਤ',
+    printableStudyPack: 'ਛਪਾਈ ਯੋਗ ਅਧਿਐਨ ਪੈਕ:',
+    printStudyPack: 'ਅਧਿਐਨ ਪੈਕ ਛਾਪੋ',
   },
   notices: {
     educationalHeading: 'ਵਿਦਿਅਕ ਉਦੇਸ਼ ਅਤੇ ਸੁਤੰਤਰਤਾ ਸੂਚਨਾ',
@@ -149,6 +581,31 @@ const HI_STRINGS: UiStrings = {
     settings: 'सेटिंग्स',
     search: 'खोजें',
     designSystem: 'डिज़ाइन सिस्टम',
+    practice: 'अभ्यास',
+    roadmap: 'रोडमैप',
+    notebook: 'नोटबुक',
+    caseRoadmap: 'केस रोडमैप (00–17)',
+    developmentRoadmap: '65-चरण रोडमैप',
+    advancedPractice: 'उन्नत अभ्यास 20–30',
+    practiceHub: 'अभ्यास हब एवं खोज',
+    specialStatutes: '18 विशेष क़ानून',
+    judgmentSearch: 'निर्णय खोज',
+    precedentIntelligence: 'पूर्वनिर्णय इंटेलिजेंस',
+    judgmentsArchive: 'निर्णय अभिलेखागार',
+    precedentsSources: 'पूर्वनिर्णय एवं स्रोत',
+    legalUpdates: 'कानूनी अपडेट',
+    digestsBilingual: 'डाइजेस्ट एवं द्विभाषी',
+    practiceLab: 'पंजाब अभ्यास लैब',
+    draftingStudio: 'ड्राफ्टिंग स्टूडियो',
+    advocateDiary: 'अधिवक्ता डायरी',
+    chamberFolders: 'चैंबर एवं फ़ोल्डर',
+    courtroomSimulator: 'न्यायालय सिम्युलेटर',
+    firEvidence: 'FIR व साक्ष्य',
+    alertsWorkflows: 'अलर्ट एवं वर्कफ़्लो',
+    practiceTutor: 'अभ्यास ट्यूटर एवं विश्लेषण',
+    verificationAudit: 'सत्यापन ऑडिट',
+    releaseReadiness: 'रिलीज़ तत्परता',
+    noticesPrivacy: 'सूचनाएँ एवं गोपनीयता',
   },
   themes: {
     classical: 'क्लासिकल लाइट',
@@ -165,6 +622,125 @@ const HI_STRINGS: UiStrings = {
     resumeMotion: 'तराज़ू की गति चलाएँ',
     back: 'वापस',
     upToParent: 'मूल निर्देशिका पर जाएँ',
+  },
+  navMobile: {
+    criminalPracticeModules: 'आपराधिक अभ्यास मॉड्यूल (00–10)',
+    caseRoadmap: 'आपराधिक केस रोडमैप (00–17)',
+    developmentRoadmap: '65-चरण विकास रोडमैप',
+    advancedPractice: 'उन्नत पंजाब अभ्यास · चरण 20–30',
+    displaySettings: 'डिस्प्ले मोड, भाषा एवं मोशन सेटिंग्स',
+    practiceHub: 'एकीकृत खोज एवं विषय हब (चरण 50–51)',
+    statuteComparison: 'IPC/BNS · CrPC/BNSS · IEA/BSA तुलना',
+    specialStatutes: 'विशेष आपराधिक क़ानून (18 विषय)',
+    judgmentSearch: 'निर्णय एवं उद्धरण खोज (चरण 42)',
+    precedentIntelligence: 'पूर्वनिर्णय इंटेलिजेंस (चरण 43)',
+    dailyJudgments: 'दैनिक निर्णय एवं आधिकारिक न्यायालय पोर्टल',
+    judgmentsArchive: 'निर्णय डाइजेस्ट अभिलेखागार',
+    precedentsSources: 'पूर्वनिर्णय पुस्तकालय, उद्धरण निरीक्षण एवं स्रोत',
+    legalUpdates: 'पंजाब कानूनी अपडेट (चरण 46)',
+    digestsBilingual: 'कानूनी डाइजेस्ट एवं पंजाबी-अंग्रेज़ी हब (चरण 47–48)',
+    terminology: 'बहुभाषी विधिक शब्दावली',
+    practiceLab: 'पंजाब अभ्यास लैब (ट्रैकर, ड्राफ्टिंग एवं न्यायालय)',
+    draftingStudio: 'बुद्धिमान कानूनी ड्राफ्टिंग स्टूडियो (चरण 56)',
+    advocateDiary: 'डिजिटल अधिवक्ता डायरी (चरण 57)',
+    chamberFolders: 'चैंबर, फ़ोल्डर एवं स्तर (चरण 45/61/64)',
+    courtroomSimulator: 'वर्चुअल न्यायालय सिम्युलेटर (चरण 60)',
+    evidenceWorkbench: 'साक्ष्य वर्कबेंच (BSA 2023 व IEA 1872)',
+    firEvidence: 'FIR व साक्ष्य विश्लेषण (चरण 58–59)',
+    alertsWorkflows: 'उद्धरण अलर्ट एवं न्यायालय वर्कफ़्लो (चरण 44 व 62)',
+    practiceTutor: 'अभ्यास ट्यूटर एवं अध्ययन विश्लेषण (चरण 63 व 52)',
+    verificationAudit: 'सत्यापन ऑडिट एवं संपादकीय कतार (चरण 53 व 54)',
+    releaseReadiness: 'रिलीज़ तत्परता गेट (चरण 55 व 65)',
+    designSystem: 'रोमन डिज़ाइन सिस्टम संदर्भ',
+    noticesPrivacy: 'शैक्षणिक उपयोग, गोपनीयता एवं अभिगम्यता',
+  },
+  chrome: {
+    ownerStudio: 'स्वामी स्टूडियो',
+    ownerAdminStudio: 'स्वामी प्रशासन स्टूडियो',
+    account: 'खाता',
+    advocateLearner: 'अधिवक्ता शिक्षार्थी',
+    savedNotebook: 'सहेजी सामग्री एवं नोटबुक',
+    appearanceSettings: 'रूप एवं पठन सेटिंग्स',
+    exploreAcademy: 'अकादमी देखें',
+    exploreAcademySub: 'मूल अकादमी, शोध, अभ्यास एवं शासन',
+    closeExploreDrawer: 'अन्वेषण नेविगेशन बंद करें',
+    saved: 'सहेजा',
+    learning: 'अध्ययन',
+    navigation: 'नेविगेशन',
+    expandSidebar: 'साइडबार नेविगेशन खोलें',
+    collapseSidebar: 'साइडबार नेविगेशन बंद करें',
+    openGlobalSearch: 'अकादमी की एकीकृत खोज खोलें',
+    toggleExploreDrawer: 'अकादमी अन्वेषण नेविगेशन खोलें/बंद करें',
+    primaryNavAria: 'प्राथमिक हेडर नेविगेशन',
+  },
+  courses: {
+    practiceDirectories: 'अभ्यास निर्देशिकाएँ',
+    canonicalCurriculum: 'मूल पाठ्यक्रम (मॉड्यूल 00–10)',
+    eyebrow: 'निर्देशिका-प्रथम मूल पाठ्यक्रम · मॉड्यूल 00 से 10',
+    title: 'आपराधिक विधि अभ्यास पाठ्यक्रम निर्देशिका',
+    canonicalProgress: 'मूल प्रगति',
+    lessons: 'पाठ',
+    modulesActiveFree: 'मॉड्यूल सक्रिय · निःशुल्क शैक्षणिक पहुँच',
+    jumpToSubject: 'विषय मॉड्यूल पर जाएँ:',
+    filterPlaceholder: 'मॉड्यूल, क़ानून (BNSS, BSA, NDPS, NI Act) या पंजाबी शब्द से फ़िल्टर करें...',
+    filterAria: 'मूल पाठ्यक्रम मॉड्यूल फ़िल्टर करें',
+    trackFilterAria: 'मुकदमा ट्रैक के अनुसार पाठ्यक्रम फ़िल्टर करें',
+    trackAll: 'सभी मॉड्यूल (00–10)',
+    trackPreTrial: 'परिचय, FIR एवं ज़मानत (00–02)',
+    trackSpecialProperty: 'NDPS, फोरेंसिक एवं सुपरदारी (03–05)',
+    trackTrialEvidence: 'विचारण, BSA साक्ष्य एवं जिरह (06–08)',
+    trackAppellate: 'अपीलें, क्वाशिंग एवं शिकायतें (09–10)',
+    noMatchStatus: 'कोई मेल खाता मॉड्यूल नहीं',
+    noMatchTitle: 'आपके फ़िल्टर से कोई पाठ्यक्रम मॉड्यूल मेल नहीं खाता',
+    noMatchBody: 'खोज शब्द साफ़ करें या पूरा मूल पाठ्यक्रम देखने के लिए सभी मॉड्यूल (00–10) पर वापस जाएँ।',
+    roadmapAction: 'आपराधिक केस रोडमैप देखें (00–17)',
+    module: 'मॉड्यूल',
+    chapter: 'अध्याय',
+    chapters: 'अध्याय',
+    jurisdiction: 'क्षेत्राधिकार:',
+    completed: 'पूर्ण',
+    done: 'पूर्ण',
+    overview: 'अवलोकन',
+    start: 'शुरू करें',
+    completedAria: 'पूर्ण',
+    loadingModule: 'मॉड्यूल लोड हो रहा है…',
+  },
+  practiceHub: {
+    phaseBadge: 'चरण 50 व 51 · एकीकृत खोज एवं विषय हब',
+    indexedRecords: 'सूचीबद्ध अभिलेख',
+    domains: 'डोमेन',
+    crossAcademyHeading: 'एकीकृत अकादमी खोज (अंग्रेज़ी · ਪੰਜਾਬੀ · धारा संख्या)',
+    showing: 'दिखाए जा रहे हैं',
+    of: 'में से',
+    academyRecords: 'अकादमी अभिलेख',
+    filteredToHub: '· सक्रिय विषय हब के अनुसार फ़िल्टर किया गया',
+    clearFilters: 'फ़िल्टर साफ़ करें',
+    searchSrLabel: 'सभी CLPAV4 मॉड्यूलों में खोजें',
+    searchPlaceholder: 'खोजें जैसे 482, ज़मानत, BSA 63, 173, NDPS, संगरूर, चालान, जिरह...',
+    quickQueries: 'त्वरित खोजें:',
+    domainFilterAria: 'अकादमी डोमेन के अनुसार खोज परिणाम फ़िल्टर करें',
+    all: 'सभी',
+    noMatchBefore: 'कोई अकादमी अभिलेख मेल नहीं खाया',
+    noMatchAfter: 'वर्तमान फ़िल्टर के अंतर्गत।',
+    noMatchHint: 'डोमेन या विषय हब फ़िल्टर साफ़ करें, या धारा संख्या (482, 173, 63, 23) अथवा गुरमुखी शब्द (ਜ਼ਮਾਨਤ, ਜਿਰਾਹ) से खोजें।',
+    status: 'स्थिति:',
+    openModule: 'मॉड्यूल खोलें',
+    showingFirstBefore: 'पहले 16 दिखाए जा रहे हैं, कुल',
+    showingFirstAfter: 'मेल खाते अभिलेख। ऊपर खोज या डोमेन से सीमित करें।',
+    topicHubsHeading: '5 पंजाब आपराधिक अभ्यास विषय हब (संगरूर · सुनाम · पंजाब व हरियाणा उच्च न्यायालय)',
+    topicHubsIntro: 'जुड़े क़ानून, नमूना निर्णय, पूर्वनिर्णय श्रृंखलाएँ, पंजाब अपडेट, पंजाबी-अंग्रेज़ी शब्दावली, ड्राफ्टिंग नमूने और न्यायालय अभ्यास देखने के लिए विषय हब चुनें।',
+    linkedResources: 'जुड़े संसाधन',
+    draftDemo: 'ड्राफ्ट · डेमो',
+    viewingHub: 'हब देख रहे हैं',
+    openTopicHub: 'विषय हब खोलें',
+    filterSearch: 'खोज फ़िल्टर करें',
+    activeTopicHub: 'सक्रिय विषय हब',
+    compileStudyPack: 'अध्ययन पैक तैयार करें (फ़ाइलिंग हेतु तैयार नहीं)',
+    launchPrimaryModule: 'प्राथमिक मॉड्यूल खोलें',
+    verificationChecklistHeading: 'पंजाब अधिवक्ता सत्यापन चेकलिस्ट (अभ्यास मार्गदर्शन — विधिक सलाह नहीं)',
+    linkedResourcesHeading: 'जुड़े एकीकृत अकादमी संसाधन',
+    printableStudyPack: 'मुद्रण योग्य अध्ययन पैक:',
+    printStudyPack: 'अध्ययन पैक छापें',
   },
   notices: {
     educationalHeading: 'शैक्षणिक उद्देश्य एवं संस्थागत स्वतंत्रता सूचना',

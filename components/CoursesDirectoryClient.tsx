@@ -7,15 +7,26 @@ import { ArrowRight, BookOpen, CheckCircle2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { ACADEMY_COURSES, type AcademyCourse } from '@/lib/legal-data';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EmptyState } from '@/components/ui/States';
 import dynamic from 'next/dynamic';
 
-const panelLoading = () => (
-  <p role="status" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4 text-sm text-[var(--ink-secondary)]">
-    Loading module…
-  </p>
-);
+const panelLoading = () => {
+  // Module-level fallback (no hook available): honour the persisted UI language.
+  let lang: 'en' | 'pa' | 'hi' = 'en';
+  try {
+    const saved = window.localStorage.getItem('clpa_lang');
+    if (saved === 'pa' || saved === 'hi') lang = saved;
+  } catch {
+    // storage unavailable; English fallback
+  }
+  return (
+    <p role="status" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4 text-sm text-[var(--ink-secondary)]">
+      {getUiStrings(lang).courses.loadingModule}
+    </p>
+  );
+};
 
 // Heavy subject/academic panels are code-split and mounted only on user
 // intent (or matching hash deep-link), keeping their corpora out of the
@@ -94,13 +105,13 @@ interface CustomCourseRow {
   summary: string;
 }
 
-const TRACK_FILTERS: Array<{ id: TrackFilter; label: string }> = [
-  { id: 'all', label: 'All Modules (00–10)' },
-  { id: 'pre-trial', label: 'Orientation, FIR & Bail (00–02)' },
-  { id: 'special-property', label: 'NDPS, Forensics & Superdari (03–05)' },
-  { id: 'trial-evidence', label: 'Trial, BSA Evidence & Cross-Exam (06–08)' },
-  { id: 'appellate-remedies', label: 'Appeals, Quashing & Complaints (09–10)' },
-];
+const TRACK_FILTERS = [
+  { id: 'all', labelKey: 'trackAll' },
+  { id: 'pre-trial', labelKey: 'trackPreTrial' },
+  { id: 'special-property', labelKey: 'trackSpecialProperty' },
+  { id: 'trial-evidence', labelKey: 'trackTrialEvidence' },
+  { id: 'appellate-remedies', labelKey: 'trackAppellate' },
+] as const satisfies ReadonlyArray<{ id: TrackFilter; labelKey: string }>;
 
 function matchesTrack(moduleNumber: number, track: TrackFilter): boolean {
   if (track === 'all') return true;
@@ -112,6 +123,7 @@ function matchesTrack(moduleNumber: number, track: TrackFilter): boolean {
 
 export function CoursesDirectoryClient() {
   const { language, progressMap } = useAcademy();
+  const strings = getUiStrings(language);
   const [track, setTrack] = useState<TrackFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [ownerCourses, setOwnerCourses] = useState<CustomCourseRow[]>([]);
@@ -184,12 +196,12 @@ export function CoursesDirectoryClient() {
     <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-10">
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Practice Directories', href: '/#practice-directories' },
-          { label: 'Canonical Curriculum (Modules 00–10)' },
+          { label: strings.nav.home, href: '/' },
+          { label: strings.courses.practiceDirectories, href: '/#practice-directories' },
+          { label: strings.courses.canonicalCurriculum },
         ]}
         parentHref="/#practice-directories"
-        parentLabel="Practice Directories"
+        parentLabel={strings.courses.practiceDirectories}
         showRoadmapReturn
       />
 
@@ -197,10 +209,10 @@ export function CoursesDirectoryClient() {
       <header className="pb-8 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-            Directory-First Canonical Curriculum · Modules 00 to 10
+            {strings.courses.eyebrow}
           </p>
           <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl text-balance">
-            Criminal Law Practice Curriculum Directory
+            {strings.courses.title}
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[var(--ink-secondary)] leading-relaxed">
             Eleven structured, trilingual criminal litigation modules engineered around the real procedural sequence of Punjab trial courts (Sunam &amp; Sangrur) and the Punjab and Haryana High Court—covering both pre-01 July 2024 transitional law and BNS/BNSS/BSA 2023.
@@ -208,19 +220,19 @@ export function CoursesDirectoryClient() {
         </div>
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4 shrink-0 min-w-[220px]">
-          <p className="text-xs text-[var(--ink-muted)]">Canonical Progress</p>
+          <p className="text-xs text-[var(--ink-muted)]">{strings.courses.canonicalProgress}</p>
           <p className="font-mono-legal text-2xl font-semibold text-[var(--ink-primary)] tabular-nums mt-1">
-            {completedLessons} / {totalLessons} Lessons
+            {completedLessons} / {totalLessons} {strings.courses.lessons}
           </p>
           <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-            {ACADEMY_COURSES.length} Modules Active · Free Educational Access
+            {ACADEMY_COURSES.length} {strings.courses.modulesActiveFree}
           </p>
         </div>
       </header>
 
       {/* Subject Phase Jump Links */}
       <nav aria-label="Subject phase modules on this page" className="pt-5 flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Jump to subject module:</span>
+        <span className="font-semibold uppercase tracking-wider text-[var(--ink-muted)]">{strings.courses.jumpToSubject}</span>
         <a
           href="#phase11-complaint-to-police-report"
           className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
@@ -289,8 +301,8 @@ export function CoursesDirectoryClient() {
             suppressHydrationWarning
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Filter canonical curriculum modules"
-            placeholder="Filter by module, statute (BNSS, BSA, NDPS, NI Act), or Punjabi term..."
+            aria-label={strings.courses.filterAria}
+            placeholder={strings.courses.filterPlaceholder}
             className="w-full pl-10 pr-4 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
           />
         </div>
@@ -298,7 +310,7 @@ export function CoursesDirectoryClient() {
         <div
           className="flex flex-wrap items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           role="group"
-          aria-label="Filter curriculum by litigation track"
+          aria-label={strings.courses.trackFilterAria}
         >
           {TRACK_FILTERS.map((item) => (
             <button
@@ -313,7 +325,7 @@ export function CoursesDirectoryClient() {
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
-              {item.label}
+              {strings.courses[item.labelKey]}
             </button>
           ))}
         </div>
@@ -324,11 +336,11 @@ export function CoursesDirectoryClient() {
         {filteredCourses.length === 0 ? (
           <EmptyState
             statusKind="info"
-            statusLabel="No matching modules"
-            title="No Curriculum Modules Match Your Filter"
-            description="Clear the search keyword or switch back to All Modules (00–10) to inspect the complete canonical syllabus."
+            statusLabel={strings.courses.noMatchStatus}
+            title={strings.courses.noMatchTitle}
+            description={strings.courses.noMatchBody}
             actionHref="/#roadmap"
-            actionLabel="Inspect Criminal Case Roadmap (00–17)"
+            actionLabel={strings.courses.roadmapAction}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -348,11 +360,11 @@ export function CoursesDirectoryClient() {
                   <div className="p-6 space-y-3">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)] font-mono-legal tabular-nums">
                       <span>
-                        Module {moduleCode} · {course.subjectTag}
+                        {strings.courses.module} {moduleCode} · {course.subjectTag}
                       </span>
                       <span>
                         {course.lessons.length}{' '}
-                        {course.lessons.length === 1 ? 'Chapter' : 'Chapters'}
+                        {course.lessons.length === 1 ? strings.courses.chapter : strings.courses.chapters}
                       </span>
                     </div>
 
@@ -380,7 +392,7 @@ export function CoursesDirectoryClient() {
                     </p>
 
                     <p className="text-xs text-[var(--ink-muted)] pt-1">
-                      Jurisdiction: {course.jurisdictionFocus}
+                      {strings.courses.jurisdiction} {course.jurisdictionFocus}
                     </p>
 
                     {/* Compact Chapter Preview List */}
@@ -398,7 +410,7 @@ export function CoursesDirectoryClient() {
                             {lessonDone && (
                               <CheckCircle2
                                 className="w-3.5 h-3.5 text-[var(--status-success-fg)] shrink-0 mt-0.5"
-                                aria-label="Completed"
+                                aria-label={strings.courses.completedAria}
                               />
                             )}
                           </li>
@@ -415,13 +427,13 @@ export function CoursesDirectoryClient() {
                             className="w-3.5 h-3.5 text-[var(--status-success-fg)]"
                             aria-hidden="true"
                           />
-                          <span>Completed ({doneCount}/{course.lessons.length})</span>
+                          <span>{strings.courses.completed} ({doneCount}/{course.lessons.length})</span>
                         </>
                       ) : (
                         <>
                           <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>
-                            {doneCount}/{course.lessons.length} done
+                            {doneCount}/{course.lessons.length} {strings.courses.done}
                           </span>
                         </>
                       )}
@@ -432,14 +444,14 @@ export function CoursesDirectoryClient() {
                         href={`/courses/${course.slug}`}
                         className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:underline whitespace-nowrap"
                       >
-                        Overview
+                        {strings.courses.overview}
                       </Link>
                       {firstLesson && (
                         <Link
                           href={`/courses/${course.slug}/${firstLesson.slug}`}
                           className="inline-flex items-center gap-1 text-[var(--link-color)] hover:underline whitespace-nowrap"
                         >
-                          <span>Start</span>
+                          <span>{strings.courses.start}</span>
                           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                       )}

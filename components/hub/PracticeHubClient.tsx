@@ -20,6 +20,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import {
   DOMAIN_LABELS,
   PRACTICE_HUB_DISCLAIMER,
@@ -83,6 +84,7 @@ export function PracticeHubClient() {
   const [studyPack, setStudyPack] = useState<TopicHubStudyPack | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
 
+  const strings = getUiStrings(viewLanguage === 'en-pa' ? 'bilingual' : viewLanguage);
   const hubs = useMemo(() => listCriminalPracticeTopicHubs(), []);
 
   const searchResult = useMemo(
@@ -127,10 +129,10 @@ export function PracticeHubClient() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent-burgundy)] text-white">
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                Phase 50 &amp; 51 · Unified Search &amp; Topic Hubs
+                {strings.practiceHub.phaseBadge}
               </span>
               <span className="px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-                {searchResult.totalIndexed} Indexed Records · 8 Domains
+                {searchResult.totalIndexed} {strings.practiceHub.indexedRecords} · 8 {strings.practiceHub.domains}
               </span>
               <span className="px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
                 FILING-READY: FALSE · PAID AI: OFF
@@ -206,12 +208,12 @@ export function PracticeHubClient() {
               className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
             >
               <Search className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
-              Cross-Academy Search (English · ਪੰਜਾਬੀ · Section Numbers)
+              {strings.practiceHub.crossAcademyHeading}
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Showing <strong className="text-[var(--ink-primary)]">{searchResult.totalMatched}</strong> of{' '}
-              {searchResult.totalIndexed} academy records
-              {activeHubSlug !== 'all' ? ' · filtered to active topic hub' : ''}.
+              {strings.practiceHub.showing} <strong className="text-[var(--ink-primary)]">{searchResult.totalMatched}</strong>{' '}
+              {strings.practiceHub.of} {searchResult.totalIndexed} {strings.practiceHub.academyRecords}
+              {activeHubSlug !== 'all' ? ` ${strings.practiceHub.filteredToHub}` : ''}.
             </p>
           </div>
           {(query || activeDomain !== 'all' || activeHubSlug !== 'all') && (
@@ -224,7 +226,7 @@ export function PracticeHubClient() {
               }}
               className="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]"
             >
-              Clear Filters
+              {strings.practiceHub.clearFilters}
             </button>
           )}
         </div>
@@ -232,7 +234,7 @@ export function PracticeHubClient() {
         {/* Search Input */}
         <div className="space-y-3">
           <label htmlFor="cross-academy-search-input" className="sr-only">
-            Search across all CLPAV4 modules
+            {strings.practiceHub.searchSrLabel}
           </label>
           <div className="relative">
             <Search
@@ -244,7 +246,7 @@ export function PracticeHubClient() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search e.g. 482, ਜ਼ਮਾਨਤ, BSA 63, 173, NDPS, Sangrur, challan, ਜਿਰਾਹ..."
+              placeholder={strings.practiceHub.searchPlaceholder}
               className="w-full pl-10 pr-4 py-3 text-sm bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-burgundy)]"
             />
           </div>
@@ -252,7 +254,7 @@ export function PracticeHubClient() {
           {/* Quick Search Chips */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-              Quick queries:
+              {strings.practiceHub.quickQueries}
             </span>
             {QUICK_SEARCH_CHIPS.map((chip) => (
               <button
@@ -270,7 +272,7 @@ export function PracticeHubClient() {
         {/* Domain Facet Pills */}
         <div
           role="group"
-          aria-label="Filter search results by academy domain"
+          aria-label={strings.practiceHub.domainFilterAria}
           className="flex flex-wrap gap-2"
         >
           <button
@@ -284,7 +286,7 @@ export function PracticeHubClient() {
                 : 'bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]')
             }
           >
-            All ({searchResult.facetCounts.all})
+            {strings.practiceHub.all} ({searchResult.facetCounts.all})
           </button>
           {PRACTICE_HUB_DOMAINS.map((domain) => {
             const active = activeDomain === domain;
@@ -316,10 +318,10 @@ export function PracticeHubClient() {
         {searchResult.items.length === 0 ? (
           <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-center space-y-2">
             <p className="text-sm font-semibold text-[var(--ink-primary)]">
-              No academy records matched &ldquo;{query}&rdquo; under the current facet filter.
+              {strings.practiceHub.noMatchBefore} &ldquo;{query}&rdquo; {strings.practiceHub.noMatchAfter}
             </p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Try clearing the domain or topic hub filter, or search by section number (482, 173, 63, 23) or Gurmukhi term (ਜ਼ਮਾਨਤ, ਜਿਰਾਹ).
+              {strings.practiceHub.noMatchHint}
             </p>
           </div>
         ) : (
@@ -335,13 +337,13 @@ export function PracticeHubClient() {
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
                         <Icon className="w-3 h-3 text-[var(--accent-burgundy)]" aria-hidden="true" />
-                        {DOMAIN_LABELS[item.domain].en}
+                        {formatHubLocalizedText(DOMAIN_LABELS[item.domain], viewLanguage === 'bilingual' ? 'en' : viewLanguage)}
                       </span>
                       <span className="px-2 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
                         {item.statusBadge}
                       </span>
                       <span className="px-2 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
-                        Status: {item.verificationStatus}
+                        {strings.practiceHub.status} {item.verificationStatus}
                       </span>
                       {item.correspondenceType && (
                         <span className="px-2 py-0.5 bg-[var(--accent-burgundy)] text-white">
@@ -376,7 +378,7 @@ export function PracticeHubClient() {
                       href={item.href}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline shrink-0"
                     >
-                      Open Module
+                      {strings.practiceHub.openModule}
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                   </div>
@@ -387,7 +389,7 @@ export function PracticeHubClient() {
         )}
         {searchResult.items.length > 16 && (
           <p className="text-xs text-[var(--ink-muted)]">
-            Showing first 16 of {searchResult.items.length} matching records. Narrow with a query or domain pill above.
+            {strings.practiceHub.showingFirstBefore} {searchResult.items.length} {strings.practiceHub.showingFirstAfter}
           </p>
         )}
       </section>
@@ -403,10 +405,10 @@ export function PracticeHubClient() {
             className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
           >
             <Compass className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
-            5 Punjab Criminal-Practice Topic Hubs (Sangrur · Sunam · P&amp;H High Court)
+            {strings.practiceHub.topicHubsHeading}
           </h2>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Select a topic hub to inspect cross-linked statutes, synthetic judgments, precedent chains, Punjab updates, Punjabi-English terminology, drafting templates, and courtroom drills.
+            {strings.practiceHub.topicHubsIntro}
           </p>
         </div>
 
@@ -427,9 +429,9 @@ export function PracticeHubClient() {
                 <div className="space-y-2 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
                     <span className="px-2 py-0.5 bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-                      {hub.totalResources} Linked Resources
+                      {hub.totalResources} {strings.practiceHub.linkedResources}
                     </span>
-                    <span className="text-[var(--ink-muted)]">DRAFT · DEMO</span>
+                    <span className="text-[var(--ink-muted)]">{strings.practiceHub.draftDemo}</span>
                   </div>
                   <h3 className="font-serif text-base font-bold text-[var(--ink-primary)] leading-snug break-words">
                     {formatHubLocalizedText(hub.title, viewLanguage)}
@@ -454,7 +456,7 @@ export function PracticeHubClient() {
                         : 'border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]')
                     }
                   >
-                    {isSelected ? 'Viewing Hub' : 'Open Topic Hub'}
+                    {isSelected ? strings.practiceHub.viewingHub : strings.practiceHub.openTopicHub}
                   </button>
                   <button
                     type="button"
@@ -464,7 +466,7 @@ export function PracticeHubClient() {
                     }}
                     className="px-2.5 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-h-[36px]"
                   >
-                    Filter Search
+                    {strings.practiceHub.filterSearch}
                   </button>
                 </div>
               </div>
@@ -478,7 +480,7 @@ export function PracticeHubClient() {
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="space-y-1.5 min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
-                  Active Topic Hub · {formatHubLocalizedText(selectedHubDetail.punjabCourtFocus, viewLanguage)}
+                  {strings.practiceHub.activeTopicHub} · {formatHubLocalizedText(selectedHubDetail.punjabCourtFocus, viewLanguage)}
                 </p>
                 <h3 className="font-serif text-xl font-bold text-[var(--ink-primary)] break-words">
                   {formatHubLocalizedText(selectedHubDetail.title, viewLanguage)}
@@ -502,13 +504,13 @@ export function PracticeHubClient() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
                 >
                   <Printer className="w-4 h-4" aria-hidden="true" />
-                  Compile Study Pack (Not Filing-Ready)
+                  {strings.practiceHub.compileStudyPack}
                 </button>
                 <Link
                   href={selectedHubDetail.primaryModuleHref}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
                 >
-                  Launch Primary Module
+                  {strings.practiceHub.launchPrimaryModule}
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -518,7 +520,7 @@ export function PracticeHubClient() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
-                Punjab Advocate Verification Checklist (Practice Guidance — Not Legal Advice)
+                {strings.practiceHub.verificationChecklistHeading}
               </h4>
               <ul className="space-y-1.5 text-xs text-[var(--ink-secondary)] list-disc pl-5">
                 {selectedHubDetail.practiceChecklist.map((step, idx) => (
@@ -532,7 +534,7 @@ export function PracticeHubClient() {
             {/* Cross-Module Deep Links inside Selected Hub */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)]">
-                Linked Cross-Academy Resources ({selectedHubDetail.allItems.length})
+                {strings.practiceHub.linkedResourcesHeading} ({selectedHubDetail.allItems.length})
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {selectedHubDetail.allItems.map((item) => {
@@ -547,7 +549,7 @@ export function PracticeHubClient() {
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                           <span className="inline-flex items-center gap-1 text-[var(--accent-burgundy)]">
                             <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                            {DOMAIN_LABELS[item.domain].en}
+                            {formatHubLocalizedText(DOMAIN_LABELS[item.domain], viewLanguage === 'bilingual' ? 'en' : viewLanguage)}
                           </span>
                           <span className="text-[var(--ink-muted)]">· {item.statusBadge}</span>
                         </div>
@@ -584,7 +586,7 @@ export function PracticeHubClient() {
                       {String(studyPack.exportReadiness.filingReady).toUpperCase()}
                     </span>
                     <h4 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
-                      Printable Study Pack: {formatHubLocalizedText(studyPack.hub.title, viewLanguage)}
+                      {strings.practiceHub.printableStudyPack} {formatHubLocalizedText(studyPack.hub.title, viewLanguage)}
                     </h4>
                   </div>
                   <button
@@ -593,7 +595,7 @@ export function PracticeHubClient() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                    Print Study Pack
+                    {strings.practiceHub.printStudyPack}
                   </button>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">

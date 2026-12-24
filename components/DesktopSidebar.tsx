@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import {
   getGroupedNavigation,
   type NavigationIconId,
@@ -66,6 +67,7 @@ export function DesktopSidebar() {
   const pathname = usePathname();
   const { language, sidebarCollapsed, setSidebarCollapsed, isOwner } = useAcademy();
   const groups = getGroupedNavigation(language);
+  const strings = getUiStrings(language);
 
   return (
     <aside
@@ -79,7 +81,7 @@ export function DesktopSidebar() {
           <div className="flex items-center justify-between px-2 pb-2 border-b border-[var(--border-hairline)]">
             {!sidebarCollapsed && (
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                Navigation
+                {strings.chrome.navigation}
               </span>
             )}
             <button
@@ -87,7 +89,7 @@ export function DesktopSidebar() {
               suppressHydrationWarning
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               aria-expanded={!sidebarCollapsed}
-              aria-label={sidebarCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+              aria-label={sidebarCollapsed ? strings.chrome.expandSidebar : strings.chrome.collapseSidebar}
               className="inline-flex items-center justify-center w-8 h-8 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
             >
               {sidebarCollapsed ? (
@@ -158,7 +160,7 @@ export function DesktopSidebar() {
           <div className="pt-3 mt-3 border-t border-[var(--border-hairline)] space-y-1">
             <Link
               href="/admin"
-              title={sidebarCollapsed ? 'Owner Admin Studio' : undefined}
+              title={sidebarCollapsed ? strings.chrome.ownerAdminStudio : undefined}
               aria-current={pathname === '/admin' ? 'page' : undefined}
               className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
                 pathname === '/admin'
@@ -167,7 +169,7 @@ export function DesktopSidebar() {
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {!sidebarCollapsed && <span className="truncate">Owner Studio</span>}
+              {!sidebarCollapsed && <span className="truncate">{strings.chrome.ownerStudio}</span>}
             </Link>
           </div>
         )}
