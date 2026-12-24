@@ -4,13 +4,15 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpenCheck, FolderOpen } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { summarizeCanonicalProgress } from '@/lib/learner-progress';
 import { EmptyState } from '@/components/ui/States';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 
 export function ContinueLearningSection() {
-  const { user, lastVisited, progressMap } = useAcademy();
+  const { user, lastVisited, progressMap, language } = useAcademy();
+  const strings = getUiStrings(language);
   const { totalLessons, completedLessons: completedCount, progressPct: pct } =
     summarizeCanonicalProgress(ACADEMY_COURSE_METADATA, progressMap);
 
@@ -80,7 +82,7 @@ export function ContinueLearningSection() {
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Draft lesson completion percentage"
+                aria-label={strings.homeAria.draftLessonCompletion}
               >
                 <div
                   className="h-full bg-[var(--accent-burgundy)] transition-all duration-200"

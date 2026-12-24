@@ -211,6 +211,27 @@ export interface UiStrings {
     educationalHeading: string;
     educationalBody: string;
   };
+  groupedSearch: {
+    sectionAria: string;
+    heading: string;
+    noBadgeNotice: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchButton: string;
+    searchingButton: string;
+    searchFailedHeading: string;
+    requestFailed: string;
+    emptyStatus: string;
+    levelLabel: string;
+    sampleRecord: string;
+  };
+  homeAria: {
+    draftLessonCompletion: string;
+    filterPracticeDirectories: string;
+    filterStatuteComparison: string;
+    scrollableReferenceTable: string;
+    filterTerminologyGlossary: string;
+  };
 }
 
 const EN_STRINGS: UiStrings = {
@@ -421,6 +442,27 @@ const EN_STRINGS: UiStrings = {
     educationalHeading: 'Educational Purpose & Institutional Independence Notice',
     educationalBody:
       'Criminal Law Practice Academy provides practical legal education. Local court procedures in Punjab and across India may vary and require independent verification against official bare acts and court orders. Using this platform does not establish an advocate–client relationship. The academy is an independent educational initiative by Shergill and is not officially affiliated with any court, Bar Council, or government authority.',
+  },
+  groupedSearch: {
+    sectionAria: 'Grouped judgment search (sample records)',
+    heading: 'Grouped Judgment Search — sample records only',
+    noBadgeNotice: 'No official-verified badge is shown: Level A count is currently 0.',
+    searchLabel: 'Search sample judgments',
+    searchPlaceholder: 'bail, quashing, citation or CNR',
+    searchButton: 'Search',
+    searchingButton: 'Searching…',
+    searchFailedHeading: 'Search failed.',
+    requestFailed: 'Search request failed. This is a failure, not an empty result set. Please retry.',
+    emptyStatus: 'No matching judgments in these sample records. The search completed successfully.',
+    levelLabel: 'Level',
+    sampleRecord: 'Sample record',
+  },
+  homeAria: {
+    draftLessonCompletion: 'Draft lesson completion percentage',
+    filterPracticeDirectories: 'Filter practice directories by availability',
+    filterStatuteComparison: 'Filter statutory comparison table by legal category',
+    scrollableReferenceTable: 'Scrollable reference table',
+    filterTerminologyGlossary: 'Filter Punjab court terminology glossary',
   },
 };
 
@@ -634,6 +676,28 @@ const PA_STRINGS: UiStrings = {
     educationalBody:
       'ਇਹ ਪਲੇਟਫਾਰਮ ਕਾਨੂੰਨੀ ਸਿੱਖਿਆ ਲਈ ਹੈ। ਸਥਾਨਕ ਅਦਾਲਤੀ ਪ੍ਰਕਿਰਿਆਵਾਂ ਵੱਖ-ਵੱਖ ਹੋ ਸਕਦੀਆਂ ਹਨ ਅਤੇ ਅਧਿਕਾਰਤ ਸਰੋਤਾਂ ਤੋਂ ਸੁਤੰਤਰ ਪੁਸ਼ਟੀ ਲਾਜ਼ਮੀ ਹੈ। ਇਸ ਦੀ ਵਰਤੋਂ ਨਾਲ ਵਕੀਲ-ਮੁਵੱਕਿਲ ਸਬੰਧ ਨਹੀਂ ਬਣਦਾ ਅਤੇ ਇਹ ਅਕੈਡਮੀ ਕਿਸੇ ਅਦਾਲਤ ਜਾਂ ਸਰਕਾਰੀ ਸੰਸਥਾ ਨਾਲ ਅਧਿਕਾਰਤ ਤੌਰ ’ਤੇ ਜੁੜੀ ਨਹੀਂ ਹੈ।',
   },
+  // TODO(Sim review): new PA grouped-search/home-aria translations, i18n aria residual 2026-12-25.
+  groupedSearch: {
+    sectionAria: 'ਸਮੂਹਬੱਧ ਫ਼ੈਸਲਾ ਖੋਜ (ਨਮੂਨਾ ਰਿਕਾਰਡ)',
+    heading: 'ਸਮੂਹਬੱਧ ਫ਼ੈਸਲਾ ਖੋਜ — ਸਿਰਫ਼ ਨਮੂਨਾ ਰਿਕਾਰਡ',
+    noBadgeNotice: 'ਕੋਈ ਅਧਿਕਾਰਤ-ਤਸਦੀਕਸ਼ੁਦਾ ਬੈਜ ਨਹੀਂ ਵਿਖਾਇਆ ਜਾਂਦਾ: ਪੱਧਰ A ਦੀ ਗਿਣਤੀ ਇਸ ਵੇਲੇ 0 ਹੈ।',
+    searchLabel: 'ਨਮੂਨਾ ਫ਼ੈਸਲੇ ਖੋਜੋ',
+    searchPlaceholder: 'ਜ਼ਮਾਨਤ, ਕੁਆਸ਼ਿੰਗ, ਹਵਾਲਾ ਜਾਂ CNR',
+    searchButton: 'ਖੋਜੋ',
+    searchingButton: 'ਖੋਜਿਆ ਜਾ ਰਿਹਾ ਹੈ…',
+    searchFailedHeading: 'ਖੋਜ ਅਸਫ਼ਲ ਰਹੀ।',
+    requestFailed: 'ਖੋਜ ਬੇਨਤੀ ਅਸਫ਼ਲ ਰਹੀ। ਇਹ ਅਸਫ਼ਲਤਾ ਹੈ, ਖਾਲੀ ਨਤੀਜਾ ਨਹੀਂ। ਕਿਰਪਾ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    emptyStatus: 'ਇਨ੍ਹਾਂ ਨਮੂਨਾ ਰਿਕਾਰਡਾਂ ਵਿੱਚ ਕੋਈ ਮਿਲਦਾ ਫ਼ੈਸਲਾ ਨਹੀਂ ਮਿਲਿਆ। ਖੋਜ ਸਫ਼ਲਤਾਪੂਰਵਕ ਪੂਰੀ ਹੋਈ।',
+    levelLabel: 'ਪੱਧਰ',
+    sampleRecord: 'ਨਮੂਨਾ ਰਿਕਾਰਡ',
+  },
+  homeAria: {
+    draftLessonCompletion: 'ਡਰਾਫ਼ਟ ਪਾਠ ਪੂਰਾ ਹੋਣ ਦੀ ਪ੍ਰਤੀਸ਼ਤਤਾ',
+    filterPracticeDirectories: 'ਉਪਲਬਧਤਾ ਅਨੁਸਾਰ ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ ਫਿਲਟਰ ਕਰੋ',
+    filterStatuteComparison: 'ਕਾਨੂੰਨੀ ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਕਾਨੂੰਨੀ ਤੁਲਨਾ ਸਾਰਣੀ ਫਿਲਟਰ ਕਰੋ',
+    scrollableReferenceTable: 'ਸਕ੍ਰੌਲ ਕਰਨ ਯੋਗ ਹਵਾਲਾ ਸਾਰਣੀ',
+    filterTerminologyGlossary: 'ਪੰਜਾਬ ਅਦਾਲਤੀ ਸ਼ਬਦਾਵਲੀ ਫਿਲਟਰ ਕਰੋ',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -845,6 +909,28 @@ const HI_STRINGS: UiStrings = {
     educationalHeading: 'शैक्षणिक उद्देश्य एवं संस्थागत स्वतंत्रता सूचना',
     educationalBody:
       'यह मंच व्यावहारिक विधिक शिक्षा प्रदान करता है। स्थानीय न्यायालय प्रक्रियाएँ भिन्न हो सकती हैं और आधिकारिक स्रोतों से स्वतंत्र सत्यापन आवश्यक है। इस मंच के उपयोग से अधिवक्ता–मुवक्किल संबंध स्थापित नहीं होता तथा यह अकादमी किसी न्यायालय या सरकारी प्राधिकरण से संबद्ध नहीं है।',
+  },
+  // TODO(Sim review): new HI grouped-search/home-aria translations, i18n aria residual 2026-12-25.
+  groupedSearch: {
+    sectionAria: 'समूहबद्ध निर्णय खोज (नमूना अभिलेख)',
+    heading: 'समूहबद्ध निर्णय खोज — केवल नमूना अभिलेख',
+    noBadgeNotice: 'कोई आधिकारिक-सत्यापित बैज नहीं दिखाया जाता: स्तर A की संख्या वर्तमान में 0 है।',
+    searchLabel: 'नमूना निर्णय खोजें',
+    searchPlaceholder: 'ज़मानत, क्वाशिंग, उद्धरण या CNR',
+    searchButton: 'खोजें',
+    searchingButton: 'खोजा जा रहा है…',
+    searchFailedHeading: 'खोज असफल रही।',
+    requestFailed: 'खोज अनुरोध असफल रहा। यह असफलता है, खाली परिणाम नहीं। कृपया पुनः प्रयास करें।',
+    emptyStatus: 'इन नमूना अभिलेखों में कोई मेल खाता निर्णय नहीं मिला। खोज सफलतापूर्वक पूर्ण हुई।',
+    levelLabel: 'स्तर',
+    sampleRecord: 'नमूना अभिलेख',
+  },
+  homeAria: {
+    draftLessonCompletion: 'ड्राफ्ट पाठ पूर्णता प्रतिशत',
+    filterPracticeDirectories: 'उपलब्धता के अनुसार अभ्यास निर्देशिकाएँ फ़िल्टर करें',
+    filterStatuteComparison: 'विधिक श्रेणी के अनुसार संविधि तुलना तालिका फ़िल्टर करें',
+    scrollableReferenceTable: 'स्क्रॉल करने योग्य संदर्भ तालिका',
+    filterTerminologyGlossary: 'पंजाब न्यायालय शब्दावली फ़िल्टर करें',
   },
 };
 

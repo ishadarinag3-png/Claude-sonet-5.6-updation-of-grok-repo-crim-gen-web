@@ -1,5 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { getGroupedNavigation } from '@/lib/navigation-groups';
 import { getLocalizedJudgmentSearchStrings } from '@/lib/judgment-search';
@@ -95,5 +97,63 @@ describe('Full chrome dictionary parity (i18n audit 2026-12-24)', () => {
     for (const [key, value] of Object.entries(getUiStrings('hi').footer)) {
       assert.match(value, DEVANAGARI, `hi.footer.${key}`);
     }
+  });
+});
+
+describe('Grouped-search + home aria residual (2026-12-25)', () => {
+  const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+
+  test('groupedSearch and homeAria keys exist in all 3 languages, PA/HI localised', () => {
+    const en = getUiStrings('en');
+    for (const group of ['groupedSearch', 'homeAria'] as const) {
+      for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
+        const localised = getUiStrings(locale)[group];
+        assert.deepEqual(Object.keys(localised).sort(), Object.keys(en[group]).sort(), `${locale}.${group} key set`);
+        for (const [key, value] of Object.entries(localised)) {
+          assert.ok(value.trim().length > 0, `${locale}.${group}.${key} empty`);
+          assert.match(value, script, `${locale}.${group}.${key} lacks target script: ${value}`);
+          assert.notEqual(value, en[group][key as keyof (typeof en)[typeof group]], `${locale}.${group}.${key} is English fallback`);
+        }
+      }
+    }
+    // Honesty semantics preserved in EN source strings.
+    assert.match(en.groupedSearch.heading, /sample records only/);
+    assert.match(en.groupedSearch.noBadgeNotice, /No official-verified badge is shown: Level A count is currently 0/);
+    assert.match(en.groupedSearch.requestFailed, /not an empty result set/);
+    assert.match(en.groupedSearch.emptyStatus, /search completed successfully/);
+  });
+
+  test('touched components contain no remaining hardcoded English aria/copy from the residual list', () => {
+    const residual: Record<string, string[]> = {
+      'components/research/GroupedSearchPrototype.tsx': [
+        'Grouped judgment search (sample records)',
+        'Grouped Judgment Search — sample records only',
+        'No official-verified badge is shown',
+        'Search sample judgments',
+        'bail, quashing, citation or CNR',
+        'Searching…',
+        'Search failed.',
+        'Search request failed',
+        'No matching judgments in these sample records',
+        'Sample record ·',
+        'Level {r.authenticationLevel}',
+      ],
+      'components/home/ContinueLearningSection.tsx': ['Draft lesson completion percentage'],
+      'components/home/PracticeDirectoriesSection.tsx': ['Filter practice directories by availability'],
+      'components/home/StatuteTransitionSection.tsx': [
+        'Filter statutory comparison table by legal category',
+        'Scrollable reference table',
+      ],
+      'components/home/TerminologyOfDaySection.tsx': ['Filter Punjab court terminology glossary'],
+    };
+    for (const [file, strings] of Object.entries(residual)) {
+      const text = source(file);
+      for (const s of strings) assert.ok(!text.includes(s), `${file} still hardcodes: ${s}`);
+      assert.match(text, /getUiStrings\(language\)/, `${file} does not use ui-strings`);
+      assert.match(text, /useAcademy\(\)/, `${file} does not read language from AcademyProvider`);
+    }
+    // LEVEL_DEFINITIONS legal wording intentionally untouched (documented residual).
+    assert.match(source('components/research/GroupedSearchPrototype.tsx'), /LEVEL_DEFINITIONS\.A/);
+    assert.match(source('components/research/GroupedSearchPrototype.tsx'), /r\.levelDefinition/);
   });
 });

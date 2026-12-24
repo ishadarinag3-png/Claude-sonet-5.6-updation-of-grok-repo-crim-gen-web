@@ -5,8 +5,12 @@ import Link from 'next/link';
 import { Search, ArrowRight, Languages } from 'lucide-react';
 import { PUNJAB_COURT_GLOSSARY } from '@/lib/legal-data';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function TerminologyOfDaySection() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
   const [glossaryFilter, setGlossaryFilter] = useState('');
 
   const day = useSyncExternalStore(subscribeDay, indiaDay, () => 0);
@@ -112,7 +116,7 @@ export function TerminologyOfDaySection() {
               <input
                 type="search"
                 suppressHydrationWarning
-                aria-label="Filter Punjab court terminology glossary"
+                aria-label={strings.homeAria.filterTerminologyGlossary}
                 value={glossaryFilter}
                 onChange={(e) => setGlossaryFilter(e.target.value)}
                 placeholder="Filter Roman Punjabi, ਗੁਰਮੁਖੀ or English..."

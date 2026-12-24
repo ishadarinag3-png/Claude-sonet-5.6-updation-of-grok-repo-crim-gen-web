@@ -3,8 +3,12 @@
 import React, { useState } from 'react';
 import { STATUTE_TRANSITION_TABLE } from '@/lib/legal-data';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function StatuteTransitionSection() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
   const [transitionCategory, setTransitionCategory] = useState<string>('All');
 
   const filteredTransitions =
@@ -38,7 +42,7 @@ export function StatuteTransitionSection() {
           <div
             className="flex flex-wrap gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             role="group"
-            aria-label="Filter statutory comparison table by legal category"
+            aria-label={strings.homeAria.filterStatuteComparison}
           >
             {['All', 'Substantive (IPC/BNS)', 'Procedural (CrPC/BNSS)', 'Evidentiary (IEA/BSA)'].map(
               (cat) => (
@@ -61,7 +65,7 @@ export function StatuteTransitionSection() {
           </div>
         </div>
 
-        <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto focus-visible:outline" role="region" aria-label="Scrollable reference table" tabIndex={0}>
+        <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto focus-visible:outline" role="region" aria-label={strings.homeAria.scrollableReferenceTable} tabIndex={0}>
           <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
