@@ -164,6 +164,31 @@ export function isSafeHttpUrl(url: string): boolean {
   }
 }
 
+/**
+ * HTTPS-only variant for audit-event `sourceUrl`, aligned with the
+ * Firestore rules for `auditEvents`. Other URL fields (e.g. a revision's
+ * `authoritativeSourceUrl`) keep using {@link isSafeHttpUrl} and may
+ * still be plain HTTP. Like `isSafeHttpUrl`, an empty string means
+ * "absent" and is accepted; callers only store non-empty values.
+ * The literal lowercase `https://` prefix, minimum length and
+ * no-whitespace checks mirror the rules (`^https://[^\s]+$`, 12–600
+ * chars) so a value the client accepts cannot be rejected there
+ * (the URL parser alone would also accept e.g. `HTTPS://…` or a
+ * space in the path).
+ */
+export function isSafeHttpsUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (trimmed.length < 12 || trimmed.length > GOVERNANCE_LIMITS.sourceUrlMax) return false;
+  if (!trimmed.startsWith('https://') || /\s/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function generateAuditEventId(entityType: AuditEntityType, action: AuditAction): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return sanitizeFirestoreId(`aud-${Date.now()}-${entityType}-${action}-${rand}`, 'aud');
@@ -193,8 +218,11 @@ export function buildAuditEventFields(input: {
     summary,
   };
 
+  // Audit `sourceUrl` is HTTPS-only (rules-aligned). A non-HTTPS value is
+  // omitted rather than failing the whole atomic admin write; the primary
+  // entity field it was copied from (which may allow HTTP) is unaffected.
   const trimmedUrl = input.sourceUrl?.trim();
-  if (trimmedUrl && isSafeHttpUrl(trimmedUrl)) {
+  if (trimmedUrl && isSafeHttpsUrl(trimmedUrl)) {
     fields.sourceUrl = trimmedUrl.slice(0, GOVERNANCE_LIMITS.sourceUrlMax);
   }
   return fields;

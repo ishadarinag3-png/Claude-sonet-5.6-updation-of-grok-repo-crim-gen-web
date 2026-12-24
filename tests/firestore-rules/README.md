@@ -27,11 +27,19 @@ source registry (delegated draft-only, public active read), audit events
 (delegated write-only; actor spoofing, backdating, extra keys, update and
 delete denied), court adapters owner-only, default-deny, invalid IDs.
 
-Known gaps pinned as characterisation assertions, not passes to celebrate:
-reporter can pre-fill `reviewerNotes` at correction creation; audit pairing
-is client convention, so a delegated admin can create an unpaired audit event
-with forged content inside the enums. Fix via `lastAuditEventId` + `getAfter()`
-or server-only writes (see `reports/DELEGATED-ADMIN-RULES.md`).
+Manager 36B staged fix: reporter `reviewerNotes` pre-fill at correction
+creation is now denied; delegated audit creation is scoped by action/entity
+to draft scope (owner exempt) and audit `sourceUrl` must be HTTPS. Remaining
+known gap: audit pairing is still client convention, so a delegated admin can
+create an unpaired audit event with forged content inside the delegated
+scope. Fix via `lastAuditEventId` + `getAfter()` or server-only writes (see
+`reports/DELEGATED-ADMIN-RULES.md`).
+Client alignment (Monkey Manager 36B): audit-event `sourceUrl` is now
+HTTPS-only in `lib/governance.ts` (`isSafeHttpsUrl`, used by
+`buildAuditEventFields`); a non-HTTPS value is omitted from the audit event
+instead of failing the atomic admin write, and other URL fields that allow
+HTTP (e.g. revision `authoritativeSourceUrl`) are unchanged. This does not
+close the unpaired/forged-audit gap above.
 
 ## Local VM blocker (2026-12-24, Monkey Manager 33)
 

@@ -51,6 +51,14 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    function isOptionalHttpsUrl(data, key) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() >= 12 && data[key].size() <= 600 &&
+        data[key].matches('^https://[^\\s]+$')
+      );
+    }
+
     // ---------------------------------------------------------
     // Entity Validation Blueprints (Anti-Update-Gap)
     // ---------------------------------------------------------
@@ -354,8 +362,30 @@ service cloud.firestore {
         ] &&
         data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128 && data.entityId.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 500 &&
-        isOptionalString(data, 'sourceUrl', 600) &&
+        isOptionalHttpsUrl(data, 'sourceUrl') &&
         data.createdAt is timestamp;
+    }
+
+    // Delegated (non-owner) admins may only audit the draft-scope writes
+    // they are themselves permitted to perform; every other action/entity
+    // pairing (publish, archive, approve, resolve, withdraw, revert,
+    // adminGrant, correction, courtAdapter, publicCourtStatus,
+    // readerAlertSubscription, ...) remains owner-only.
+    function isDelegatedAuditScope(data) {
+      return 'action' in data && 'entityType' in data && (
+        (data.action in ['create', 'update'] && data.entityType in [
+          'judgment', 'course', 'lesson', 'roadmapStage', 'localityFact',
+          'sourceRegistry', 'precedent', 'studyChangeNotice',
+          'contentRevision', 'intakeItem'
+        ]) ||
+        (data.action == 'delete' && data.entityType in [
+          'judgment', 'course', 'lesson', 'roadmapStage',
+          'precedent', 'studyChangeNotice', 'intakeItem'
+        ]) ||
+        (data.action == 'reject' && data.entityType in [
+          'contentRevision', 'intakeItem', 'studyChangeNotice'
+        ])
+      );
     }
 
     function isValidContentRevision(data) {
@@ -804,6 +834,7 @@ service cloud.firestore {
       allow get: if isValidId(correctionId) && (isBootstrappedOwner() || (isSignedIn() && existing().reporterUid == request.auth.uid));
       allow list: if isBootstrappedOwner() || (isSignedIn() && existing().reporterUid == request.auth.uid);
       allow create: if isVerifiedUser() && isValidId(correctionId) && isValidCorrection(incoming()) &&
+        !('reviewerNotes' in incoming()) &&
         incoming().reporterUid == request.auth.uid &&
         incoming().status == 'open' &&
         incoming().createdAt == request.time &&
@@ -1026,7 +1057,7 @@ service cloud.firestore {
         request.auth.token.email != null &&
         incoming().actorEmail.lower() == request.auth.token.email.lower() &&
         incoming().createdAt == request.time &&
-        isAdmin();
+        isAdmin() && (isBootstrappedOwner() || isDelegatedAuditScope(incoming()));
       allow update: if false;
       allow delete: if false;
     }

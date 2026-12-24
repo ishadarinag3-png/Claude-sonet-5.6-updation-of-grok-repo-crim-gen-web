@@ -26,3 +26,5 @@ before any deploy decision.
 
 ## Audit enforcement follow-on
 Atomic audit pairing is currently client convention (`commitAtomicAdminWrite`), not rules-enforced. Enforce later via `lastAuditEventId` pointer + `getAfter()` fresh-audit check, staged rules/code/rules, with emulator tests. Admin SDK/console bypass rules; server-only writes are the stronger long-term option.
+
+Client alignment (Monkey Manager 36B, branch `monkey/audit-pairing`): audit-event `sourceUrl` is HTTPS-only in `lib/governance.ts` (`isSafeHttpsUrl` in `buildAuditEventFields`, the single path used by `addAuditEventToBatch`/`commitAtomicAdminWrite`). A non-HTTPS source URL is omitted from the audit event rather than failing the atomic write; primary entity URL fields that allow HTTP (revision `authoritativeSourceUrl`, source-registry/precedent `officialUrl`, court-adapter `baseUrl`, intake `officialSourceUrl`) are unchanged. This aligns client audit creation with an HTTPS-only rules check but does not by itself close the unpaired/forged-audit known gap.
