@@ -143,13 +143,23 @@ export function validateRuntimeEnvironment(
   }
 
   const externalAiEnabled = envInput.CLPA_EXTERNAL_AI_ENABLED === 'true';
-  if (envInput.NODE_ENV === 'production' && externalAiEnabled) {
+  if (envInput.NODE_ENV === 'production') {
     const secret = envInput.RESEARCH_TOKEN_SECRET?.trim() ?? '';
-    if (secret.length < 32) {
-      errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production when external AI is enabled.');
+    // A configured-but-too-short secret is misconfiguration in production
+    // even while external AI is off: the research token signer fails closed
+    // on it at runtime (F10), so surface it at startup instead. An absent
+    // secret with external AI off stays allowed so preview deployments
+    // without AI still boot; enabling AI makes it mandatory (below).
+    if (secret.length > 0 && secret.length < 32) {
+      errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production.');
     }
-    if (!geminiKeyConfigured) {
-      errors.push('GEMINI_API_KEY must be configured in production when external AI is enabled.');
+    if (externalAiEnabled) {
+      if (secret.length === 0) {
+        errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production when external AI is enabled.');
+      }
+      if (!geminiKeyConfigured) {
+        errors.push('GEMINI_API_KEY must be configured in production when external AI is enabled.');
+      }
     }
   }
 
