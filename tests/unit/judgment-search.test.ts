@@ -81,7 +81,8 @@ describe('Phase 42 — Advanced Judgment & Citation Search Engine', () => {
   test('strictly rejects good_law filter and invalid year ranges', () => {
     const goodLawRes = searchJudgments({ treatment: 'good_law' });
     assert.equal(goodLawRes.ok, false);
-    assert.ok(goodLawRes.error?.toLowerCase().includes('good_law'));
+    assert.ok(goodLawRes.error && !goodLawRes.error.includes('good_law'), 'guest-facing error must not show internal good_law jargon');
+    assert.ok(goodLawRes.error?.includes('not available'));
 
     const invalidRange = searchJudgments({ yearFrom: 2026, yearTo: 2023 });
     assert.equal(invalidRange.ok, false);
