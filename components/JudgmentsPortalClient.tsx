@@ -63,7 +63,7 @@ import {
   filterConfiguredCourtTabs,
   type CourtDeskTabKey,
   type ReaderAlertSubscription,
-} from '@/lib/phase08/daily-judgments-adapters';
+} from '@/lib/phase08/court-adapter-constants';
 import { PrecedentInspectorPanel } from '@/components/PrecedentInspectorPanel';
 import { PublicCourtStatusDesk } from '@/components/PublicCourtStatusDesk';
 

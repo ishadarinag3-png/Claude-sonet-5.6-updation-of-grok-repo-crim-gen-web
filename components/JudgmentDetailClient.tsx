@@ -25,7 +25,7 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/sample-judgments';
 import { findArchiveJudgmentBySlug, isDraftVerificationPending } from '@/lib/judgments-archive';
-import { DOCUMENT_CLASS_LABELS } from '@/lib/phase08/daily-judgments-adapters';
+import { DOCUMENT_CLASS_LABELS } from '@/lib/phase08/court-adapter-constants';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
