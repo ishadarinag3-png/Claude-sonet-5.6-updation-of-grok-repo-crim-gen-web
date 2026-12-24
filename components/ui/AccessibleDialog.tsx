@@ -276,7 +276,7 @@ export function GlobalSearchDialog({
       ) {
         hits.push({
           id: law.id,
-          category: 'Punjab Criminal Laws (Phase 05)',
+          category: 'Punjab Criminal Laws',
           title: `${law.actName} — ${law.title}`,
           subtitle: `${law.titlePa} · ${law.responsibleForum}`,
           href: '/explore/punjab-criminal-laws',
@@ -313,7 +313,7 @@ export function GlobalSearchDialog({
       ) {
         hits.push({
           id: loc.id,
-          category: 'Punjab Court Locality Profile (Phase 06)',
+          category: 'Punjab Court Locality Profile',
           title: `${loc.name} (${loc.namePa})`,
           subtitle: `${loc.jurisdictionSummary} · Official notices, calendars & visit planner`,
           href: '/practice-lab?tab=localities',
@@ -331,7 +331,7 @@ export function GlobalSearchDialog({
       ) {
         hits.push({
           id: `ss-${ws.slug}`,
-          category: 'Special Criminal Statute Workspace (Phase 06)',
+          category: 'Special Criminal Statute Workspace',
           title: `${ws.shortName} — ${ws.formalActTitle}`,
           subtitle: `${ws.titlePa} · 10 independent review tasks`,
           href: '/special-statutes',
@@ -372,7 +372,7 @@ export function GlobalSearchDialog({
       ) {
         hits.push({
           id: item.id,
-          category: 'Phase 06 Practice Workbench',
+          category: 'Practice Workbench',
           title: item.title,
           subtitle: item.subtitle,
           href: item.href,
@@ -390,7 +390,7 @@ export function GlobalSearchDialog({
       onClose={onClose}
       initialFocusRef={inputRef}
       title="Global Academy Search Foundation"
-      description="Search verified modules, Punjab court terms (English, ਗੁਰਮੁਖੀ, हिन्दी, Roman Punjabi), BNS/BNSS/BSA sections, roadmap stages, or practical questions."
+      description="Search draft and sample modules, Punjab court terms (English, ਗੁਰਮੁਖੀ, हिन्दी, Roman Punjabi), BNS/BNSS/BSA sections, roadmap stages, or practical questions. Material is for study and still being reviewed — check the official source before relying on it."
     >
       <div className="space-y-4">
         <div className="relative">
@@ -430,10 +430,10 @@ export function GlobalSearchDialog({
         {query.trim() === '' ? (
           <div className="p-5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-secondary)] leading-relaxed space-y-2">
             <p className="font-medium text-[var(--ink-primary)]">
-              Phase 05 Multilingual Curriculum, Punjab Laws &amp; Statutory Search
+              Multilingual Curriculum, Punjab Laws &amp; Statutory Search — draft/sample material under review
             </p>
             <p>
-              Indexes all 11 canonical modules (Modules 00–10), 15 practical chapters, 18 Criminal Case Roadmap stages, 12 transitional law entries, 6 Punjab local laws &amp; High Court rules, 4 Police Station registers (DDR II, FIR I, Malkhana XIX, RC 21), 10 Punjab court vernacular terms, and 14 practice directories in English, Gurmukhi, and Devanagari.
+              Indexes 11 modules (Modules 00–10), 15 practical chapters, 18 Criminal Case Roadmap stages, 12 transitional law entries, 6 Punjab local laws &amp; High Court rules, 4 Police Station registers (DDR II, FIR I, Malkhana XIX, RC 21), 10 Punjab court vernacular terms, and 14 practice directories in English, Gurmukhi, and Devanagari.
             </p>
           </div>
         ) : results.length === 0 ? (

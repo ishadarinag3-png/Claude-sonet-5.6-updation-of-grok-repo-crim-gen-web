@@ -47,19 +47,19 @@ export function GroupedSearchPrototype() {
   }
 
   return (
-    <section aria-label="Grouped judgment search prototype" style={{ margin: '2rem auto', maxWidth: 880, padding: '0 1rem' }}>
-      <h2>Grouped Judgment Search — Prototype (fixture samples only)</h2>
+    <section aria-label="Grouped judgment search (sample records)" style={{ margin: '2rem auto', maxWidth: 880, padding: '0 1rem' }}>
+      <h2>Grouped Judgment Search — sample records only</h2>
       <p>{LEVEL_DEFINITIONS.B}</p>
       <p>No official-verified badge is shown: Level A count is currently 0. {LEVEL_DEFINITIONS.A}</p>
       <label>
-        Search fixture judgments
+        Search sample judgments
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="bail, quashing, citation or CNR" />
       </label>
       <button type="button" onClick={run} disabled={state === 'loading'}>
         {state === 'loading' ? 'Searching…' : 'Search'}
       </button>
       {state === 'error' && <div role="alert"><strong>Search failed.</strong> {error}</div>}
-      {state === 'empty' && <div role="status">No matching judgments in this prototype corpus. The search completed successfully.</div>}
+      {state === 'empty' && <div role="status">No matching judgments in these sample records. The search completed successfully.</div>}
       {state === 'results' && data && (
         <ul>
           {data.results.map((r) => (
@@ -67,7 +67,7 @@ export function GroupedSearchPrototype() {
               <strong>{r.title}</strong> — {r.court}, {r.decisionDate}
               <div>Level {r.authenticationLevel}: {r.levelDefinition}</div>
               <div>{r.citation ?? r.cnr ?? ''} · {r.matchType} · {r.sourceLabel}</div>
-              <div>Fixture sample · {formatPassageLocator(r.locator)}</div>
+              <div>Sample record · {formatPassageLocator(r.locator)}</div>
               <Passage result={r} />
             </li>
           ))}

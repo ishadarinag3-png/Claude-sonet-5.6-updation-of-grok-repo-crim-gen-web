@@ -475,13 +475,13 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div className="max-w-2xl">
           <p className="text-xs font-medium tracking-wider uppercase text-[var(--link-color)] mb-2">
-            Daily Judgments Portal · Educational Digests &amp; Court Desks
+            Daily Judgments · Educational summaries &amp; official court links
           </p>
           <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl">
             Indian Criminal Law Judgments &amp; Multilingual Headnotes
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[var(--ink-secondary)]">
-            Filter sample and draft judgment digests by configured court desk, document class, case number, statutory
+            Filter sample and draft judgment summaries by court, document type, case number, statutory
             section (BNS, BNSS, BSA, NDPS, NI Act), case title, neutral citation, bench,
             multilingual headnote, and decision date range. Every record shows its verification status; none is official-source-verified yet (Level A: 0). Always check the official court portal before relying on or citing any record.
           </p>
@@ -497,8 +497,8 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             <Activity className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             <span>
               {showConnectorDesk
-                ? 'Hide Official Connector Status'
-                : 'Connector Health & Direct Search'}
+                ? 'Hide official court links'
+                : 'Official court links & direct search'}
             </span>
           </button>
 
@@ -516,7 +516,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
       {/* Phase 08 Configured Court Desk Tabs */}
       <nav
-        aria-label="Configured Official Court Desk Tabs"
+        aria-label="Choose a court"
         className="mt-6 flex flex-wrap items-center gap-2"
       >
         {CONFIGURED_COURT_TABS.map((tab) => {
@@ -542,17 +542,17 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
       {/* Collapsible Official Connector Status Desk */}
       {showConnectorDesk && (
         <section
-          aria-label="Official Court Connector Health and Direct Search Desk"
+          aria-label="Official court links and direct search"
           className="mt-6 p-5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-                Official Court Connectors &amp; Direct Primary Portals
+                Official court links &amp; direct court websites
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                All connectors default safely to manual link verification until enabled by the Sole
-                Owner.
+                Links are checked by hand, not automatically, until the academy editor switches a
+                court link on. Always confirm on the official court website.
               </p>
             </div>
             <Link
@@ -1182,14 +1182,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
-                Official Court Portals (M12)
+                Official court websites
               </p>
               <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
-                Direct Primary Verification
+                Check on the official court website
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-1">
                 Always cross-check daily orders, neutral citations, and cause lists on official
-                Indian court repositories.
+                Indian court websites.
               </p>
             </div>
 
@@ -1214,7 +1214,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           {/* Opt-In Reader Alerts (P08.26) */}
           <form
             onSubmit={(e) => void handleSaveReaderAlerts(e)}
-            aria-label="Opt-In Reader Alerts Configuration"
+            aria-label="Opt-in reader alerts"
             className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4"
           >
             <div className="flex items-start gap-2.5">
@@ -1224,7 +1224,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
-                  Phase 08 · Explicit Consent
+                  Only with your explicit consent
                 </p>
                 <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
                   Opt-In Reader Alerts
@@ -1247,7 +1247,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             </label>
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ink-secondary)]">Court Desks</p>
+              <p className="text-xs font-medium text-[var(--ink-secondary)]">Courts</p>
               <div className="grid grid-cols-2 gap-2">
                 {CONFIGURED_COURT_TABS.filter(
                   (t): t is { id: Exclude<CourtDeskTabKey, 'all'>; label: string; shortLabel: string } =>
@@ -1304,7 +1304,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 htmlFor="alert-frequency"
                 className="block text-xs font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Delivery Cadence
+                How often
               </label>
               <select
                 id="alert-frequency"

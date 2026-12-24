@@ -53,7 +53,7 @@ export function PunjabCriminalLawsClient() {
       <div className="flex flex-col gap-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--link-color)]">
-            Phase 05 · Verified Punjab Local Rules, Police Registers &amp; District Court Practice
+            Punjab Local Rules, Police Registers &amp; District Court Practice · Draft study material under review — check the official source before relying on it
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             {(['en', 'pa', 'hi', 'bilingual'] as const).map((lang) => (

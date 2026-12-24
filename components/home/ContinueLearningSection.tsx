@@ -69,7 +69,7 @@ export function ContinueLearningSection() {
 
             <div className="lg:col-span-4 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-secondary)] font-medium">Verified Module Progress</span>
+                <span className="text-[var(--ink-secondary)] font-medium">Module Progress</span>
                 <span className="font-mono-legal font-semibold text-[var(--ink-primary)]">
                   {completedCount}/{totalLessons} ({pct}%)
                 </span>

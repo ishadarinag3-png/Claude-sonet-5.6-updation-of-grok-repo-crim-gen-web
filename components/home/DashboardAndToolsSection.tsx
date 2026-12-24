@@ -23,7 +23,7 @@ export function DashboardAndToolsSection() {
 
   // Truthful metrics: zero fabricated stats; upcoming metrics marked transparently
   const dashboardCards = [
-    { label: 'Completed Lessons', value: `${completedLessons}`, note: 'Verified canonical count' },
+    { label: 'Completed Lessons', value: `${completedLessons}`, note: 'Lessons completed so far' },
     { label: 'Remaining Lessons', value: `${remainingLessons}`, note: `Out of ${totalLessons} active lessons` },
     { label: 'Study Progress', value: `${progressPct}%`, note: 'Real completion ratio' },
     { label: 'Daily Study Time', value: '—', note: 'Time tracking pending' },
@@ -204,7 +204,7 @@ export function DashboardAndToolsSection() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-                Educational Access Architecture · Non-Commercial Phase 02 Preview
+                Educational access · Free preview
               </p>
               <h2
                 id="access-models-heading"

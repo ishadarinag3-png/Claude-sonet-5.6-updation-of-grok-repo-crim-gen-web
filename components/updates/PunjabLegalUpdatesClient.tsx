@@ -86,7 +86,7 @@ interface GateTesterResult {
 }
 
 export function PunjabLegalUpdatesClient() {
-  const { language, setLanguage, user } = useAcademy();
+  const { language, setLanguage, user, isOwner } = useAcademy();
   const [searchQuery, setSearchQuery] = useState('');
   const [courtFilter, setCourtFilter] = useState<string>('all');
   const [topicFilter, setTopicFilter] = useState<string>('all');
@@ -550,7 +550,8 @@ export function PunjabLegalUpdatesClient() {
         )}
       </section>
 
-      {/* Interactive 3-Stage Sole-Owner Editorial Gate Tester */}
+      {/* Owner-only editorial gate tester — never shown to guests */}
+      {isOwner && (
       <section
         aria-label="Interactive editorial verification gate tester"
         className="rounded-xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm space-y-4"
@@ -812,9 +813,10 @@ export function PunjabLegalUpdatesClient() {
           </div>
         )}
       </section>
+      )}
 
-      {/* Phase 49: Punjab Practice Bulletin & Sole-Owner Editorial Workflow */}
-      <PunjabPracticeBulletinPanel language={language} />
+      {/* Owner-only practice bulletin workflow — never shown to guests */}
+      {isOwner && <PunjabPracticeBulletinPanel language={language} />}
     </div>
   );
 }

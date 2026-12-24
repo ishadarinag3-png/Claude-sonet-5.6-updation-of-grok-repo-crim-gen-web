@@ -109,8 +109,8 @@ export function DraftingStudioClient() {
 
       <header className="border-b border-[var(--border-hairline)] pb-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusIndicator kind="available" label="Phase 56 · Intelligent Legal Drafting Studio" />
-          <StatusIndicator kind="pending" label="Educational Practice Templates · NOT Filing-Ready" />
+          <StatusIndicator kind="available" label="Intelligent Legal Drafting Studio" />
+          <StatusIndicator kind="pending" label="Educational practice templates · Not ready to file in court" />
         </div>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1.5">
@@ -121,7 +121,7 @@ export function DraftingStudioClient() {
               ਕਾਨੂੰਨੀ ਡਰਾਫਟਿੰਗ ਸਟੂਡੀਓ — ਪੰਜਾਬ ਫੌਜਦਾਰੀ ਅਭਿਆਸ (ਸੰਗਰੂਰ, ਸੁਨਾਮ ਅਤੇ ਪੰਜਾਬ-ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ)
             </p>
             <p className="text-sm text-[var(--ink-secondary)] max-w-3xl leading-relaxed">
-              Structured criminal-practice drafting workspace linked live to the Phase 41 BNS/IPC &amp; BNSS/CrPC comparison engine. Every generated draft is strictly gated through <code>evaluateBriefExportReadiness</code> (<code>filingReady: false</code>) and held in memory only—never persisted to unencrypted browser storage.
+              Structured criminal-practice drafting workspace linked to the BNS/IPC &amp; BNSS/CrPC comparison tool. Every draft stays a study draft: it is checked before export, is never marked ready to file in court, and is held in memory only — never saved to unencrypted browser storage.
             </p>
           </div>
 
@@ -153,13 +153,15 @@ export function DraftingStudioClient() {
         <ShieldAlert className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <p className="font-semibold text-[var(--ink-primary)]">
-            DRAFT RESEARCH &amp; PRACTICE COMPILATION — NOT READY FOR COURT FILING (filingReady: false)
+            DRAFT FOR RESEARCH AND PRACTICE — NOT READY FOR COURT FILING
           </p>
           <p className="text-[var(--ink-secondary)] leading-relaxed">
-            Use synthetic/anonymized placeholders only—never enter real client PII or confidential case files.{' '}
+            Use made-up example details only — never enter a real client&apos;s personal details or confidential case files.{' '}
             <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-primary)]">
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              Storage Mode: {storageSafety.storageMode} ({storageSafety.reason})
+              {storageSafety.storageMode === 'memory-only'
+                ? 'Kept in memory only — not saved in your browser.'
+                : 'Not saved to unencrypted browser storage.'}
             </span>
           </p>
         </div>
@@ -397,13 +399,13 @@ export function DraftingStudioClient() {
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
                   <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
-                  <span>Linked Phase 41 Statutory Cross-Checks</span>
+                  <span>Linked statutory cross-checks (BNS/IPC · BNSS/CrPC)</span>
                 </h3>
                 <Link
                   href="/law-comparison"
                   className="inline-flex items-center gap-1 text-xs font-medium text-[var(--link-color)] hover:underline"
                 >
-                  <span>Full Engine</span>
+                  <span>Full comparison tool</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </div>

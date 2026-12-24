@@ -135,7 +135,7 @@ export function PracticeHubClient() {
                 {searchResult.totalIndexed} {strings.practiceHub.indexedRecords} · 8 {strings.practiceHub.domains}
               </span>
               <span className="px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
-                FILING-READY: FALSE · PAID AI: OFF
+                Not ready to file in court · Paid AI off
               </span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] tracking-tight break-words">
@@ -150,7 +150,7 @@ export function PracticeHubClient() {
                 ? 'ਸੰਗਰੂਰ ਸੈਸ਼ਨ, ਸੁਨਾਮ ਅਦਾਲਤ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਅਭਿਆਸ ਲਈ ਸਾਰੀਆਂ ਧਾਰਾਵਾਂ, ਫੈਸਲਿਆਂ, ਨਜ਼ੀਰਾਂ, ਅਪਡੇਟਸ, ਸ਼ਬਦਾਵਲੀ, ਡਰਾਫਟਿੰਗ ਅਤੇ ਕੋਰਟਰੂਮ ਅਭਿਆਸ ਨੂੰ ਇੱਕੋ ਥਾਂ ਖੋਜੋ।'
                 : viewLanguage === 'hi'
                   ? 'संगरूर सत्र, सुनाम न्यायालय एवं पंजाब व हरियाणा उच्च न्यायालय अभ्यास हेतु सभी धाराओं, निर्णयों, पूर्वनिर्णयों, अपडेट, शब्दावली, ड्राफ्टिंग और न्यायालय अभ्यास को एक साथ खोजें।'
-                  : 'Search across CLPAV4 statutory mappings, synthetic judgments, precedent chains, Punjab legal updates, Punjabi-English courtroom lexicon, drafting templates, FIR dossiers, and courtroom simulator drills — or open a structured Punjab criminal-practice topic hub.'}
+                  : 'Search section comparisons, sample judgments, linked cases, Punjab legal updates, Punjabi–English courtroom words, drafting templates, FIR practice files, and courtroom practice drills — or open a Punjab criminal-practice topic hub.'}
             </p>
           </div>
 
@@ -187,7 +187,7 @@ export function PracticeHubClient() {
           <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1 min-w-0">
             <p className="font-semibold text-[var(--ink-primary)]">
-              Legal Verification &amp; Storage Policy Locked: good_law Forbidden · filingReady: false · paidAiEnabled: {String(PRACTICE_HUB_POLICY.paidAiEnabled)} · unencryptedClientNotesAllowed: {String(PRACTICE_HUB_POLICY.unencryptedClientNotesAllowed)}
+              Please check the law yourself: this hub never marks a case as good law, nothing here is ready to file in court, paid AI is {PRACTICE_HUB_POLICY.paidAiEnabled ? 'on' : 'off'}, and unencrypted client notes are {PRACTICE_HUB_POLICY.unencryptedClientNotesAllowed ? 'allowed' : 'not allowed'}.
             </p>
             <p className="leading-relaxed break-words">
               {formatHubLocalizedText(PRACTICE_HUB_DISCLAIMER, viewLanguage)}
@@ -582,8 +582,10 @@ export function PracticeHubClient() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
                   <div className="space-y-0.5">
                     <span className="inline-block px-2 py-0.5 text-[11px] font-bold bg-[var(--accent-burgundy)] text-white">
-                      {studyPack.syntheticDemoBadge} · FILING-READY:{' '}
-                      {String(studyPack.exportReadiness.filingReady).toUpperCase()}
+                      Draft sample material ·{' '}
+                      {studyPack.exportReadiness.filingReady
+                        ? 'Ready to file in court'
+                        : 'Not ready to file in court'}
                     </span>
                     <h4 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
                       {strings.practiceHub.printableStudyPack} {formatHubLocalizedText(studyPack.hub.title, viewLanguage)}
@@ -603,8 +605,8 @@ export function PracticeHubClient() {
                 </p>
                 <div className="text-xs text-[var(--ink-secondary)] space-y-1">
                   <p className="font-semibold text-[var(--ink-primary)]">
-                    Mandatory Advocate Verification Steps ({studyPack.exportReadiness.excludedUnverifiedIds.length}{' '}
-                    draft/unverified items excluded from filing export):
+                    Checks an advocate must still do ({studyPack.exportReadiness.excludedUnverifiedIds.length}{' '}
+                    draft or unchecked items left out of the study pack):
                   </p>
                   <ul className="list-disc pl-5 space-y-1">
                     {studyPack.exportReadiness.mandatoryChecklist.map((chk, idx) => (

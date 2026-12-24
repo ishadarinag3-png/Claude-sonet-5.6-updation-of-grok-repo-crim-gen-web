@@ -334,7 +334,7 @@ const EN_STRINGS: UiStrings = {
     loadingModule: 'Loading module…',
   },
   practiceHub: {
-    phaseBadge: 'Phase 50 & 51 · Unified Search & Topic Hubs',
+    phaseBadge: 'Unified Search & Topic Hubs',
     indexedRecords: 'Indexed Records',
     domains: 'Domains',
     crossAcademyHeading: 'Cross-Academy Search (English · ਪੰਜਾਬੀ · Section Numbers)',
@@ -520,7 +520,7 @@ const PA_STRINGS: UiStrings = {
     loadingModule: 'ਮਾਡਿਊਲ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…',
   },
   practiceHub: {
-    phaseBadge: 'ਫੇਜ਼ 50 ਅਤੇ 51 · ਸਾਂਝੀ ਖੋਜ ਅਤੇ ਵਿਸ਼ਾ ਹੱਬ',
+    phaseBadge: 'ਸਾਂਝੀ ਖੋਜ ਅਤੇ ਵਿਸ਼ਾ ਹੱਬ',
     indexedRecords: 'ਸੂਚੀਬੱਧ ਰਿਕਾਰਡ',
     domains: 'ਡੋਮੇਨ',
     crossAcademyHeading: 'ਸਾਂਝੀ ਅਕੈਡਮੀ ਖੋਜ (ਅੰਗਰੇਜ਼ੀ · ਪੰਜਾਬੀ · ਧਾਰਾ ਨੰਬਰ)',
@@ -706,7 +706,7 @@ const HI_STRINGS: UiStrings = {
     loadingModule: 'मॉड्यूल लोड हो रहा है…',
   },
   practiceHub: {
-    phaseBadge: 'चरण 50 व 51 · एकीकृत खोज एवं विषय हब',
+    phaseBadge: 'एकीकृत खोज एवं विषय हब',
     indexedRecords: 'सूचीबद्ध अभिलेख',
     domains: 'डोमेन',
     crossAcademyHeading: 'एकीकृत अकादमी खोज (अंग्रेज़ी · ਪੰਜਾਬੀ · धारा संख्या)',

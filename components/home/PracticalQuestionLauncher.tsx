@@ -26,7 +26,7 @@ export function PracticalQuestionLauncher() {
               Where Does This File Go Next?
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
-              Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Verified modules open directly; upcoming topics display honest pending status rather than unverified summaries.
+              Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Available modules open directly; upcoming topics show an honest pending status rather than unchecked summaries.
             </p>
           </div>
         </div>
@@ -35,7 +35,7 @@ export function PracticalQuestionLauncher() {
         <div className="mb-6 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusIndicator kind="available" label="Interactive Punjab Practice Lab · Phase 06" />
+              <StatusIndicator kind="available" label="Interactive Punjab Practice Lab" />
               <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
                 MATTER-PB-SYN-001 · Fictional Training Matter
               </span>
@@ -93,7 +93,7 @@ export function PracticalQuestionLauncher() {
                     />
                     <StatusIndicator
                       kind={isAvailable ? 'available' : 'pending'}
-                      label={isAvailable ? 'Verified module' : 'Content pending'}
+                      label={isAvailable ? 'Module available' : 'Content pending'}
                     />
                   </div>
                   <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors leading-snug">

@@ -126,7 +126,7 @@ export const OFFICIAL_COURT_DESK_TABS: ReadonlyArray<{
   label: string;
   shortLabel: string;
 }> = [
-  { id: 'all', label: 'All Configured Courts', shortLabel: 'All Courts' },
+  { id: 'all', label: 'All Courts', shortLabel: 'All Courts' },
   { id: 'sci', label: 'Supreme Court (SCI)', shortLabel: 'SCI' },
   { id: 'phhc', label: 'Punjab & Haryana HC', shortLabel: 'P&H HC' },
   { id: 'sangrur', label: 'Sangrur / Sunam Courts', shortLabel: 'Sangrur & Sunam' },

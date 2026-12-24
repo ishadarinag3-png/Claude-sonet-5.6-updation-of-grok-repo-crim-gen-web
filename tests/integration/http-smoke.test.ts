@@ -66,7 +66,7 @@ describe('E01.10 & E02.10 — Live Application Routing, Branding, Navigation & P
       assert.ok(html.includes('https://highcourtchd.gov.in/'), 'Missing P&H High Court official URL');
       assert.ok(html.includes('https://ecourts.gov.in/'), 'Missing eCourts official URL');
       assert.ok(html.includes('Official source available'), 'Missing honest source status indicator');
-      assert.ok(html.includes('Integration pending'), 'Missing honest integration pending indicator');
+      assert.ok(html.includes('Automatic updates not switched on'), 'Missing honest automatic-updates-off indicator');
     }
   );
 
@@ -202,7 +202,7 @@ describe('E01.10 & E02.10 — Live Application Routing, Branding, Navigation & P
       const html = (await res.text()).replace(/<!--[\s\S]*?-->/g, '');
       assert.ok(html.includes('Neutral Citation Format Validator'), 'Missing Precedent Inspector panel');
       assert.ok(html.includes('Owner-Reviewed Only'), 'Missing Verification Status filter');
-      assert.ok(html.includes('All Configured Courts'), 'Missing Phase 08 court desk tabs');
+      assert.ok(html.includes('All Courts'), 'Missing court desk tabs');
       assert.ok(!html.includes('Verified Criminal Precedents'), 'Overclaims verified precedents while Level A is 0');
       assert.ok(html.includes('Level A: 0'), 'Missing honest Level A disclosure');
       assert.ok(html.includes('case number'), 'Missing case number search prompt');

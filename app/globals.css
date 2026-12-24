@@ -255,6 +255,43 @@ summary:focus-visible,
 }
 
 /* ==========================================================================
+   Word-spacing for interactive & small-label contexts (Sim residual review)
+   Body word-spacing alone did not reach these elements:
+   1. Blink/WebKit UA stylesheets set `word-spacing: normal` on form
+      controls, and Tailwind preflight re-inherits font/letter-spacing/
+      colour for them but not word-spacing — so buttons/inputs/selects
+      silently lost the body value (theme/language pills).
+   2. `word-spacing: 0.08em` on body computes to an absolute length
+      (~1.28px at 16px) and is inherited as that fixed length, so small
+      12–14px medium/semibold labels (hero CTA link, court tab links,
+      <dt> terms) got a proportionally shrinking gap next to Plus Jakarta
+      Sans's narrow ~0.17em space glyph and tight sidebearings, reading
+      as joined words ("StartLearning", "JudgmentDate") in captures.
+   Declaring em here re-resolves against each element's own font-size:
+   0.17em glyph + 0.15em ≈ 0.32em total space (≈3.8px at text-xs,
+   ≈4.5px at text-sm), a normal UI-label gap. Added width is ~2px per
+   space at text-xs, so nowrap pills/CTAs grow negligibly and their
+   flex-wrap parents absorb it.
+   Plain element selectors only, placed before the multilingual block:
+   the :lang(pa)/:lang(hi) and .font-gurmukhi/.font-devanagari resets
+   below outrank these (higher specificity, later in file), so Gurmukhi/
+   Devanagari text keeps word-spacing: normal. Word-spacing never breaks
+   matra shaping (unlike letter-spacing, which is untouched here).
+   ========================================================================== */
+button,
+input,
+select,
+textarea,
+a,
+label,
+summary,
+dt,
+dd,
+small {
+  word-spacing: 0.15em;
+}
+
+/* ==========================================================================
    Multilingual & Legal Typography Classes (P02.04)
    Zero excessive letter-spacing on Gurmukhi and Devanagari scripts.
    ========================================================================== */
