@@ -222,7 +222,7 @@ export function PracticeTutorClient() {
                   type="button"
                   onClick={() => setLanguage(opt.id)}
                   aria-pressed={active}
-                  className={`px-2.5 py-1.5 text-xs font-semibold border transition-colors min-h-[36px] ${
+                  className={`px-2.5 py-1.5 text-xs font-semibold border transition-colors min-h-11 ${
                     active
                       ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                       : 'bg-[var(--bg-paper)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]'
@@ -410,7 +410,7 @@ export function PracticeTutorClient() {
                   type="button"
                   onClick={revealNextHint}
                   disabled={revealedHintCount >= activeDrill.socraticHints.length}
-                  className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)] hover:bg-[var(--accent-burgundy)] hover:text-white disabled:opacity-50 transition-colors min-h-[36px]"
+                  className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)] hover:bg-[var(--accent-burgundy)] hover:text-white disabled:opacity-50 transition-colors min-h-11"
                 >
                   {revealedHintCount >= activeDrill.socraticHints.length
                     ? 'All Hints Revealed'

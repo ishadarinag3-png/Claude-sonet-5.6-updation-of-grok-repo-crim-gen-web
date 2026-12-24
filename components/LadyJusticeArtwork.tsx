@@ -23,6 +23,45 @@ export function LadyJusticeArtwork() {
   } = useAcademy();
   const [imageError, setImageError] = useState(false);
   const strings = getUiStrings(language);
+  const label =
+    language === 'pa'
+      ? {
+          alt: 'ਕਾਲੇ ਨਿਆਂਇਕ ਚੋਗੇ ਅਤੇ ਕਾਲੀ ਪੱਟੀ ਵਾਲੀ ਨਿਆਂ ਦੀ ਦੇਵੀ ਦੀ ਕਲਾਸੀਕਲ ਤੇਲ-ਚਿੱਤਰਕਾਰੀ, ਸ਼ਾਂਤ ਰੋਮਨ ਸੰਗਮਰਮਰ ਦੇ ਹਾਲ ਵਿੱਚ ਲਟਕਦੀ ਕਾਂਸੀ ਦੀ ਤੱਕੜੀ ਫੜੀ ਹੋਈ।',
+          caption: 'ਨਿਆਂ ਦੀ ਦੇਵੀ · ਰੋਮਨ ਨਿਆਂ-ਸ਼ਾਸਤਰੀ ਚਿੰਨ੍ਹ',
+          sub: 'ਮੂਲ ਅਕੈਡਮੀ ਕਲਾਕ੍ਰਿਤੀ (CLPA-ART-001) · ਸ਼ੇਰਗਿੱਲ ਦੁਆਰਾ ਵਿਕਸਤ',
+          fallback: 'ਨਿਆਂ ਦੀ ਦੇਵੀ — ਮੂਲ ਅਕੈਡਮੀ ਕਲਾਕ੍ਰਿਤੀ',
+          scales: 'ਤੱਕੜੀ — ਨਿਆਂ ਦੀ ਤੱਕੜੀ',
+          reduced: 'ਐਨੀਮੇਸ਼ਨ ਆਪਣੇ-ਆਪ ਰੁਕੀ (ਘੱਟ-ਗਤੀ ਪਸੰਦ ਸਰਗਰਮ)',
+          running: 'ਕਾਂਸੀ ਦੀ ਤੱਕੜੀ ਦੀ ਹਲਕੀ ਗਤੀ ਚੱਲ ਰਹੀ ਹੈ',
+          paused: 'ਤੱਕੜੀ ਦੀ ਗਤੀ ਪਾਠਕ ਦੀ ਪਸੰਦ ਨਾਲ ਰੁਕੀ',
+          pause: 'ਤੱਕੜੀ ਰੋਕੋ',
+          resume: 'ਤੱਕੜੀ ਚਲਾਓ',
+        }
+      : language === 'hi'
+        ? {
+            alt: 'काले न्यायिक वस्त्र और काली पट्टी वाली न्याय की देवी की शास्त्रीय तैल-चित्रकला, शांत रोमन संगमरमर हॉल में लटका कांस्य तराज़ू थामे हुए।',
+            caption: 'न्याय की देवी · रोमन न्यायशास्त्रीय प्रतीक',
+            sub: 'मूल अकादमी कलाकृति (CLPA-ART-001) · शेरगिल द्वारा विकसित',
+            fallback: 'न्याय की देवी — मूल अकादमी कलाकृति',
+            scales: 'तराज़ू — न्याय का तराज़ू',
+            reduced: 'एनिमेशन स्वतः रुका (कम-गति पसंद सक्रिय)',
+            running: 'कांस्य तराज़ू की हल्की गति चल रही है',
+            paused: 'तराज़ू की गति पाठक की पसंद से रुकी',
+            pause: 'तराज़ू रोकें',
+            resume: 'तराज़ू चलाएं',
+          }
+        : {
+            alt: 'Classical oil painting of Lady Justice in a black judicial robe and black cloth blindfold holding suspended bronze scales inside a quiet Roman travertine colonnade hall.',
+            caption: 'Lady Justice · Roman Jurisprudential Emblem',
+            sub: 'Original Academy Artwork (CLPA-ART-001) · Developed by Shergill',
+            fallback: 'Lady Justice — Original Academy Artwork',
+            scales: 'Scales of Justice',
+            reduced: 'Animation paused automatically (Reduced-Motion preference active)',
+            running: 'Gentle bronze scales balance active',
+            paused: 'Scales animation paused by reader preference',
+            pause: 'Pause Scales',
+            resume: 'Resume Scales',
+          };
 
   const isRunning = scalesMotionEnabled && !prefersReducedMotion;
 
@@ -33,7 +72,7 @@ export function LadyJusticeArtwork() {
         {!imageError ? (
           <Image
             src={ladyJusticeRoman}
-            alt="Classical oil painting of Lady Justice in a black judicial robe and black cloth blindfold holding suspended bronze scales inside a quiet Roman travertine colonnade hall."
+            alt={label.alt}
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 50vw"
@@ -44,7 +83,7 @@ export function LadyJusticeArtwork() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
             <Scale className="w-10 h-10 text-[var(--accent-burgundy)] mb-3" aria-hidden="true" />
-            <p className="font-display text-lg font-semibold">Lady Justice — Original Academy Artwork</p>
+            <p className="font-display text-lg font-semibold">{label.fallback}</p>
             <p className="text-xs text-[var(--ink-muted)] mt-1">Asset CLPA-ART-001</p>
           </div>
         )}
@@ -58,10 +97,10 @@ export function LadyJusticeArtwork() {
         <div className="absolute inset-x-0 bottom-0 px-4 py-3 flex items-end justify-between gap-3 text-white">
           <div className="min-w-0">
             <p className="font-display text-sm sm:text-base font-medium leading-tight">
-              Lady Justice · Roman Jurisprudential Emblem
+              {label.caption}
             </p>
             <p className="text-[11px] text-[#EFE0C9] mt-0.5">
-              Original Academy Artwork (CLPA-ART-001) · Developed by Shergill
+              {label.sub}
             </p>
           </div>
         </div>
@@ -111,17 +150,14 @@ export function LadyJusticeArtwork() {
 
           <div>
             <p className="text-sm font-semibold text-[var(--ink-primary)]">
-              <span lang="pa" className="font-gurmukhi text-[var(--link-color)]">
-                ਤੱਕੜੀ
-              </span>{' '}
-              <span aria-hidden="true">—</span> Scales of Justice
+              {label.scales}
             </p>
-            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+            <p id="scales-status" aria-live="polite" className="text-xs text-[var(--ink-muted)] mt-0.5">
               {prefersReducedMotion
-                ? 'Animation paused automatically (Reduced-Motion preference active)'
+                ? label.reduced
                 : isRunning
-                  ? 'Gentle bronze scales balance active'
-                  : 'Scales animation paused by reader preference'}
+                  ? label.running
+                  : label.paused}
             </p>
           </div>
         </div>
@@ -131,19 +167,18 @@ export function LadyJusticeArtwork() {
           suppressHydrationWarning
           onClick={toggleScalesMotion}
           disabled={prefersReducedMotion}
-          aria-pressed={!isRunning}
-          aria-label={isRunning ? strings.actions.pauseMotion : strings.actions.resumeMotion}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-[40px] whitespace-nowrap shrink-0"
+          aria-describedby="scales-status"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-11 whitespace-nowrap shrink-0"
         >
           {isRunning ? (
             <>
               <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Pause Scales</span>
+              <span>{label.pause}</span>
             </>
           ) : (
             <>
               <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Resume Scales</span>
+              <span>{label.resume}</span>
             </>
           )}
         </button>

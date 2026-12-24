@@ -481,7 +481,7 @@ export function AiChamberSection() {
                 type="submit"
                 suppressHydrationWarning
                 disabled={tutorLoading}
-                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 min-h-[42px]"
+                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 min-h-11"
               >
                 {tutorLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                 <span>{tutorLoading ? 'Analyzing Legal Position...' : 'Analyze with Legal Tutor'}</span>
@@ -589,7 +589,7 @@ export function AiChamberSection() {
                 type="submit"
                 suppressHydrationWarning
                 disabled={researchLoading}
-                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 disabled:opacity-60 transition-opacity flex items-center justify-center gap-2 min-h-[42px]"
+                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 disabled:opacity-60 transition-opacity flex items-center justify-center gap-2 min-h-11"
               >
                 {researchLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                 <span>{researchLoading ? 'Conducting Legal Research...' : 'Run Legal Research'}</span>
@@ -755,7 +755,7 @@ export function AiChamberSection() {
               <button
                 type="submit"
                 disabled={docLoading}
-                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 min-h-[42px]"
+                className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 min-h-11"
               >
                 {docLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                 <span>{docLoading ? 'Reading & Auditing File...' : 'Analyze Uploaded Document'}</span>
@@ -825,7 +825,7 @@ export function AiChamberSection() {
               <button
                 type="submit"
                 disabled={semanticLoading}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 disabled:opacity-60 whitespace-nowrap shrink-0 min-h-[42px]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 disabled:opacity-60 whitespace-nowrap shrink-0 min-h-11"
               >
                 {semanticLoading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />

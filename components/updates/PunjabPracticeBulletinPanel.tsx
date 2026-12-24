@@ -150,7 +150,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
             aria-label="Filter bulletin by jurisdiction"
             value={jurisdiction}
             onChange={(e) => setJurisdiction(e.target.value)}
-            className="min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
+            className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
           >
             <option value="all">All Jurisdictions</option>
             {BULLETIN_JURISDICTIONS.map((j) => (
@@ -167,7 +167,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
             aria-label="Filter bulletin by editorial stage"
             value={editorialStage}
             onChange={(e) => setEditorialStage(e.target.value)}
-            className="min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
+            className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
           >
             <option value="all">All Stages</option>
             {EDITORIAL_STAGES.map((stage) => (
@@ -185,7 +185,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="e.g. BNSS 482, ਜ਼ਮਾਨਤ, BSA 63"
-            className="min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
+            className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-primary)]"
           />
         </label>
       </div>
@@ -303,7 +303,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
                 <button
                   type="button"
                   onClick={() => handleCompileBrief(bulletin.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
                 >
                   <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Compile Study Brief (filingReady: false)</span>
@@ -312,7 +312,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
                   type="button"
                   disabled={busyId === bulletin.id}
                   onClick={() => handleTestWorkflow(bulletin.id, 'verified', false)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Test Non-Owner Verify (422)</span>
@@ -327,7 +327,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
                       true
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] min-h-11"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>

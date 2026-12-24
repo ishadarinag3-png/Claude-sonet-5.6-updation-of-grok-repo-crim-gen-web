@@ -148,7 +148,7 @@ export function ReportErrorPanel({
           suppressHydrationWarning
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] min-h-[40px]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] min-h-11"
         >
           <Flag className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{buttonLabel}</span>
@@ -196,7 +196,7 @@ export function ReportErrorPanel({
                     id={`report-kind-${targetId}`}
                     value={reportKind}
                     onChange={(e) => setReportKind(e.target.value as CorrectionReportKind)}
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   >
                     {REPORT_KIND_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -220,7 +220,7 @@ export function ReportErrorPanel({
                     value={revisionObserved}
                     onChange={(e) => setRevisionObserved(e.target.value)}
                     placeholder="e.g., v1.1"
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
                 </div>
               </div>
@@ -295,7 +295,7 @@ export function ReportErrorPanel({
                     value={affectedNoteOrLesson}
                     onChange={(e) => setAffectedNoteOrLesson(e.target.value)}
                     placeholder="e.g., Module 02 Surety Workflow · Punjabi glossary"
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
                 </div>
                 <div>
@@ -312,7 +312,7 @@ export function ReportErrorPanel({
                     value={sourceUrl}
                     onChange={(e) => setSourceUrl(e.target.value)}
                     placeholder="https://www.sci.gov.in/... or https://highcourtchd.gov.in/..."
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
                 </div>
               </div>
@@ -331,7 +331,7 @@ export function ReportErrorPanel({
                   value={suggestedChange}
                   onChange={(e) => setSuggestedChange(e.target.value)}
                   placeholder="Case number, Gazette notification number, or Punjab Police Rule reference..."
-                  className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                  className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                 />
               </div>
 
@@ -346,7 +346,7 @@ export function ReportErrorPanel({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-[40px]"
+                  className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-11"
                 >
                   {submitting ? 'Submitting...' : user ? 'Submit Report for Owner Review' : 'Sign In with Google to Submit'}
                 </button>
@@ -354,7 +354,7 @@ export function ReportErrorPanel({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] min-h-[40px]"
+                    className="px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] min-h-11"
                   >
                     Cancel
                   </button>

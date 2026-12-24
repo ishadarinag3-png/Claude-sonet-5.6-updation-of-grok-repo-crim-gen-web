@@ -108,7 +108,7 @@ export default function DailyJudgmentsEntryPage() {
                     href={portal.portalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-[40px]"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-11"
                   >
                     <span>Open Official Portal</span>
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -119,7 +119,7 @@ export default function DailyJudgmentsEntryPage() {
                       href={portal.directSearchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
                     >
                       <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{portal.directSearchLabel || 'Direct Order Search'}</span>

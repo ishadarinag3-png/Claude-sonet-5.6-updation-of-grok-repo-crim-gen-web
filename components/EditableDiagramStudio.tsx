@@ -381,7 +381,7 @@ export function EditableDiagramStudio() {
             type="submit"
             suppressHydrationWarning
             disabled={generating}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-11"
           >
             {generating ? (
               <RefreshCw className="w-4 h-4 animate-spin" />

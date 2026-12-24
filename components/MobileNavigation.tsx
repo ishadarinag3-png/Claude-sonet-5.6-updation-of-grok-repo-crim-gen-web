@@ -79,7 +79,7 @@ export function MobileNavigation() {
                 type="button"
                 onClick={handleCloseDrawer}
                 aria-label={strings.chrome.closeExploreDrawer}
-                className="inline-flex items-center justify-center w-10 h-10 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+                className="inline-flex items-center justify-center w-11 h-11 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -123,7 +123,7 @@ export function MobileNavigation() {
                             onClick={handleCloseDrawer}
                             aria-current={isActive ? 'page' : undefined}
                             data-priority-route={PRIORITY_WORKBENCH_PATHS.has(item.href) ? 'true' : undefined}
-                            className={`flex items-center justify-between gap-3 px-3 py-3 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+                            className={`flex items-center justify-between gap-3 px-3 py-3 transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
                               isActive
                                 ? 'bg-[var(--accent-burgundy)] text-white'
                                 : 'text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
@@ -150,7 +150,7 @@ export function MobileNavigation() {
                     href="/admin"
                     onClick={handleCloseDrawer}
                     aria-current={pathname === '/admin' ? 'page' : undefined}
-                    className="flex items-center justify-between gap-3 px-3 py-3 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)] font-medium text-sm min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+                    className="flex items-center justify-between gap-3 px-3 py-3 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)] font-medium text-sm min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
                   >
                     <span>{strings.chrome.ownerAdminStudio}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -165,13 +165,13 @@ export function MobileNavigation() {
       {/* Fixed 5-item Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 min-h-16 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="grid grid-cols-5 h-full max-w-lg mx-auto">
           <Link
             href="/"
             aria-current={pathname === '/' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               pathname === '/'
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -187,7 +187,7 @@ export function MobileNavigation() {
             onClick={() => setExploreSheetOpen(!exploreSheetOpen)}
             aria-expanded={exploreSheetOpen}
             aria-label={`${strings.nav.explore} — ${strings.chrome.toggleExploreDrawer}`}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               exploreSheetOpen
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -202,7 +202,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
             aria-label={`${strings.nav.search} — ${strings.chrome.openGlobalSearch}`}
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate max-w-full px-0.5">{strings.nav.search}</span>
@@ -211,7 +211,7 @@ export function MobileNavigation() {
           <Link
             href="/notebook"
             aria-current={pathname.startsWith('/notebook') ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               pathname.startsWith('/notebook')
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -223,7 +223,7 @@ export function MobileNavigation() {
 
           <Link
             href="/#continue-learning"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate max-w-full px-0.5">{strings.chrome.learning}</span>

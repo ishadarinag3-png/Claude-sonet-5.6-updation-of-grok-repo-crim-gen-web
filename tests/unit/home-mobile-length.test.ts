@@ -27,7 +27,7 @@ test('home keeps every section; below-fold sections collapse only on mobile', ()
   // Ten below-fold sections get a mobile title bar; hero/launcher/continue stay open.
   assert.equal(home.match(/<CollapsibleHomeSection /g)?.length, 10);
   // Heavy workbenches are code-split but still server-rendered (no ssr:false).
-  assert.equal(home.match(/dynamic\(/g)?.length, 4);
+  assert.equal(home.match(/dynamic\(/g)?.length, 9); // 4 workbenches + 5 data sections (Manager 35)
   assert.ok(!home.includes('ssr: false'));
 });
 

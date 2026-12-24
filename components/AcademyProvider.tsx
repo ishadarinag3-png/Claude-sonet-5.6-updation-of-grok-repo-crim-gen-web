@@ -333,13 +333,21 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        if (event.repeat || event.isComposing) return;
+        const target = event.target as HTMLElement | null;
+        const editing = target?.closest?.(
+          'input, textarea, select, [contenteditable="true"]',
+        );
+        // Do not hijack Ctrl+K while editing; still allow toggle-close
+        // from inside the search dialog itself.
+        if (editing && !searchOpen) return;
         event.preventDefault();
         setSearchOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [searchOpen]);
 
   // Subscribe to Firebase Auth with monotonic generation token to eliminate async cross-user races (Findings #6, #11, #14)
   useEffect(() => {

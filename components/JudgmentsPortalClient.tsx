@@ -527,7 +527,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               type="button"
               aria-pressed={isActive}
               onClick={() => updateFilter('courtTab', tab.id)}
-              className={`px-3.5 py-2 text-xs font-semibold border transition-colors min-h-[40px] ${
+              className={`px-3.5 py-2 text-xs font-semibold border transition-colors min-h-11 ${
                 isActive
                   ? 'border-[var(--accent-navy)] bg-[var(--accent-navy)] text-white'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]'
@@ -585,7 +585,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 value={filter.query}
                 onChange={(e) => updateFilter('query', e.target.value)}
                 placeholder='Search title, citation, case number, bench, or EN/PA/HI headnote (use "exact phrase")...'
-                className="w-full pl-10 pr-9 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[42px]"
+                className="w-full pl-10 pr-9 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
               />
               {filter.query && (
                 <button
@@ -604,7 +604,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 aria-label="Filter by court"
                 value={filter.courtFilter}
                 onChange={(e) => updateFilter('courtFilter', e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[42px]"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 {courtOptions.map((c) => (
                   <option key={c} value={c}>
@@ -619,7 +619,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 aria-label="Filter by statutory section"
                 value={filter.statuteFilter}
                 onChange={(e) => updateFilter('statuteFilter', e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[42px]"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 <option value="All">All Statutory Sections</option>
                 {allStatutes.map((st) => (
@@ -640,7 +640,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     e.target.value as JudgmentVerificationFilter
                   )
                 }
-                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[42px]"
+                className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 <option value="all">All Records</option>
                 <option value="verified">Owner-Reviewed Only</option>
@@ -657,7 +657,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 aria-expanded={showAdvanced}
                 aria-controls="judgments-advanced-filters"
                 onClick={() => setShowAdvanced((prev) => !prev)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border transition-colors min-h-[40px] ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border transition-colors min-h-11 ${
                   showAdvanced || advancedFilterCount > 0
                     ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]'
@@ -676,7 +676,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-11"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Reset All ({activeFilters.length})</span>
@@ -700,7 +700,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 aria-label="Sort judgments"
                 value={filter.sortBy}
                 onChange={(e) => updateFilter('sortBy', e.target.value as JudgmentSortOption)}
-                className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 {Object.entries(SORT_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -744,7 +744,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.titleQuery}
                     onChange={(e) => updateFilter('titleQuery', e.target.value)}
                     placeholder="e.g., State of Punjab, Grounds of Arrest..."
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -761,7 +761,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.citationQuery}
                     onChange={(e) => updateFilter('citationQuery', e.target.value)}
                     placeholder="e.g., 2024 INSC, 2025:PHHC, SCC..."
-                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -778,7 +778,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.caseNumberQuery}
                     onChange={(e) => updateFilter('caseNumberQuery', e.target.value)}
                     placeholder="e.g., CRM-M, CRA-S, Crl. Appeal..."
-                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -795,7 +795,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.benchQuery}
                     onChange={(e) => updateFilter('benchQuery', e.target.value)}
                     placeholder="e.g., Hon'ble Justice, Division Bench..."
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -812,7 +812,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.statuteQuery}
                     onChange={(e) => updateFilter('statuteQuery', e.target.value)}
                     placeholder="e.g., 52A NDPS, 531 BNSS, Article 22(1)..."
-                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -832,7 +832,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                         e.target.value as JudgmentDocumentClassFilter
                       )
                     }
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
                   >
                     <option value="all">All Document Classes</option>
                     {Object.entries(DOCUMENT_CLASS_LABELS).map(([key, label]) => (
@@ -856,7 +856,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     value={filter.headnoteQuery}
                     onChange={(e) => updateFilter('headnoteQuery', e.target.value)}
                     placeholder="e.g., representative sampling, ਧਾਰਾ 531, लंबित, chain of custody..."
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
               </div>
@@ -889,7 +889,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     type="date"
                     value={filter.dateFrom}
                     onChange={(e) => handleDateInputChange('dateFrom', e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
@@ -905,12 +905,12 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     type="date"
                     value={filter.dateTo}
                     onChange={(e) => handleDateInputChange('dateTo', e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                    className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-6 flex items-center justify-start lg:justify-end">
-                  <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[var(--ink-primary)] cursor-pointer py-2 min-h-[40px]">
+                  <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[var(--ink-primary)] cursor-pointer py-2 min-h-11">
                     <input
                       type="checkbox"
                       checked={filter.hasPdfOnly}
@@ -936,7 +936,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => applyDatePreset(preset.id)}
-                      className={`px-3 py-1.5 text-xs font-medium border transition-colors min-h-[36px] ${
+                      className={`px-3 py-1.5 text-xs font-medium border transition-colors min-h-11 ${
                         isActive
                           ? 'border-[var(--accent-navy)] bg-[var(--accent-navy)] text-white'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-navy)]'
@@ -1330,7 +1330,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             <button
               type="submit"
               disabled={alertSaving || (!!user && !preferencesReady)}
-              className="w-full px-4 py-2.5 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-[40px]"
+              className="w-full px-4 py-2.5 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-11"
             >
               {!user
                 ? 'Sign In to Save Alert Preferences'

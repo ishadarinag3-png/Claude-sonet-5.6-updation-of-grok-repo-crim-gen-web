@@ -481,7 +481,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                 role="radio"
                 aria-checked={quantityBand === b.id}
                 onClick={() => setQuantityBand(b.id)}
-                className={`px-3 py-2 text-xs border min-h-[36px] ${
+                className={`px-3 py-2 text-xs border min-h-11 ${
                   quantityBand === b.id
                     ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white'
                     : 'border-[var(--border-hairline)] text-[var(--ink-primary)]'
@@ -494,7 +494,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
           <button
             type="button"
             onClick={handleClassify}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
           >
             Classify Quantity Band
           </button>
@@ -632,7 +632,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
             type="button"
             disabled={assessmentBusy}
             onClick={handleGradeAssessment}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
           >
             {assessmentBusy ? 'Grading...' : 'Grade Assessment'}
           </button>
@@ -678,7 +678,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
               type="button"
               disabled={briefBusy}
               onClick={handleCompileBrief}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
             >
               {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
             </button>
@@ -735,7 +735,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 8 HTTP 422 Checks'}
               </button>

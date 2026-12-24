@@ -446,7 +446,7 @@ export default function NotebookPage() {
               aria-label="Citation export format"
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as 'markdown' | 'text')}
-              className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[40px]"
+              className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
             >
               <option value="markdown">Markdown (.md)</option>
               <option value="text">Plain Text (.txt)</option>
@@ -455,14 +455,14 @@ export default function NotebookPage() {
               type="button"
               onClick={handleExportResearchCards}
               disabled={researchCards.length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white disabled:opacity-50 min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white disabled:opacity-50 min-h-11"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Export Restricted Citations</span>
             </button>
             <Link
               href="/precedents"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
               <Scale className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Browse Precedent Library</span>

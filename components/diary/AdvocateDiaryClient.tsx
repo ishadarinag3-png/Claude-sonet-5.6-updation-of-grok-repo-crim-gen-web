@@ -261,7 +261,7 @@ export function AdvocateDiaryClient() {
                   type="button"
                   onClick={() => setLanguage(opt.id)}
                   aria-pressed={language === opt.id}
-                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors min-h-[36px] ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors min-h-11 ${
                     language === opt.id
                       ? 'bg-[var(--accent-navy)] text-white'
                       : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-card)]'
@@ -363,7 +363,7 @@ export function AdvocateDiaryClient() {
                 aria-label="Filter by court forum"
                 value={forumFilter}
                 onChange={(e) => setForumFilter(e.target.value as DiaryCourtForumId | 'all')}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] min-h-[36px]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] min-h-11"
               >
                 <option value="all">{copy.allForumsLabel}</option>
                 {DIARY_COURT_FORUMS.map((f) => (
@@ -380,7 +380,7 @@ export function AdvocateDiaryClient() {
                 aria-label="Filter by matter status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as DiaryMatterStatus | 'all')}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] min-h-[36px]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] min-h-11"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active</option>
@@ -402,7 +402,7 @@ export function AdvocateDiaryClient() {
           <button
             type="button"
             onClick={() => setShowAddMatter((v) => !v)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-navy)] text-white px-4 py-2 text-xs sm:text-sm font-semibold hover:opacity-95 min-h-[40px]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-navy)] text-white px-4 py-2 text-xs sm:text-sm font-semibold hover:opacity-95 min-h-11"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             {copy.addMatterHeading}
@@ -699,7 +699,7 @@ export function AdvocateDiaryClient() {
                   <div className="sm:col-span-2 flex justify-end">
                     <button
                       type="submit"
-                      className="rounded-md bg-[var(--accent-navy)] text-white px-4 py-2 text-xs font-semibold min-h-[38px]"
+                      className="rounded-md bg-[var(--accent-navy)] text-white px-4 py-2 text-xs font-semibold min-h-11"
                     >
                       Log Adjournment &amp; Update Next Date
                     </button>
@@ -780,7 +780,7 @@ export function AdvocateDiaryClient() {
                   <div className="sm:col-span-12 flex justify-end">
                     <button
                       type="submit"
-                      className="rounded-md bg-[var(--accent-navy)] text-white px-4 py-2 text-xs font-semibold min-h-[38px]"
+                      className="rounded-md bg-[var(--accent-navy)] text-white px-4 py-2 text-xs font-semibold min-h-11"
                     >
                       Add Practice Task
                     </button>

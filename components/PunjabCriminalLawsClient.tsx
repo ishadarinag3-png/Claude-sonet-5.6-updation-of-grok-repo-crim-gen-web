@@ -63,7 +63,7 @@ export function PunjabCriminalLawsClient() {
                 suppressHydrationWarning
                 aria-pressed={language === lang}
                 onClick={() => setLanguage(lang)}
-                className={`px-2.5 py-1.5 text-xs font-medium min-h-[34px] ${
+                className={`px-2.5 py-1.5 text-xs font-medium min-h-11 ${
                   language === lang
                     ? 'bg-[var(--accent-burgundy)] text-white'
                     : 'border border-[var(--border-hairline)] text-[var(--ink-secondary)]'

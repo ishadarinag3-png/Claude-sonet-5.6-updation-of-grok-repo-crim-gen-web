@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -46,6 +46,14 @@ export function useModalFocusTrap({
   initialFocusRef,
   onClose,
 }: UseModalFocusTrapOptions): void {
+  // Inline onClose callbacks change identity every render; keeping the latest
+  // in a ref stops the trap effect re-running (which would recapture
+  // previouslyFocused inside the dialog and break focus return on close).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -107,7 +115,7 @@ export function useModalFocusTrap({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -159,5 +167,5 @@ export function useModalFocusTrap({
         previouslyFocused.focus();
       }
     };
-  }, [open, containerRef, initialFocusRef, onClose]);
+  }, [open, containerRef, initialFocusRef]);
 }

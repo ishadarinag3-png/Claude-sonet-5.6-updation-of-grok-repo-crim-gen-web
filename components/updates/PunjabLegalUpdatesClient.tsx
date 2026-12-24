@@ -241,7 +241,7 @@ export function PunjabLegalUpdatesClient() {
                   type="button"
                   onClick={() => setLanguage(opt.id)}
                   aria-pressed={active}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold min-h-[38px] border transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold min-h-11 border transition-colors ${
                     active
                       ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--border-ornamental)]'
@@ -290,7 +290,7 @@ export function PunjabLegalUpdatesClient() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.searchPlaceholder, language)}
                 aria-label="Search legal updates"
-                className="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+                className="w-full pl-9 pr-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
               />
             </div>
           </label>
@@ -303,7 +303,7 @@ export function PunjabLegalUpdatesClient() {
               value={courtFilter}
               onChange={(e) => setCourtFilter(e.target.value)}
               aria-label="Filter by court"
-              className="w-full px-3 py-2 min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allCourts, language)} ({queryResult.facets.byCourt.phhc + queryResult.facets.byCourt['supreme-court'] + queryResult.facets.byCourt['sangrur-sunam-district']})
@@ -324,7 +324,7 @@ export function PunjabLegalUpdatesClient() {
               value={topicFilter}
               onChange={(e) => setTopicFilter(e.target.value)}
               aria-label="Filter by topic"
-              className="w-full px-3 py-2 min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allTopics, language)}
@@ -345,7 +345,7 @@ export function PunjabLegalUpdatesClient() {
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
               aria-label="Filter by editorial stage"
-              className="w-full px-3 py-2 min-h-[42px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allStages, language)}
@@ -481,7 +481,7 @@ export function PunjabLegalUpdatesClient() {
                     <Link
                       key={mapId}
                       href={`/law-comparison?mapping=${encodeURIComponent(mapId)}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--link-color)] hover:bg-[var(--bg-surface)] min-h-[36px]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--link-color)] hover:bg-[var(--bg-surface)] min-h-11"
                     >
                       <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Phase 41: {mapId}</span>
@@ -491,14 +491,14 @@ export function PunjabLegalUpdatesClient() {
                     <React.Fragment key={caseId}>
                       <Link
                         href={`/judgment-search?q=${encodeURIComponent(caseId)}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[36px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
                       >
                         <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Phase 42 Search</span>
                       </Link>
                       <Link
                         href={`/precedent-intelligence?caseId=${encodeURIComponent(caseId)}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[36px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
                       >
                         <GitBranch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Phase 43 Chain</span>
@@ -513,7 +513,7 @@ export function PunjabLegalUpdatesClient() {
                     type="button"
                     onClick={() => toggleAudit(item.id)}
                     aria-expanded={auditOpen}
-                    className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--link-color)] min-h-[36px]"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--link-color)] min-h-11"
                   >
                     <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.verificationAuditHeading, language)}</span>
@@ -595,7 +595,7 @@ export function PunjabLegalUpdatesClient() {
                 },
               })
             }
-            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[40px]"
+            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
           >
             Test URL-Only (422)
           </button>
@@ -622,7 +622,7 @@ export function PunjabLegalUpdatesClient() {
                 },
               })
             }
-            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[40px]"
+            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
           >
             Test Forbidden good_law (422)
           </button>
@@ -649,7 +649,7 @@ export function PunjabLegalUpdatesClient() {
                 },
               })
             }
-            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-[40px]"
+            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:border-[var(--border-ornamental)] min-h-11"
           >
             Test Stage Skip (422)
           </button>
@@ -677,7 +677,7 @@ export function PunjabLegalUpdatesClient() {
                 },
               })
             }
-            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+            className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
           >
             Test Valid Sole-Owner 4-Part (200)
           </button>
@@ -777,7 +777,7 @@ export function PunjabLegalUpdatesClient() {
             type="button"
             disabled={gateBusy}
             onClick={runCustomGateSubmit}
-            className="px-4 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+            className="px-4 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
           >
             {gateBusy ? 'Validating…' : 'Submit Custom Gate Check'}
           </button>

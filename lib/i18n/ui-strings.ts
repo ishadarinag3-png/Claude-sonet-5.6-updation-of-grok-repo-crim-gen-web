@@ -117,6 +117,7 @@ export interface UiStrings {
     openGlobalSearch: string;
     toggleExploreDrawer: string;
     primaryNavAria: string;
+    skipToContent: string;
   };
   courses: {
     practiceDirectories: string;
@@ -304,6 +305,7 @@ const EN_STRINGS: UiStrings = {
     openGlobalSearch: 'Open global academy search',
     toggleExploreDrawer: 'Toggle explore academy navigation drawer',
     primaryNavAria: 'Primary Header Navigation',
+    skipToContent: 'Skip to main content',
   },
   courses: {
     practiceDirectories: 'Practice Directories',
@@ -492,6 +494,7 @@ const PA_STRINGS: UiStrings = {
     openGlobalSearch: 'ਅਕੈਡਮੀ ਦੀ ਸਾਂਝੀ ਖੋਜ ਖੋਲ੍ਹੋ',
     toggleExploreDrawer: 'ਅਕੈਡਮੀ ਵੇਖੋ ਮੀਨੂ ਖੋਲ੍ਹੋ/ਬੰਦ ਕਰੋ',
     primaryNavAria: 'ਮੁੱਖ ਹੈੱਡਰ ਨੇਵੀਗੇਸ਼ਨ',
+    skipToContent: 'ਮੁੱਖ ਸਮੱਗਰੀ ਤੇ ਜਾਓ',
   },
   courses: {
     practiceDirectories: 'ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ',
@@ -680,6 +683,7 @@ const HI_STRINGS: UiStrings = {
     openGlobalSearch: 'अकादमी की एकीकृत खोज खोलें',
     toggleExploreDrawer: 'अकादमी देखें मेनू खोलें/बंद करें',
     primaryNavAria: 'प्राथमिक हेडर नेविगेशन',
+    skipToContent: 'मुख्य सामग्री पर जाएं',
   },
   courses: {
     practiceDirectories: 'अभ्यास निर्देशिकाएँ',

@@ -85,7 +85,7 @@ export function JudgmentsHomeSection() {
 
                   <Link
                     href={`/judgments/${j.slug}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap shrink-0 self-start lg:self-center min-h-[40px]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap shrink-0 self-start lg:self-center min-h-11"
                   >
                     <Scale className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Inspect Template</span>
@@ -112,7 +112,7 @@ export function JudgmentsHomeSection() {
             </div>
             <Link
               href="/daily-judgments"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap self-start sm:self-end min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap self-start sm:self-end min-h-11"
             >
               <span>Open Daily Judgments Entry Page</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

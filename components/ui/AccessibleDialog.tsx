@@ -77,7 +77,7 @@ export function AccessibleDialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex items-center justify-center w-10 h-10 border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] shrink-0"
+            className="inline-flex items-center justify-center w-11 h-11 border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -419,7 +419,7 @@ export function GlobalSearchDialog({
                 type="button"
                 suppressHydrationWarning
                 onClick={() => setQuery(preset)}
-                className="px-2 py-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors"
+                className="inline-flex items-center min-h-11 px-3 py-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors"
               >
                 {preset}
               </button>

@@ -81,7 +81,7 @@ export function PracticeDirectoriesSection() {
                   suppressHydrationWarning
                   aria-pressed={directoryFilter === tab.id}
                   onClick={() => setDirectoryFilter(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap min-h-[36px] ${
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap min-h-11 ${
                     directoryFilter === tab.id
                       ? 'bg-[var(--accent-burgundy)] text-white'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

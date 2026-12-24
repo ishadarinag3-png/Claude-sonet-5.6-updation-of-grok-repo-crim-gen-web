@@ -169,7 +169,7 @@ export function PracticeHubClient() {
                   onClick={() => setViewLanguage(opt.id)}
                   aria-pressed={active}
                   className={
-                    'px-3 py-1.5 text-xs font-semibold transition-colors min-h-[36px] ' +
+                    'px-3 py-1.5 text-xs font-semibold transition-colors min-h-11 ' +
                     (active
                       ? 'bg-[var(--accent-burgundy)] text-white'
                       : 'text-[var(--ink-primary)] hover:bg-[var(--bg-surface)]')
@@ -280,7 +280,7 @@ export function PracticeHubClient() {
             onClick={() => setActiveDomain('all')}
             aria-pressed={activeDomain === 'all'}
             className={
-              'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-[36px] ' +
+              'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-11 ' +
               (activeDomain === 'all'
                 ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                 : 'bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]')
@@ -298,7 +298,7 @@ export function PracticeHubClient() {
                 onClick={() => setActiveDomain(domain)}
                 aria-pressed={active}
                 className={
-                  'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-[36px] ' +
+                  'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-11 ' +
                   (active
                     ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                     : 'bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]')
@@ -450,7 +450,7 @@ export function PracticeHubClient() {
                     }}
                     aria-pressed={isSelected}
                     className={
-                      'px-3 py-1.5 text-xs font-semibold transition-colors min-h-[36px] ' +
+                      'px-3 py-1.5 text-xs font-semibold transition-colors min-h-11 ' +
                       (isSelected
                         ? 'bg-[var(--accent-burgundy)] text-white'
                         : 'border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]')
@@ -464,7 +464,7 @@ export function PracticeHubClient() {
                       setActiveHubSlug(hub.slug);
                       setActiveDomain('all');
                     }}
-                    className="px-2.5 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-h-[36px]"
+                    className="px-2.5 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-h-11"
                   >
                     {strings.practiceHub.filterSearch}
                   </button>
@@ -501,14 +501,14 @@ export function PracticeHubClient() {
                 <button
                   type="button"
                   onClick={() => handleCompileStudyPack(selectedHubDetail.slug)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
                 >
                   <Printer className="w-4 h-4" aria-hidden="true" />
                   {strings.practiceHub.compileStudyPack}
                 </button>
                 <Link
                   href={selectedHubDetail.primaryModuleHref}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
                 >
                   {strings.practiceHub.launchPrimaryModule}
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

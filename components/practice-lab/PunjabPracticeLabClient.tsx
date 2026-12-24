@@ -377,7 +377,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 suppressHydrationWarning
                 aria-pressed={language === lang}
                 onClick={() => setLanguage(lang)}
-                className={`px-2.5 py-1.5 text-xs font-medium min-h-[34px] ${
+                className={`px-2.5 py-1.5 text-xs font-medium min-h-11 ${
                   language === lang
                     ? 'bg-[var(--accent-burgundy)] text-white'
                     : 'border border-[var(--border-hairline)] text-[var(--ink-secondary)]'
@@ -552,7 +552,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
               suppressHydrationWarning
               aria-pressed={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold min-h-[42px] transition-colors ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold min-h-11 transition-colors ${
                 active
                   ? 'bg-[var(--accent-burgundy)] text-white'
                   : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

@@ -235,55 +235,55 @@ export function CoursesDirectoryClient() {
         <span className="font-semibold uppercase tracking-wider text-[var(--ink-muted)]">{strings.courses.jumpToSubject}</span>
         <a
           href="#phase11-complaint-to-police-report"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 11 · Complaint to Police Report
         </a>
         <a
           href="#phase12-custody-bail-offices"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 12 · Custody, Bail &amp; Court Offices
         </a>
         <a
           href="#phase13-medical-forensic-records"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 13 · Medical &amp; Forensic Records
         </a>
         <a
           href="#phase14-exhibits-electronic-evidence"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 14 · Exhibits &amp; Electronic Evidence
         </a>
         <a
           href="#phase15-trial-advocacy"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 15 · Trial Advocacy
         </a>
         <a
           href="#phase16-vigilance-ndps-arms"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 16 · Vigilance, NDPS &amp; Arms Act
         </a>
         <a
           href="#phase17-matrimonial-protective-remedies"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 17 · Matrimonial &amp; Protective Remedies
         </a>
         <a
           href="#phase18-motor-accidents-mact"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 18 · Motor Accidents &amp; MACT
         </a>
         <a
           href="#phase19-punjab-special-cyber-financial"
-          className="px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
+          className="inline-flex items-center min-h-11 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:underline"
         >
           Phase 19 · Punjab Special, Cyber &amp; Financial
         </a>
@@ -319,7 +319,7 @@ export function CoursesDirectoryClient() {
               suppressHydrationWarning
               aria-pressed={track === item.id}
               onClick={() => setTrack(item.id)}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
+              className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-11 ${
                 track === item.id
                   ? 'bg-[var(--accent-burgundy)] text-white'
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

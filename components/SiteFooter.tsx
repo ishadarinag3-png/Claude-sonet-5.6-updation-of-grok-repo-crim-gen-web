@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/legal-data';
+import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/official-sources';
 
 export function SiteFooter() {
   return (

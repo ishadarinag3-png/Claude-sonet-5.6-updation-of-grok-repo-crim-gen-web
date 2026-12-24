@@ -35,7 +35,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             aria-pressed={active}
             aria-label={m.label}
             onClick={() => setTheme(m.id)}
-            className={`inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
+            className={`inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 min-w-11 justify-center text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-11 ${
               active
                 ? 'bg-[var(--accent-burgundy)] text-white'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -81,7 +81,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
             aria-pressed={active}
             lang={opt.id === 'pa' ? 'pa' : opt.id === 'hi' ? 'hi' : 'en'}
             onClick={() => setLanguage(opt.id)}
-            className={`px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
+            className={`inline-flex items-center justify-center min-w-11 px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-11 ${
               active
                 ? 'bg-[var(--accent-navy)] text-white'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -148,7 +148,7 @@ export function ReadingToolbar({ showJurisdiction = true }: { showJurisdiction?:
                     suppressHydrationWarning
                     aria-pressed={readingWidth === w.id}
                     onClick={() => setReadingWidth(w.id)}
-                    className={`px-2 py-1 text-xs border transition-colors ${
+                    className={`inline-flex items-center justify-center min-h-11 min-w-11 px-2 py-1 text-xs border transition-colors ${
                       readingWidth === w.id
                         ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                         : 'border-[var(--border-hairline)] text-[var(--ink-secondary)]'
@@ -174,7 +174,7 @@ export function ReadingToolbar({ showJurisdiction = true }: { showJurisdiction?:
                     suppressHydrationWarning
                     aria-pressed={readingFontSize === s.id}
                     onClick={() => setReadingFontSize(s.id)}
-                    className={`px-2 py-1 text-xs border transition-colors ${
+                    className={`inline-flex items-center justify-center min-h-11 min-w-11 px-2 py-1 text-xs border transition-colors ${
                       readingFontSize === s.id
                         ? 'bg-[var(--accent-navy)] text-white border-[var(--accent-navy)]'
                         : 'border-[var(--border-hairline)] text-[var(--ink-secondary)]'
