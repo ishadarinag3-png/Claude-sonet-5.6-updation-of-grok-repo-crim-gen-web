@@ -52,3 +52,18 @@ partial, 6 placeholder/sample, 3 blocked, 1 not implemented); Bob baseline
 `1bb231a`, 0 commits, headless zero-output, P0 rescue not Bob's; Gate 0
 open; payments/external AI OFF; Firestore rules undeployed; **no commercial
 coverage claim**.
+
+## Refresh 2026-12-24 at canonical `060b80c` — VERIFIED (supersedes PENDING above)
+
+Freshly run at `060b80c`, tree clean before/after: unit **708 pass / 0 fail
+(106 files)**, security **7/7**, typecheck exit 0, lint exit 0, production
+build exit 0 (72/72 static pages). First Load JS: `/` 379 kB, `/courses`
+351 kB, `/judgment-search` 388 kB, `/judgments` 408 kB, `/daily-judgments`
+327 kB, lesson route `/courses/[courseSlug]/[lessonSlug]` **379 kB**
+(lesson-slim `aaee759` merged; was ~4.2 MB). Screenshot spot re-capture at
+`060b80c`: 36/36 EN/PA/HI × iPhone/desktop × home/judgment-search/pricing,
+axe **0 violations** (EN desktop+iPhone, 3 pages, initial DOM); residual
+joins absent, judgment-search guest jargon gone, pricing "1 seat" fixed,
+iPhone home ~9.6 screens. Still open: iPhone bilingual pill truncates to
+"EN+ਪੰ"; desktop home body overflow 1468px vs 1440 viewport (EN).
+Pack: `screenshot-pack/spot-2026-12-24-060b80c/`. Caveats unchanged above.

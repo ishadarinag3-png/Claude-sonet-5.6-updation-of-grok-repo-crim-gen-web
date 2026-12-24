@@ -131,3 +131,15 @@ public legal publication, data licensing, permanent deletion.
 - Verification at `060b80c` (unit/security/typecheck/lint/build) is pending
   the junior-1 result; last verified counts are recorded with their HEADs in
   `TEST-RESULTS.md` and must not be cited as `060b80c` results.
+
+## 8. Verification + spot capture at `060b80c` (2026-12-24, supersedes §1–2 counts)
+
+Unit **708/708**, security **7/7**, typecheck/lint/build pass, tree clean.
+First Load: home 379 kB, courses 351 kB, judgment-search 388 kB, judgments
+408 kB, daily-judgments 327 kB, lesson 379 kB. Spot pack
+`screenshot-pack/spot-2026-12-24-060b80c/`: 36/36, axe 0 violations (EN
+desktop+iPhone × 3 pages); joins/jargon/"1 seats" fixed, iPhone home ~9.6
+screens. Open residuals: bilingual pill truncation, desktop home body
+overflow (1468 vs 1440 EN) — assigned to `monkey/residual4`. Phases still
+0/65 verified; Bob baseline, 0 commits; Gate 0 open; payments/external AI
+OFF; no commercial coverage claim.
