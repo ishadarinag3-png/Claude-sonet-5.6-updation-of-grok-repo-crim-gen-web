@@ -83,7 +83,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={readingWidth === w}
                     onClick={() => setReadingWidth(w)}
-                    className={`px-3 py-2 text-xs font-medium border capitalize min-h-[40px] ${
+                    className={`px-3 py-2 text-xs font-medium border capitalize min-h-11 ${
                       readingWidth === w
                         ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                         : 'border-[var(--border-hairline)] text-[var(--ink-primary)]'
@@ -110,7 +110,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={readingFontSize === s.id}
                     onClick={() => setReadingFontSize(s.id)}
-                    className={`px-3 py-2 text-xs font-medium border min-h-[40px] ${
+                    className={`px-3 py-2 text-xs font-medium border min-h-11 ${
                       readingFontSize === s.id
                         ? 'bg-[var(--accent-navy)] text-white border-[var(--accent-navy)]'
                         : 'border-[var(--border-hairline)] text-[var(--ink-primary)]'
@@ -144,7 +144,7 @@ export default function SettingsPage() {
               disabled={prefersReducedMotion}
               aria-pressed={scalesMotionEnabled && !prefersReducedMotion}
               onClick={toggleScalesMotion}
-              className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] disabled:opacity-60 min-h-[40px]"
+              className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] disabled:opacity-60 min-h-11"
             >
               {scalesMotionEnabled && !prefersReducedMotion ? 'Pause Scales Motion' : 'Resume Scales Motion'}
             </button>
@@ -161,7 +161,7 @@ export default function SettingsPage() {
               type="button"
               aria-pressed={sidebarCollapsed}
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+              className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
               {sidebarCollapsed ? 'Expand Desktop Sidebar' : 'Collapse Desktop Sidebar'}
             </button>

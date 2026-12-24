@@ -37,6 +37,7 @@ const ibmMono = IBM_Plex_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 const notoGurmukhi = Noto_Sans_Gurmukhi({
@@ -51,6 +52,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
   weight: ['400', '500', '600', '700'],
   variable: '--font-devanagari',
   display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {

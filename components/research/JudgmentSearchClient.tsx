@@ -153,8 +153,8 @@ export function JudgmentSearchClient() {
             {LANG_OPTIONS.map((opt) => {
               const active = language === opt.id;
               const btnClass = active
-                ? 'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-[36px] bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
-                : 'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-[36px] bg-[var(--bg-elevated)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]';
+                ? 'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-11 bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
+                : 'px-3 py-1.5 text-xs font-semibold border transition-colors min-h-11 bg-[var(--bg-elevated)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]';
               return (
                 <button
                   key={opt.id}

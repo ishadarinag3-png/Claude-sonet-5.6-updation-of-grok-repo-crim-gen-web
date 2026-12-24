@@ -110,7 +110,7 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
             suppressHydrationWarning
             aria-pressed={language === lang}
             onClick={() => setLanguage(lang)}
-            className={`px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[36px] ${
+            className={`px-2.5 py-1.5 text-xs font-medium transition-colors min-h-11 ${
               language === lang
                 ? 'bg-[var(--accent-burgundy)] text-white'
                 : 'border border-[var(--border-hairline)] text-[var(--ink-secondary)]'
@@ -258,7 +258,7 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
                 <div className="shrink-0 flex items-center">
                   <Link
                     href={`/courses/${course.slug}/${lesson.slug}`}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors whitespace-nowrap min-h-[42px]"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors whitespace-nowrap min-h-11"
                   >
                     <span>{progress?.completed ? 'Review Chapter' : 'Open Chapter'}</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -324,7 +324,7 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setExpandedLessonId(isOpen ? null : item.id)}
-                      className="shrink-0 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[38px]"
+                      className="shrink-0 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
                     >
                       {isOpen ? 'Hide Briefing' : 'Read Briefing'}
                     </button>

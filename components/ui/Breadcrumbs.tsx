@@ -65,7 +65,7 @@ export function Breadcrumbs({
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="text-[var(--ink-muted)] hover:text-[var(--link-color)] transition-colors"
+                  className="inline-flex items-center min-h-11 px-1 -mx-1 text-[var(--ink-muted)] hover:text-[var(--link-color)] transition-colors"
                 >
                   {item.label}
                 </Link>
@@ -88,7 +88,7 @@ export function Breadcrumbs({
           <button
             type="button"
             onClick={handleHistoryBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-[36px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Back</span>
@@ -96,7 +96,7 @@ export function Breadcrumbs({
 
           <Link
             href={parentHref}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)] transition-colors min-h-[36px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11"
           >
             <CornerLeftUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{`Up to ${parentLabel}`}</span>
@@ -105,7 +105,7 @@ export function Breadcrumbs({
           {courseHref && courseLabel && (
             <Link
               href={courseHref}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors min-h-[36px]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors min-h-11"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{courseLabel}</span>
@@ -115,7 +115,7 @@ export function Breadcrumbs({
           {showRoadmapReturn && (
             <Link
               href="/#roadmap"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors min-h-[36px]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors min-h-11"
             >
               <Map className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Return to Roadmap (00–17)</span>
@@ -128,7 +128,7 @@ export function Breadcrumbs({
             {previousChapter && (
               <Link
                 href={previousChapter.href}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-[36px]"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-11"
               >
                 <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate max-w-[160px]">{previousChapter.label}</span>
@@ -137,7 +137,7 @@ export function Breadcrumbs({
             {nextChapter && (
               <Link
                 href={nextChapter.href}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-[36px]"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-11"
               >
                 <span className="truncate max-w-[160px]">{nextChapter.label}</span>
                 <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

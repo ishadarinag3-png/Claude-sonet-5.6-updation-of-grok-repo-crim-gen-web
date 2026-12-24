@@ -8,12 +8,7 @@ import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
 import { HeroSection } from '@/components/home/HeroSection';
 import { PracticalQuestionLauncher } from '@/components/home/PracticalQuestionLauncher';
 import { ContinueLearningSection } from '@/components/home/ContinueLearningSection';
-import { CriminalRoadmapSection } from '@/components/CriminalRoadmapSection';
-import { PracticeDirectoriesSection } from '@/components/home/PracticeDirectoriesSection';
 import { EvidenceSpotlightSection } from '@/components/home/EvidenceSpotlightSection';
-import { JudgmentsHomeSection } from '@/components/home/JudgmentsHomeSection';
-import { TerminologyOfDaySection } from '@/components/home/TerminologyOfDaySection';
-import { DashboardAndToolsSection } from '@/components/home/DashboardAndToolsSection';
 import { CollapsibleHomeSection } from '@/components/home/CollapsibleHomeSection';
 
 /**
@@ -22,6 +17,26 @@ import { CollapsibleHomeSection } from '@/components/home/CollapsibleHomeSection
  * server rendering stays on so all content remains in the HTML.
  */
 const workbenchLoading = () => <div aria-hidden="true" className="min-h-[320px]" />;
+const CriminalRoadmapSection = dynamic(
+  () => import('@/components/CriminalRoadmapSection').then((m) => m.CriminalRoadmapSection),
+  { loading: workbenchLoading },
+);
+const PracticeDirectoriesSection = dynamic(
+  () => import('@/components/home/PracticeDirectoriesSection').then((m) => m.PracticeDirectoriesSection),
+  { loading: workbenchLoading },
+);
+const TerminologyOfDaySection = dynamic(
+  () => import('@/components/home/TerminologyOfDaySection').then((m) => m.TerminologyOfDaySection),
+  { loading: workbenchLoading },
+);
+const DashboardAndToolsSection = dynamic(
+  () => import('@/components/home/DashboardAndToolsSection').then((m) => m.DashboardAndToolsSection),
+  { loading: workbenchLoading },
+);
+const JudgmentsHomeSection = dynamic(
+  () => import('@/components/home/JudgmentsHomeSection').then((m) => m.JudgmentsHomeSection),
+  { loading: workbenchLoading },
+);
 const StatuteTransitionSection = dynamic(
   () => import('@/components/home/StatuteTransitionSection').then((m) => m.StatuteTransitionSection),
   { loading: workbenchLoading },

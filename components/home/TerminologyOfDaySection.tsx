@@ -116,7 +116,7 @@ export function TerminologyOfDaySection() {
                 value={glossaryFilter}
                 onChange={(e) => setGlossaryFilter(e.target.value)}
                 placeholder="Filter Roman Punjabi, ਗੁਰਮੁਖੀ or English..."
-                className="w-full pl-9 pr-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:border-[var(--accent-burgundy)] min-h-[40px]"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:border-[var(--accent-burgundy)] min-h-11"
               />
             </div>
           </div>

@@ -220,7 +220,7 @@ export function CourtWorkflowsClient() {
                 type="button"
                 onClick={() => setLanguage(opt.id)}
                 aria-pressed={language === opt.id}
-                className={`px-2.5 py-1 text-xs font-semibold transition-colors min-h-[32px] ${
+                className={`px-2.5 py-1 text-xs font-semibold transition-colors min-h-11 ${
                   language === opt.id
                     ? 'bg-[var(--accent-burgundy)] text-white'
                     : 'text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
@@ -574,7 +574,7 @@ export function CourtWorkflowsClient() {
                     courtFilter: preset.courtFilter,
                   })
                 }
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors min-h-11"
               >
                 {formatWorkflowText(preset.label, language)}
               </button>
@@ -601,7 +601,7 @@ export function CourtWorkflowsClient() {
               id="alert-target-type"
               value={alertTargetType}
               onChange={(e) => setAlertTargetType(e.target.value as AlertTargetType)}
-              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[42px]"
+              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
             >
               <option value="statute">Statutory Section (BNSS/BNS/BSA)</option>
               <option value="precedent">Precedent Case / Link ID</option>
@@ -622,7 +622,7 @@ export function CourtWorkflowsClient() {
               value={alertQuery}
               onChange={(e) => setAlertQuery(e.target.value)}
               placeholder="e.g. BNSS 482, BSA 63, ndps, prec-sample-bail-checklist"
-              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[42px]"
+              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
             />
           </div>
 
@@ -639,7 +639,7 @@ export function CourtWorkflowsClient() {
               onChange={(e) =>
                 setAlertCourtFilter(e.target.value as LegalUpdateCourt | 'all')
               }
-              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-[42px]"
+              className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
             >
               <option value="all">All Courts</option>
               <option value="phhc">P&amp;H High Court</option>
@@ -652,7 +652,7 @@ export function CourtWorkflowsClient() {
             <button
               type="submit"
               disabled={evaluatingAlert}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-60 min-h-[42px]"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-60 min-h-11"
             >
               <BellRing className="w-4 h-4" aria-hidden="true" />
               <span>{evaluatingAlert ? 'Evaluating...' : 'Evaluate Watch Rule'}</span>

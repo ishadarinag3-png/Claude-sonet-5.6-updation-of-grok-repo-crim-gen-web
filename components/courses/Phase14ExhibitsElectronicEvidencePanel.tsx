@@ -471,7 +471,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
               <input id="phase14-current-hash" value={currentHash} onChange={(e) => setCurrentHash(e.target.value)} className={inputCls + ' font-mono-legal'} spellCheck={false} />
             </div>
           </div>
-          <button type="button" onClick={handleCheckHash} className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]">
+          <button type="button" onClick={handleCheckHash} className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11">
             Compare Hash Values
           </button>
           {hashError && <p role="alert" className="text-xs text-[var(--status-danger-fg)]">{hashError}</p>}
@@ -500,7 +500,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
               ))}
             </select>
           </div>
-          <button type="button" onClick={handleAnalyzeChain} className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]">
+          <button type="button" onClick={handleAnalyzeChain} className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11">
             Analyse Chain of Custody
           </button>
           {chainError && <p role="alert" className="text-xs text-[var(--status-danger-fg)]">{chainError}</p>}
@@ -623,7 +623,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
               type="button"
               disabled={assessmentBusy}
               onClick={handleGradeAssessment}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {assessmentBusy ? 'Grading...' : 'Grade Phase 14 Assessment'}
             </button>
@@ -678,12 +678,12 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
                 type="button"
                 disabled={briefBusy}
                 onClick={handleCompileBrief}
-                className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+                className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
               >
                 {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
               </button>
               {compiledBrief && (
-                <button type="button" onClick={() => window.print()} className="px-4 py-2 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-[40px]">
+                <button type="button" onClick={() => window.print()} className="px-4 py-2 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11">
                   Print Study Brief
                 </button>
               )}

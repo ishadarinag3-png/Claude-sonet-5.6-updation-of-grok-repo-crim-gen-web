@@ -387,7 +387,7 @@ export function AdvancedLegalTutorPanel({
               onClick={() => onLanguageChange(choice.id)}
               aria-pressed={language === choice.id}
               data-testid={`phase63-lang-${choice.id}`}
-              className={`px-2.5 py-1.5 text-xs font-semibold border min-h-[36px] ${
+              className={`px-2.5 py-1.5 text-xs font-semibold border min-h-11 ${
                 language === choice.id
                   ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                   : 'bg-[var(--bg-paper)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]'
@@ -423,7 +423,7 @@ export function AdvancedLegalTutorPanel({
               aria-selected={isSelected}
               data-testid={`phase63-tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border transition-colors min-h-[40px] ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border transition-colors min-h-11 ${
                 isSelected
                   ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                   : 'bg-[var(--bg-paper)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]'
@@ -456,7 +456,7 @@ export function AdvancedLegalTutorPanel({
                   if (e.key === 'Enter') void runVerification();
                 }}
                 placeholder="BNSS 482, CrPC 438, BSA 63, IPC 420..."
-                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               />
             </div>
             <div className="md:col-span-5 space-y-1">
@@ -472,7 +472,7 @@ export function AdvancedLegalTutorPanel({
                 value={officialUrl}
                 onChange={(e) => setOfficialUrl(e.target.value)}
                 placeholder="https://www.indiacode.nic.in/..."
-                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               />
             </div>
             <div className="md:col-span-2">
@@ -481,7 +481,7 @@ export function AdvancedLegalTutorPanel({
                 onClick={() => void runVerification()}
                 disabled={verifying}
                 data-testid="phase63-verify-btn"
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px] disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11 disabled:opacity-60"
               >
                 <Search className="w-4 h-4" aria-hidden="true" />
                 {verifying ? 'Checking...' : 'Verify'}
@@ -748,7 +748,7 @@ export function AdvancedLegalTutorPanel({
                 onClick={() => void handleSubmitSocraticStep()}
                 disabled={evaluatingStep}
                 data-testid="phase63-submit-socratic"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--accent-burgundy)] text-white min-h-[40px] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--accent-burgundy)] text-white min-h-11 disabled:opacity-60"
               >
                 <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 {evaluatingStep ? 'Evaluating...' : 'Submit Socratic Response'}
@@ -758,7 +758,7 @@ export function AdvancedLegalTutorPanel({
                   type="button"
                   onClick={() => handleAdvanceStep(socraticEvaluation.nextStepIndex!)}
                   data-testid="phase63-next-socratic-step"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--bg-surface)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--bg-surface)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11"
                 >
                   Next Socratic Step ({socraticEvaluation.nextStepIndex + 1}/
                   {activeDrill.steps.length})
@@ -824,7 +824,7 @@ export function AdvancedLegalTutorPanel({
                 value={termQuery}
                 onChange={(e) => setTermQuery(e.target.value)}
                 placeholder="Search bail, BSA 63, Mens Rea, Audi alteram, ਜ਼ਮਾਨਤ..."
-                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               />
             </div>
             <div className="md:col-span-3">
@@ -838,7 +838,7 @@ export function AdvancedLegalTutorPanel({
                 id="phase63-term-category"
                 value={termCategory}
                 onChange={(e) => setTermCategory(e.target.value as GlossaryCategory | 'all')}
-                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               >
                 <option value="all">All Categories ({ADVANCED_LEGAL_GLOSSARY.length})</option>
                 <option value="criminal_procedure">Criminal Procedure</option>
@@ -862,7 +862,7 @@ export function AdvancedLegalTutorPanel({
                     e.target.value as StatutoryCorrespondenceCategory | 'all'
                   )
                 }
-                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               >
                 <option value="all">All 4 Statuses</option>
                 <option value="equivalent">Equivalent</option>
@@ -958,7 +958,7 @@ export function AdvancedLegalTutorPanel({
               onClick={() => void runSafetyLockSelfTest()}
               disabled={runningSafetyTest}
               data-testid="phase63-run-422-test"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--accent-burgundy)] text-white min-h-[40px] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--accent-burgundy)] text-white min-h-11 disabled:opacity-60"
             >
               <Lock className="w-4 h-4" aria-hidden="true" />
               {runningSafetyTest ? 'Running HTTP 422 Probes...' : 'Run Live HTTP 422 Self-Test'}
@@ -1002,7 +1002,7 @@ export function AdvancedLegalTutorPanel({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11"
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                 Print Study Sheet
@@ -1010,7 +1010,7 @@ export function AdvancedLegalTutorPanel({
               <button
                 type="button"
                 onClick={() => void handleCopySummary()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--ink-primary)] min-h-11"
               >
                 {copiedSummary ? 'Copied Summary' : 'Copy Summary Text'}
               </button>

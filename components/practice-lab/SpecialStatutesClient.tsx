@@ -144,7 +144,7 @@ export function SpecialStatutesClient() {
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Filter special criminal statutes"
             placeholder="Filter by statute name (NDPS, POCSO, PMLA, Parole, Excise...)"
-            className="w-full pl-9 pr-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+            className="w-full pl-9 pr-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
           />
         </div>
 
@@ -160,7 +160,7 @@ export function SpecialStatutesClient() {
                 e.target.value as SpecialStatuteWorkspace['categoryGroup'] | 'all'
               )
             }
-            className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+            className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
           >
             {(
               Object.keys(CATEGORY_LABELS) as Array<
@@ -397,7 +397,7 @@ export function SpecialStatutesClient() {
                 <button
                   type="button"
                   onClick={handleSimulateSourceBump}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--accent-burgundy)] text-white font-semibold hover:bg-[var(--accent-burgundy-hover)] min-h-[38px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--accent-burgundy)] text-white font-semibold hover:bg-[var(--accent-burgundy-hover)] min-h-11"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Simulate Source Update</span>
@@ -405,7 +405,7 @@ export function SpecialStatutesClient() {
                 <button
                   type="button"
                   onClick={handleResetSourceDemo}
-                  className="px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-h-[38px]"
+                  className="px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-h-11"
                 >
                   Reset
                 </button>

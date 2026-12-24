@@ -36,7 +36,7 @@ export function EmptyState({
       {actionHref && actionLabel ? (
         <Link
           href={actionHref}
-          className="mt-1 inline-flex items-center px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-[40px]"
+          className="mt-1 inline-flex items-center px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-11"
         >
           {actionLabel}
         </Link>
@@ -44,7 +44,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-1 inline-flex items-center px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity min-h-[40px]"
+          className="mt-1 inline-flex items-center px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity min-h-11"
         >
           {actionLabel}
         </button>
@@ -96,7 +96,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-[40px]"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-11"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Try Again</span>

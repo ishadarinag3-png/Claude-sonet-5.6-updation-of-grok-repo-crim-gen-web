@@ -272,7 +272,7 @@ export function LocalityGovernancePanel({
                       }
                       aria-label={`Withdrawal reason for ${fact.title}`}
                       placeholder="Reason for withdrawing this single fact (e.g., Counter shifted per latest notice)..."
-                      className="flex-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+                      className="flex-1 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
                     />
                     <button
                       type="button"
@@ -285,7 +285,7 @@ export function LocalityGovernancePanel({
                           fact.title
                         )
                       }
-                      className="px-3.5 py-2 bg-[var(--accent-burgundy)] text-white font-semibold hover:bg-[var(--accent-burgundy-hover)] min-h-[38px] shrink-0 disabled:opacity-60"
+                      className="px-3.5 py-2 bg-[var(--accent-burgundy)] text-white font-semibold hover:bg-[var(--accent-burgundy-hover)] min-h-11 shrink-0 disabled:opacity-60"
                     >
                       {busyFactId === fact.factId ? 'Saving...' : 'Withdraw This Fact Only'}
                     </button>
@@ -302,7 +302,7 @@ export function LocalityGovernancePanel({
                         fact.title
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-semibold hover:border-[var(--accent-burgundy)] min-h-[38px]"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-semibold hover:border-[var(--accent-burgundy)] min-h-11"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>

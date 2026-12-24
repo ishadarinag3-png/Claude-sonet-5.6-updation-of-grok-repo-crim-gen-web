@@ -583,7 +583,7 @@ export function Phase15TrialAdvocacyPanel() {
         <button
           type="button"
           onClick={handleBuildPlan}
-          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
         >
           Build 3-Step Confrontation Plan
         </button>
@@ -714,7 +714,7 @@ export function Phase15TrialAdvocacyPanel() {
               type="button"
               disabled={assessmentBusy}
               onClick={handleGradeAssessment}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {assessmentBusy ? 'Grading...' : 'Grade Phase 15 Assessment'}
             </button>
@@ -768,7 +768,7 @@ export function Phase15TrialAdvocacyPanel() {
               type="button"
               disabled={briefBusy}
               onClick={handleCompileBrief}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
             </button>
@@ -834,7 +834,7 @@ export function Phase15TrialAdvocacyPanel() {
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 8 HTTP 422 Checks'}
               </button>

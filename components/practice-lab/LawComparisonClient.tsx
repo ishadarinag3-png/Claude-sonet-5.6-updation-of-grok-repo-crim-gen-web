@@ -230,7 +230,7 @@ export function LawComparisonClient() {
               value={engineQuery}
               onChange={(e) => setEngineQuery(e.target.value)}
               placeholder="e.g. 420 IPC, 318 BNS, 438, 63 BSA"
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             />
           </div>
 
@@ -242,7 +242,7 @@ export function LawComparisonClient() {
               id="phase41-axis"
               value={engineAxis}
               onChange={(e) => setEngineAxis(e.target.value as StatuteAxis | 'all')}
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="all">All Pairs (IPC/BNS · CrPC/BNSS · IEA/BSA)</option>
               <option value="ipc-bns">IPC 1860 ↔ BNS 2023</option>
@@ -259,7 +259,7 @@ export function LawComparisonClient() {
               id="phase41-direction"
               value={engineDirection}
               onChange={(e) => setEngineDirection(e.target.value as LookupDirection)}
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="both">Bidirectional (Old ↔ New)</option>
               <option value="legacy-to-new">Legacy → New (IPC/CrPC/IEA → BNS/BNSS/BSA)</option>
@@ -277,7 +277,7 @@ export function LawComparisonClient() {
               onChange={(e) =>
                 setEngineCorrespondence(e.target.value as StatutoryCorrespondenceCategory | 'all')
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="all">All 4 Categories</option>
               {STATUTORY_CORRESPONDENCE_CATEGORIES.map((cat) => (
@@ -416,7 +416,7 @@ export function LawComparisonClient() {
               onChange={(e) =>
                 setRelationshipFilter(e.target.value as ComparisonRelationshipType | 'all')
               }
-              className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+              className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="all">All Relationship Types</option>
               {(Object.keys(RELATIONSHIP_LABELS) as ComparisonRelationshipType[]).map((key) => (
@@ -619,7 +619,7 @@ export function LawComparisonClient() {
               onChange={(e) =>
                 setAnalyzerInput((prev) => ({ ...prev, allegedConductDate: e.target.value }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             />
           </div>
 
@@ -634,7 +634,7 @@ export function LawComparisonClient() {
               onChange={(e) =>
                 setAnalyzerInput((prev) => ({ ...prev, commencementOrFirDate: e.target.value }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             />
           </div>
 
@@ -649,7 +649,7 @@ export function LawComparisonClient() {
               onChange={(e) =>
                 setAnalyzerInput((prev) => ({ ...prev, evidenceEventDate: e.target.value }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             />
           </div>
 
@@ -666,7 +666,7 @@ export function LawComparisonClient() {
                   pendingBeforeCutoff: e.target.value as 'yes' | 'no' | 'unknown',
                 }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="yes">Yes — Pending prior to 01 July 2024</option>
               <option value="no">No — Commenced on or after 01 July 2024</option>
@@ -687,7 +687,7 @@ export function LawComparisonClient() {
                   proceduralStage: e.target.value as TransitionalApplicabilityInput['proceduralStage'],
                 }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="investigation">Investigation / Remand</option>
               <option value="trial">Trial / Inquiry</option>
@@ -709,7 +709,7 @@ export function LawComparisonClient() {
                   selectedComparisonId: e.target.value || undefined,
                 }))
               }
-              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[40px]"
+              className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
             >
               <option value="">None (Evaluate Dates &amp; Savings Only)</option>
               {LAW_COMPARISON_ENTRIES.map((e) => (

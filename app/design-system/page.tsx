@@ -110,26 +110,26 @@ export default function DesignSystemShowcasePage() {
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  className="px-4 py-2.5 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-[40px]"
+                  className="px-4 py-2.5 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-11"
                 >
                   Primary Burgundy Action
                 </button>
                 <button
                   type="button"
-                  className="px-4 py-2.5 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-[40px]"
+                  className="px-4 py-2.5 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-11"
                 >
                   Secondary Navy Action
                 </button>
                 <button
                   type="button"
-                  className="px-4 py-2.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+                  className="px-4 py-2.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
                 >
                   Outlined Surface Action
                 </button>
                 <button
                   type="button"
                   disabled
-                  className="px-4 py-2.5 text-xs font-medium bg-[var(--state-disabled-bg)] text-[var(--state-disabled-text)] cursor-not-allowed min-h-[40px]"
+                  className="px-4 py-2.5 text-xs font-medium bg-[var(--state-disabled-bg)] text-[var(--state-disabled-text)] cursor-not-allowed min-h-11"
                 >
                   Disabled Control
                 </button>

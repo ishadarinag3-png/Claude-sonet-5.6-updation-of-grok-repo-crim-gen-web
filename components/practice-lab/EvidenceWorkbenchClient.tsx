@@ -474,7 +474,7 @@ export function EvidenceWorkbenchClient() {
                                 }))
                               }
                               aria-pressed={val === option}
-                              className={`px-3 py-1.5 text-xs border transition-colors min-h-[36px] ${
+                              className={`px-3 py-1.5 text-xs border transition-colors min-h-11 ${
                                 val === option
                                   ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white font-semibold'
                                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

@@ -228,7 +228,7 @@ export function VerificationAuditClient() {
                   onClick={() => setLanguage(opt.id)}
                   aria-pressed={active}
                   className={
-                    'px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors min-h-[36px] ' +
+                    'px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors min-h-11 ' +
                     (active
                       ? 'bg-[var(--accent-burgundy)] text-white border-[var(--accent-burgundy)]'
                       : 'bg-[var(--bg-canvas)] text-[var(--ink-primary)] border-[var(--border-subtle)] hover:border-[var(--accent-burgundy)]')
@@ -334,7 +334,7 @@ export function VerificationAuditClient() {
           <button
             type="button"
             onClick={handleCompilePrintableSummary}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-burgundy)] text-white px-4 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity min-h-[40px]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-burgundy)] text-white px-4 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity min-h-11"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             Compile Printable Audit Summary
@@ -668,7 +668,7 @@ export function VerificationAuditClient() {
                 type="button"
                 disabled={submitting}
                 onClick={() => submitReview()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-burgundy)] text-white px-4 py-2.5 text-xs font-semibold hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-burgundy)] text-white px-4 py-2.5 text-xs font-semibold hover:opacity-95 disabled:opacity-50 min-h-11"
               >
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 {submitting ? 'Evaluating…' : 'Evaluate Editorial Decision'}
@@ -678,7 +678,7 @@ export function VerificationAuditClient() {
                 type="button"
                 disabled={submitting}
                 onClick={() => submitReview({ targetStatus: 'good_law' })}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] px-3.5 py-2.5 text-xs font-semibold hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[40px]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] px-3.5 py-2.5 text-xs font-semibold hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                 Test HTTP 422 (good_law)
@@ -693,7 +693,7 @@ export function VerificationAuditClient() {
                     relevantParagraphsVerified: false,
                   })
                 }
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] px-3.5 py-2.5 text-xs font-semibold hover:border-[var(--accent-burgundy)] transition-colors min-h-[40px]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] px-3.5 py-2.5 text-xs font-semibold hover:border-[var(--accent-burgundy)] transition-colors min-h-11"
               >
                 Test HTTP 422 (Partial 3/4)
               </button>

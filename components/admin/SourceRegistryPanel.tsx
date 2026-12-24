@@ -395,7 +395,7 @@ export function SourceRegistryPanel({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] min-h-11"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{busy ? 'Saving Source...' : 'Save Source Registry Entry'}</span>

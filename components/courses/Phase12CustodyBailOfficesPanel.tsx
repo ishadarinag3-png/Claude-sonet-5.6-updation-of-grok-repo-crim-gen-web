@@ -528,7 +528,7 @@ export function Phase12CustodyBailOfficesPanel() {
         <button
           type="button"
           onClick={handleComputeTimeline}
-          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
         >
           Compute Default Bail Timeline
         </button>
@@ -578,7 +578,7 @@ export function Phase12CustodyBailOfficesPanel() {
               aria-pressed={localityFilter === loc}
               data-testid={`phase12-locality-${loc}`}
               onClick={() => setLocalityFilter(loc)}
-              className={`px-3 py-1.5 text-xs font-semibold border min-h-[36px] ${
+              className={`px-3 py-1.5 text-xs font-semibold border min-h-11 ${
                 localityFilter === loc
                   ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
@@ -745,7 +745,7 @@ export function Phase12CustodyBailOfficesPanel() {
               type="button"
               disabled={assessmentBusy}
               onClick={handleGradeAssessment}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {assessmentBusy ? 'Grading...' : 'Grade Phase 12 Assessment'}
             </button>
@@ -814,7 +814,7 @@ export function Phase12CustodyBailOfficesPanel() {
               type="button"
               disabled={briefBusy}
               onClick={handleCompileBrief}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
             </button>
@@ -884,7 +884,7 @@ export function Phase12CustodyBailOfficesPanel() {
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 7 HTTP 422 Checks'}
               </button>

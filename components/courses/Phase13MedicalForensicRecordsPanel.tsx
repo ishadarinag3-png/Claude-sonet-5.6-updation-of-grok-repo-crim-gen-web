@@ -546,7 +546,7 @@ export function Phase13MedicalForensicRecordsPanel() {
         <button
           type="button"
           onClick={handleInspectChain}
-          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
         >
           Inspect Chain of Custody
         </button>
@@ -682,7 +682,7 @@ export function Phase13MedicalForensicRecordsPanel() {
           type="button"
           disabled={assessmentBusy}
           onClick={handleGradeAssessment}
-          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+          className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
         >
           {assessmentBusy ? 'Grading...' : 'Grade Assessment'}
         </button>
@@ -734,7 +734,7 @@ export function Phase13MedicalForensicRecordsPanel() {
             type="button"
             disabled={briefBusy}
             onClick={handleCompileBrief}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11"
           >
             {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
           </button>
@@ -763,7 +763,7 @@ export function Phase13MedicalForensicRecordsPanel() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11"
               >
                 Print Study Brief
               </button>
@@ -781,7 +781,7 @@ export function Phase13MedicalForensicRecordsPanel() {
               type="button"
               disabled={selfTestBusy}
               onClick={handleRunSelfTest}
-              className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[36px]"
+              className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
             >
               {selfTestBusy ? 'Running...' : 'Run 7 HTTP 422 Checks'}
             </button>

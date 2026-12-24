@@ -757,7 +757,7 @@ export function PrecedentGovernancePanel({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white min-h-11"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{busy ? 'Saving Precedent...' : 'Save Reviewed Precedent'}</span>
@@ -1012,7 +1012,7 @@ export function PrecedentGovernancePanel({
           <button
             type="submit"
             disabled={busy}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white min-h-[40px]"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white min-h-11"
           >
             {busy ? 'Publishing Notice...' : 'Save Study Change Notice'}
           </button>

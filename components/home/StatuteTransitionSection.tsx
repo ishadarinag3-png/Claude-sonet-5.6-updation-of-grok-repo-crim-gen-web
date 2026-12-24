@@ -48,7 +48,7 @@ export function StatuteTransitionSection() {
                   suppressHydrationWarning
                   aria-pressed={transitionCategory === cat}
                   onClick={() => setTransitionCategory(cat)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-11 ${
                     transitionCategory === cat
                       ? 'bg-[var(--accent-navy)] text-white'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

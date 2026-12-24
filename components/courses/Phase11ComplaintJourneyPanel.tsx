@@ -641,7 +641,7 @@ export function Phase11ComplaintJourneyPanel() {
               type="button"
               disabled={assessmentBusy}
               onClick={handleGradeAssessment}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {assessmentBusy ? 'Grading...' : 'Grade Phase 11 Assessment'}
             </button>
@@ -707,7 +707,7 @@ export function Phase11ComplaintJourneyPanel() {
               type="button"
               disabled={briefBusy}
               onClick={handleCompileBrief}
-              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-[40px]"
+              className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 disabled:opacity-50 min-h-11"
             >
               {briefBusy ? 'Compiling...' : 'Compile Study Brief (filingReady: false)'}
             </button>
@@ -752,7 +752,7 @@ export function Phase11ComplaintJourneyPanel() {
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-[36px]"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 5 HTTP 422 Checks'}
               </button>

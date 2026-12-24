@@ -230,7 +230,7 @@ export function DraftingStudioClient() {
                 id="draft-forum"
                 value={forumId}
                 onChange={(e) => setForumId(e.target.value as CourtForumId)}
-                className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-[38px]"
+                className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)] min-h-11"
               >
                 {COURT_FORUM_PROFILES.map((f) => (
                   <option key={f.id} value={f.id}>

@@ -442,14 +442,14 @@ export function PrecedentLibraryClient() {
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               href="/notebook"
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
               <BookMarked className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               <span>Private Research Notebook</span>
             </Link>
             <Link
               href="/judgments"
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-[40px]"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-11"
             >
               <Scale className="w-4 h-4" aria-hidden="true" />
               <span>Daily Judgments Archive</span>
@@ -479,7 +479,7 @@ export function PrecedentLibraryClient() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border transition-colors min-h-[40px] ${
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border transition-colors min-h-11 ${
                   active
                     ? 'bg-[var(--accent-burgundy)] border-[var(--accent-burgundy)] text-white'
                     : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -510,11 +510,11 @@ export function PrecedentLibraryClient() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   aria-label="Search precedents by title, citation, court, or statutory section"
                   placeholder="Search by court, statutory section (52A NDPS, 531 BNSS, 63 BSA), or proposition..."
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 px-3 py-2 text-xs text-[var(--ink-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer min-h-[40px]">
+              <label className="inline-flex items-center gap-2 px-3 py-2 text-xs text-[var(--ink-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   checked={showWithdrawn}
@@ -529,7 +529,7 @@ export function PrecedentLibraryClient() {
               <button
                 type="button"
                 onClick={() => setCollectionFilter('all')}
-                className={`px-3 py-1.5 text-xs font-medium border min-h-[36px] ${
+                className={`px-3 py-1.5 text-xs font-medium border min-h-11 ${
                   collectionFilter === 'all'
                     ? 'bg-[var(--accent-navy)] text-white border-[var(--accent-navy)]'
                     : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'
@@ -542,7 +542,7 @@ export function PrecedentLibraryClient() {
                   key={tag}
                   type="button"
                   onClick={() => setCollectionFilter(tag)}
-                  className={`px-3 py-1.5 text-xs font-medium border min-h-[36px] ${
+                  className={`px-3 py-1.5 text-xs font-medium border min-h-11 ${
                     collectionFilter === tag
                       ? 'bg-[var(--accent-navy)] text-white border-[var(--accent-navy)]'
                       : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'
@@ -753,7 +753,7 @@ export function PrecedentLibraryClient() {
                             href={isSafeHttpUrl(activePrecedent.officialUrl)!}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)] min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)] min-h-11"
                           >
                             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Official Court Portal Link</span>
@@ -880,7 +880,7 @@ export function PrecedentLibraryClient() {
                             type="button"
                             disabled={savingCard}
                             onClick={() => void handleSaveResearchCard()}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white hover:opacity-95 min-h-11"
                           >
                             {savedCardMsg ? (
                               <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -933,7 +933,7 @@ export function PrecedentLibraryClient() {
                 id="compare-left"
                 value={compareLeftId}
                 onChange={(e) => setCompareLeftId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 {filterPublicPrecedents(precedents, { includeWithdrawn: true }).map((p) => (
                   <option key={p.precedentId} value={p.precedentId}>
@@ -950,7 +950,7 @@ export function PrecedentLibraryClient() {
                 id="compare-right"
                 value={compareRightId}
                 onChange={(e) => setCompareRightId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-[40px]"
+                className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 {filterPublicPrecedents(precedents, { includeWithdrawn: true }).map((p) => (
                   <option key={p.precedentId} value={p.precedentId}>
@@ -1064,7 +1064,7 @@ export function PrecedentLibraryClient() {
                 key={btn.id}
                 type="button"
                 onClick={() => setSourceClassFilter(btn.id)}
-                className={`px-3.5 py-2 text-xs font-semibold border min-h-[40px] ${
+                className={`px-3.5 py-2 text-xs font-semibold border min-h-11 ${
                   sourceClassFilter === btn.id
                     ? 'bg-[var(--accent-navy)] text-white border-[var(--accent-navy)]'
                     : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'
