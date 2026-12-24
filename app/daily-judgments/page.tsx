@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ExternalLink, Scale, ArrowRight, Search } from 'lucide-react';
 import { DAILY_JUDGMENT_PORTALS } from '@/lib/navigation/catalogue';
-import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/legal-data';
+import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/official-sources';
 import { OFFICIAL_COURT_DESK_TABS } from '@/lib/phase08/daily-judgments-adapters';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';

@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES, SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
+import { SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/sample-judgments';
 import { findArchiveJudgmentBySlug, isDraftVerificationPending } from '@/lib/judgments-archive';
 import { DOCUMENT_CLASS_LABELS } from '@/lib/phase08/daily-judgments-adapters';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -365,7 +366,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
           </h2>
           <div className="flex flex-wrap gap-2">
             {judgment.affectedLessonSlugs.map((lessonSlug) => {
-              const found = ACADEMY_COURSES.flatMap((c) =>
+              const found = ACADEMY_COURSE_METADATA.flatMap((c) =>
                 c.lessons.map((l) => ({ courseSlug: c.slug, lesson: l }))
               ).find((pair) => pair.lesson.slug === lessonSlug);
               if (!found) {

@@ -32,12 +32,12 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/official-sources';
 import {
-  OFFICIAL_AUTHORITATIVE_SOURCES,
   SAMPLE_JUDGMENTS,
   type JudgmentDocumentClass,
   type JudgmentRecord,
-} from '@/lib/legal-data';
+} from '@/lib/sample-judgments';
 import { J01_ARCHIVE_JUDGMENTS, isDraftVerificationPending } from '@/lib/judgments-archive';
 import {
   BNS_CUTOFF_ISO_DATE,

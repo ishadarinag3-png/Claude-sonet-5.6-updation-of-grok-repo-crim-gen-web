@@ -1,4 +1,4 @@
-import type { JudgmentDocumentClass, JudgmentRecord } from '@/lib/legal-data';
+import type { JudgmentDocumentClass, JudgmentRecord } from '@/lib/sample-judgments';
 import type { CourtDeskTabKey } from '@/lib/phase08/daily-judgments-adapters';
 
 export type JudgmentVerificationFilter = 'all' | 'verified' | 'sample';
