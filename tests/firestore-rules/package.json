@@ -1,0 +1,1 @@
+{"dependencies":{"@firebase/rules-unit-testing":"^6.0.0","firebase":"13.5.0"},"name":"clpa-firestore-rules-tests","private":true,"scripts":{"test":"node --test rules.test.mjs"},"type":"module"}
