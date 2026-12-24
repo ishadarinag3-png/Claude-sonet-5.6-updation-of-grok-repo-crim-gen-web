@@ -520,22 +520,42 @@ export async function withRequestTimeout<T>(
 }
 
 let ephemeralResearchSecret: Buffer | null = null;
+let ephemeralResearchSecretWarned = false;
 
+/**
+ * Research poll-token signing secret (SECURITY-AUDIT F10).
+ * Production fails closed: a configured RESEARCH_TOKEN_SECRET of at least
+ * 32 characters is mandatory and there is NO ephemeral fallback, whether or
+ * not external AI is currently enabled — a token must never be signed with
+ * a per-process secret that silently invalidates on restart or differs
+ * across instances. The ephemeral fallback is development/test only, is
+ * announced once on the console, and a too-short configured secret is
+ * ignored there rather than used as a weak signing key.
+ */
 function getResearchSigningSecret(): Buffer {
   const envSecret = process.env.RESEARCH_TOKEN_SECRET?.trim();
-  const productionAiEnabled =
-    process.env.NODE_ENV === 'production' && process.env.CLPA_EXTERNAL_AI_ENABLED === 'true';
-  if (productionAiEnabled && (!envSecret || envSecret.length < 32)) {
-    throw new AiGuardError(
-      'Research polling is unavailable: server signing secret is not configured.',
-      503
-    );
+  if (process.env.NODE_ENV === 'production') {
+    if (!envSecret || envSecret.length < 32) {
+      throw new AiGuardError(
+        'Research polling is unavailable: server signing secret is not configured.',
+        503
+      );
+    }
+    return Buffer.from(envSecret, 'utf8');
   }
-  if (envSecret && envSecret.length >= 16) {
+  if (envSecret && envSecret.length >= 32) {
     return Buffer.from(envSecret, 'utf8');
   }
   if (!ephemeralResearchSecret) {
     ephemeralResearchSecret = crypto.randomBytes(32);
+  }
+  if (!ephemeralResearchSecretWarned) {
+    ephemeralResearchSecretWarned = true;
+    console.warn(
+      '[CLPA env] RESEARCH_TOKEN_SECRET absent or under 32 characters; using an ephemeral ' +
+        'development-only research signing secret. Tokens will not survive a restart. ' +
+        'Production refuses to sign without a >=32 character secret.'
+    );
   }
   return ephemeralResearchSecret;
 }
