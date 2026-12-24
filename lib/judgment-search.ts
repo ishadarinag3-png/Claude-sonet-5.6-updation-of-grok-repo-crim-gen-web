@@ -421,7 +421,7 @@ const FROM_VERIFIED_SCI_DRAFT_RECORDS: IndexedJudgmentRecord[] = DRAFT_VERIFIED_
       pa: localized.pa,
       hi: localized.hi,
     },
-    summary: `${p.facts} ${p.reasoning} [Draft — Legal Verification Pending; grounded in official api.sci.gov.in PDF awaiting Sole-Owner 4-part review.]`,
+    summary: `${p.facts} ${p.reasoning} [Draft — checking still pending; based on the official Supreme Court PDF and awaiting owner review.]`,
     officialSourceUrl: p.officialUrl || 'https://www.sci.gov.in/',
     editorialStage: 'draft',
     precedentTreatment: 'unverified',
@@ -512,7 +512,7 @@ export function searchJudgments(
       return {
         ok: false,
         error:
-          'Treatment filter "good_law" is forbidden by CLPAV4 legal-verification policy. Use "unverified", "no_negative_treatment_found", or "positively_verified_with_evidence".',
+          'That treatment filter is not available. Please choose one of the treatment options shown.',
         results: [],
         totalCount: 0,
         facets: emptyFacets,

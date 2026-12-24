@@ -75,7 +75,7 @@ export function JudgmentSearchClient() {
   const copy = useMemo(() => getLocalizedJudgmentSearchStrings(language), [language]);
   const uiStrings = getUiStrings(language);
 
-  // Memory-only search/filter state — confidential client research notes are NEVER persisted to unencrypted localStorage
+  // Memory-only search/filter state — confidential client research notes are never saved in this browser
   const [query, setQuery] = useState('');
   const [court, setCourt] = useState<CourtFacetKey | 'all'>('all');
   const [bench, setBench] = useState<BenchStrengthKey | 'all'>('all');
