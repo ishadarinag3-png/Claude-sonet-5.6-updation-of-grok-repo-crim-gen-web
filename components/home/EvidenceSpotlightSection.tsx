@@ -12,7 +12,7 @@ export function EvidenceSpotlightSection() {
     <section
       id="evidence-spotlight"
       aria-labelledby="evidence-spotlight-heading"
-      className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">

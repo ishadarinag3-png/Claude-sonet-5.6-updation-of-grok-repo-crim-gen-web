@@ -19,7 +19,7 @@ export function HeroSection() {
       aria-labelledby="hero-academy-title"
       className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-10 lg:py-14">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-6 sm:py-10 lg:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left Editorial Column */}
           <div className="lg:col-span-6 flex flex-col justify-between py-1">

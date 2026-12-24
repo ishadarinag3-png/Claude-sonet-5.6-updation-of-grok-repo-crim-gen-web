@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
 import { HeroSection } from '@/components/home/HeroSection';
 import { PracticalQuestionLauncher } from '@/components/home/PracticalQuestionLauncher';
@@ -13,15 +14,40 @@ import { EvidenceSpotlightSection } from '@/components/home/EvidenceSpotlightSec
 import { JudgmentsHomeSection } from '@/components/home/JudgmentsHomeSection';
 import { TerminologyOfDaySection } from '@/components/home/TerminologyOfDaySection';
 import { DashboardAndToolsSection } from '@/components/home/DashboardAndToolsSection';
-import { StatuteTransitionSection } from '@/components/home/StatuteTransitionSection';
-import { AiChamberSection } from '@/components/AiChamberSection';
-import { EditableDiagramStudio } from '@/components/EditableDiagramStudio';
-import { DraftingLabSection } from '@/components/DraftingLabSection';
+import { CollapsibleHomeSection } from '@/components/home/CollapsibleHomeSection';
+
+/**
+ * Preserved interactive workbenches are code-split (Manager 34): their JS
+ * loads as separate chunks instead of the initial home bundle, while
+ * server rendering stays on so all content remains in the HTML.
+ */
+const workbenchLoading = () => <div aria-hidden="true" className="min-h-[320px]" />;
+const StatuteTransitionSection = dynamic(
+  () => import('@/components/home/StatuteTransitionSection').then((m) => m.StatuteTransitionSection),
+  { loading: workbenchLoading },
+);
+const AiChamberSection = dynamic(
+  () => import('@/components/AiChamberSection').then((m) => m.AiChamberSection),
+  { loading: workbenchLoading },
+);
+const EditableDiagramStudio = dynamic(
+  () => import('@/components/EditableDiagramStudio').then((m) => m.EditableDiagramStudio),
+  { loading: workbenchLoading },
+);
+const DraftingLabSection = dynamic(
+  () => import('@/components/DraftingLabSection').then((m) => m.DraftingLabSection),
+  { loading: workbenchLoading },
+);
 
 /**
  * Modular Phase 02 Homepage Orchestrator (P02.16, E02.01)
  * Preserves all Phase 01 interactive workbenches while delivering the complete
  * 13-section Roman legal academy homepage architecture.
+ *
+ * Manager 34 mobile length: below-the-fold sections sit behind
+ * CollapsibleHomeSection title bars on phones/tablets (collapsed after
+ * hydration, one tap to expand, deep-link hashes auto-open). No section or
+ * content is removed; desktop and no-JS rendering are unchanged.
  */
 export function HomeWorkbenchClient() {
   return (
@@ -31,7 +57,7 @@ export function HomeWorkbenchClient() {
 
       {/* Section 2: Roman Hero with Original Lady Justice Artwork & Animated Bronze Scales */}
       <HeroSection />
-      <section aria-label="Study pathways" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8">
+      <section aria-label="Study pathways" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-5 lg:py-8">
         <div className="grid gap-4 lg:grid-cols-2 items-stretch">
           <div className="grid gap-3">
             <Link className="block border border-[var(--border-hairline)] border-l-4 border-l-[var(--accent-burgundy)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/advanced-practice">
@@ -63,28 +89,48 @@ export function HomeWorkbenchClient() {
       <ContinueLearningSection />
 
       {/* Section 5: Criminal Case Lifecycle Roadmap (00–17) — Preserved & Accessible */}
-      <CriminalRoadmapSection />
+      <CollapsibleHomeSection title="Criminal Case Lifecycle · Stages 00 to 17">
+        <CriminalRoadmapSection />
+      </CollapsibleHomeSection>
 
       {/* Section 6: 14 Frequently Used Practice Directories + Active Modules 00–04 */}
-      <PracticeDirectoriesSection />
+      <CollapsibleHomeSection title="Frequently Used Practice Directories">
+        <PracticeDirectoriesSection />
+      </CollapsibleHomeSection>
 
       {/* Section 7: Evidence Law Spotlight (BSA / IEA / Cross-Examination / Exhibits) */}
-      <EvidenceSpotlightSection />
+      <CollapsibleHomeSection title="Criminal Evidence Academy">
+        <EvidenceSpotlightSection />
+      </CollapsibleHomeSection>
 
       {/* Sections 8 & 9: Landmark Judgments & Daily Judgments (Official Court Portals) */}
-      <JudgmentsHomeSection />
+      <CollapsibleHomeSection title="Landmark Judgments & Daily Judgments">
+        <JudgmentsHomeSection />
+      </CollapsibleHomeSection>
 
       {/* Section 10: Legal Terminology of the Day & Punjab Criminal Court Glossary */}
-      <TerminologyOfDaySection />
+      <CollapsibleHomeSection title="Legal Terminology of the Day">
+        <TerminologyOfDaySection />
+      </CollapsibleHomeSection>
 
       {/* Sections 11 & 12: Learning Dashboard Preview, 8 Practice Tools, Julius Caesar Cultural Visual & Proposed Access Models */}
-      <DashboardAndToolsSection />
+      <CollapsibleHomeSection title="Learning Dashboard Preview & Professional Practice Tools">
+        <DashboardAndToolsSection />
+      </CollapsibleHomeSection>
 
       {/* Preserved Interactive Workbenches (M02 Continuity) */}
-      <StatuteTransitionSection />
-      <AiChamberSection />
-      <EditableDiagramStudio />
-      <DraftingLabSection />
+      <CollapsibleHomeSection title="Old Law vs New Law Correspondence & Applicability Guide">
+        <StatuteTransitionSection />
+      </CollapsibleHomeSection>
+      <CollapsibleHomeSection title="Virtual Junior Advocate’s Chamber · AI Legal Intelligence">
+        <AiChamberSection />
+      </CollapsibleHomeSection>
+      <CollapsibleHomeSection title="Inspect, Reorder & Customize Courtroom Flow Diagrams">
+        <EditableDiagramStudio />
+      </CollapsibleHomeSection>
+      <CollapsibleHomeSection title="Training Criminal Pleadings & Filing Checklists">
+        <DraftingLabSection />
+      </CollapsibleHomeSection>
     </div>
   );
 }

@@ -335,7 +335,7 @@ export function AiChamberSection() {
   return (
     <section
       id="ai-chamber"
-      className="py-16 border-b border-[var(--border-hairline)]"
+      className="py-8 lg:py-16 border-b border-[var(--border-hairline)]"
     >
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">

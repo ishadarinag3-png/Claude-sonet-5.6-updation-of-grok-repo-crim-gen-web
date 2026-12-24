@@ -16,9 +16,9 @@ export function JudgmentsHomeSection() {
     <section
       id="judgments-overview"
       aria-labelledby="judgments-overview-heading"
-      className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+      className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 space-y-14">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 space-y-8 lg:space-y-14">
         {/* SECTION 8: LANDMARK JUDGMENTS (Truthful Empty State + Preview Template Transparency) */}
         <div>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">

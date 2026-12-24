@@ -18,7 +18,7 @@ export function ContinueLearningSection() {
     <section
       id="continue-learning"
       aria-labelledby="continue-learning-heading"
-      className="py-12 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/35"
+      className="py-6 lg:py-12 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/35"
     >
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">

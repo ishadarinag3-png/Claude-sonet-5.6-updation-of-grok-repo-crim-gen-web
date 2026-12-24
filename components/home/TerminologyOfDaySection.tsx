@@ -28,9 +28,9 @@ export function TerminologyOfDaySection() {
     <section
       id="glossary"
       aria-labelledby="terminology-heading"
-      className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 space-y-10">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 space-y-6 lg:space-y-10">
         {/* SECTION 10A: LEGAL TERMINOLOGY OF THE DAY (P02.16 Section 10) */}
         <div className="border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">

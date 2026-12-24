@@ -65,6 +65,8 @@ export interface UiStrings {
     resumeMotion: string;
     back: string;
     upToParent: string;
+    showSection: string;
+    hideSection: string;
   };
   navMobile: {
     criminalPracticeModules: string;
@@ -250,6 +252,8 @@ const EN_STRINGS: UiStrings = {
     resumeMotion: 'Resume scales motion',
     back: 'Back',
     upToParent: 'Up to parent directory',
+    showSection: 'Show section',
+    hideSection: 'Hide section',
   },
   navMobile: {
     criminalPracticeModules: 'Criminal Practice Modules (00–10)',
@@ -436,6 +440,8 @@ const PA_STRINGS: UiStrings = {
     resumeMotion: 'ਤੱਕੜੀ ਦੀ ਗਤੀ ਚਲਾਓ',
     back: 'ਵਾਪਸ',
     upToParent: 'ਮੁੱਖ ਡਾਇਰੈਕਟਰੀ ਵੱਲ',
+    showSection: 'ਭਾਗ ਵੇਖੋ',
+    hideSection: 'ਭਾਗ ਲੁਕਾਓ',
   },
   navMobile: {
     criminalPracticeModules: 'ਫੌਜਦਾਰੀ ਅਭਿਆਸ ਮਾਡਿਊਲ (00–10)',
@@ -622,6 +628,8 @@ const HI_STRINGS: UiStrings = {
     resumeMotion: 'तराज़ू की गति चलाएँ',
     back: 'वापस',
     upToParent: 'मूल निर्देशिका पर जाएँ',
+    showSection: 'भाग देखें',
+    hideSection: 'भाग छिपाएँ',
   },
   navMobile: {
     criminalPracticeModules: 'आपराधिक अभ्यास मॉड्यूल (00–10)',

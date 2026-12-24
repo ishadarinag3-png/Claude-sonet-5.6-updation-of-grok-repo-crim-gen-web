@@ -39,7 +39,7 @@ export function DashboardAndToolsSection() {
       <section
         id="learning-dashboard"
         aria-labelledby="dashboard-preview-heading"
-        className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+        className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -87,7 +87,7 @@ export function DashboardAndToolsSection() {
       <section
         id="practice-tools"
         aria-labelledby="practice-tools-heading"
-        className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="max-w-2xl mb-8">
@@ -140,7 +140,7 @@ export function DashboardAndToolsSection() {
       {/* SECONDARY CULTURAL & HISTORICAL ILLUSTRATION: JULIUS CAESAR IN THE ROMAN FORUM (P02.12 & P02.13) */}
       <section
         aria-labelledby="classical-heritage-heading"
-        className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+        className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
       >
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -198,7 +198,7 @@ export function DashboardAndToolsSection() {
       <section
         id="access-models"
         aria-labelledby="access-models-heading"
-        className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+        className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">

@@ -16,7 +16,7 @@ export function StatuteTransitionSection() {
     <section
       id="transitions"
       aria-labelledby="transitions-heading"
-      className="py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+      className="py-8 lg:py-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
