@@ -32,7 +32,7 @@ export function SiteHeader() {
         {/* Zone 1: Original Academy Logo Crest + Single-Line Brand Wordmark (P02.06-P02.08) */}
         <Link
           href="/"
-          aria-label="CLPA Criminal Law Practice Academy — home"
+          aria-label={strings.chrome.brandHomeAria}
           className="inline-flex items-center gap-2.5 text-[var(--ink-primary)] min-w-0 min-h-11"
         >
           <span

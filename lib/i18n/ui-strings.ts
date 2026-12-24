@@ -118,6 +118,25 @@ export interface UiStrings {
     toggleExploreDrawer: string;
     primaryNavAria: string;
     skipToContent: string;
+    academyDirectoryNavAria: string;
+    sidebarNavAria: string;
+    exploreGroupsAria: string;
+    mobileNavAria: string;
+    brandHomeAria: string;
+  };
+  footer: {
+    noticeHeading: string;
+    noticeBody: string;
+    focusLine: string;
+    navGovernanceHeading: string;
+    practiceModulesLink: string;
+    caseRoadmapLink: string;
+    displaySettingsLink: string;
+    dailyJudgmentsLink: string;
+    designSystemLink: string;
+    legalNoticesLink: string;
+    officialSourcesHeading: string;
+    feedbackLine: string;
   };
   courses: {
     practiceDirectories: string;
@@ -306,6 +325,28 @@ const EN_STRINGS: UiStrings = {
     toggleExploreDrawer: 'Toggle explore academy navigation drawer',
     primaryNavAria: 'Primary Header Navigation',
     skipToContent: 'Skip to main content',
+    academyDirectoryNavAria: 'Academy directory navigation',
+    sidebarNavAria: 'Sidebar Primary Navigation',
+    exploreGroupsAria: 'Explore Academy Navigation Groups',
+    mobileNavAria: 'Mobile Bottom Navigation',
+    brandHomeAria: 'CLPA Criminal Law Practice Academy — home',
+  },
+  footer: {
+    noticeHeading: 'Educational Purpose & Non-Affiliation Notice:',
+    noticeBody:
+      'Criminal Law Practice Academy provides practical legal education for Indian law students, junior advocates, and researchers. Local court procedures in Punjab and across India may vary and require independent verification against official bare acts and court orders. Using this platform does not establish an advocate–client relationship. This academy is an independent initiative and is not officially affiliated with any court, Bar Council, or government institution.',
+    focusLine:
+      'Focusing on practical criminal litigation training across India with particular emphasis on Punjab, Sangrur District Courts, Sunam Court Complex, and the Punjab & Haryana High Court, Chandigarh.',
+    navGovernanceHeading: 'Navigation & Governance',
+    practiceModulesLink: 'Practice Modules (00–04)',
+    caseRoadmapLink: 'Criminal Case Roadmap (00–17)',
+    displaySettingsLink: 'Display & Accessibility Settings',
+    dailyJudgmentsLink: 'Daily Judgments Portal',
+    designSystemLink: 'Design System & Media Registry',
+    legalNoticesLink: 'Educational Notice, Privacy, Terms & Accessibility',
+    officialSourcesHeading: 'Official Legal Sources',
+    feedbackLine:
+      'Feedback & Legal Correction Reports: Available inside authenticated learner sessions via the Chamber Notebook and Owner review queue (no unconfigured third-party contact details displayed).',
   },
   courses: {
     practiceDirectories: 'Practice Directories',
@@ -495,6 +536,29 @@ const PA_STRINGS: UiStrings = {
     toggleExploreDrawer: 'ਅਕੈਡਮੀ ਵੇਖੋ ਮੀਨੂ ਖੋਲ੍ਹੋ/ਬੰਦ ਕਰੋ',
     primaryNavAria: 'ਮੁੱਖ ਹੈੱਡਰ ਨੇਵੀਗੇਸ਼ਨ',
     skipToContent: 'ਮੁੱਖ ਸਮੱਗਰੀ ਤੇ ਜਾਓ',
+    academyDirectoryNavAria: 'ਅਕੈਡਮੀ ਡਾਇਰੈਕਟਰੀ ਨੇਵੀਗੇਸ਼ਨ',
+    sidebarNavAria: 'ਸਾਈਡਬਾਰ ਮੁੱਖ ਨੇਵੀਗੇਸ਼ਨ',
+    exploreGroupsAria: 'ਅਕੈਡਮੀ ਨੇਵੀਗੇਸ਼ਨ ਸਮੂਹ ਵੇਖੋ',
+    mobileNavAria: 'ਮੋਬਾਈਲ ਹੇਠਲੀ ਨੇਵੀਗੇਸ਼ਨ',
+    brandHomeAria: 'CLPA ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੁੱਖ ਪੰਨਾ',
+  },
+  // TODO(Sim review): new PA footer/aria translations, i18n audit 2026-12-24.
+  footer: {
+    noticeHeading: 'ਵਿਦਿਅਕ ਉਦੇਸ਼ ਅਤੇ ਗੈਰ-ਸੰਬੰਧ ਸੂਚਨਾ:',
+    noticeBody:
+      'ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ ਭਾਰਤੀ ਕਾਨੂੰਨ ਵਿਦਿਆਰਥੀਆਂ, ਨਵੇਂ ਵਕੀਲਾਂ ਅਤੇ ਖੋਜਕਰਤਾਵਾਂ ਲਈ ਅਮਲੀ ਕਾਨੂੰਨੀ ਸਿੱਖਿਆ ਦਿੰਦੀ ਹੈ। ਪੰਜਾਬ ਅਤੇ ਪੂਰੇ ਭਾਰਤ ਵਿੱਚ ਸਥਾਨਕ ਅਦਾਲਤੀ ਪ੍ਰਕਿਰਿਆਵਾਂ ਵੱਖ-ਵੱਖ ਹੋ ਸਕਦੀਆਂ ਹਨ ਅਤੇ ਅਧਿਕਾਰਤ ਕਾਨੂੰਨਾਂ ਤੇ ਅਦਾਲਤੀ ਹੁਕਮਾਂ ਤੋਂ ਸੁਤੰਤਰ ਪੁਸ਼ਟੀ ਲਾਜ਼ਮੀ ਹੈ। ਇਸ ਪਲੇਟਫਾਰਮ ਦੀ ਵਰਤੋਂ ਨਾਲ ਵਕੀਲ–ਮੁਵੱਕਿਲ ਸਬੰਧ ਨਹੀਂ ਬਣਦਾ। ਇਹ ਅਕੈਡਮੀ ਇੱਕ ਸੁਤੰਤਰ ਪਹਿਲ ਹੈ ਅਤੇ ਕਿਸੇ ਅਦਾਲਤ, ਬਾਰ ਕੌਂਸਲ ਜਾਂ ਸਰਕਾਰੀ ਸੰਸਥਾ ਨਾਲ ਅਧਿਕਾਰਤ ਤੌਰ ’ਤੇ ਜੁੜੀ ਨਹੀਂ ਹੈ।',
+    focusLine:
+      'ਭਾਰਤ ਭਰ ਵਿੱਚ ਅਮਲੀ ਫੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਸਿਖਲਾਈ, ਖ਼ਾਸ ਕਰਕੇ ਪੰਜਾਬ, ਸੰਗਰੂਰ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ, ਸੁਨਾਮ ਕੋਰਟ ਕੰਪਲੈਕਸ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ, ਚੰਡੀਗੜ੍ਹ ’ਤੇ ਧਿਆਨ।',
+    navGovernanceHeading: 'ਨੇਵੀਗੇਸ਼ਨ ਅਤੇ ਪ੍ਰਸ਼ਾਸਨ',
+    practiceModulesLink: 'ਅਭਿਆਸ ਮਾਡਿਊਲ (00–04)',
+    caseRoadmapLink: 'ਫੌਜਦਾਰੀ ਕੇਸ ਰੋਡਮੈਪ (00–17)',
+    displaySettingsLink: 'ਡਿਸਪਲੇ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ ਸੈਟਿੰਗਾਂ',
+    dailyJudgmentsLink: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਪੋਰਟਲ',
+    designSystemLink: 'ਡਿਜ਼ਾਈਨ ਸਿਸਟਮ ਅਤੇ ਮੀਡੀਆ ਰਜਿਸਟਰੀ',
+    legalNoticesLink: 'ਵਿਦਿਅਕ ਸੂਚਨਾ, ਗੋਪਨੀਯਤਾ, ਸ਼ਰਤਾਂ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ',
+    officialSourcesHeading: 'ਅਧਿਕਾਰਤ ਕਾਨੂੰਨੀ ਸਰੋਤ',
+    feedbackLine:
+      'ਫੀਡਬੈਕ ਅਤੇ ਕਾਨੂੰਨੀ ਸੋਧ ਰਿਪੋਰਟਾਂ: ਪ੍ਰਮਾਣਿਤ ਸਿਖਿਆਰਥੀ ਸੈਸ਼ਨਾਂ ਅੰਦਰ ਚੈਂਬਰ ਨੋਟਬੁੱਕ ਅਤੇ ਮਾਲਕ ਸਮੀਖਿਆ ਕਤਾਰ ਰਾਹੀਂ ਉਪਲਬਧ (ਕੋਈ ਅਣ-ਸੰਰਚਿਤ ਤੀਜੀ-ਧਿਰ ਸੰਪਰਕ ਵੇਰਵਾ ਨਹੀਂ ਵਿਖਾਇਆ ਜਾਂਦਾ)।',
   },
   courses: {
     practiceDirectories: 'ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ',
@@ -684,6 +748,29 @@ const HI_STRINGS: UiStrings = {
     toggleExploreDrawer: 'अकादमी देखें मेनू खोलें/बंद करें',
     primaryNavAria: 'प्राथमिक हेडर नेविगेशन',
     skipToContent: 'मुख्य सामग्री पर जाएं',
+    academyDirectoryNavAria: 'अकादमी निर्देशिका नेविगेशन',
+    sidebarNavAria: 'साइडबार प्राथमिक नेविगेशन',
+    exploreGroupsAria: 'अकादमी नेविगेशन समूह देखें',
+    mobileNavAria: 'मोबाइल निचला नेविगेशन',
+    brandHomeAria: 'CLPA आपराधिक विधि अभ्यास अकादमी — मुख्य पृष्ठ',
+  },
+  // TODO(Sim review): new HI footer/aria translations, i18n audit 2026-12-24.
+  footer: {
+    noticeHeading: 'शैक्षणिक उद्देश्य एवं असंबद्धता सूचना:',
+    noticeBody:
+      'आपराधिक विधि अभ्यास अकादमी भारतीय विधि छात्रों, नए अधिवक्ताओं और शोधकर्ताओं के लिए व्यावहारिक विधिक शिक्षा प्रदान करती है। पंजाब और पूरे भारत में स्थानीय न्यायालय प्रक्रियाएँ भिन्न हो सकती हैं तथा आधिकारिक अधिनियमों और न्यायालय आदेशों से स्वतंत्र सत्यापन आवश्यक है। इस मंच के उपयोग से अधिवक्ता–मुवक्किल संबंध स्थापित नहीं होता। यह अकादमी एक स्वतंत्र पहल है और किसी न्यायालय, बार काउंसिल या सरकारी संस्था से आधिकारिक रूप से संबद्ध नहीं है।',
+    focusLine:
+      'पूरे भारत में व्यावहारिक आपराधिक मुकदमा प्रशिक्षण, विशेष रूप से पंजाब, संगरूर जिला न्यायालयों, सुनाम कोर्ट कॉम्प्लेक्स और पंजाब एवं हरियाणा उच्च न्यायालय, चंडीगढ़ पर ध्यान।',
+    navGovernanceHeading: 'नेविगेशन एवं शासन',
+    practiceModulesLink: 'अभ्यास मॉड्यूल (00–04)',
+    caseRoadmapLink: 'आपराधिक केस रोडमैप (00–17)',
+    displaySettingsLink: 'डिस्प्ले एवं अभिगम्यता सेटिंग्स',
+    dailyJudgmentsLink: 'दैनिक निर्णय पोर्टल',
+    designSystemLink: 'डिज़ाइन सिस्टम एवं मीडिया रजिस्ट्री',
+    legalNoticesLink: 'शैक्षणिक सूचना, गोपनीयता, शर्तें एवं अभिगम्यता',
+    officialSourcesHeading: 'आधिकारिक विधिक स्रोत',
+    feedbackLine:
+      'फ़ीडबैक एवं विधिक सुधार रिपोर्ट: प्रमाणित शिक्षार्थी सत्रों के भीतर चैंबर नोटबुक और स्वामी समीक्षा कतार द्वारा उपलब्ध (कोई असंरचित तृतीय-पक्ष संपर्क विवरण नहीं दिखाया जाता)।',
   },
   courses: {
     practiceDirectories: 'अभ्यास निर्देशिकाएँ',

@@ -1,77 +1,84 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/official-sources';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function SiteFooter() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
+  const footer = strings.footer;
   return (
     <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]">
       {/* Institutional Independence & Educational-Use Notice Band (P02.18) */}
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
           <strong className="font-semibold text-[var(--ink-primary)]">
-            Educational Purpose &amp; Non-Affiliation Notice:
+            {footer.noticeHeading}
           </strong>{' '}
-          Criminal Law Practice Academy provides practical legal education for Indian law students, junior advocates, and researchers. Local court procedures in Punjab and across India may vary and require independent verification against official bare acts and court orders. Using this platform does not establish an advocate–client relationship. This academy is an independent initiative and is not officially affiliated with any court, Bar Council, or government institution.
+          {footer.noticeBody}
         </div>
       </div>
 
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-5">
           <p className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
-            Criminal Law Practice Academy
+            {strings.brandTitle}
           </p>
-          <p className="text-sm text-[var(--ink-muted)] mt-1">
-            Learn the Law. Understand the Courts. Practise Independently.
-          </p>
-          <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)] mt-1.5">
-            ਕਾਨੂੰਨ ਸਿੱਖੋ। ਅਦਾਲਤਾਂ ਨੂੰ ਸਮਝੋ। ਸੁਤੰਤਰ ਵਕਾਲਤ ਕਰੋ।
-          </p>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">{strings.tagline}</p>
+          {language !== 'pa' && (
+            <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)] mt-1.5">
+              {getUiStrings('pa').tagline}
+            </p>
+          )}
           <p className="text-xs text-[var(--ink-secondary)] mt-4 leading-relaxed max-w-md">
-            Focusing on practical criminal litigation training across India with particular emphasis on Punjab, Sangrur District Courts, Sunam Court Complex, and the Punjab &amp; Haryana High Court, Chandigarh.
+            {footer.focusLine}
           </p>
           <p className="text-xs font-semibold text-[var(--link-color)] mt-4">
-            Developed by Shergill
+            {strings.credit}
           </p>
         </div>
 
         <div className="md:col-span-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)] mb-3">
-            Navigation &amp; Governance
+            {footer.navGovernanceHeading}
           </p>
           <ul className="space-y-2 text-sm">
             <li>
               <Link href="/#academy" className="hover:text-[var(--link-color)]">
-                Practice Modules (00–04)
+                {footer.practiceModulesLink}
               </Link>
             </li>
             <li>
               <Link href="/#roadmap" className="hover:text-[var(--link-color)]">
-                Criminal Case Roadmap (00–17)
+                {footer.caseRoadmapLink}
               </Link>
             </li>
             <li>
               <Link href="/daily-judgments" className="hover:text-[var(--link-color)]">
-                Daily Judgments Portal
+                {footer.dailyJudgmentsLink}
               </Link>
             </li>
             <li>
               <Link href="/notebook" className="hover:text-[var(--link-color)]">
-                Saved Materials &amp; Notebook
+                {strings.chrome.savedNotebook}
               </Link>
             </li>
             <li>
               <Link href="/settings" className="hover:text-[var(--link-color)]">
-                Display &amp; Accessibility Settings
+                {footer.displaySettingsLink}
               </Link>
             </li>
             <li>
               <Link href="/design-system" className="hover:text-[var(--link-color)]">
-                Design System &amp; Media Registry
+                {footer.designSystemLink}
               </Link>
             </li>
             <li>
               <Link href="/legal/notices" className="hover:text-[var(--link-color)]">
-                Educational Notice, Privacy, Terms &amp; Accessibility
+                {footer.legalNoticesLink}
               </Link>
             </li>
           </ul>
@@ -79,7 +86,7 @@ export function SiteFooter() {
 
         <div className="md:col-span-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)] mb-3">
-            Official Legal Sources
+            {footer.officialSourcesHeading}
           </p>
           <ul className="space-y-2 text-xs">
             {OFFICIAL_AUTHORITATIVE_SOURCES.map((src) => (
@@ -96,9 +103,7 @@ export function SiteFooter() {
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-[var(--ink-muted)] mt-4">
-            Feedback &amp; Legal Correction Reports: Available inside authenticated learner sessions via the Chamber Notebook and Owner review queue (no unconfigured third-party contact details displayed).
-          </p>
+          <p className="text-[11px] text-[var(--ink-muted)] mt-4">{footer.feedbackLine}</p>
         </div>
       </div>
     </footer>

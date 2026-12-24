@@ -755,6 +755,10 @@ export interface JudgmentSearchUiStrings {
   sourceLabel: string;
   verificationIdLabel: string;
   reviewerLabel: string;
+  languageSwitcherAria: string;
+  filtersAria: string;
+  searchInputAria: string;
+  resultsAria: string;
 }
 
 const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
@@ -807,6 +811,10 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     sourceLabel: 'Source:',
     verificationIdLabel: 'Verification ID:',
     reviewerLabel: 'Reviewer:',
+    languageSwitcherAria: 'Language switcher',
+    filtersAria: 'Judgment search and facet filters',
+    searchInputAria: 'Search judgments and citations',
+    resultsAria: 'Judgment search results',
   },
   pa: {
     pageTitle: 'ਐਡਵਾਂਸਡ ਫੈਸਲੇ ਅਤੇ ਹਵਾਲਾ ਖੋਜ',
@@ -857,6 +865,11 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     sourceLabel: 'ਸਰੋਤ:',
     verificationIdLabel: 'ਤਸਦੀਕ ID:',
     reviewerLabel: 'ਸਮੀਖਿਅਕ:',
+    // TODO(Sim review): new PA aria translations, i18n audit 2026-12-24.
+    languageSwitcherAria: 'ਭਾਸ਼ਾ ਚੁਣੋ',
+    filtersAria: 'ਫ਼ੈਸਲਾ ਖੋਜ ਅਤੇ ਫਿਲਟਰ',
+    searchInputAria: 'ਫ਼ੈਸਲੇ ਅਤੇ ਹਵਾਲੇ ਖੋਜੋ',
+    resultsAria: 'ਫ਼ੈਸਲਾ ਖੋਜ ਨਤੀਜੇ',
   },
   hi: {
     pageTitle: 'उन्नत निर्णय एवं उद्धरण खोज',
@@ -907,6 +920,11 @@ const UI_STRINGS: Record<'en' | 'pa' | 'hi', JudgmentSearchUiStrings> = {
     sourceLabel: 'स्रोत:',
     verificationIdLabel: 'सत्यापन ID:',
     reviewerLabel: 'समीक्षक:',
+    // TODO(Sim review): new HI aria translations, i18n audit 2026-12-24.
+    languageSwitcherAria: 'भाषा चुनें',
+    filtersAria: 'निर्णय खोज एवं फ़िल्टर',
+    searchInputAria: 'निर्णय एवं उद्धरण खोजें',
+    resultsAria: 'निर्णय खोज परिणाम',
   },
 };
 
@@ -963,6 +981,10 @@ export function getLocalizedJudgmentSearchStrings(mode: LanguageMode): JudgmentS
       sourceLabel: `${en.sourceLabel} / ${pa.sourceLabel} `,
       verificationIdLabel: `${en.verificationIdLabel} / ${pa.verificationIdLabel} `,
       reviewerLabel: `${en.reviewerLabel} / ${pa.reviewerLabel} `,
+      languageSwitcherAria: `${en.languageSwitcherAria} / ${pa.languageSwitcherAria}`,
+      filtersAria: `${en.filtersAria} / ${pa.filtersAria}`,
+      searchInputAria: `${en.searchInputAria} / ${pa.searchInputAria}`,
+      resultsAria: `${en.resultsAria} / ${pa.resultsAria}`,
     };
   }
   return UI_STRINGS[mode];

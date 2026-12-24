@@ -22,7 +22,25 @@ const COPY = {
   seats: { en: 'seats', pa: 'ਸੀਟਾਂ', hi: 'सीटें' },
   aiCredits: { en: 'AI credits/month', pa: 'AI ਕ੍ਰੈਡਿਟ/ਮਹੀਨਾ', hi: 'AI क्रेडिट/माह' },
   notForPurchase: { en: 'Not for purchase', pa: 'ਖਰੀਦ ਲਈ ਨਹੀਂ', hi: 'खरीद के लिए नहीं' },
+  // TODO(Sim review): new PA/HI pricing chrome translations, i18n audit 2026-12-24.
+  featuresIncluded: { en: 'features included', pa: 'ਸੁਵਿਧਾਵਾਂ ਸ਼ਾਮਲ', hi: 'सुविधाएँ शामिल' },
+  planPreviewAria: { en: 'Plan preview', pa: 'ਯੋਜਨਾ ਪ੍ਰੀਵਿਊ', hi: 'योजना पूर्वावलोकन' },
+  statusComingSoon: {
+    en: 'Coming soon — payments are not switched on',
+    pa: 'ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ — ਭੁਗਤਾਨ ਚਾਲੂ ਨਹੀਂ ਹਨ',
+    hi: 'जल्द आ रहा है — भुगतान चालू नहीं हैं',
+  },
+  statusPaymentsOn: {
+    en: 'Payments switched on',
+    pa: 'ਭੁਗਤਾਨ ਚਾਲੂ ਹਨ',
+    hi: 'भुगतान चालू हैं',
+  },
+  home: { en: 'Home', pa: 'ਮੁੱਖ ਪੰਨਾ', hi: 'मुख्य पृष्ठ' },
+  academyHome: { en: 'Academy Home', pa: 'ਅਕੈਡਮੀ ਮੁੱਖ ਪੰਨਾ', hi: 'अकादमी मुख्य पृष्ठ' },
 };
+
+const tri = (copy: { en: string; pa: string; hi: string }) =>
+  `${copy.en} · ${copy.pa} · ${copy.hi}`;
 
 export default function PricingPreviewPage() {
   const { paymentsEnabled } = resolveCommercialMode();
@@ -30,12 +48,12 @@ export default function PricingPreviewPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 sm:px-6 py-10 space-y-8">
       <Breadcrumbs
-        items={[{ label: 'Home', href: '/' }, { label: 'Pricing Preview' }]}
+        items={[{ label: tri(COPY.home), href: '/' }, { label: tri(COPY.heading) }]}
         parentHref="/"
-        parentLabel="Academy Home"
+        parentLabel={tri(COPY.academyHome)}
       />
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-3">
-        <StatusIndicator kind="pending" label={paymentsEnabled ? 'Payments switched on' : 'Coming soon — payments are not switched on'} />
+        <StatusIndicator kind="pending" label={tri(paymentsEnabled ? COPY.statusPaymentsOn : COPY.statusComingSoon)} />
         <h1 className="type-chapter-heading text-3xl sm:text-4xl">
           {COPY.heading.en} · <span lang="pa">{COPY.heading.pa}</span> ·{' '}
           <span lang="hi">{COPY.heading.hi}</span>
@@ -45,7 +63,7 @@ export default function PricingPreviewPage() {
         <p lang="hi" className="text-sm text-[var(--ink-muted)]">{COPY.banner.hi}</p>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Plan preview">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={tri(COPY.planPreviewAria)}>
         {plans.map((plan) => {
           const monthly = plan.prices.find((p) => p.interval === 'month');
           const rupees = monthly ? monthly.amountPaise / 100 : 0;
@@ -70,8 +88,8 @@ export default function PricingPreviewPage() {
               </p>
               <ul className="text-xs text-[var(--ink-muted)] space-y-1">
                 <li>{plan.seatsIncluded} {plan.seatsIncluded === 1 ? COPY.seat.en : COPY.seats.en} · <span lang="pa">{plan.seatsIncluded === 1 ? COPY.seat.pa : COPY.seats.pa}</span> · <span lang="hi">{plan.seatsIncluded === 1 ? COPY.seat.hi : COPY.seats.hi}</span></li>
-                <li>{plan.quotas.aiCreditsPerMonth} {COPY.aiCredits.en}</li>
-                <li>{plan.features.length} features included</li>
+                <li>{plan.quotas.aiCreditsPerMonth} {COPY.aiCredits.en} · <span lang="pa">{COPY.aiCredits.pa}</span> · <span lang="hi">{COPY.aiCredits.hi}</span></li>
+                <li>{plan.features.length} {COPY.featuresIncluded.en} · <span lang="pa">{COPY.featuresIncluded.pa}</span> · <span lang="hi">{COPY.featuresIncluded.hi}</span></li>
               </ul>
               <button
                 type="button"

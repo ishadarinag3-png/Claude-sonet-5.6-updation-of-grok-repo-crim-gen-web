@@ -71,7 +71,7 @@ export function DesktopSidebar() {
 
   return (
     <aside
-      aria-label="Academy directory navigation"
+      aria-label={strings.chrome.academyDirectoryNavAria}
       className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
         sidebarCollapsed ? 'w-[72px]' : 'w-64'
       }`}
@@ -100,7 +100,7 @@ export function DesktopSidebar() {
             </button>
           </div>
 
-          <nav aria-label="Sidebar Primary Navigation" className="space-y-4">
+          <nav aria-label={strings.chrome.sidebarNavAria} className="space-y-4">
             {groups.map((group, groupIndex) => {
               const headingId = `clpa-sidebar-group-${group.id}`;
               return (
