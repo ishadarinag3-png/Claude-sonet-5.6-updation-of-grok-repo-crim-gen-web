@@ -25,3 +25,30 @@ Night Manager 24 evaluation (relaxed v2, **draft/unreviewed** — not a qualifie
 Screenshot refresh: **60/60** captures across **EN/PA/HI × desktop/iPhone**. Lighthouse: home **77**, courses **77**, judgment-search **82**. Axe: desktop has a **serious** finding (Search label); iPhone **0** findings in this run. The desktop Search-label issue remains open until fixed and re-scanned.
 
 Caveats (unchanged): the pilot corpus is **not integrated into the app**, source-legality/counsel **Gate 0 remains open**, Level A is 0, and **no commercial coverage, publication or readiness claim** may be made from these pilot/eval/screenshot numbers.
+
+## Refresh 2026-12-24 at canonical `060b80c` — verification PENDING, no counts claimed
+
+Canonical HEAD has advanced to **`060b80c`** (merge of `monkey/residual3`;
+lesson-slim `aaee759` and residual3 `d6beec4` included). **Verification at
+`060b80c` is pending the junior-1 result** — unit, security, typecheck, lint
+and build counts for this HEAD are not yet recorded here and must not be
+inferred from earlier HEADs.
+
+Last verified counts, each tied to its own HEAD:
+
+- Unit **676 pass / 0 fail / 99 files**, security **7/7**, typecheck exit 0,
+  lint exit 0 — at canonical **`b85961c`** (freshly run, recorded in
+  `MORNING-SUMMARY-2026-12-24.md` §2). This supersedes the 673/673 at
+  `c7ce8aa` and the security/typecheck/lint run at `bda1e2c` above.
+- Pilot v2-full DB verification PASS (separate workspace, not integrated):
+  10,508 Level B / 439 Level D / **Level A 0** / 50,570 chunks, quarantine
+  leak 0. Privacy disposition of the 50 hold-outs inside v2 quarantine is
+  now confirmed by ID-level join (50/50 Level D, leak 0, still held pending
+  human review) — see pilot report
+  `night-20261224-privacy-disposition.md`.
+
+Caveats unchanged: phases **0/65 verified** (2 implemented-unverified, 53
+partial, 6 placeholder/sample, 3 blocked, 1 not implemented); Bob baseline
+`1bb231a`, 0 commits, headless zero-output, P0 rescue not Bob's; Gate 0
+open; payments/external AI OFF; Firestore rules undeployed; **no commercial
+coverage claim**.

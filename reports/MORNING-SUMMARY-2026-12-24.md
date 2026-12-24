@@ -86,3 +86,48 @@ Team-executable without Babbu: Firestore emulator rules tests, quota/lease/cache
 adapter on fixtures, EN/PA/HI string completion, benchmark design, residual jargon/mobile-length fixes.
 Babbu retains: production deployment, live payments, paid spending, admin permissions, DB migration,
 public legal publication, data licensing, permanent deletion.
+
+## 7. Refresh at canonical `060b80c` (supersedes the `b85961c` state above)
+
+- Canonical HEAD is now **`060b80c`** (merge of `monkey/residual3`) on
+  `muse/commercial-features-legal-data`, clean at refresh time. Everything in
+  §§1–2 describing `b85961c` as current (spot re-capture pack, 676-unit run)
+  is historical for that HEAD, not evidence at `060b80c`.
+- Merged since `b85961c` (git log `b85961c..060b80c`): mobile-perf
+  (`f4ca536`, 44px tap targets/header wrap/focus return/lazy search chunk),
+  mobile home collapsible sections (`3ca3908`, home ~83→10 screens),
+  Sim string refinements (`d22355a`), morning-summary docs (`146820a`),
+  emulator-rules (`f5eced5`, delegated-admin emulator suite + CI gate; local
+  VM data-plane blocked), audit-pairing (`cbc87de`, scoped delegated audit,
+  https `sourceUrl`, reviewerNotes prefill blocked), residual2 (`329fd19`,
+  plain-language judgment/precedent metadata, pricing seat plural, guest
+  jargon removed), search-slim (`f97b5d3` + `4d64afd`), judgment-data-slim
+  (`87ba566`, SAMPLE_JUDGMENTS out of judgment-route First Load),
+  adapter-constants-slim (`7ffe1b1`), **lesson-slim `aaee759`** (lesson/
+  course/notebook First Load slimmed via link index and dynamic panels), and
+  **residual3 `d6beec4`** (plain judgment-search wording; pricing seat
+  grammar locked by test). The §1 residual findings "judgment-search guest
+  jargon remains" and pricing "1 seats" grammar are addressed by
+  residual2/residual3 in code; they have not been re-captured in a screenshot
+  pack at `060b80c`, so visual confirmation is still pending.
+- **Privacy disposition now CONFIRMED by ID-level join** (pilot report
+  `~/workspace/projects/clpa-judicial-data-pilot/reports/night-20261224-privacy-disposition.md`,
+  read-only check): all **50/50** privacy hold-out IDs are explicitly
+  dispositioned in the v2-full quarantine at Level D — exact equality with
+  the `privacy_review_pending` set (each ID also tagged `privacy_review`),
+  0 at publishable Level B, 0 chunks, 0 FTS entries, 0 stored canonical
+  text, **quarantine leak 0**. This supersedes the §3 flag that explicit
+  disposition was unconfirmed. The 50 remain **held out pending human/legal
+  review** (`held_out_until_cleared`); containment is confirmed, none is
+  cleared for publication. **Level A remains 0.**
+- Phases unchanged: **0/65 verified complete**, 2 implemented-unverified,
+  53 partial, 6 placeholder/sample, 3 blocked, 1 not implemented.
+- Bob unchanged: baseline `1bb231a`, **0 commits**, headless runs
+  zero-output; the P0 rescue was Monkey/Muse work, **not Bob's**.
+- Gates unchanged: **Gate 0 open**, no commercial coverage claim, payments
+  and external AI **OFF**, Firestore rules **undeployed** (emulator suite
+  merged; green-CI emulator proof and owner deployment decision still
+  required), pilot corpus not integrated into the app.
+- Verification at `060b80c` (unit/security/typecheck/lint/build) is pending
+  the junior-1 result; last verified counts are recorded with their HEADs in
+  `TEST-RESULTS.md` and must not be cited as `060b80c` results.

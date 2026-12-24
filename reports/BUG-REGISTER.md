@@ -19,3 +19,22 @@ Status labels used: Implemented and verified / Implemented but not verified / Pa
 
 ## Refresh 2026-12-24 04:43 IST — table above is baseline, superseded where noted
 BUG-001: preview-mode AI entitlements merged and gating all five AI routes (implemented-but-not-deployed/partial; no subscription store, durable counters unwired, payments/external AI OFF) — no longer simply Open, not live-closed either. BUG-002/BUG-009 "assigned to Bob" is stale: Bob produced zero output, his branch remains baseline `1bb231a`, and the P0 rescue was Manager 6 work merged into canonical. BUG-007/BUG-008 remain open for the app (in-app corpus still 25 in-memory records; pilot corpus not integrated), though a grouped judgment-search prototype and pilot SQLite FTS5 index now exist outside production. Canonical HEAD `c7ce8aa`, unit tests 673/673.
+
+## Refresh 2026-12-24 at canonical `060b80c` — statuses unchanged unless noted
+
+Canonical HEAD is now **`060b80c`** (merge of `monkey/residual3`, incl.
+lesson-slim `aaee759` and residual3 `d6beec4` plain judgment-search wording
++ pricing seat grammar). No BUG-001…BUG-010 status changes on current
+evidence; the 04:43 refresh above remains the operative status note
+(BUG-001 preview-mode entitlements merged, not live-closed; BUG-002/BUG-009
+"assigned to Bob" stale — Bob baseline `1bb231a`, 0 commits, headless
+zero-output, P0 rescue was Manager 6/Monkey work, not Bob's; BUG-007/BUG-008
+still open for the app — in-app corpus 25 in-memory records, pilot not
+integrated). Guest-copy residuals noted in the morning summary (judgment-
+search jargon, pricing "1 seats") are addressed in code by residual2
+`329fd19`/residual3 `d6beec4` but not yet re-captured visually at `060b80c`,
+so they are not marked closed here. Phases **0/65 verified** (2 implemented-
+unverified, 53 partial, 6 placeholder/sample, 3 blocked, 1 not implemented);
+Gate 0 open; payments/external AI OFF; Firestore rules undeployed; Level A
+0; no commercial coverage claim. Verification at `060b80c` pending junior-1
+result (see `TEST-RESULTS.md`).
