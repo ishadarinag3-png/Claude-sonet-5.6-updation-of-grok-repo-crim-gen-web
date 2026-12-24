@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, BookOpen, CheckCircle2 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { PRACTICE_DIRECTORIES } from '@/lib/navigation/catalogue';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 
@@ -144,7 +144,7 @@ export function PracticeDirectoriesSection() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-                Draft Practice Curriculum · Modules 00–10 ({ACADEMY_COURSES.length} modules · draft lessons under legal review · 0 verified)
+                Draft Practice Curriculum · Modules 00–10 ({ACADEMY_COURSE_METADATA.length} modules · draft lessons under legal review · 0 verified)
               </p>
               <h2
                 id="active-modules-heading"
@@ -166,7 +166,7 @@ export function PracticeDirectoriesSection() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {ACADEMY_COURSES.map((course, idx) => {
+            {ACADEMY_COURSE_METADATA.map((course, idx) => {
               const firstLesson = course.lessons[0];
               const doneCount = course.lessons.filter((l) => progressMap[l.id]?.completed).length;
               const isDone = doneCount === course.lessons.length && course.lessons.length > 0;

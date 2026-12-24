@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Landmark } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { summarizeCanonicalProgress } from '@/lib/learner-progress';
 import {
   PRACTICE_TOOLS,
@@ -19,7 +19,7 @@ export function DashboardAndToolsSection() {
   const [caesarImgErr, setCaesarImgErr] = useState(false);
 
   const { totalLessons, completedLessons, remainingLessons, progressPct } =
-    summarizeCanonicalProgress(ACADEMY_COURSES, progressMap);
+    summarizeCanonicalProgress(ACADEMY_COURSE_METADATA, progressMap);
 
   // Truthful metrics: zero fabricated stats; upcoming metrics marked transparently
   const dashboardCards = [

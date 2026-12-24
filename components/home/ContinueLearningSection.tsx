@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpenCheck, FolderOpen } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { summarizeCanonicalProgress } from '@/lib/learner-progress';
 import { EmptyState } from '@/components/ui/States';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
@@ -12,7 +12,7 @@ import { StatusIndicator } from '@/components/ui/StatusIndicator';
 export function ContinueLearningSection() {
   const { user, lastVisited, progressMap } = useAcademy();
   const { totalLessons, completedLessons: completedCount, progressPct: pct } =
-    summarizeCanonicalProgress(ACADEMY_COURSES, progressMap);
+    summarizeCanonicalProgress(ACADEMY_COURSE_METADATA, progressMap);
 
   return (
     <section

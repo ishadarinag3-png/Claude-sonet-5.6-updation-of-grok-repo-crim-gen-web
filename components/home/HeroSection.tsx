@@ -5,14 +5,14 @@ import { ArrowRight, Compass } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
 import { LadyJusticeArtwork } from '@/components/LadyJusticeArtwork';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { summarizeCanonicalProgress } from '@/lib/learner-progress';
 
 export function HeroSection() {
   const { language, progressMap } = useAcademy();
   const strings = getUiStrings(language);
   const { completedLessons: completedCount, totalLessons } =
-    summarizeCanonicalProgress(ACADEMY_COURSES, progressMap);
+    summarizeCanonicalProgress(ACADEMY_COURSE_METADATA, progressMap);
 
   return (
     <section
