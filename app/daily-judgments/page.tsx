@@ -12,7 +12,7 @@ import { PublicCourtStatusDesk } from '@/components/PublicCourtStatusDesk';
 export const metadata: Metadata = {
   title: 'Daily Judgments Entry Portal',
   description:
-    'Verified official portal links for the Supreme Court of India, Punjab and Haryana High Court, and eCourts services with honest ingestion status indicators.',
+    'Official portal links for the Supreme Court of India, Punjab and Haryana High Court, and eCourts services with honest ingestion status indicators.',
   robots: { index: false, follow: false },
 };
 
@@ -31,14 +31,14 @@ export default function DailyJudgmentsEntryPage() {
 
       <header className="pb-8 border-b border-[var(--border-hairline)] space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusIndicator kind="source-available" label="Official court portals verified" />
-          <StatusIndicator kind="integration-pending" label="Automation paused by default · Owner governance active" />
+          <StatusIndicator kind="source-available" label="Links to official court portals" />
+          <StatusIndicator kind="integration-pending" label="Automatic updates not switched on — links checked by hand" />
         </div>
         <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl">
           Daily Judgments &amp; Official Court Sources
         </h1>
         <p className="type-explanation text-sm sm:text-base">
-          Direct links to official Indian judicial repositories for daily criminal orders, neutral citations, and statutory notifications. All Phase 08 connectors default safely to manual link verification until enabled by the Sole Owner; an empty Academy feed never means courts issued zero orders.
+          Direct links to official Indian judicial repositories for daily criminal orders, neutral citations, and statutory notifications. Automatic updates are not switched on — links are checked by hand; an empty Academy feed never means courts issued zero orders.
         </p>
 
         <nav aria-label="Configured Court Desk Links" className="pt-2 flex flex-wrap items-center gap-2">
@@ -73,7 +73,7 @@ export default function DailyJudgmentsEntryPage() {
                     kind={portal.feedStatus === 'integration-pending' ? 'integration-pending' : 'pending'}
                     label={
                       portal.feedStatus === 'integration-pending'
-                        ? 'Integration pending'
+                        ? 'Automatic updates not switched on'
                         : 'No reviewed judgments available'
                     }
                   />
@@ -137,10 +137,10 @@ export default function DailyJudgmentsEntryPage() {
       <section aria-labelledby="connector-health-heading" className="py-10 border-b border-[var(--border-hairline)] space-y-5">
         <div>
           <h2 id="connector-health-heading" className="type-chapter-heading text-2xl">
-            Official Connector Health &amp; Verification Status
+            Official Court Links &amp; Update Status
           </h2>
           <p className="text-xs text-[var(--ink-muted)] mt-1">
-            Displays non-sensitive connector readiness, official date/direct-search portals, and mandatory never-assume-empty notices.
+            Shows official date/direct-search portals and update status. An empty list here never means a court issued no orders.
           </p>
         </div>
         <PublicCourtStatusDesk />
@@ -162,7 +162,7 @@ export default function DailyJudgmentsEntryPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--link-color)] hover:underline"
           >
             <Scale className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Open Searchable Judgments Archive &amp; Sample Templates</span>
+            <span>Open Searchable Judgments Archive &amp; Example Records</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -170,8 +170,8 @@ export default function DailyJudgmentsEntryPage() {
         <EmptyState
           statusKind="integration-pending"
           statusLabel="Awaiting Owner-approved official entries"
-          title="Verified Daily Intake Governance Ready"
-          description="Only Sole-Owner reviewed rulings, daily orders, and statutory notifications appear in the Academy feed. Use the official direct order search buttons above or browse structured records in the Judgments Archive."
+          title="Daily Intake Governance Ready — awaiting owner-approved entries"
+          description="Only editor-reviewed rulings, daily orders, and statutory notifications appear in the Academy feed. Use the official direct order search buttons above or browse structured records in the Judgments Archive."
           actionHref="/judgments"
           actionLabel="Open Judgments Archive"
         />
@@ -180,7 +180,7 @@ export default function DailyJudgmentsEntryPage() {
       {/* Statutory & Legislative Primary Portals */}
       <section aria-labelledby="statutory-portals-heading" className="py-10">
         <h2 id="statutory-portals-heading" className="type-chapter-heading text-xl mb-4">
-          Verified Statutory &amp; Legal Research Repositories
+          Statutory &amp; Legal Research Repositories (official links)
         </h2>
         <ul className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           {OFFICIAL_AUTHORITATIVE_SOURCES.map((src) => (

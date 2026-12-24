@@ -32,6 +32,7 @@ export function SiteHeader() {
         {/* Zone 1: Original Academy Logo Crest + Single-Line Brand Wordmark (P02.06-P02.08) */}
         <Link
           href="/"
+          aria-label="CLPA Criminal Law Practice Academy — home"
           className="inline-flex items-center gap-2.5 text-[var(--ink-primary)] whitespace-nowrap shrink-0 min-h-[40px]"
         >
           <span
@@ -79,11 +80,11 @@ export function SiteHeader() {
             type="button"
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
-            aria-label={`${strings.nav.search} — Open global academy search (Ctrl K)`}
+            aria-label={`${strings.nav.search} Ctrl K — Open global academy search`}
             className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-[40px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
           >
             <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">{strings.nav.search}</span>
+            <span className="hidden sm:inline">{strings.nav.search}</span>{' '}
             <kbd className="hidden xl:inline font-mono-legal text-[10px] text-[var(--ink-muted)] px-1 border border-[var(--border-hairline)]">
               Ctrl K
             </kbd>

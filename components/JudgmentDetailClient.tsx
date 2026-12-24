@@ -178,8 +178,8 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <StatusIndicator
-            kind={judgment.isSample || isDraftVerificationPending(judgment) ? 'unverified' : 'verified'}
-            label={judgment.isSample ? 'Sample preview record' : isDraftVerificationPending(judgment) ? 'Draft — Legal Verification Pending' : 'Owner verified judgment'}
+            kind='unverified'
+            label={judgment.isSample ? 'Sample preview record' : isDraftVerificationPending(judgment) ? 'Draft — Legal Verification Pending' : 'Published record — verification status not recorded'}
           />
           {judgment.documentClass && (
             <span className="px-2 py-0.5 text-[11px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]">

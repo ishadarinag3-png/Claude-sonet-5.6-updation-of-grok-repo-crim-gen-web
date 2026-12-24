@@ -5,7 +5,7 @@ import { parseJudgmentFilterFromSearchParams } from '@/lib/judgments-search';
 export const metadata: Metadata = {
   title: 'Daily Judgments Portal',
   description:
-    'Search verified Indian criminal law judgments, neutral citations, statutory sections (BNS, BNSS, BSA, NDPS, NI Act), and trilingual headnotes from the Supreme Court of India and Punjab & Haryana High Court.',
+    'Search educational Indian criminal-law judgment digests (sample and draft records; none official-source-verified yet), neutral citations, statutory sections (BNS, BNSS, BSA, NDPS, NI Act), and multilingual headnotes. Always verify on the official Supreme Court / Punjab & Haryana High Court portal.',
 };
 
 interface JudgmentsPageProps {

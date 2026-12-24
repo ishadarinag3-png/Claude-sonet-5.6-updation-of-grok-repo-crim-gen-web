@@ -37,7 +37,7 @@ export function JudgmentsHomeSection() {
               href="/judgments"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--link-color)] hover:underline whitespace-nowrap"
             >
-              <span>Inspect Judgment Schema &amp; Sample Templates</span>
+              <span>Inspect Example Judgment Records</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -45,8 +45,8 @@ export function JudgmentsHomeSection() {
           <EmptyState
             statusKind="unverified"
             statusLabel="No verified landmark judgments published yet"
-            title="Awaiting Sole-Owner Verified Landmark Rulings"
-            description="In strict compliance with our Zero-Fabrication policy, no unverified case citations or invented judgment dates are presented as landmark authority. Once the Sole Owner verifies and publishes genuine Supreme Court and Punjab & Haryana High Court criminal rulings through the Owner Studio, they will appear here with neutral citations, court bench metadata, verification status, and official source links."
+            title="Awaiting Owner-Reviewed Landmark Rulings"
+            description="In strict compliance with our Zero-Fabrication policy, no unverified case citations or invented judgment dates are presented as landmark authority. Once genuine Supreme Court and Punjab & Haryana High Court criminal rulings are reviewed and published by the Academy editor, they will appear here with neutral citations, bench details, verification status, and official source links."
             actionHref="/judgments"
             actionLabel="View Schema Preview & Official Portals"
           />
@@ -101,13 +101,13 @@ export function JudgmentsHomeSection() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-                Daily Judgments Portal · Verified Primary Sources
+                Daily Judgments Portal · Official Primary Sources
               </p>
               <h2 className="type-chapter-heading text-2xl sm:text-3xl">
                 Daily Judgments — Official Court Repositories
               </h2>
               <p className="text-sm text-[var(--ink-secondary)] mt-2">
-                Phase 08 Official Court Connectors default safely to manual link verification until enabled by the Sole Owner. Consult the verified official court portals or open direct order search tools below.
+                Automatic updates are not switched on — links are checked by hand. Consult the official court portals or open direct order search tools below.
               </p>
             </div>
             <Link

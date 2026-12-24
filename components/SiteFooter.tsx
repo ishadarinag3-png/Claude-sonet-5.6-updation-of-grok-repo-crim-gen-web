@@ -79,7 +79,7 @@ export function SiteFooter() {
 
         <div className="md:col-span-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)] mb-3">
-            Official Legal Sources (M11 · P02.21)
+            Official Legal Sources
           </p>
           <ul className="space-y-2 text-xs">
             {OFFICIAL_AUTHORITATIVE_SOURCES.map((src) => (
