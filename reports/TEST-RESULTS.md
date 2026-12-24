@@ -16,3 +16,12 @@ Canonical HEAD `c7ce8aa` on `muse/commercial-features-legal-data`, clean tree. `
 
 ## Refresh 2026-12-24 06:40 IST (night-shift check)
 Canonical HEAD `bda1e2c` on `muse/commercial-features-legal-data`, clean tree before this note. `npm run test:security` (`bun test tests/security`): **7 pass, 0 fail**, exit 0. `npm run typecheck` (`tsc --noEmit`): exit 0. `npm run lint` (`eslint .`): exit 0. Unit tests not re-run in this check; last verified unit result remains 673/673 at `c7ce8aa` above. Build not re-run and not claimed. Pilot V2 full-DB verification (separate workspace) last completed verdict was FAIL on canonical-text dedupe (59 duplicate canonical_sha256 among 10,567 publishable; Level A 0) with a re-verification in progress under Night Manager 23 — pilot not integrated into the app, no commercial coverage claim.
+
+## Refresh 2026-12-24 ~06:55 IST (supersedes interim Pilot V2 dedupe FAIL above)
+The interim Pilot V2 full-DB verdict recorded in the 06:40 refresh (FAIL on canonical-text dedupe, 59 duplicate `canonical_sha256` among 10,567 publishable) is **superseded** by the completed Night Manager 23 re-verification: **PASS** — **10,508 Level B**, **439 Level D**, **Level A 0**, **50,570 chunks**, quarantine **leak 0**, **duplicate publishable 0**. The earlier FAIL must not be cited as the current pilot verdict.
+
+Night Manager 24 evaluation (relaxed v2, **draft/unreviewed** — not a qualified benchmark): latency **p50 760 / p95 1671**, exact-citation **1.0**, adversarial abstention **0.833**, **leak 0**; **Punjabi/Hindi (PA/HI) abstention 0** — multilingual abstention is an open gap, not a pass.
+
+Screenshot refresh: **60/60** captures across **EN/PA/HI × desktop/iPhone**. Lighthouse: home **77**, courses **77**, judgment-search **82**. Axe: desktop has a **serious** finding (Search label); iPhone **0** findings in this run. The desktop Search-label issue remains open until fixed and re-scanned.
+
+Caveats (unchanged): the pilot corpus is **not integrated into the app**, source-legality/counsel **Gate 0 remains open**, Level A is 0, and **no commercial coverage, publication or readiness claim** may be made from these pilot/eval/screenshot numbers.
