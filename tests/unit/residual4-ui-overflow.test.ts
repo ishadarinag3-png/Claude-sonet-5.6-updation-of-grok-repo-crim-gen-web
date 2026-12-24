@@ -29,7 +29,12 @@ describe('residual4 UI overflow', () => {
     }
     assert.ok(src.includes('min-w-11'), 'pill keeps 44px minimum width');
     assert.ok(src.includes('min-h-11'), 'pill keeps 44px minimum height');
-    assert.ok(src.includes('aria-label={opt.label}'), 'pill accessible name is the full label');
+    // Accessible name must contain the visible short label (axe
+    // label-content-name-mismatch at 70984cf: visible "EN", name "English").
+    assert.ok(
+      src.includes('`${opt.shortLabel} — ${opt.label}`'),
+      'pill accessible name contains visible short label plus full label',
+    );
   });
 
   test('status badge wraps within its container instead of widening the page', () => {

@@ -143,3 +143,29 @@ screens. Open residuals: bilingual pill truncation, desktop home body
 overflow (1468 vs 1440 EN) — assigned to `monkey/residual4`. Phases still
 0/65 verified; Bob baseline, 0 commits; Gate 0 open; payments/external AI
 OFF; no commercial coverage claim.
+
+## 9. Evening continuation at `2721534` + axe fix (2026-12-24 18:40 IST run)
+
+- Spot capture at `70984cf`: 36/36, unit 710/710, security 7/7, typecheck/
+  lint/build pass; pill truncation and desktop overflow confirmed fixed;
+  one axe node (iPhone home `label-content-name-mismatch`, visible "EN" vs
+  name "English") — fixed by including visible short label in accessible
+  name, locked by updated residual4 test. Pack:
+  `screenshot-pack/spot-2026-12-24-70984cf/`.
+- Merged `monkey/quota-lease` (`73696f4`): abort-bounded AI work (timeout/
+  disconnect aborts provider call, lease held until settle with grace cap),
+  lease identities, trusted-hop XFF client IP. BUG-002/003 in-process parts
+  hardened; multi-instance shared store still required — not closed.
+- Merged `monkey/i18n-audit` (`ba37849`): footer/pricing/aria chrome
+  localised PA/HI (ui-strings 169→186 keys/lang), full parity tests; new
+  translations flagged `TODO(Sim review)`. Home-section hardcoded English
+  headings remain for a follow-up pass with Sim.
+- Verification after merges + axe fix: unit **719/719** (108 files),
+  security **7/7**, typecheck/lint/build pass. First Load: home 380 kB,
+  courses 353 kB, judgment-search 390 kB, judgments 408 kB,
+  daily-judgments 327 kB, lesson 379 kB, pricing 110 kB.
+- Unchanged: phases **0/65 verified** (2 implemented-unverified, 53 partial,
+  6 placeholder/sample, 3 blocked, 1 not implemented); Bob baseline
+  `1bb231a`, 0 commits, no process — rescue/hardening is Monkey work, not
+  Bob's; Gate 0 open, Level A 0, pilot not integrated, payments/external
+  AI OFF, Firestore rules undeployed. No deploy/paid/Vaquill/CAPTCHA bypass.
