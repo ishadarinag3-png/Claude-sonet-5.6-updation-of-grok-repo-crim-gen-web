@@ -10,7 +10,8 @@ import {
   readBoundedRequestBytes,
   requireAiEntitlement,
   requireVerifiedAiCaller,
-  withRequestTimeout,
+  runAiWorkWithTimeout,
+  type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
@@ -80,7 +81,7 @@ async function getOrComputeCorpusEmbeddings(): Promise<EmbeddedDoc[]> {
 }
 
 export async function POST(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     await requireAiEntitlement(caller, 'ai.semantic_search');
@@ -106,16 +107,16 @@ export async function POST(req: NextRequest) {
     const { query, topK } = parsed.data;
     const ai = getGeminiClient();
 
-    const [corpus, queryEmbedRes] = await withRequestTimeout(
-      Promise.all([
+    const [corpus, queryEmbedRes] = await runAiWorkWithTimeout(
+      { lease, timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs, label: 'Semantic legal search', clientSignal: req.signal },
+      (signal) => Promise.all([
         getOrComputeCorpusEmbeddings(),
         ai.models.embedContent({
           model: 'gemini-embedding-2',
           contents: [query],
+          config: { abortSignal: signal },
         }),
-      ]),
-      SEMANTIC_SEARCH_QUOTA.timeoutMs,
-      'Semantic legal search'
+      ])
     );
 
     const queryVector = queryEmbedRes.embeddings?.[0]?.values ?? [];

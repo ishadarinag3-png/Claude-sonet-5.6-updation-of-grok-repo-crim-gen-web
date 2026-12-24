@@ -11,7 +11,8 @@ import {
   requireAiEntitlement,
   requireVerifiedAiCaller,
   verifyResearchPollToken,
-  withRequestTimeout,
+  runAiWorkWithTimeout,
+  type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
@@ -78,7 +79,7 @@ function extractInteractionProgress(interaction: unknown) {
 }
 
 export async function POST(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     await requireAiEntitlement(caller, 'ai.deep_research');
@@ -121,8 +122,9 @@ Mandatory Requirements:
    - Verification Checklist for Counsel`;
 
     if (mode === 'deep-research-agent') {
-      const interaction = await withRequestTimeout(
-        ai.interactions.create({
+      const interaction = await runAiWorkWithTimeout(
+        { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Deep research initialization', clientSignal: req.signal },
+        (signal) => ai.interactions.create({
           agent: 'deep-research-preview-04-2026',
           input: researchPrompt,
           background: true,
@@ -130,9 +132,7 @@ Mandatory Requirements:
             type: 'deep-research',
             thinking_summaries: 'auto',
           },
-        }),
-        DEEP_RESEARCH_START_QUOTA.timeoutMs,
-        'Deep research initialization'
+        }, { signal })
       );
 
       if (!interaction.id) {
@@ -151,16 +151,16 @@ Mandatory Requirements:
       });
     }
 
-    const response = await withRequestTimeout(
-      ai.models.generateContent({
+    const response = await runAiWorkWithTimeout(
+      { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Grounded legal web research', clientSignal: req.signal },
+      (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: researchPrompt,
         config: {
           tools: [{ googleSearch: {} }],
+          abortSignal: signal,
         },
-      }),
-      DEEP_RESEARCH_START_QUOTA.timeoutMs,
-      'Grounded legal web research'
+      })
     );
 
     const rawChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
@@ -201,7 +201,7 @@ Mandatory Requirements:
 }
 
 export async function GET(req: NextRequest) {
-  let lease: { release: () => void } | null = null;
+  let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
     // No entitlement re-check on poll: job was authorised at start and the
@@ -212,10 +212,9 @@ export async function GET(req: NextRequest) {
     const { interactionId } = verifyResearchPollToken(pollToken, caller.uid);
 
     const ai = getGeminiClient();
-    const interaction = await withRequestTimeout(
-      ai.interactions.get(interactionId),
-      DEEP_RESEARCH_POLL_QUOTA.timeoutMs,
-      'Deep research status check'
+    const interaction = await runAiWorkWithTimeout(
+      { lease, timeoutMs: DEEP_RESEARCH_POLL_QUOTA.timeoutMs, label: 'Deep research status check', clientSignal: req.signal },
+      (signal) => ai.interactions.get(interactionId, undefined, { signal })
     );
     const extracted = extractInteractionProgress(interaction);
 

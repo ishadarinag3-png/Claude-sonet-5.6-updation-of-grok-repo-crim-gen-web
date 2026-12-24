@@ -38,3 +38,7 @@ unverified, 53 partial, 6 placeholder/sample, 3 blocked, 1 not implemented);
 Gate 0 open; payments/external AI OFF; Firestore rules undeployed; Level A
 0; no commercial coverage claim. Verification at `060b80c` pending junior-1
 result (see `TEST-RESULTS.md`).
+
+## BUG-002/BUG-003 bounded in-process hardening — branch `monkey/quota-lease` (not merged, not deployed)
+
+Implemented on top of the earlier bounded quota map (10,000-key fail-closed cap + sweep) and trusted-proxy opt-in: (1) `x-forwarded-for` now selects the proxy-appended entry by trusted-hop count (`CLPA_TRUSTED_PROXY_HOPS`, default 1, rightmost) instead of the spoofable leftmost entry, failing closed to `unknown` on a short/non-IP chain — deployment must set hops to match its real proxy chain before enabling `CLPA_TRUST_PROXY_HEADERS`; (2) concurrency leases carry identities, so a stale release after TTL expiry cannot free a newer lease; (3) all seven AI provider call sites use `runAiWorkWithTimeout`: timeout/client-disconnect fires an `AbortSignal` into the provider SDK and the lease is held until the work settles (60s grace cap), instead of a bare `Promise.race` freeing the slot while work continues. Remaining gates, unchanged: stores are per-instance (multi-instance quota/lease multiplication needs a shared store, e.g. Firestore/Redis transactions — BUG-002 not closed), abort is client-side so a provider may still bill started work, and the shared corpus-embedding call in semantic search is not per-request abortable. Payments/external AI remain OFF.
