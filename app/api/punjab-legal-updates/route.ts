@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { requireSoleOwner, ownerAuthorizationError } from '@/lib/ai-route-guard.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextResponse } from 'next/server';
@@ -7,7 +8,7 @@ import {
   type LegalUpdatePublicationPayload,
 } from '@/lib/punjab-legal-updates';
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const { searchParams } = new URL(request.url);
   const result = queryPunjabLegalUpdates({
     q: searchParams.get('q') ?? undefined,
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
   );
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   let body: LegalUpdatePublicationPayload;
   try {
     body = (await readJsonObject(request)) as unknown as LegalUpdatePublicationPayload;
@@ -89,4 +90,15 @@ export async function POST(request: Request) {
     },
     { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET(request));
+}
+
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

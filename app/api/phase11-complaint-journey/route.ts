@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -12,7 +13,7 @@ import {
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
-export async function GET() {
+async function handleGET() {
   return NextResponse.json(
     {
       ok: true,
@@ -35,7 +36,7 @@ export async function GET() {
   );
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(req)) as Record<string, unknown>;
@@ -159,4 +160,15 @@ export async function POST(req: NextRequest) {
     },
     { status: 400, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET());
+}
+
+export async function POST(req: NextRequest) {
+  return withApiRateLimit(req, {}, () => handlePOST(req));
 }

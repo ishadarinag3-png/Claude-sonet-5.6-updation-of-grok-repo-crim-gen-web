@@ -278,7 +278,7 @@ describe('Phase 15 — Trial Advocacy (Subject Phase)', () => {
   });
 
   it('API route GET returns stages, crosswalk, synthetic record and questions without answer keys; POST enforces HTTP 422 locks', async () => {
-    const getRes = await getPhase15();
+    const getRes = await getPhase15(new Request('https://clpa.example/api/phase15-trial-advocacy'));
     assert.equal(getRes.status, 200);
     assert.equal(getRes.headers.get('cache-control'), 'no-store');
     const data = await getRes.json();

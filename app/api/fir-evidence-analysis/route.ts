@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { featureGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -20,7 +21,7 @@ import type { LanguageMode } from '@/lib/legal-data';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
-export async function GET() {
+async function handleGET() {
   const storagePolicy = assertAnalysisStorageSafety();
   const linkedMappingIds = new Set<string>();
   for (const dossier of FICTIONAL_CASE_DOSSIERS) {
@@ -48,7 +49,7 @@ export async function GET() {
   );
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const denied = await featureGate(request, 'evidence.workbench'); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
@@ -150,4 +151,15 @@ export async function POST(request: NextRequest) {
     },
     { status: 200, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET());
+}
+
+export async function POST(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

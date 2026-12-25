@@ -116,7 +116,7 @@ describe('Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordina
   });
 
   it('serves GET and enforces 422 hard locks on POST for /api/phase18-motor-accidents-mact', async () => {
-    const getRes = await getPhase18();
+    const getRes = await getPhase18(new Request('https://clpa.example/api/phase18-motor-accidents-mact'));
     assert.equal(getRes.status, 200);
     const payload = await getRes.json();
     assert.equal(payload.ok, true);
@@ -205,7 +205,7 @@ describe('Phase 19 — Punjab Special Statutes, Cyber & Financial Crime Files', 
   });
 
   it('serves GET and enforces 422 hard locks on POST for /api/phase19-punjab-special-cyber-financial', async () => {
-    const getRes = await getPhase19();
+    const getRes = await getPhase19(new Request('https://clpa.example/api/phase19-punjab-special-cyber-financial'));
     assert.equal(getRes.status, 200);
     const payload = await getRes.json();
     assert.equal(payload.ok, true);

@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextResponse } from 'next/server';
 import {
@@ -17,7 +18,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * Deterministic and fully local. External TTS, paid AI, payments, good_law and filingReady are hard-locked.
  */
 
-export async function GET() {
+async function handleGET() {
   return NextResponse.json(
     {
       ok: true,
@@ -32,7 +33,7 @@ export async function GET() {
   );
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   let body: unknown;
   try {
     body = await readJsonObject(request);
@@ -106,4 +107,15 @@ export async function POST(request: Request) {
     },
     { status: 422, headers: NO_STORE }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET());
+}
+
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

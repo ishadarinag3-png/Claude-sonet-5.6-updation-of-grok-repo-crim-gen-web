@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { featureGate } from '@/lib/professional-gate.server';
 import { NextResponse } from 'next/server';
@@ -27,7 +28,7 @@ const VALID_STORAGE_TYPES: readonly OfflineStorageRecordType[] = [
   'case_file_note',
 ];
 
-export async function GET() {
+async function handleGET() {
   return NextResponse.json(
     {
       ok: true,
@@ -41,7 +42,7 @@ export async function GET() {
   );
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;
@@ -167,4 +168,15 @@ export async function POST(request: Request) {
     },
     { status: 400, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET());
+}
+
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }
