@@ -8,6 +8,11 @@ import {
   type AuditLogEntryInput,
   type AuditLogStore,
 } from './audit-log.server';
+import {
+  CasAuditLogStore,
+  type AuditLogCasBackend,
+  type CasAuditLogStoreOptions,
+} from './audit-log-persistence.server';
 
 /**
  * Wiring between the tamper-evident audit hash chain
@@ -36,6 +41,18 @@ export interface GovernanceAuditOptions {
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: AuditLogStore;
+  /**
+   * Injected CAS persistence backend (lib/audit-log-persistence.server.ts),
+   * composed here into a CasAuditLogStore and validated through
+   * resolveAuditLogStore. Production requires it to declare durable;
+   * a non-durable backend is refused there and only ever serves
+   * dev/test. No backend is constructed from env text and no live
+   * backend exists yet: call sites that inject nothing keep failing
+   * closed in production. Mutually exclusive with durableStore.
+   */
+  casBackend?: AuditLogCasBackend;
+  /** CAS store tuning (chainId/maxAttempts/maxEntries); env is taken from above. */
+  casStoreOptions?: Omit<CasAuditLogStoreOptions, 'env'>;
 }
 
 export type GovernanceAuditDescriptor = Omit<AuditLogEntryInput, 'outcome'>;
@@ -60,6 +77,30 @@ export function resolveGovernanceAuditStore(
   options?: GovernanceAuditOptions,
 ): AuditLogStore {
   const env = options?.env ?? process.env;
+  if (options?.durableStore && options?.casBackend) {
+    throw new AuditLogUnavailableError(
+      'Ambiguous audit log configuration: inject durableStore or casBackend, not both.',
+    );
+  }
+  if (options?.casStoreOptions && !options?.casBackend) {
+    throw new AuditLogUnavailableError(
+      'casStoreOptions without a casBackend is not a configuration; refusing it.',
+    );
+  }
+  if (options?.casBackend) {
+    // Constructor refuses malformed/inconsistent backends and any
+    // non-durable backend in production; a durable one is then
+    // re-validated by resolveAuditLogStore. A non-durable backend
+    // outside production is the explicit dev/test chain (persisted
+    // in the backend, never silently substituted in production).
+    const store = new CasAuditLogStore(options.casBackend, {
+      ...options.casStoreOptions,
+      env,
+    });
+    return store.durable
+      ? resolveAuditLogStore({ env, durableStore: store })
+      : store;
+  }
   if (options?.durableStore || env.NODE_ENV === 'production') {
     // Delegates durable validation and the production fail-closed 503.
     return resolveAuditLogStore({ env, durableStore: options?.durableStore });
