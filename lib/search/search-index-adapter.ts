@@ -365,41 +365,59 @@ function isVisibleTo(document: SearchDocument, principal: SearchPrincipal): bool
   return document.requiredFeature !== null && principal.features.includes(document.requiredFeature);
 }
 
-/** Positive (non-negated) terms drive the deterministic reference score. */
-function positiveTerms(node: JudgmentQueryNode, negated = false): string[] {
+interface ScoringTerm { value: string; prefix: boolean }
+
+/**
+ * Positive terms drive the deterministic reference score. Negation
+ * parity matters: NOT NOT bail is positive again. Prefix terms
+ * (including a phrase's prefixed last word and NEAR operands) score
+ * by prefix, not exact equality, so a wildcard-only match never
+ * ranks as a zero-score match.
+ */
+function positiveTerms(node: JudgmentQueryNode, negated = false): ScoringTerm[] {
   switch (node.kind) {
     case 'term':
-      return negated ? [] : [node.value];
+      return negated ? [] : [{ value: node.value, prefix: node.prefix }];
     case 'phrase':
-      return negated ? [] : node.words;
+      return negated
+        ? []
+        : node.words.map((value, i) => ({
+            value,
+            prefix: node.lastWordPrefix === true && i === node.words.length - 1,
+          }));
     case 'proximity':
-      return negated ? [] : [node.left, node.right];
+      return negated
+        ? []
+        : [
+            { value: node.left, prefix: node.leftPrefix === true },
+            { value: node.right, prefix: node.rightPrefix === true },
+          ];
     case 'citation':
       return [];
     case 'and':
     case 'or':
       return node.children.flatMap((child) => positiveTerms(child, negated));
     case 'not':
-      return positiveTerms(node.child, true);
+      return positiveTerms(node.child, !negated);
   }
 }
 
-function hasCitationNode(node: JudgmentQueryNode): string | null {
+/**
+ * Every positively-asserted exact citation in the query (an OR of
+ * citations asserts each of them), with negation parity honoured.
+ * A result matching any of them is an exact-citation match.
+ */
+function positiveCitations(node: JudgmentQueryNode, negated = false): string[] {
   switch (node.kind) {
     case 'citation':
-      return node.value;
+      return negated ? [] : [node.value];
     case 'and':
-    case 'or': {
-      for (const child of node.children) {
-        const found = hasCitationNode(child);
-        if (found) return found;
-      }
-      return null;
-    }
+    case 'or':
+      return node.children.flatMap((child) => positiveCitations(child, negated));
     case 'not':
-      return null;
+      return positiveCitations(node.child, !negated);
     default:
-      return null;
+      return [];
   }
 }
 
@@ -591,7 +609,7 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
     checkDeadline();
 
     const terms = positiveTerms(ast);
-    const citationValue = hasCitationNode(ast);
+    const citationValues = positiveCitations(ast);
     const matches: SearchResultItem[] = [];
 
     for (const document of this.documents.values()) {
@@ -611,13 +629,13 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
       }
       const words = wordsOf(`${document.title} ${document.text}`);
       const termScore = terms.reduce(
-        (sum, term) => sum + words.filter((w) => w === term).length,
+        (sum, term) =>
+          sum + words.filter((w) => (term.prefix ? w.startsWith(term.value) : w === term.value)).length,
         0
       );
       const exactCitation =
-        citationValue !== null &&
         document.citation !== null &&
-        normalizeCitation(document.citation) === citationValue;
+        citationValues.includes(normalizeCitation(document.citation));
       matches.push({
         id: document.id,
         title: document.title,

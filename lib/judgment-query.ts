@@ -4,11 +4,22 @@
  * term NEAR/n term proximity, prefix wildcard term*, and
  * citation:"..." exact-citation matching. No corpus is integrated
  * here and no verified/official claim is made by matching.
+ *
+ * Term normalisation mirrors document tokenisation (wordsOf), so a
+ * punctuation-bearing term matches the words it contains in order:
+ * "bail," is the term bail, "section-482" / "cr.p.c." are exact
+ * adjacent-word phrases, and a trailing * prefixes the last word.
+ * Words include combining marks, so Punjabi (Gurmukhi) and Hindi
+ * (Devanagari) words tokenise whole on both sides. Citation
+ * normalisation equates dotted and undotted letter abbreviations
+ * ("S.C.R." = "SCR") but never merges digits ("1 2" is not "12").
+ * A term, phrase or citation with no searchable word is a parse
+ * error, never a silent empty result.
  */
 export type JudgmentQueryNode =
   | { kind: 'term'; value: string; prefix: boolean }
-  | { kind: 'phrase'; words: string[] }
-  | { kind: 'proximity'; left: string; right: string; distance: number }
+  | { kind: 'phrase'; words: string[]; lastWordPrefix?: boolean }
+  | { kind: 'proximity'; left: string; right: string; distance: number; leftPrefix?: boolean; rightPrefix?: boolean }
   | { kind: 'citation'; value: string }
   | { kind: 'and'; children: JudgmentQueryNode[] }
   | { kind: 'or'; children: JudgmentQueryNode[] }
@@ -63,6 +74,7 @@ function tokenize(input: string): Tok[] {
     } else toks.push({ t: 'word', v: raw.toLowerCase() });
     if (toks.length > MAX_TOKENS) throw new Error('QUERY_TOO_COMPLEX');
   }
+  if (toks.length > MAX_TOKENS) throw new Error('QUERY_TOO_COMPLEX');
   return toks;
 }
 
@@ -98,17 +110,40 @@ export function parseJudgmentQuery(input: string): JudgmentQueryNode {
       if (toks[pos++]?.t !== 'rparen') throw new Error('UNBALANCED_PAREN');
       return node;
     }
-    if (tok.t === 'phrase') return { kind: 'phrase', words: wordsOf(tok.v) };
-    if (tok.t === 'citation') return { kind: 'citation', value: normalizeCitation(tok.v) };
+    if (tok.t === 'phrase') {
+      const words = wordsOf(tok.v);
+      if (!words.length) throw new Error('EMPTY_PHRASE');
+      return { kind: 'phrase', words };
+    }
+    if (tok.t === 'citation') {
+      const value = normalizeCitation(tok.v);
+      if (!value) throw new Error('EMPTY_CITATION');
+      return { kind: 'citation', value };
+    }
     if (tok.t === 'word') {
       if (peek()?.t === 'near') {
         const near = toks[pos++] as { t: 'near'; n: number };
         const right = toks[pos++];
         if (!right || right.t !== 'word') throw new Error('PROXIMITY_NEEDS_TERM');
-        return { kind: 'proximity', left: stripWildcard(tok.v), right: stripWildcard(right.v), distance: near.n };
+        const left = singleTerm(tok.v);
+        const rightTerm = singleTerm(right.v);
+        return {
+          kind: 'proximity',
+          left: left.value,
+          right: rightTerm.value,
+          distance: near.n,
+          ...(left.prefix ? { leftPrefix: true } : {}),
+          ...(rightTerm.prefix ? { rightPrefix: true } : {}),
+        };
       }
       const prefix = tok.v.endsWith('*');
-      return { kind: 'term', value: stripWildcard(tok.v), prefix };
+      const words = wordsOf(stripWildcard(tok.v));
+      if (!words.length) throw new Error('EMPTY_TERM');
+      if (words.length === 1) return { kind: 'term', value: words[0], prefix };
+      // Punctuation-bearing term ("section-482", "cr.p.c."): the
+      // document tokeniser splits it the same way, so match those
+      // words adjacently and in order; * prefixes the last word.
+      return { kind: 'phrase', words, ...(prefix ? { lastWordPrefix: true } : {}) };
     }
     throw new Error('UNEXPECTED_TOKEN');
   }
@@ -122,11 +157,30 @@ function stripWildcard(v: string): string {
   if (!s) throw new Error('EMPTY_TERM');
   return s;
 }
+/** A NEAR operand must be one searchable word; its * is honoured. */
+function singleTerm(raw: string): { value: string; prefix: boolean } {
+  const words = wordsOf(stripWildcard(raw));
+  if (words.length !== 1) throw new Error('PROXIMITY_NEEDS_TERM');
+  return { value: words[0], prefix: raw.endsWith('*') };
+}
 export function wordsOf(text: string): string[] {
-  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  // Combining marks (\p{M}) keep Gurmukhi/Devanagari vowel signs and
+  // nukta inside the word; NFC makes composed/decomposed forms equal.
+  return text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 }
 export function normalizeCitation(v: string): string {
-  return v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  // Merge runs of single letters ("s c r" -> "scr") so dotted and
+  // undotted abbreviations compare equal; digits and full words
+  // never merge, so "1 2" is not "12" and a name stays intact.
+  const merged: string[] = [];
+  let letterRun = '';
+  const flush = () => { if (letterRun) { merged.push(letterRun); letterRun = ''; } };
+  for (const part of wordsOf(v)) {
+    if (/^\p{L}$/u.test(part)) letterRun += part;
+    else { flush(); merged.push(part); }
+  }
+  flush();
+  return merged.join(' ');
 }
 
 export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQueryDocument): boolean {
@@ -138,10 +192,16 @@ export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQuer
       case 'term': return positions(n.value, n.prefix).length > 0;
       case 'phrase': {
         if (!n.words.length) return false;
-        return words.some((_, idx) => n.words.every((w, j) => words[idx + j] === w));
+        return words.some((_, idx) =>
+          n.words.every((w, j) =>
+            n.lastWordPrefix && j === n.words.length - 1
+              ? (words[idx + j] ?? '').startsWith(w)
+              : words[idx + j] === w
+          )
+        );
       }
       case 'proximity': {
-        const a = positions(n.left), b = positions(n.right);
+        const a = positions(n.left, n.leftPrefix), b = positions(n.right, n.rightPrefix);
         return a.some(x => b.some(y => x !== y && Math.abs(x - y) <= n.distance));
       }
       case 'citation': return !!doc.citation && normalizeCitation(doc.citation) === n.value;
