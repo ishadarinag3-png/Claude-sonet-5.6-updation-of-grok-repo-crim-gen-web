@@ -3,7 +3,9 @@ import type { SearchEvaluationGateThresholds } from './search/search-evaluation-
 
 /**
  * Owner eval-threshold configuration interface — validation only,
- * fail-closed. Infrastructure slice; nothing is wired to a caller yet.
+ * fail-closed. Wired into release preflight
+ * (lib/release-preflight.server.ts), which validates a supplied raw
+ * config through this module before any threshold reaches a gate.
  *
  * The search gate (lib/search/search-evaluation-gate.ts) and the RAG
  * gate (lib/rag-evaluation-gate.ts) already accept owner-supplied
@@ -21,8 +23,8 @@ import type { SearchEvaluationGateThresholds } from './search/search-evaluation-
  * qualified-benchmark decision that has not been made. A validated
  * config closes nothing: `qualifiedBenchmark` and `launchGateClosed`
  * are always false, Gate 0 stays open, Level A stays 0, provider and
- * indexing stay OFF, and the gates themselves remain closed until a
- * caller is wired and the owner supplies real values.
+ * indexing stay OFF, and the gates themselves remain closed until
+ * the owner supplies real, approved values.
  *
  * Strictness: plain objects only (no class instances, accessors or
  * symbol keys), unknown keys rejected at every level, rates finite in

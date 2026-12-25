@@ -12,6 +12,10 @@ import {
   evaluateSearchEvaluationGate,
   type SearchEvaluationGateThresholds,
 } from './search/search-evaluation-gate';
+import {
+  validateOwnerEvalThresholdConfig,
+  type EvalThresholdIssue,
+} from './eval-thresholds.server';
 
 /**
  * Fail-closed release/staging preflight composition (dry-run only).
@@ -39,6 +43,19 @@ import {
  * `launchGateClosed` and `launchReady` stay false, Gate 0 stays open
  * and Level A stays 0 — a synthetic pass closes no launch gate and
  * authorises no deployment. No default thresholds are invented here.
+ *
+ * Owner threshold config: callers may instead supply a raw owner
+ * eval-threshold config (`ownerThresholdConfig`); it is run through
+ * `validateOwnerEvalThresholdConfig` first and, when supplied, takes
+ * precedence over any raw Partial thresholds, so the strict boundary
+ * cannot be bypassed. A usable (complete, owner-approved) config feeds
+ * its search/rag thresholds into the existing gates. An unusable
+ * config — including one missing owner approval — fails both eval
+ * gates closed (`owner-threshold-config-unusable`), surfaced as issue
+ * paths/codes and counts only; config ids and threshold values are
+ * never echoed. When no config is supplied the raw Partial threshold
+ * path behaves exactly as before. No owner values are chosen here:
+ * until the owner supplies an approved config the gates stay closed.
  */
 export type PreflightCheckStatus = 'pass' | 'fail' | 'blocked-owner';
 
@@ -59,6 +76,23 @@ export interface PreflightEvaluationInput {
     report?: unknown;
     thresholds?: Partial<SearchEvaluationGateThresholds> | null;
   };
+  /**
+   * Raw owner eval-threshold config, validated by
+   * `validateOwnerEvalThresholdConfig` before use. When supplied
+   * (anything other than `undefined`, including `null`) it takes
+   * precedence over the raw Partial `thresholds` above.
+   */
+  ownerThresholdConfig?: unknown;
+}
+
+export interface PreflightOwnerThresholdConfigSummary {
+  supplied: boolean;
+  usable: boolean;
+  status: 'not-supplied' | 'usable' | 'unusable';
+  thresholdsSource: 'owner-supplied' | 'not-set';
+  counts: { issues: number; missing: number; unknownKeys: number; invalid: number };
+  /** Issue paths and reason codes only — never config values or ids. */
+  issues: EvalThresholdIssue[];
 }
 
 export interface PreflightEvaluationGateSummary {
@@ -121,6 +155,25 @@ function summarizeEvaluationGate(
       fail: gate.checks.filter((c) => c.status === 'fail').length,
     },
     failureCodes: [...gate.failureCodes],
+  };
+}
+
+/** Both eval gates fail closed when a supplied owner threshold config
+ *  is unusable (incomplete, invalid or missing owner approval). */
+function configBlockedGateSummary(
+  reportSupplied: boolean,
+): PreflightEvaluationGateSummary {
+  return {
+    status: 'fail',
+    reportSupplied,
+    thresholdsSource: 'not-set',
+    counts: { checks: 1, pass: 0, fail: 1 },
+    failureCodes: ['owner-threshold-config-unusable'],
+    synthetic: true,
+    qualifiedBenchmark: false,
+    launchGateClosed: false,
+    gate0: 'open',
+    levelACount: 0,
   };
 }
 
@@ -227,18 +280,56 @@ export function evaluateReleasePreflight(
   // approval flags never substitutes for the owner's deployment decision.
   add('owner-deployment-decision', 'blocked-owner', 'owner-deployment-approval-required');
 
-  const ragEvaluation = summarizeEvaluationGate(
-    evaluationInput?.rag,
-    (report, thresholds) => evaluateRagEvaluationGate(report, thresholds),
-  );
-  const searchEvaluation = summarizeEvaluationGate(
-    evaluationInput?.search,
-    (report, thresholds) => evaluateSearchEvaluationGate(report, thresholds),
-  );
+  // A supplied owner threshold config is validated first and takes
+  // precedence over raw Partial thresholds; absent config leaves the
+  // existing raw-threshold path untouched.
+  const configSupplied = evaluationInput?.ownerThresholdConfig !== undefined;
+  const configResult = configSupplied
+    ? validateOwnerEvalThresholdConfig(evaluationInput?.ownerThresholdConfig)
+    : null;
+  const ownerThresholdConfig: PreflightOwnerThresholdConfigSummary = configResult
+    ? {
+        supplied: true,
+        usable: configResult.usable,
+        status: configResult.usable ? 'usable' : 'unusable',
+        thresholdsSource: configResult.thresholdsSource,
+        counts: { ...configResult.counts },
+        issues: configResult.issues.map((i) => ({ path: i.path, code: i.code })),
+      }
+    : {
+        supplied: false,
+        usable: false,
+        status: 'not-supplied',
+        thresholdsSource: 'not-set',
+        counts: { issues: 0, missing: 0, unknownKeys: 0, invalid: 0 },
+        issues: [],
+      };
+  const configUnusable = configResult !== null && !configResult.usable;
+  const reportSupplied = (input: { report?: unknown } | undefined) =>
+    input?.report !== undefined && input?.report !== null;
+
+  const ragEvaluation = configUnusable
+    ? configBlockedGateSummary(reportSupplied(evaluationInput?.rag))
+    : summarizeEvaluationGate(
+        configResult?.usable
+          ? { report: evaluationInput?.rag?.report, thresholds: configResult.config.rag }
+          : evaluationInput?.rag,
+        (report, thresholds) => evaluateRagEvaluationGate(report, thresholds),
+      );
+  const searchEvaluation = configUnusable
+    ? configBlockedGateSummary(reportSupplied(evaluationInput?.search))
+    : summarizeEvaluationGate(
+        configResult?.usable
+          ? { report: evaluationInput?.search?.report, thresholds: configResult.config.search }
+          : evaluationInput?.search,
+        (report, thresholds) => evaluateSearchEvaluationGate(report, thresholds),
+      );
   const addEvaluationCheck = (
     id: string, label: string, summary: PreflightEvaluationGateSummary,
   ) => {
-    if (summary.status === 'pass') add(id, 'pass', `${label}-evaluation-synthetic-pass`);
+    if (configUnusable) {
+      add(id, 'fail', `${label}-evaluation-threshold-config-unusable`);
+    } else if (summary.status === 'pass') add(id, 'pass', `${label}-evaluation-synthetic-pass`);
     else if (summary.status === 'not-run') add(id, 'blocked-owner', `${label}-evaluation-not-run`);
     else if (summary.status === 'not-set') {
       add(id, 'blocked-owner', `${label}-evaluation-thresholds-not-set`);
@@ -292,6 +383,7 @@ export function evaluateReleasePreflight(
       qualifiedBenchmark: false as const,
       launchGateClosed: false as const,
       launchReady: false as const,
+      ownerThresholdConfig,
       rag: ragEvaluation,
       search: searchEvaluation,
     },
