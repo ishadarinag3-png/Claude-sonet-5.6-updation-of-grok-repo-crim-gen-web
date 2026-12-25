@@ -41,6 +41,15 @@
  *   fail-closed. Tampered/expired/replayed cursors are 400 and
  *   consume no daily quota (validated before quota acquisition).
  * Payments and external AI are untouched and remain OFF.
+ * - Ops alerting (lib/ops-alerting.server, provider OFF / no-send):
+ *   index-unavailable, timeout and unknown adapter failures raise one
+ *   reason-coded search_index_failure alert (never query/filter/
+ *   document content) claiming the generic api-server-error dedupe
+ *   slot for the response, so the observability wrapper does not
+ *   double-alert the same failure. Client errors, quota outcomes and
+ *   guard errors raise no search alert (quota-store failures already
+ *   alert at their own boundary). Alerting never changes a response:
+ *   an adapter failure stays an error, never an empty result.
  */
 import { z } from 'zod';
 import {
@@ -59,6 +68,11 @@ import {
   type SharedQuotaLeaseHandle,
   type SharedQuotaStore,
 } from '@/lib/commercial/shared-quota-store.server';
+import {
+  alertOnSearchFailure,
+  type AlertDispatcher,
+  type SearchFailureReason,
+} from '@/lib/ops-alerting.server';
 import { bodyTooLargeResponse, readJsonObject } from '@/lib/request-body.server';
 import { SAMPLE_JUDGMENTS } from '@/lib/sample-judgments';
 import { LEVEL_A_COUNT } from '@/lib/judgment-search-contract';
@@ -147,6 +161,8 @@ export interface SearchRouteDeps {
    * requests closed (503); no default secret exists.
    */
   cursorSecret?: string;
+  /** Injectable for tests; defaults to the provider-OFF local dispatcher. */
+  alertDispatcher?: AlertDispatcher;
 }
 
 /**
@@ -343,7 +359,10 @@ export async function handleSearchRequest(
     } else {
       // Throws SearchIndexUnavailableError in production: fail closed,
       // no sample masquerade. Non-production: shared in-memory reference.
-      adapter = resolveSearchIndexAdapter({ env });
+      // alertDispatcher: null — this route alerts in its catch
+      // boundary below, claiming the generic slot; the resolver
+      // alerting too would double-count the same failure.
+      adapter = resolveSearchIndexAdapter({ env, alertDispatcher: null });
       corpusKind = 'sample';
       await seedSamplesOnce(adapter);
     }
@@ -478,6 +497,45 @@ export async function handleSearchRequest(
       },
     });
   } catch (error) {
+    // Reason-coded ops alert for search-owned server failures only.
+    // Quota/guard/cursor/client outcomes are not search failures:
+    // quota-store failures already alert at their boundary, and the
+    // generic wrapper alert still covers any other 5xx. The claim
+    // slot makes the wrapper's generic warning for this response
+    // cooldown-suppressed instead of a second alert. Awaited but
+    // never throws, so the responses below are unchanged.
+    const searchFailure: { reason: SearchFailureReason; status: number } | null =
+      error instanceof SearchIndexUnavailableError
+        ? { reason: 'index_unavailable', status: error.status }
+        : error instanceof SearchIndexError && error.code === 'SEARCH_TIMEOUT'
+          ? { reason: 'search_timeout', status: 504 }
+          : error instanceof SearchQuotaError ||
+              error instanceof SearchCursorError ||
+              error instanceof SearchIndexError ||
+              guardErrorToResponse(error) !== null
+            ? null
+            : { reason: 'unknown_failure', status: 503 };
+    if (searchFailure) {
+      let pathname = '/api/search';
+      try {
+        pathname = new URL(request.url).pathname;
+      } catch {
+        // Keep the route's own pathname as the claim slot.
+      }
+      await alertOnSearchFailure(
+        {
+          operation: 'search-route',
+          reason: searchFailure.reason,
+          error,
+          claimApiServerErrorSlot: {
+            method: request.method || 'GET',
+            pathname,
+            status: searchFailure.status,
+          },
+        },
+        deps.alertDispatcher
+      );
+    }
     if (error instanceof SearchQuotaError) {
       return jsonNoStore(errorBody(error.code, error.message), {
         status: error.status,
