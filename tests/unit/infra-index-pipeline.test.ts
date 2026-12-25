@@ -13,6 +13,7 @@ import type {
 import {
   InMemoryIndexApplyLedgerStore,
   createDurableIndexApplyLedger,
+  type IndexApplyLedgerRecord,
   type IndexApplyLedgerStore,
 } from '../../lib/search/index-apply-ledger.server';
 import {
@@ -108,6 +109,42 @@ class FakeSimulatedWriter implements SimulatedIndexWriter {
       }
     }
     return { status: already ? 'already_applied' : 'applied' };
+  }
+}
+
+/** Delegating store that records every CAS and can fail one on demand. */
+class CountingStore implements IndexApplyLedgerStore {
+  readonly kind = 'in-memory' as const;
+  readonly durable = false;
+  casAttempts = 0;
+  casRecords: IndexApplyLedgerRecord[] = [];
+  failCasWhen: ((next: IndexApplyLedgerRecord) => boolean) | null = null;
+
+  constructor(
+    readonly inner: InMemoryIndexApplyLedgerStore =
+      new InMemoryIndexApplyLedgerStore(),
+  ) {}
+
+  async read(key: string): Promise<unknown | null> {
+    return this.inner.read(key);
+  }
+
+  async compareAndSwap(
+    key: string,
+    expectedVersion: number | null,
+    next: IndexApplyLedgerRecord,
+  ): Promise<boolean> {
+    this.casAttempts += 1;
+    if (this.failCasWhen?.(next)) {
+      throw new Error(`synthetic ledger failure for ${SECRET_CHUNK}`);
+    }
+    const swapped = await this.inner.compareAndSwap(
+      key,
+      expectedVersion,
+      next,
+    );
+    if (swapped) this.casRecords.push(structuredClone(next));
+    return swapped;
   }
 }
 
@@ -439,6 +476,147 @@ describe('runIndexPipelineDryRun dry-run and simulation', () => {
     );
     assert.equal(invalidBound.status, 'refused');
     assert.equal(invalidBound.applyErrorCode, 'INVALID_MAX_BATCHES');
+  });
+
+  it('simulated apply commits keys+checkpoint atomically per batch (one CAS each, no post-hoc persist)', async () => {
+    const h = harness();
+    const store = new CountingStore();
+    const writer = new FakeSimulatedWriter();
+    const result = await runIndexPipelineDryRun(
+      input({ simulateApply: true }),
+      h.deps({ ledgerStore: store, writer }),
+    );
+    assert.equal(result.status, 'simulated_completed');
+    assert.equal(result.counts.batchesCommitted, 2);
+    // Exactly one CAS per batch, each carrying that batch's keys AND
+    // the checkpoint after it together. The old keys-only-then-
+    // checkpoint sequence needed a third, post-hoc CAS and could
+    // leave keys recorded against a stale checkpoint.
+    assert.deepEqual(
+      store.casRecords.map((r) => [
+        r.appliedCount,
+        r.checkpoint?.nextBatchIndex,
+      ]),
+      [
+        [2, 1],
+        [3, 2],
+      ],
+    );
+    assert.equal(store.casAttempts, 2);
+  });
+
+  it('ledger failure mid-apply records neither keys nor checkpoint for that batch, then resumes', async () => {
+    const h = harness();
+    const store = new CountingStore();
+    const writer = new FakeSimulatedWriter();
+    // Fail the CAS that would commit batch 1 (checkpoint -> 2).
+    store.failCasWhen = (next) => next.checkpoint?.nextBatchIndex === 2;
+    const deps = h.deps({ ledgerStore: store, writer });
+    const failed = await runIndexPipelineDryRun(
+      input({ simulateApply: true }),
+      deps,
+    );
+    assert.equal(failed.status, 'partial_failure');
+    assert.equal(failed.counts.batchesCommitted, 1);
+    assert.equal(failed.counts.nextBatchIndex, 1);
+    assert.ok(failed.checkpointToken);
+    assert.equal(h.sink.records.length, 1);
+    assert.ok(!JSON.stringify(h.sink.records[0]).includes(SECRET_CHUNK));
+    // Atomicity: batch 1 was acked by the writer but its keys were
+    // NOT recorded without the checkpoint (the old sequence recorded
+    // the keys first and only failed on the post-hoc persist).
+    const ledger = createDurableIndexApplyLedger(store.inner);
+    const summary = await ledger.summary(failed.planFingerprint as string);
+    assert.equal(summary.appliedCount, 2);
+    assert.equal(summary.checkpoint?.nextBatchIndex, 1);
+
+    // Resume replays batch 1 (writer dedupes by idempotency key).
+    store.failCasWhen = null;
+    const resumed = await runIndexPipelineDryRun(
+      input({
+        simulateApply: true,
+        checkpointToken: failed.checkpointToken as string,
+      }),
+      deps,
+    );
+    assert.equal(resumed.status, 'simulated_completed');
+    assert.equal(writer.effects.size, 3);
+    const after = await ledger.summary(failed.planFingerprint as string);
+    assert.equal(after.appliedCount, 3);
+    assert.equal(after.checkpoint?.nextBatchIndex, 2);
+  });
+
+  it('writer failure on the first batch hands out no token and a fresh re-run resumes', async () => {
+    const h = harness();
+    const store = new CountingStore();
+    const writer = new FakeSimulatedWriter();
+    writer.failOnBatchIndex = 0;
+    const deps = h.deps({ ledgerStore: store, writer });
+    const failed = await runIndexPipelineDryRun(
+      input({ simulateApply: true }),
+      deps,
+    );
+    assert.equal(failed.status, 'partial_failure');
+    assert.equal(failed.counts.batchesCommitted, 0);
+    assert.equal(failed.counts.nextBatchIndex, 0);
+    // Nothing committed, so no ledger checkpoint exists to back a
+    // resume token; the old post-hoc persist manufactured one at
+    // batch 0. A tokenless fresh re-run is the resume point instead.
+    assert.equal(failed.checkpointToken, null);
+    assert.equal(store.casAttempts, 0);
+    assert.equal(h.sink.records.length, 1);
+
+    writer.failOnBatchIndex = null;
+    const resumed = await runIndexPipelineDryRun(
+      input({ simulateApply: true }),
+      deps,
+    );
+    assert.equal(resumed.status, 'simulated_completed');
+    assert.equal(resumed.resumeDecision.decision, 'fresh');
+    assert.equal(writer.effects.size, 3);
+  });
+
+  it('empty plan simulates to completion with zero ledger writes', async () => {
+    const h = harness();
+    const store = new CountingStore();
+    const writer = new FakeSimulatedWriter();
+    const deps = h.deps({ ledgerStore: store, writer });
+    const result = await runIndexPipelineDryRun(
+      input({ plan: upsertPlan(0), simulateApply: true }),
+      deps,
+    );
+    assert.equal(result.status, 'simulated_completed');
+    assert.equal(result.counts.totalBatches, 0);
+    assert.equal(writer.batches.length, 0);
+    // No batch commits, so no CAS: the old post-hoc persist wrote a
+    // checkpoint record even for an empty plan.
+    assert.equal(store.casAttempts, 0);
+    const again = await runIndexPipelineDryRun(
+      input({ plan: upsertPlan(0), simulateApply: true }),
+      deps,
+    );
+    assert.equal(again.status, 'simulated_completed');
+    assert.equal(again.resumeDecision.decision, 'fresh');
+    assert.equal(store.casAttempts, 0);
+  });
+
+  it('pure dry-run and live mode make zero ledger CAS attempts', async () => {
+    const h = harness();
+    const store = new CountingStore();
+    const writer = new FakeSimulatedWriter();
+    const dry = await runIndexPipelineDryRun(
+      input(),
+      h.deps({ ledgerStore: store, writer }),
+    );
+    assert.equal(dry.status, 'dry_run');
+    const live = await runIndexPipelineDryRun(
+      input({ mode: 'live' as never, simulateApply: true }),
+      h.deps({ ledgerStore: store, writer }),
+    );
+    assert.equal(live.status, 'refused');
+    assert.ok(live.reasons.includes('live_mode_refused'));
+    assert.equal(store.casAttempts, 0);
+    assert.equal(writer.batches.length, 0);
   });
 
   it('refuses resume when ledger has a checkpoint but no token is supplied', async () => {

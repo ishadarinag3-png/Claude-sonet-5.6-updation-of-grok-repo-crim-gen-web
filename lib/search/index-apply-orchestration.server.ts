@@ -26,11 +26,13 @@ import {
  *   index-apply-ledger.server    — CAS record of keys + checkpoint
  *   index-apply-alerting.server  — counts-only ops alert on failure
  *
- * Why this exists alongside index-pipeline.server: the pipeline
- * records keys per batch through the ledger's keys-only `forPlan`
- * adapter and persists the checkpoint afterwards in a separate
- * recordBatch, so a crash in between leaves keys recorded with a
- * stale checkpoint. Here each batch runs through the alerting
+ * Why this exists alongside index-pipeline.server: the pipeline is
+ * the coordinator (snapshot integrity, fresh/resume/complete
+ * decision) and delegates its simulated-apply step here. Recording
+ * keys per batch through the ledger's keys-only `forPlan` adapter
+ * and persisting the checkpoint afterwards in a separate
+ * recordBatch would leave, on a crash in between, keys recorded
+ * with a stale checkpoint. Here each batch runs through the alerting
  * wrapper with a per-batch ledger adapter whose `record` is the
  * durable ledger's `recordBatch(keys, checkpointAfterBatch)` — one
  * compare-and-swap carrying both, issued only after the writer ack

@@ -1,4 +1,4 @@
-import { dispatchOpsAlert, type AlertDispatcher } from '../ops-alerting.server';
+import type { AlertDispatcher } from '../ops-alerting.server';
 import type { IndexIngestionPlan } from './index-ingestion.server';
 import {
   decodeIndexApplyCheckpoint,
@@ -22,21 +22,31 @@ import {
 } from './index-snapshot.server';
 import {
   applyIndexIngestionPlanWithAlerting,
-  buildIndexApplyPartialFailureAlert,
   type IndexApplyAlertTracker,
 } from './index-apply-alerting.server';
+import {
+  runIndexApplyOrchestration,
+  type IndexApplyOrchestrationReason,
+} from './index-apply-orchestration.server';
 
 /**
  * Index pipeline coordinator (server-only, DRY-RUN ONLY).
  *
  * Composes the existing seams into one fail-closed pipeline step:
- *   index-snapshot.server        — source snapshot manifest integrity
- *   index-ingest-applier.server  — whole-plan validation + batching
- *   index-apply-ledger.server    — durable keys/checkpoint record
- *   index-apply-alerting.server  — counts-only ops alert on failure
+ *   index-snapshot.server            — source snapshot manifest integrity
+ *   index-ingest-applier.server      — whole-plan validation + batching
+ *   index-apply-ledger.server        — durable keys/checkpoint record
+ *   index-apply-alerting.server      — counts-only ops alert on failure
+ *   index-apply-orchestration.server — simulated apply loop; each
+ *     batch's keys and the checkpoint after it commit in ONE ledger
+ *     compare-and-swap, issued only after the writer ack
  * It reuses their APIs and duplicates none of their logic: plan
  * validation, batching, checkpoint tokens, CAS ledger writes and
- * alert payloads all stay in their owning modules.
+ * alert payloads all stay in their owning modules. Snapshot
+ * integrity and the fresh/resume/complete decision stay here; the
+ * simulated-apply step itself is delegated to the orchestration
+ * helper, so there is no post-hoc checkpoint persist that could
+ * leave keys recorded against a stale checkpoint.
  *
  * Indexing is OFF. There is NO live index, NO provider and NO network
  * here, and this coordinator cannot be switched into a live mode:
@@ -72,10 +82,17 @@ import {
  * authorises skipping batches.
  *
  * Partial failure during simulation alerts exactly once through the
- * existing alerting seam (counts and reason code only); the
- * checkpoint is then persisted to the (in-memory) ledger so resume
- * is decided against the record, and a checkpoint-persist failure
- * is itself a partial failure with its own counts-only alert.
+ * existing alerting seam (counts and reason code only). Because keys
+ * and checkpoint commit atomically per batch, the ledger checkpoint
+ * always matches the last committed batch: a writer failure records
+ * nothing for the failed batch, and a ledger failure after the ack
+ * records neither its keys nor its checkpoint (replay is safe via
+ * writer-side idempotency-key deduplication). A resume token is
+ * handed out only when the ledger record backs it — a failure before
+ * the first batch commits returns no token, and a tokenless fresh
+ * re-run is the resume point. An empty plan completes with zero
+ * ledger writes and therefore stays 'fresh' on re-run rather than
+ * 'already_complete'.
  */
 
 export type IndexPipelineStatus =
@@ -105,6 +122,10 @@ export type IndexPipelineRefusalReason =
   | 'checkpoint_not_in_ledger'
   | 'checkpoint_ledger_mismatch'
   | 'resume_token_required'
+  // Legacy: retained for public-type compatibility. Keys and
+  // checkpoint now commit atomically per batch via the apply
+  // orchestration, so there is no separate checkpoint persist
+  // left to fail and this reason is no longer produced.
   | 'checkpoint_persist_failed';
 
 /**
@@ -247,6 +268,26 @@ function refused(
     checkpointToken: null,
     ...partial,
   };
+}
+
+/**
+ * Translate an orchestration refusal into this module's public
+ * reason vocabulary. The pipeline's own gates run first, so an
+ * orchestration refusal here means the store/record changed under
+ * us (or a modelled check disagreed); it is still surfaced
+ * fail-closed rather than retried.
+ */
+function mapOrchestrationReason(
+  reason: IndexApplyOrchestrationReason,
+): IndexPipelineRefusalReason {
+  switch (reason) {
+    case 'checkpoint_not_backed_by_ledger':
+      return 'checkpoint_not_in_ledger';
+    case 'checkpoint_behind_ledger':
+      return 'checkpoint_ledger_mismatch';
+    default:
+      return reason;
+  }
 }
 
 /**
@@ -606,86 +647,69 @@ export async function runIndexPipelineDryRun(
     return { ...base, status: 'simulated_completed' };
   }
 
-  // 8. Simulated apply through the alerting seam (partial failure
-  //    alerts counts-only exactly once, inside the seam).
+  // 8. Simulated apply, delegated to the apply orchestration: each
+  //    batch's keys and the checkpoint after it commit atomically in
+  //    one ledger CAS after the writer ack (partial failure alerts
+  //    counts-only exactly once, inside the orchestration's alerting
+  //    seam). No post-hoc checkpoint persist follows.
   const writer = deps.writer as SimulatedIndexWriter;
-  const applyResult = await applyIndexIngestionPlanWithAlerting(
-    input.plan,
-    writer,
+  const orchestration = await runIndexApplyOrchestration(
     {
+      mode: 'simulate',
+      plan: input.plan,
       batchSize: preflight.batchSize,
       maxBatches: input.maxBatches,
-      checkpoint: input.checkpointToken,
-      ledger: ledger.forPlan(planFingerprint),
+      checkpointToken: input.checkpointToken ?? null,
+      operation: alerting.operation,
     },
-    alerting,
+    {
+      writer,
+      ledgerStore: store,
+      alertDispatcher: deps.alertDispatcher,
+      alertTracker: deps.alertTracker,
+      now: deps.now,
+      env: deps.env,
+    },
   );
 
   const resultCounts = {
     ...fullCounts,
-    batchesCommitted: applyResult.batchesCommitted,
-    upsertsApplied: applyResult.upsertsApplied,
-    tombstonesApplied: applyResult.tombstonesApplied,
-    operationsSkippedIdempotent: applyResult.operationsSkippedIdempotent,
-    nextBatchIndex: applyResult.nextBatchIndex,
+    batchesCommitted: orchestration.counts.batchesCommitted,
+    upsertsApplied: orchestration.counts.upsertsApplied,
+    tombstonesApplied: orchestration.counts.tombstonesApplied,
+    operationsSkippedIdempotent:
+      orchestration.counts.operationsSkippedIdempotent,
+    nextBatchIndex: orchestration.counts.nextBatchIndex,
   };
-  const status: IndexPipelineStatus =
-    applyResult.status === 'completed'
-      ? 'simulated_completed'
-      : applyResult.status === 'incomplete'
-        ? 'simulated_incomplete'
-        : 'partial_failure';
+  const applyErrorCode =
+    orchestration.applyErrorCode ?? orchestration.ledgerErrorCode;
 
-  // 9. Persist the checkpoint beside the recorded keys so the next
-  //    resume decision is made against the ledger record. Keys were
-  //    recorded per batch by the applier's ledger adapter; this
-  //    recordBatch advances only the checkpoint (empty key set).
-  try {
-    await ledger.recordBatch({
-      planFingerprint,
-      idempotencyKeys: [],
-      checkpoint: {
-        batchSize: applyResult.batchSize,
-        nextBatchIndex: applyResult.nextBatchIndex,
-        totalBatches: applyResult.totalBatches,
-      },
-    });
-  } catch {
-    // Checkpoint not persisted: the token alone must not authorise a
-    // later resume past the ledger record, so this is a partial
-    // failure. Alert counts-only (fail-open) via the existing builder.
-    try {
-      const alert = buildIndexApplyPartialFailureAlert(
-        {
-          ...applyResult,
-          status: 'partial_failure',
-          failure: {
-            batchIndex: applyResult.nextBatchIndex,
-            reason: 'ledger_failed',
-          },
-        },
-        {
-          operation: alerting.operation,
-          now: deps.now ? deps.now() : undefined,
-        },
-      );
-      if (alert) await dispatchOpsAlert(alert, deps.alertDispatcher);
-    } catch {
-      // Alerting failure never masks the pipeline outcome.
-    }
-    return {
-      ...base,
-      status: 'partial_failure',
-      reasons: ['checkpoint_persist_failed'],
+  if (orchestration.status === 'refused') {
+    return refused(orchestration.reasons.map(mapOrchestrationReason), {
+      simulated: true,
+      snapshot: snapshotEcho,
       counts: resultCounts,
-      checkpointToken: applyResult.checkpoint,
-    };
+      planFingerprint,
+      resumeDecision,
+      applyErrorCode,
+    });
   }
+
+  // Hand out the resume token only when the ledger record backs it.
+  // A failure before the first batch commits leaves no checkpoint
+  // record, so the token would be refused as not-in-ledger on the
+  // next call; a tokenless fresh re-run is the resume point instead.
+  const tokenBackedByLedger =
+    orchestration.counts.ledgerCheckpointNextBatchIndex ===
+    orchestration.counts.nextBatchIndex;
 
   return {
     ...base,
-    status,
+    status: orchestration.status,
     counts: resultCounts,
-    checkpointToken: applyResult.checkpoint,
+    applyErrorCode,
+    checkpointToken: tokenBackedByLedger
+      ? orchestration.checkpointToken
+      : null,
   };
 }
