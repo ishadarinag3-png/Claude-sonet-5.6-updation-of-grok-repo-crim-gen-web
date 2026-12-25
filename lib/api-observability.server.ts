@@ -3,6 +3,11 @@ import {
   type ObservabilityLogger,
 } from './observability.server';
 import { getOrCreateRequestId } from './request-id';
+import {
+  alertOnApiServerError,
+  getDefaultAlertDispatcher,
+  type AlertDispatcher,
+} from './ops-alerting.server';
 
 /**
  * API-route observability wiring (server-only).
@@ -18,11 +23,21 @@ import { getOrCreateRequestId } from './request-id';
  * CLPA_OBSERVABILITY_LOG=off so test output and quiet deployments stay
  * clean. Handler errors are logged (redacted by the logger) and
  * rethrown unchanged so existing error handling is preserved.
+ *
+ * Server errors also raise an ops alert through
+ * lib/ops-alerting.server.ts (provider OFF, local structured-log sink
+ * by default, cooldown-deduped, never throws into request handling):
+ * warning on a 5xx response, critical on a handler throw. The health
+ * probe's own 503 is exempt from the generic alert — the health route
+ * raises the dedicated health_degradation alert for it instead, so one
+ * degradation is not double-counted. Client errors raise no alert.
  */
 
 export interface ApiObservabilityOptions {
   logger?: ObservabilityLogger;
   now?: () => number;
+  /** Injectable for tests; defaults to the provider-OFF local dispatcher. */
+  alertDispatcher?: AlertDispatcher;
 }
 
 let defaultLogger: ObservabilityLogger | null = null;
@@ -73,6 +88,12 @@ export async function withApiObservability(
         requestId,
         context,
       });
+      if (pathname !== '/api/health') {
+        await alertOnApiServerError(
+          { method, pathname, status: response.status },
+          options?.alertDispatcher ?? getDefaultAlertDispatcher()
+        );
+      }
     } else if (response.status >= 400) {
       logger.warn('api.request.completed', 'API request completed with client error', {
         requestId,
@@ -92,6 +113,12 @@ export async function withApiObservability(
       context: { method, pathname, durationMs },
       error,
     });
+    // Alerting is fail-closed and non-throwing: the original handler
+    // error below is always the one that propagates.
+    await alertOnApiServerError(
+      { method, pathname, threw: true },
+      options?.alertDispatcher ?? getDefaultAlertDispatcher()
+    );
     throw error;
   }
 }
