@@ -136,6 +136,50 @@ describe('search index adapter (interface + in-memory reference)', () => {
     );
   });
 
+  it('every exact citation in an OR is labelled exact, and Level D stays quarantined', async () => {
+    const index = new InMemorySearchIndexAdapter();
+    await index.index(doc());
+    await index.index(doc({ id: 'DOC-2', citation: '2099 SCC 7', text: 'Quashing passage.' }));
+    await index.index(doc({ id: 'DOC-D', authenticationLevel: 'D', citation: '2099 SCC 7', text: 'quarantined' }));
+    const r = await index.search({
+      query: 'citation:"[2099] 1 S.C.R. 1" OR citation:"2099 SCC 7"',
+      principal: entitled,
+    });
+    assert.equal(r.total, 2, 'quarantined Level D is never returned, even on exact citation');
+    assert.ok(r.results.every((x) => x.matchType === 'exact_citation'));
+    assert.ok(r.results.every((x) => x.score >= 1_000));
+    const dotted = await index.search({ query: 'citation:"2099 1 SCR 1"', principal: guest });
+    assert.equal(dotted.total, 1);
+    assert.equal(dotted.results[0]?.matchType, 'exact_citation');
+  });
+
+  it('prefix terms and double negation score as positive matches', async () => {
+    const index = new InMemorySearchIndexAdapter();
+    await index.index(doc());
+    const prefix = await index.search({ query: 'anticip*', principal: guest });
+    assert.equal(prefix.total, 1);
+    assert.ok((prefix.results[0]?.score ?? 0) > 0, 'prefix match must not score 0');
+    const doubleNot = await index.search({ query: 'NOT NOT bail', principal: guest });
+    assert.equal(doubleNot.total, 1);
+    assert.ok((doubleNot.results[0]?.score ?? 0) > 0, 'double negation is a positive term');
+    const doubleNotCitation = await index.search({
+      query: 'NOT NOT citation:"[2099] 1 S.C.R. 1"',
+      principal: guest,
+    });
+    assert.equal(doubleNotCitation.results[0]?.matchType, 'exact_citation');
+  });
+
+  it('Punjabi terms and punctuation-bearing terms execute in the adapter', async () => {
+    const index = new InMemorySearchIndexAdapter();
+    await index.index(doc({ id: 'PA', citation: null, text: 'ਜ਼ਮਾਨਤ ਮਿਲੀ। Bail, under section-482.' }));
+    assert.equal((await index.search({ query: 'ਜ਼ਮਾਨਤ', principal: guest })).total, 1);
+    assert.equal((await index.search({ query: 'bail, AND section-482', principal: guest })).total, 1);
+    await assert.rejects(
+      index.search({ query: '"!!!"', principal: guest }),
+      (e: unknown) => e instanceof SearchIndexError && e.code === 'INVALID_QUERY'
+    );
+  });
+
   it('filters by court, date range and level; a D level filter is refused', async () => {
     const index = new InMemorySearchIndexAdapter();
     await index.index(doc());
