@@ -8,10 +8,12 @@ import type { OpsHealth } from './ops-health.server';
 
 /**
  * Ops alerting interface, wired fail-closed into the health route, the
- * API observability wrapper and the quota-store failure paths
+ * API observability wrapper, the quota-store failure paths
  * (shared-quota / entitlement-quota resolvers, AI-usage
  * reserve/commit/release, file-store and rate-limit acquire, subscription
- * lookup). No live provider is wired and none can
+ * lookup) and the auth verification boundary (auth-failure spike
+ * counting in lib/ai-route-guard.server.ts). No live provider is wired
+ * and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
  * and external sending stays OFF, mirroring observability. The only
@@ -331,10 +333,56 @@ export function buildQuotaStoreFailureAlert(input: {
   };
 }
 
+/**
+ * Coarse auth-failure categories counted at the verification boundary.
+ * Only these allowlisted labels may reach an alert — never a UID, email,
+ * IP, token or header value. Anything else at runtime is bucketed as
+ * `unclassified` rather than echoed. Labels deliberately avoid the
+ * observability redactor's sensitive-key substrings (token, credential,
+ * session, ...) so the numeric category counts survive redaction.
+ */
+export type AuthFailureCategory =
+  | 'missing_bearer'
+  | 'invalid_bearer'
+  | 'revoked'
+  | 'owner_identity_rejected'
+  | 'unclassified';
+
+const AUTH_FAILURE_CATEGORIES: readonly AuthFailureCategory[] = [
+  'missing_bearer',
+  'invalid_bearer',
+  'revoked',
+  'owner_identity_rejected',
+  'unclassified',
+];
+
+function sanitizeAuthFailureCategory(
+  raw: AuthFailureCategory | undefined
+): AuthFailureCategory {
+  return raw !== undefined && AUTH_FAILURE_CATEGORIES.includes(raw)
+    ? raw
+    : 'unclassified';
+}
+
+function sanitizeCategoryCounts(
+  raw: Partial<Record<AuthFailureCategory, number>> | undefined
+): Partial<Record<AuthFailureCategory, number>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const counts: Partial<Record<AuthFailureCategory, number>> = {};
+  for (const category of AUTH_FAILURE_CATEGORIES) {
+    const value = raw[category];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      counts[category] = Math.floor(value);
+    }
+  }
+  return Object.keys(counts).length > 0 ? counts : undefined;
+}
+
 export function buildAuthFailureSpikeAlert(input: {
   failures: number;
   windowMs: number;
   threshold: number;
+  categoryCounts?: Partial<Record<AuthFailureCategory, number>>;
 }): AlertInput | null {
   const { failures, windowMs, threshold } = input;
   if (
@@ -346,6 +394,7 @@ export function buildAuthFailureSpikeAlert(input: {
   ) {
     return null;
   }
+  const categoryCounts = sanitizeCategoryCounts(input.categoryCounts);
   return {
     signal: 'auth_failure_spike',
     severity: 'critical',
@@ -355,12 +404,21 @@ export function buildAuthFailureSpikeAlert(input: {
       failures: Math.floor(failures),
       windowMs: Math.floor(windowMs),
       threshold: Math.floor(threshold),
+      ...(categoryCounts ? { categoryCounts } : {}),
     },
   };
 }
 
+/**
+ * Hard cap on retained failure timestamps (bounded memory under a
+ * credential-stuffing flood). A configured threshold above the cap is
+ * clamped to it, so the spike fires at the cap instead of retaining an
+ * unbounded window or never firing.
+ */
+export const AUTH_FAILURE_TRACKER_MAX_ENTRIES = 1_000;
+
 export interface AuthFailureSpikeTracker {
-  recordFailure(now?: Date): AlertInput | null;
+  recordFailure(now?: Date, category?: AuthFailureCategory): AlertInput | null;
 }
 
 export function createAuthFailureSpikeTracker(options: {
@@ -369,29 +427,73 @@ export function createAuthFailureSpikeTracker(options: {
 }): AuthFailureSpikeTracker {
   const threshold =
     Number.isFinite(options.threshold) && options.threshold > 0
-      ? Math.floor(options.threshold)
+      ? Math.min(Math.floor(options.threshold), AUTH_FAILURE_TRACKER_MAX_ENTRIES)
       : Number.POSITIVE_INFINITY;
   const windowMs =
     Number.isFinite(options.windowMs) && options.windowMs > 0
       ? options.windowMs
       : 60_000;
-  let failuresAtMs: number[] = [];
+  let failures: Array<{ atMs: number; category: AuthFailureCategory }> = [];
   return {
-    recordFailure(now: Date = new Date()): AlertInput | null {
-      const nowMs = now.getTime();
-      failuresAtMs = failuresAtMs.filter((t) => nowMs - t < windowMs);
-      failuresAtMs.push(nowMs);
-      if (failuresAtMs.length < threshold) return null;
+    recordFailure(
+      now: Date = new Date(),
+      category?: AuthFailureCategory
+    ): AlertInput | null {
+      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      // A broken clock must not corrupt the window or drop the count:
+      // fall back to wall-clock now (fail-closed counting).
+      const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
+      failures = failures.filter((entry) => nowMs - entry.atMs < windowMs);
+      failures.push({ atMs: nowMs, category: sanitizeAuthFailureCategory(category) });
+      if (failures.length < threshold) return null;
+      const categoryCounts: Partial<Record<AuthFailureCategory, number>> = {};
+      for (const entry of failures) {
+        categoryCounts[entry.category] = (categoryCounts[entry.category] ?? 0) + 1;
+      }
       const alert = buildAuthFailureSpikeAlert({
-        failures: failuresAtMs.length,
+        failures: failures.length,
         windowMs,
         threshold,
+        categoryCounts,
       });
       // Reset after firing so the next spike must re-earn the threshold;
       // dispatcher cooldown additionally dedupes repeat alerts.
-      failuresAtMs = [];
+      failures = [];
       return alert;
     },
+  };
+}
+
+export interface AuthFailureSpikeConfig {
+  threshold: number;
+  windowMs: number;
+}
+
+export const AUTH_FAILURE_SPIKE_DEFAULTS: AuthFailureSpikeConfig = {
+  threshold: 20,
+  windowMs: 60_000,
+};
+
+/**
+ * Threshold/window from the environment, clamped to sane bounds. Invalid
+ * or disabling values (0, negative, non-numeric) fall back to the
+ * defaults: counting cannot be switched off by configuration, and no
+ * value here can enable an external alert provider.
+ */
+export function resolveAuthFailureSpikeConfig(
+  env: Record<string, string | undefined> = process.env
+): AuthFailureSpikeConfig {
+  const thresholdRaw = Number(env.CLPA_AUTH_SPIKE_THRESHOLD);
+  const windowRaw = Number(env.CLPA_AUTH_SPIKE_WINDOW_MS);
+  return {
+    threshold:
+      Number.isInteger(thresholdRaw) && thresholdRaw > 0
+        ? Math.min(thresholdRaw, AUTH_FAILURE_TRACKER_MAX_ENTRIES)
+        : AUTH_FAILURE_SPIKE_DEFAULTS.threshold,
+    windowMs:
+      Number.isInteger(windowRaw) && windowRaw > 0
+        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
+        : AUTH_FAILURE_SPIKE_DEFAULTS.windowMs,
   };
 }
 
@@ -499,6 +601,52 @@ export async function dispatchOpsAlert(
 ): Promise<AlertDispatchResult | null> {
   try {
     return await dispatcher.dispatch(input);
+  } catch {
+    return null;
+  }
+}
+
+let defaultAuthFailureTracker: AuthFailureSpikeTracker | null = null;
+
+/** Process-wide spike tracker (one shared window across auth call sites). */
+export function getDefaultAuthFailureSpikeTracker(): AuthFailureSpikeTracker {
+  if (!defaultAuthFailureTracker) {
+    defaultAuthFailureTracker = createAuthFailureSpikeTracker(
+      resolveAuthFailureSpikeConfig()
+    );
+  }
+  return defaultAuthFailureTracker;
+}
+
+/** Test isolation only: drops the cached default tracker's window. */
+export function resetDefaultAuthFailureSpikeTrackerForTests(): void {
+  defaultAuthFailureTracker = null;
+}
+
+/**
+ * Auth-boundary counting hook: record one auth failure by coarse
+ * category only and dispatch a critical spike alert when the window
+ * reaches the threshold. Provider stays OFF (local log sink or
+ * fail-closed no-send), dispatcher cooldown dedupes repeat spikes, and
+ * this hook never throws — alerting failure must not change the auth
+ * outcome or mask the original rejection. Returns null below threshold.
+ */
+export async function recordAuthFailure(
+  category: AuthFailureCategory,
+  options?: {
+    tracker?: AuthFailureSpikeTracker;
+    dispatcher?: AlertDispatcher;
+    now?: Date;
+  }
+): Promise<AlertDispatchResult | null> {
+  try {
+    const tracker = options?.tracker ?? getDefaultAuthFailureSpikeTracker();
+    const alert = tracker.recordFailure(options?.now ?? new Date(), category);
+    if (!alert) return null;
+    return await dispatchOpsAlert(
+      alert,
+      options?.dispatcher ?? getDefaultAlertDispatcher()
+    );
   } catch {
     return null;
   }

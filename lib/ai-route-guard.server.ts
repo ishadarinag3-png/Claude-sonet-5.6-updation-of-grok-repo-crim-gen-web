@@ -28,6 +28,10 @@ import {
   sessionPolicyFromEnv,
 } from '@/lib/session-revocation.server';
 import { extractClientIp } from '@/lib/client-ip.server';
+import {
+  recordAuthFailure,
+  type AuthFailureCategory,
+} from '@/lib/ops-alerting.server';
 
 export { extractClientIp };
 
@@ -279,17 +283,59 @@ export function assertJsonContentType(req: Request): void {
   }
 }
 
-export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiCaller> {
+/**
+ * Auth-failure spike counting at the verification boundary. Only a
+ * coarse category is counted — never a UID, email, IP or token — through
+ * lib/ops-alerting.server.ts (provider OFF, local log sink or fail-closed
+ * no-send, bounded window, cooldown-deduped). Counting is best-effort:
+ * a throwing recorder never changes the auth outcome or masks the
+ * original rejection. Infrastructure failures (503 certificate fetch,
+ * revocation store unavailable) are not credential failures and are not
+ * counted here; they surface through the API server-error alert instead.
+ */
+export type AuthFailureRecorder = (
+  category: AuthFailureCategory
+) => Promise<unknown>;
+
+async function countAuthFailure(
+  recorder: AuthFailureRecorder | undefined,
+  category: AuthFailureCategory
+): Promise<void> {
+  try {
+    await (recorder ?? recordAuthFailure)(category);
+  } catch {
+    // Alerting must never break or mask authentication.
+  }
+}
+
+export interface RequireVerifiedCallerOptions {
+  /** Injectable for tests; defaults to the ops-alerting counting hook. */
+  recordAuthFailure?: AuthFailureRecorder;
+}
+
+export async function requireVerifiedAiCaller(
+  req: Request,
+  options?: RequireVerifiedCallerOptions
+): Promise<VerifiedAiCaller> {
   const authHeader = req.headers.get('authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match || !match[1]?.trim()) {
+    await countAuthFailure(options?.recordAuthFailure, 'missing_bearer');
     throw new AiGuardError(
       'Sign in with your verified Criminal Law Practice Academy account to use AI chamber tools.',
       401
     );
   }
 
-  const verified = await verifyFirebaseIdToken(match[1].trim());
+  let verified: Awaited<ReturnType<typeof verifyFirebaseIdToken>>;
+  try {
+    verified = await verifyFirebaseIdToken(match[1].trim());
+  } catch (error) {
+    if (error instanceof AiGuardError && (error.status === 401 || error.status === 403)) {
+      await countAuthFailure(options?.recordAuthFailure, 'invalid_bearer');
+    }
+    throw error;
+  }
   // Session revocation/freshness: active when a store is registered or
   // CLPA_REQUIRE_SESSION_REVOCATION=true (missing/production non-durable
   // store then fails closed). Owner callers get the stricter owner policy
@@ -302,14 +348,21 @@ export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiC
       ACADEMY_IDENTITY.soleOwnerEmail.trim().toLowerCase()
         ? 'owner'
         : 'user';
-    await checkSessionRevocation(verified, {
-      store,
-      role,
-      required: policy.required || Boolean(store),
-      production: process.env.NODE_ENV === 'production',
-      clockSkewSeconds: policy.clockSkewSeconds,
-      maxAuthAgeSeconds: policy.maxAuthAgeSecondsByRole[role],
-    });
+    try {
+      await checkSessionRevocation(verified, {
+        store,
+        role,
+        required: policy.required || Boolean(store),
+        production: process.env.NODE_ENV === 'production',
+        clockSkewSeconds: policy.clockSkewSeconds,
+        maxAuthAgeSeconds: policy.maxAuthAgeSecondsByRole[role],
+      });
+    } catch (error) {
+      if (error instanceof SessionRevokedError) {
+        await countAuthFailure(options?.recordAuthFailure, 'revoked');
+      }
+      throw error;
+    }
   }
   return {
     ...verified,
@@ -319,8 +372,16 @@ export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiC
 
 
 // Authorization uses a verified Firebase token, never a caller-supplied role or email.
-export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> {
-  const caller = await requireVerifiedAiCaller(req);
+export async function requireSoleOwner(
+  req: Request,
+  options?: RequireVerifiedCallerOptions & {
+    /** Injectable for tests; defaults to full token verification above. */
+    verifyCaller?: (req: Request) => Promise<VerifiedAiCaller>;
+  }
+): Promise<VerifiedAiCaller> {
+  const caller = options?.verifyCaller
+    ? await options.verifyCaller(req)
+    : await requireVerifiedAiCaller(req, options);
   const sessionStore = getSessionRevocationStore();
   const result = await verifyOwnerIdentity(
     caller,
@@ -333,6 +394,7 @@ export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> 
     }
   );
   if (!result.isOwner) {
+    await countAuthFailure(options?.recordAuthFailure, 'owner_identity_rejected');
     throw new AiGuardError('Only the verified Sole Owner may perform this operation.', 403);
   }
   return caller;
