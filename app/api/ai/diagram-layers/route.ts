@@ -1,3 +1,4 @@
+import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { ImageTask, ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
@@ -32,7 +33,7 @@ const diagramSchema = z.object({
   engine: z.enum(['standard-svg', 'nano-banana-3']).default('standard-svg'),
 });
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
@@ -165,4 +166,9 @@ Strict Structural Requirements for Interactive Layer Editing:
   } finally {
     lease?.release();
   }
+}
+
+// Observability wiring: request ID + coarse completion log, provider OFF.
+export async function POST(req: NextRequest) {
+  return withApiObservability(req, () => handlePOST(req));
 }
