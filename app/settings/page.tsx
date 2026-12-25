@@ -9,6 +9,7 @@ import {
   type ReadingWidthMode,
 } from '@/components/AcademyProvider';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export default function SettingsPage() {
   const {
@@ -24,6 +25,7 @@ export default function SettingsPage() {
     sidebarCollapsed,
     setSidebarCollapsed,
   } = useAcademy();
+  const strings = getUiStrings(language);
 
   return (
     <div className="mx-auto max-w-[920px] px-4 sm:px-6 py-10 space-y-8">
@@ -76,7 +78,7 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-[var(--ink-primary)]">Reading Measure (Column Width)</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Reading column width">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={strings.readingToolbar.readingColumnWidthAria}>
                 {(['narrow', 'standard', 'wide'] as ReadingWidthMode[]).map((w) => (
                   <button
                     key={w}
@@ -97,7 +99,7 @@ export default function SettingsPage() {
 
             <div className="space-y-2">
               <p className="text-xs font-semibold text-[var(--ink-primary)]">Legal Prose Font Size</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Reading font size">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={strings.readingToolbar.readingFontSizeAria}>
                 {(
                   [
                     { id: 'normal', label: 'Normal (16px)' },
