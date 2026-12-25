@@ -79,3 +79,15 @@ Merged since `40808b1`: i18n aria residual `380f6ae`, shared chrome
 re-run this run. Caveats unchanged: phases 0/65 verified, Bob baseline
 0 commits, Gate 0 open, Level A 0, pilot not integrated, payments/external
 AI OFF, rules undeployed, no commercial coverage claim.
+
+## Refresh 2026-12-25 12:47 IST at canonical `e451d61`
+Merged `monkey/daily-legal-i18n` (`9a3b196`): `/daily-judgments` and
+`/legal/notices` guest chrome localised EN/PA/HI (40 new keys/language,
+parity tested; PA/HI drafts await Sim review). Legal notice body remains
+authoritative English with a localised draft-translation notice for PA/HI
+readers; catalogue data labels and `PublicCourtStatusDesk` internals remain
+English residuals. Freshly run at `e451d61`: unit **753 pass / 0 fail
+(112 files)**, security **7/7**, typecheck exit 0, lint exit 0. Build not
+re-run this run. Caveats unchanged: phases 0/65 verified, Bob baseline
+0 commits, Gate 0 open, Level A 0, pilot not integrated, payments/external
+AI OFF, rules undeployed, no commercial coverage claim.
