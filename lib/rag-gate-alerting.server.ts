@@ -10,13 +10,19 @@ import {
   type CitationVerificationResult,
 } from './rag-citation-verification';
 import {
+  decideRagAnswer,
+  type RagAnswerDecision,
+} from './rag-answer-policy';
+import {
   alertOnRagGateRejection,
+  alertOnRagPolicyDecision,
   type AlertDispatcher,
+  type RagPolicyAbstainSpikeTracker,
 } from './ops-alerting.server';
 
 /**
  * Ops-alerting wrappers for the RAG grounding / citation-verification
- * gates (server-only).
+ * gates and the answer/abstain policy gate (server-only).
  *
  * Audit finding: the gates are pure validators with no route call site
  * yet (external AI OFF, no corpus integrated, Level A 0), so there is
@@ -27,6 +33,16 @@ import {
  * provider OFF, local log sink or fail-closed no-send,
  * cooldown-deduped), while verified/grounded and abstain outcomes —
  * abstention is the gate working as designed — never alert.
+ *
+ * The policy wrapper is the single alert path for a policy decision:
+ * decideRagAnswer already composes the citation/grounding gates, so
+ * a caller must use decideRagAnswerWithAlerting INSTEAD OF stacking
+ * the wrappers below on the same answer, or one refusal would
+ * double-alert. Allow and benign abstentions never alert; critical
+ * abstentions (fabricated/unsupported citation, cited Level D /
+ * quarantined chunk, provider-not-off, ...) alert immediately once;
+ * language-grounding/script and mismatch abstentions alert only as a
+ * spike (see lib/ops-alerting.server.ts).
  *
  * Semantics are unchanged: the exact gate result object is returned
  * whether or not alerting succeeds, a throwing sink changes nothing,
@@ -93,4 +109,38 @@ export async function validateGroundedAnswerWithAlerting(
     }
   }
   return result;
+}
+
+export interface RagPolicyAlertingOptions extends RagGateAlertingOptions {
+  /** Injectable for tests; defaults to the shared env-configured tracker. */
+  spikeTracker?: RagPolicyAbstainSpikeTracker;
+  /** Injectable clock for spike-window tests. */
+  now?: Date;
+}
+
+export async function decideRagAnswerWithAlerting(
+  input: unknown,
+  options?: RagPolicyAlertingOptions
+): Promise<RagAnswerDecision> {
+  const decision = decideRagAnswer(input);
+  try {
+    await alertOnRagPolicyDecision(
+      {
+        decision: decision.decision,
+        // Codes/language only: the decision carries no chunk/answer
+        // text, ids or citation strings, and none are added here.
+        reasonCodes: decision.reasonCodes,
+        language: decision.language,
+        operation: options?.operation ?? 'rag-answer-policy',
+      },
+      {
+        dispatcher: options?.alertDispatcher,
+        tracker: options?.spikeTracker,
+        now: options?.now,
+      }
+    );
+  } catch {
+    // Alerting must never change the decision.
+  }
+  return decision;
 }

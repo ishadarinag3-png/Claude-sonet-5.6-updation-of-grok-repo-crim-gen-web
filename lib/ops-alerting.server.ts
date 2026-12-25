@@ -20,9 +20,10 @@ import type { OpsHealth } from './ops-health.server';
  * failure paths (provider auth/quota/model/timeout/empty/unavailable
  * classification in lib/gemini.ts — the 403/429/404 mappings are
  * invisible to the generic 5xx alert) and the RAG grounding /
- * citation-verification gate rejections (lib/rag-gate-alerting.server.ts;
- * the gates have no route call site yet, so that wrapper is the
- * integration point when one lands). No live provider is
+ * citation-verification gate rejections and the RAG answer/abstain
+ * policy gate (lib/rag-gate-alerting.server.ts; the gates have no route
+ * call site yet, so those wrappers are the integration point when one
+ * lands). No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
@@ -1274,9 +1275,10 @@ export async function alertOnAiProviderFailure(
 }
 
 /**
- * RAG grounding / citation-verification gate rejection reason codes:
- * the union of GroundingErrorCode (lib/rag-grounding.ts) and
- * CitationErrorCode (lib/rag-citation-verification.ts). Only these
+ * RAG gate rejection reason codes: the union of GroundingErrorCode
+ * (lib/rag-grounding.ts), CitationErrorCode
+ * (lib/rag-citation-verification.ts) and the answer/abstain policy
+ * codes (lib/rag-answer-policy.ts, ANSWER_ALLOWED excluded). Only these
  * allowlisted codes and their counts may reach an alert — never claim
  * or answer text, judgment text, a passage/chunk/judgment id, a
  * citation string, a UID or an email. Unknown runtime codes bucket as
@@ -1312,6 +1314,12 @@ export type RagGateReasonCode =
   | 'CITATION_NOT_ANCHORED'
   | 'MALFORMED_CITATION_MARKER'
   | 'GROUNDING_REJECTED'
+  | 'EMPTY_ANSWER'
+  | 'NO_RETRIEVED_CHUNKS'
+  | 'NO_CITATIONS'
+  | 'NO_GROUNDED_PASSAGE'
+  | 'LANGUAGE_GROUNDING_INSUFFICIENT'
+  | 'ANSWER_SCRIPT_MISMATCH'
   | 'UNCLASSIFIED';
 
 const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
@@ -1338,6 +1346,12 @@ const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
   'CITATION_NOT_ANCHORED',
   'MALFORMED_CITATION_MARKER',
   'GROUNDING_REJECTED',
+  'EMPTY_ANSWER',
+  'NO_RETRIEVED_CHUNKS',
+  'NO_CITATIONS',
+  'NO_GROUNDED_PASSAGE',
+  'LANGUAGE_GROUNDING_INSUFFICIENT',
+  'ANSWER_SCRIPT_MISMATCH',
   'UNCLASSIFIED',
 ];
 
@@ -1403,6 +1417,295 @@ export async function alertOnRagGateRejection(
 ): Promise<AlertDispatchResult | null> {
   try {
     return await dispatchOpsAlert(buildRagGateRejectionAlert(input), dispatcher);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * RAG answer/abstain policy-gate alerting (lib/rag-answer-policy.ts
+ * decideRagAnswer, wired in lib/rag-gate-alerting.server.ts).
+ *
+ * The policy gate is the single decision surface in front of the
+ * grounding/citation gates, so its wrapper is the ONLY alert path for
+ * a policy decision — stacking it with the citation/grounding
+ * wrappers would double-alert the same refusal. Semantics:
+ *
+ * - `allow` never alerts, whatever codes a forged decision carries.
+ * - Benign abstentions never alert and never count toward a spike:
+ *   EMPTY_ANSWER / NO_RETRIEVED_CHUNKS / NO_CITATIONS /
+ *   NO_GROUNDED_PASSAGE / INVALID_INPUT are the gate working as
+ *   designed (including only-quarantined retrieval, which the policy
+ *   deliberately reports as NO_RETRIEVED_CHUNKS so quarantined
+ *   existence cannot leak through alerting either).
+ * - Critical abstentions alert immediately, once: fabricated or
+ *   unsupported citations, a cited Level D / quarantined chunk,
+ *   prompt injection in a source, treatment overclaim and
+ *   provider-not-off are fabrication, quarantine-leak or
+ *   configuration-breach signals. They are NOT also counted in the
+ *   spike window, so one decision never produces two alerts.
+ * - Remaining alertable abstentions (language-grounding and
+ *   answer-script failures, citation/quote/offset mismatches, ...)
+ *   alert only as a spike: `threshold` such abstentions inside
+ *   `windowMs`, counts and coarse language (en/pa/hi) only. A single
+ *   PA/HI language-grounding abstention is quality drift; a spike is
+ *   a generator/retrieval regression an operator must see.
+ *
+ * Counts-only throughout: reason codes, counts and language tallies —
+ * never chunk/answer text, ids or citation strings. Unknown runtime
+ * codes bucket as UNCLASSIFIED and count toward the spike
+ * (fail-closed visibility, content never echoed). Provider stays OFF
+ * (local log sink or no-send); Gate 0 stays open, Level A stays 0.
+ */
+const RAG_POLICY_NON_ALERTING_CODES: ReadonlySet<string> = new Set([
+  'ANSWER_ALLOWED',
+  'EMPTY_ANSWER',
+  'NO_RETRIEVED_CHUNKS',
+  'NO_CITATIONS',
+  'NO_GROUNDED_PASSAGE',
+  'INVALID_INPUT',
+]);
+
+const RAG_POLICY_LANGUAGES = ['en', 'pa', 'hi'] as const;
+export type RagPolicyLanguage = (typeof RAG_POLICY_LANGUAGES)[number];
+
+/** Bounded memory under an abstention flood, mirroring the auth tracker. */
+export const RAG_POLICY_TRACKER_MAX_ENTRIES = 1_000;
+
+export interface RagPolicySpikeConfig {
+  threshold: number;
+  windowMs: number;
+}
+
+export const RAG_POLICY_SPIKE_DEFAULTS: RagPolicySpikeConfig = {
+  threshold: 10,
+  windowMs: 60_000,
+};
+
+/**
+ * Threshold/window from the environment, clamped to sane bounds.
+ * Invalid or disabling values (0, negative, non-numeric) fall back to
+ * the defaults: spike counting cannot be switched off by
+ * configuration, and no value here can enable an external provider.
+ */
+export function resolveRagPolicySpikeConfig(
+  env: Record<string, string | undefined> = process.env
+): RagPolicySpikeConfig {
+  const thresholdRaw = Number(env.CLPA_RAG_POLICY_SPIKE_THRESHOLD);
+  const windowRaw = Number(env.CLPA_RAG_POLICY_SPIKE_WINDOW_MS);
+  return {
+    threshold:
+      Number.isInteger(thresholdRaw) && thresholdRaw > 0
+        ? Math.min(thresholdRaw, RAG_POLICY_TRACKER_MAX_ENTRIES)
+        : RAG_POLICY_SPIKE_DEFAULTS.threshold,
+    windowMs:
+      Number.isInteger(windowRaw) && windowRaw > 0
+        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
+        : RAG_POLICY_SPIKE_DEFAULTS.windowMs,
+  };
+}
+
+function sanitizeRagPolicyReasonCounts(
+  raw: Partial<Record<string, number>> | undefined
+): Partial<Record<RagGateReasonCode, number>> {
+  const counts: Partial<Record<RagGateReasonCode, number>> = {};
+  for (const [code, value] of Object.entries(raw ?? {})) {
+    if (RAG_POLICY_NON_ALERTING_CODES.has(code)) continue;
+    if (!(RAG_GATE_REASON_CODES as readonly string[]).includes(code)) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+    counts[code as RagGateReasonCode] = Math.floor(value);
+  }
+  return counts;
+}
+
+function sanitizeRagPolicyLanguageCounts(
+  raw: Partial<Record<string, number>> | undefined
+): Partial<Record<RagPolicyLanguage, number>> {
+  const counts: Partial<Record<RagPolicyLanguage, number>> = {};
+  for (const language of RAG_POLICY_LANGUAGES) {
+    const value = raw?.[language];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      counts[language] = Math.floor(value);
+    }
+  }
+  return counts;
+}
+
+export function buildRagPolicyAbstainSpikeAlert(input: {
+  operation?: string;
+  abstentions: number;
+  windowMs: number;
+  threshold: number;
+  reasonCounts: Partial<Record<string, number>>;
+  languageCounts?: Partial<Record<string, number>>;
+}): AlertInput | null {
+  const { abstentions, windowMs, threshold } = input;
+  if (
+    !Number.isFinite(abstentions) ||
+    !Number.isFinite(windowMs) ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0 ||
+    abstentions < threshold
+  ) {
+    return null;
+  }
+  const reasonCounts = sanitizeRagPolicyReasonCounts(input.reasonCounts);
+  if (Object.keys(reasonCounts).length === 0) return null;
+  const operation = sanitizeDedupeKey(input.operation, 'rag-answer-policy');
+  const languageCounts = sanitizeRagPolicyLanguageCounts(input.languageCounts);
+  const critical = Object.keys(reasonCounts).some((code) =>
+    RAG_GATE_CRITICAL_CODES.has(code as RagGateReasonCode)
+  );
+  return {
+    signal: 'rag_gate_rejection',
+    severity: critical ? 'critical' : 'warning',
+    message: `RAG policy abstention spike during ${operation}: ${Math.floor(abstentions)} alertable abstention(s) in ${Math.floor(windowMs)}ms (threshold ${Math.floor(threshold)}); abstain semantics unchanged.`,
+    dedupeKey: `rag-policy:${operation}:spike`,
+    context: {
+      operation,
+      abstentions: Math.floor(abstentions),
+      windowMs: Math.floor(windowMs),
+      threshold: Math.floor(threshold),
+      reasonCounts,
+      ...(Object.keys(languageCounts).length > 0 ? { languageCounts } : {}),
+    },
+  };
+}
+
+export interface RagPolicyDecisionInput {
+  decision: 'allow' | 'abstain';
+  /** Policy reason codes only; ids/text must never be passed here. */
+  reasonCodes: readonly string[];
+  language?: string;
+  /** Coarse call-site label, e.g. 'rag-answer'. */
+  operation?: string;
+}
+
+export interface RagPolicyAbstainSpikeTracker {
+  recordDecision(input: RagPolicyDecisionInput, now?: Date): AlertInput | null;
+}
+
+export function createRagPolicyAbstainSpikeTracker(options: {
+  threshold: number;
+  windowMs: number;
+}): RagPolicyAbstainSpikeTracker {
+  // Invalid config falls back to the defaults (fail-closed counting),
+  // mirroring resolveRagPolicySpikeConfig.
+  const threshold =
+    Number.isFinite(options.threshold) && options.threshold > 0
+      ? Math.min(Math.floor(options.threshold), RAG_POLICY_TRACKER_MAX_ENTRIES)
+      : RAG_POLICY_SPIKE_DEFAULTS.threshold;
+  const windowMs =
+    Number.isFinite(options.windowMs) && options.windowMs > 0
+      ? options.windowMs
+      : RAG_POLICY_SPIKE_DEFAULTS.windowMs;
+  let entries: Array<{
+    atMs: number;
+    codes: RagGateReasonCode[];
+    language: RagPolicyLanguage;
+  }> = [];
+  return {
+    recordDecision(input: RagPolicyDecisionInput, now: Date = new Date()): AlertInput | null {
+      if (input.decision !== 'abstain') return null;
+      const codes = [...new Set(
+        (input.reasonCodes ?? [])
+          .filter((code) => !RAG_POLICY_NON_ALERTING_CODES.has(code))
+          .map((code) =>
+            (RAG_GATE_REASON_CODES as readonly string[]).includes(code)
+              ? (code as RagGateReasonCode)
+              : 'UNCLASSIFIED'
+          )
+      )];
+      if (codes.length === 0) return null;
+      const operation = sanitizeDedupeKey(input.operation, 'rag-answer-policy');
+      // Critical abstentions alert immediately and stay out of the
+      // spike window: one decision, at most one alert.
+      if (codes.some((code) => RAG_GATE_CRITICAL_CODES.has(code))) {
+        const reasonCounts: Partial<Record<RagGateReasonCode, number>> = {};
+        for (const code of codes) reasonCounts[code] = 1;
+        const primary =
+          RAG_GATE_REASON_CODES.find(
+            (code) => RAG_GATE_CRITICAL_CODES.has(code) && reasonCounts[code]
+          ) ?? codes[0];
+        return {
+          signal: 'rag_gate_rejection',
+          severity: 'critical',
+          message: `RAG policy abstention (${primary}) during ${operation}: ${codes.length} reason(s); answer abstained, semantics unchanged.`,
+          dedupeKey: `rag-policy:${operation}:${primary.toLowerCase()}`,
+          context: { operation, totalRejections: codes.length, reasonCounts },
+        };
+      }
+      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      // A broken clock must not corrupt the window or drop the count.
+      const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
+      entries = entries.filter((entry) => nowMs - entry.atMs < windowMs);
+      const language = (RAG_POLICY_LANGUAGES as readonly string[]).includes(
+        input.language ?? ''
+      )
+        ? (input.language as RagPolicyLanguage)
+        : 'en';
+      entries.push({ atMs: nowMs, codes, language });
+      if (entries.length < threshold) return null;
+      const reasonCounts: Partial<Record<RagGateReasonCode, number>> = {};
+      const languageCounts: Partial<Record<RagPolicyLanguage, number>> = {};
+      for (const entry of entries) {
+        for (const code of entry.codes) {
+          reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+        }
+        languageCounts[entry.language] = (languageCounts[entry.language] ?? 0) + 1;
+      }
+      const alert = buildRagPolicyAbstainSpikeAlert({
+        operation,
+        abstentions: entries.length,
+        windowMs,
+        threshold,
+        reasonCounts,
+        languageCounts,
+      });
+      // Reset after firing so the next spike must re-earn the
+      // threshold; dispatcher cooldown additionally dedupes repeats.
+      entries = [];
+      return alert;
+    },
+  };
+}
+
+let defaultRagPolicyTracker: RagPolicyAbstainSpikeTracker | null = null;
+
+export function getDefaultRagPolicySpikeTracker(): RagPolicyAbstainSpikeTracker {
+  if (!defaultRagPolicyTracker) {
+    defaultRagPolicyTracker = createRagPolicyAbstainSpikeTracker(
+      resolveRagPolicySpikeConfig()
+    );
+  }
+  return defaultRagPolicyTracker;
+}
+
+export function resetDefaultRagPolicySpikeTrackerForTests(): void {
+  defaultRagPolicyTracker = null;
+}
+
+/**
+ * Policy-decision alert call site. Reason codes/counts only, provider
+ * OFF (local log sink or no-send), and never throws: the decision the
+ * caller returns is identical whether or not alerting succeeds.
+ */
+export async function alertOnRagPolicyDecision(
+  input: RagPolicyDecisionInput,
+  options?: {
+    dispatcher?: AlertDispatcher;
+    tracker?: RagPolicyAbstainSpikeTracker;
+    now?: Date;
+  }
+): Promise<AlertDispatchResult | null> {
+  try {
+    const tracker = options?.tracker ?? getDefaultRagPolicySpikeTracker();
+    const alert = tracker.recordDecision(input, options?.now);
+    if (!alert) return null;
+    return await dispatchOpsAlert(
+      alert,
+      options?.dispatcher ?? getDefaultAlertDispatcher()
+    );
   } catch {
     return null;
   }
