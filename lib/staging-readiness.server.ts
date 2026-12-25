@@ -1,6 +1,7 @@
 import { ACADEMY_IDENTITY, findPublicEnvSecretViolations } from './env';
 import { resolveCommercialMode } from './commercial/plans';
 import { classifyOwnerUidPin } from './owner-identity.server';
+import { validateCiEvidence, type CiEvidenceExpectations } from './ci-evidence.server';
 
 /**
  * Staging readiness: config validation, feature flags and kill switches.
@@ -14,6 +15,27 @@ export type DeploymentEnv = 'development' | 'staging' | 'production' | 'unknown'
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'blocked-owner';
 
 export interface StagingCheck { id: string; status: CheckStatus; evidence: string }
+
+/**
+ * Optional CI/emulator evidence input (interface only). When supplied,
+ * the record is checked by validateCiEvidence against the injected
+ * expectations (`expectedHeadSha`, `now`, `maxAgeMs` — no default
+ * freshness window is invented here). A valid-shaped record passing
+ * that validation does NOT establish that a real green CI/emulator
+ * run happened, does NOT deploy Firestore rules and does NOT close
+ * Gate 0; authenticity of the record is the caller's responsibility
+ * and the owner deployment decision remains separately blocked.
+ * When absent, staging readiness behaviour is unchanged.
+ */
+export interface StagingCiEvidenceInput {
+  record: unknown;
+  expectations: CiEvidenceExpectations;
+}
+
+export interface StagingReadinessOptions {
+  ciEvidence?: StagingCiEvidenceInput;
+}
+
 export interface FeatureFlag {
   requested: boolean;
   killed: boolean;
@@ -78,9 +100,55 @@ export function isKillSwitchActive(
   return resolveFeatureFlags(env)[flag].killed;
 }
 
+/**
+ * Evaluate the optional evidence input for the emulator-proof check.
+ * Returns null when no evidence input was supplied (existing
+ * blocked-owner behaviour). Any supplied input — including malformed
+ * input — is validated fail-closed and never throws. Evidence text
+ * carries reason codes only: validator reasons can embed supplied
+ * job/step names, so everything after the first ':' is stripped and
+ * run ids, URLs, SHAs and other record values are never echoed.
+ */
+function evaluateCiEvidenceCheck(input: unknown): StagingCheck | null {
+  if (input === undefined) return null;
+  let reasons: string[];
+  try {
+    const isObject = typeof input === 'object' && input !== null && !Array.isArray(input);
+    const record = isObject ? (input as { record?: unknown }).record : undefined;
+    const expectations = isObject
+      ? (input as { expectations?: unknown }).expectations
+      : undefined;
+    const verdict = validateCiEvidence(record, expectations as CiEvidenceExpectations);
+    if (verdict.proofAccepted) {
+      return {
+        id: 'firestore-rules-emulator-proof',
+        status: 'pass',
+        evidence:
+          'Supplied CI/emulator evidence record satisfied interface-only shape/consistency ' +
+          'validation; this does not establish that a real green CI/emulator run happened. ' +
+          'Firestore rules remain undeployed and Gate 0 remains open pending owner decision.',
+      };
+    }
+    reasons = verdict.reasons;
+  } catch {
+    reasons = ['ci-evidence-malformed'];
+  }
+  const codes = [...new Set(reasons.map((r) => r.split(':')[0]))];
+  return {
+    id: 'firestore-rules-emulator-proof',
+    status: 'fail',
+    evidence:
+      'Supplied CI/emulator evidence record rejected by interface-only validation ' +
+      `(reason codes only, values not echoed): ${codes.join(', ')}. ` +
+      'Firestore rules remain undeployed; green CI emulator proof + owner decision ' +
+      'required before any rules deployment.',
+  };
+}
+
 export function evaluateStagingReadiness(
   env: Record<string, string | undefined> = process.env,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: StagingReadinessOptions = {}
 ) {
   const rawEnv = env.CLPA_DEPLOYMENT_ENV?.trim().toLowerCase();
   const environment: DeploymentEnv =
@@ -139,8 +207,16 @@ export function evaluateStagingReadiness(
     !env.CLPA_OBSERVABILITY_PROVIDER || env.CLPA_OBSERVABILITY_PROVIDER.trim().toLowerCase() === 'off' ? 'pass' : 'warn',
     'External error reporting is not wired; naming a provider does not enable sending.');
 
-  add('firestore-rules-emulator-proof', 'blocked-owner',
-    'Rules undeployed; green CI emulator proof + owner decision required before any rules deployment.');
+  // Optional evidence input only: absent keeps the blocked-owner
+  // default; supplied input is validated fail-closed (see above) and
+  // even a valid-shaped record neither deploys rules nor closes Gate 0.
+  const ciEvidenceCheck = evaluateCiEvidenceCheck(options?.ciEvidence);
+  if (ciEvidenceCheck) {
+    checklist.push(ciEvidenceCheck);
+  } else {
+    add('firestore-rules-emulator-proof', 'blocked-owner',
+      'Rules undeployed; green CI emulator proof + owner decision required before any rules deployment.');
+  }
   add('gate0-source-legality', 'blocked-owner',
     'Gate 0 counsel/licence review open; Level A verified judgments = 0; no commercial content claim.');
   add('owner-deployment-decision', 'blocked-owner',
