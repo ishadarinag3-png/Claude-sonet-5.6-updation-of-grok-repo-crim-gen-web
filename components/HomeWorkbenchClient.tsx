@@ -10,6 +10,8 @@ import { PracticalQuestionLauncher } from '@/components/home/PracticalQuestionLa
 import { ContinueLearningSection } from '@/components/home/ContinueLearningSection';
 import { EvidenceSpotlightSection } from '@/components/home/EvidenceSpotlightSection';
 import { CollapsibleHomeSection } from '@/components/home/CollapsibleHomeSection';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 /**
  * Preserved interactive workbenches are code-split (Manager 34): their JS
@@ -65,6 +67,8 @@ const DraftingLabSection = dynamic(
  * content is removed; desktop and no-JS rendering are unchanged.
  */
 export function HomeWorkbenchClient() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
   return (
     <div>
       {/* Persistent Language, Display Mode & Focused Reading Ergonomics Bar */}
@@ -72,7 +76,7 @@ export function HomeWorkbenchClient() {
 
       {/* Section 2: Roman Hero with Original Lady Justice Artwork & Animated Bronze Scales */}
       <HeroSection />
-      <section aria-label="Study pathways" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-5 lg:py-8">
+      <section aria-label={strings.homeAria.studyPathways} className="mx-auto max-w-[1240px] px-4 sm:px-6 py-5 lg:py-8">
         <div className="grid gap-4 lg:grid-cols-2 items-stretch">
           <div className="grid gap-3">
             <Link className="block border border-[var(--border-hairline)] border-l-4 border-l-[var(--accent-burgundy)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/advanced-practice">

@@ -5,11 +5,13 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Copy, Check, Download, BookmarkPlus } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { DRAFTING_TEMPLATES } from '@/lib/legal-data';
 import { buildNonFilingReadyExportText } from '@/lib/storage-privacy-guard';
 
 export function DraftingLabSection() {
   const { user, signIn, language } = useAcademy();
+  const strings = getUiStrings(language);
   const [selectedId, setSelectedId] = useState(DRAFTING_TEMPLATES[0].id);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
@@ -208,7 +210,7 @@ export function DraftingLabSection() {
               </div>
             </div>
 
-            <pre tabIndex={0} role="region" aria-label="Compiled draft preview" className="whitespace-pre-wrap font-mono-legal text-xs sm:text-sm leading-relaxed text-[var(--ink-primary)] bg-[var(--bg-canvas)] p-5 border border-[var(--border-hairline)] overflow-x-auto">
+            <pre tabIndex={0} role="region" aria-label={strings.homeAria.compiledDraftPreview} className="whitespace-pre-wrap font-mono-legal text-xs sm:text-sm leading-relaxed text-[var(--ink-primary)] bg-[var(--bg-canvas)] p-5 border border-[var(--border-hairline)] overflow-x-auto">
               {compiledDraft}
             </pre>
           </div>

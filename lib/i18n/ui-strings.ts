@@ -231,6 +231,10 @@ export interface UiStrings {
     filterStatuteComparison: string;
     scrollableReferenceTable: string;
     filterTerminologyGlossary: string;
+    filterCaseLifecyclePhases: string;
+    compiledDraftPreview: string;
+    aiChamberTools: string;
+    studyPathways: string;
   };
   sharedChrome: {
     dialog: {
@@ -569,6 +573,10 @@ const EN_STRINGS: UiStrings = {
     filterStatuteComparison: 'Filter statutory comparison table by legal category',
     scrollableReferenceTable: 'Scrollable reference table',
     filterTerminologyGlossary: 'Filter Punjab court terminology glossary',
+    filterCaseLifecyclePhases: 'Filter case lifecycle phases',
+    compiledDraftPreview: 'Compiled draft preview',
+    aiChamberTools: 'AI Chamber Tools',
+    studyPathways: 'Study pathways',
   },
   sharedChrome: {
     dialog: {
@@ -921,6 +929,11 @@ const PA_STRINGS: UiStrings = {
     filterStatuteComparison: 'ਕਾਨੂੰਨੀ ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਕਾਨੂੰਨੀ ਤੁਲਨਾ ਸਾਰਣੀ ਫਿਲਟਰ ਕਰੋ',
     scrollableReferenceTable: 'ਸਕ੍ਰੌਲ ਕਰਨ ਯੋਗ ਹਵਾਲਾ ਸਾਰਣੀ',
     filterTerminologyGlossary: 'ਪੰਜਾਬ ਅਦਾਲਤੀ ਸ਼ਬਦਾਵਲੀ ਫਿਲਟਰ ਕਰੋ',
+    // TODO(Sim review): PA residual-aria draft translations, monkey/residual-aria2 2026-12-25.
+    filterCaseLifecyclePhases: 'ਕੇਸ ਜੀਵਨ-ਚੱਕਰ ਦੇ ਪੜਾਅ ਫਿਲਟਰ ਕਰੋ',
+    compiledDraftPreview: 'ਤਿਆਰ ਡਰਾਫ਼ਟ ਝਲਕ',
+    aiChamberTools: 'AI ਚੈਂਬਰ ਸੰਦ',
+    studyPathways: 'ਅਧਿਐਨ ਮਾਰਗ',
   },  // TODO(Sim review): new PA shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
@@ -1277,6 +1290,11 @@ const HI_STRINGS: UiStrings = {
     filterStatuteComparison: 'विधिक श्रेणी के अनुसार संविधि तुलना तालिका फ़िल्टर करें',
     scrollableReferenceTable: 'स्क्रॉल करने योग्य संदर्भ तालिका',
     filterTerminologyGlossary: 'पंजाब न्यायालय शब्दावली फ़िल्टर करें',
+    // TODO(Sim review): HI residual-aria draft translations, monkey/residual-aria2 2026-12-25.
+    filterCaseLifecyclePhases: 'मामले के जीवन-चक्र के चरण फ़िल्टर करें',
+    compiledDraftPreview: 'तैयार ड्राफ्ट पूर्वावलोकन',
+    aiChamberTools: 'AI चैंबर उपकरण',
+    studyPathways: 'अध्ययन मार्ग',
   },  // TODO(Sim review): new HI shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
