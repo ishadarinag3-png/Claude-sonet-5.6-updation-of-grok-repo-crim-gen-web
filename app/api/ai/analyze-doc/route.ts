@@ -12,17 +12,8 @@ import {
   type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
+import { MAX_AI_UPLOAD_BYTES, validateAiUpload } from '@/lib/ai-upload-security.server';
 
-const ALLOWED_MIME_TYPES = new Set([
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'text/plain',
-  'text/csv',
-]);
-
-const MAX_FILE_BYTES = 12 * 1024 * 1024;
 const MAX_MULTIPART_REQUEST_BYTES = 13 * 1024 * 1024;
 
 const ANALYZE_DOC_QUOTA = {
@@ -31,15 +22,6 @@ const ANALYZE_DOC_QUOTA = {
   windowMs: 60_000,
   maxConcurrentPerUser: 1,
   timeoutMs: 60_000,
-};
-
-const EXTENSION_MIME_MAP: Record<string, string> = {
-  pdf: 'application/pdf',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  txt: 'text/plain',
-  csv: 'text/csv',
 };
 
 export async function POST(req: NextRequest) {
@@ -78,30 +60,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (file.size === 0 || file.size > MAX_FILE_BYTES) {
+    if (file.size === 0 || file.size > MAX_AI_UPLOAD_BYTES) {
       return jsonNoStore(
-        { error: 'File must be non-empty and under 12 MB.' },
+        { error: 'File must be non-empty and under 12 MB.', code: 'AI_UPLOAD_TOO_LARGE' },
         { status: 413 }
       );
     }
 
-    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const resolvedMime =
-      (file.type && ALLOWED_MIME_TYPES.has(file.type) ? file.type : EXTENSION_MIME_MAP[ext]) ?? '';
-
-    if (!ALLOWED_MIME_TYPES.has(resolvedMime)) {
+    // Magic-byte/MIME/extension agreement, size, PII scan and explicit
+    // external-AI consent + no-confidential-PII attestation all fail closed
+    // BEFORE usage reservation or any external AI call.
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const validation = validateAiUpload({
+      bytes: fileBytes,
+      fileName: file.name,
+      declaredMime: file.type,
+      prompt: promptInput,
+      externalAiConsent: String(formData.get('externalAiConsent') || ''),
+      piiAttestation: String(formData.get('piiAttestation') || ''),
+    });
+    if (!validation.ok) {
       return jsonNoStore(
-        {
-          error:
-            'Unsupported file format. Upload .pdf, .docx, .xlsx, .pptx, .csv, or .txt documents.',
-        },
-        { status: 400 }
+        { error: validation.error, code: validation.code },
+        { status: validation.status }
       );
     }
+    const resolvedMime = validation.mimeType;
 
     usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.analyze_doc');
-    const arrayBuffer = await file.arrayBuffer();
-    const base64Data = Buffer.from(arrayBuffer).toString('base64');
+    const base64Data = Buffer.from(fileBytes).toString('base64');
 
     const lensInstruction: Record<string, string> = {
       'case-audit':
