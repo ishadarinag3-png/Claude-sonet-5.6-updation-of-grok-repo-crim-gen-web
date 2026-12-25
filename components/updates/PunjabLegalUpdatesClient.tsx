@@ -425,7 +425,9 @@ export function PunjabLegalUpdatesClient() {
                       item.precedentTreatment
                     )}`}
                   >
-                    {TREATMENT_BADGE_LABELS[item.precedentTreatment]?.en ?? item.precedentTreatment}
+                    {TREATMENT_BADGE_LABELS[item.precedentTreatment]
+                      ? formatLegalUpdateText(TREATMENT_BADGE_LABELS[item.precedentTreatment], language)
+                      : item.precedentTreatment}
                   </span>
                 </div>
 
