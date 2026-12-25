@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { groupedJudgmentSearch } from '@/lib/judgment-search-grouped';
 import { withApiRateLimit } from '@/lib/api-rate-limit.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 /**
  * Grouped judgment search prototype.
@@ -10,6 +11,12 @@ import { withApiRateLimit } from '@/lib/api-rate-limit.server';
  */
 export async function GET(request: Request) {
   return withApiRateLimit(request, {}, async () => {
+    if (isKillSwitchActive('judgmentSearch')) {
+      return NextResponse.json(
+        { ok: false, state: 'error', code: 'SEARCH_DISABLED', error: 'Judgment search is temporarily disabled.' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
     const p = new URL(request.url).searchParams;
     try {
       const result = groupedJudgmentSearch({

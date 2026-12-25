@@ -8,6 +8,7 @@ import {
   type CourtroomEventId,
 } from '@/lib/practice-lab/courtroom-rubrics.server';
 import { rejectRealFileUpload } from '@/lib/practice-lab/matter-workflow';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 const EvaluatePayloadSchema = z.object({
   eventId: z.enum([
@@ -50,6 +51,12 @@ async function handlePOST(req: NextRequest) {
   try {
     const contentType = req.headers.get('content-type') || '';
     if (contentType.includes('multipart/form-data')) {
+      if (isKillSwitchActive('uploads')) {
+        return NextResponse.json(
+          { ok: false, code: 'UPLOADS_DISABLED', error: 'Uploads are temporarily disabled.' },
+          { status: 503, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
       return NextResponse.json(rejectRealFileUpload(), {
         status: 403,
         headers: { 'Cache-Control': 'no-store' },
@@ -69,6 +76,12 @@ async function handlePOST(req: NextRequest) {
     }
 
     if (parsed.data.uploadedFile !== undefined || parsed.data.fileData !== undefined) {
+      if (isKillSwitchActive('uploads')) {
+        return NextResponse.json(
+          { ok: false, code: 'UPLOADS_DISABLED', error: 'Uploads are temporarily disabled.' },
+          { status: 503, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
       return NextResponse.json(rejectRealFileUpload(), {
         status: 403,
         headers: { 'Cache-Control': 'no-store' },

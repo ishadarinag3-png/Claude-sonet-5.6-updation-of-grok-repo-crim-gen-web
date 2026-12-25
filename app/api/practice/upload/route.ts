@@ -2,6 +2,7 @@ import { readJsonObject } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import { rejectRealFileUpload } from '@/lib/practice-lab/matter-workflow';
 import { withApiRateLimit } from '@/lib/api-rate-limit.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 /**
  * Explicit server-side enforcement of P06.13 (Real client uploads strictly excluded).
@@ -12,6 +13,14 @@ import { withApiRateLimit } from '@/lib/api-rate-limit.server';
  */
 export async function POST(req: NextRequest) {
   return withApiRateLimit(req, {}, async () => {
+    // Upload kill switch before any body read; not killed keeps the
+    // deterministic 403 refusal below.
+    if (isKillSwitchActive('uploads')) {
+      return NextResponse.json(
+        { ok: false, code: 'UPLOADS_DISABLED', error: 'Uploads are temporarily disabled.' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
     let fileHint: string | undefined;
     try {
       const ct = req.headers.get('content-type') || '';

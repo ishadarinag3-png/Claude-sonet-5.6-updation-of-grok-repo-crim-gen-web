@@ -18,6 +18,7 @@ import {
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 import { MAX_AI_UPLOAD_BYTES, validateAiUpload } from '@/lib/ai-upload-security.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 const MAX_MULTIPART_REQUEST_BYTES = 13 * 1024 * 1024;
 
@@ -33,6 +34,14 @@ async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
+    // Upload kill switch first: no auth, quota or upload bytes are
+    // consumed while killed (invalid kill value also kills).
+    if (isKillSwitchActive('uploads')) {
+      return jsonNoStore(
+        { error: 'Document uploads are temporarily disabled.', code: 'UPLOADS_DISABLED' },
+        { status: 503 }
+      );
+    }
     const caller = await requireVerifiedAiCaller(req);
     const entitlement = await requireAiEntitlement(caller, 'ai.analyze_doc');
     lease = acquireAiQuotaLease(caller, ANALYZE_DOC_QUOTA);

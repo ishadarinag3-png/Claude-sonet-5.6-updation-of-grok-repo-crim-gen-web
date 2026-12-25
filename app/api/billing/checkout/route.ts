@@ -7,6 +7,7 @@ import {
 import { resolveCommercialMode, type PlanId } from '@/lib/commercial/plans';
 import { readJsonObject, RequestBodyError } from '@/lib/request-body.server';
 import type { VerifiedAiCaller } from '@/lib/ai-route-guard.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,14 @@ export const dynamic = 'force-dynamic';
  */
 async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
   const { mode } = resolveCommercialMode();
+  // Kill switch overrides every mode incl. sandbox, before body parsing;
+  // the kill value itself is never echoed.
+  if (isKillSwitchActive('payments')) {
+    return NextResponse.json(
+      { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled. No purchase is offered.', mode },
+      { status: 503 }
+    );
+  }
   if (mode !== 'sandbox') {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled. No purchase is offered.', mode },

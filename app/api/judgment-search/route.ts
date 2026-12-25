@@ -11,6 +11,7 @@ import {
   type CourtFacetKey,
 } from '@/lib/judgment-search';
 import type { EditorialStage } from '@/lib/legal-verification';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 const VALID_COURTS = new Set<string>(['all', 'supreme_court', 'phhc', 'district_sessions']);
 const VALID_BENCHES = new Set<string>([
@@ -62,6 +63,12 @@ const VerificationSubmissionSchema = z.object({
 });
 
 async function handleGET(request: Request) {
+  if (isKillSwitchActive('judgmentSearch')) {
+    return NextResponse.json(
+      { ok: false, code: 'SEARCH_DISABLED', error: 'Judgment search is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const q = searchParams.get('q') ?? undefined;
   const courtRaw = searchParams.get('court') ?? 'all';

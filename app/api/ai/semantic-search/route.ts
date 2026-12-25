@@ -21,6 +21,7 @@ import {
   type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 
@@ -92,6 +93,14 @@ async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
+    // Search kill switch first: no auth, quota or provider work while
+    // killed (invalid kill value also kills).
+    if (isKillSwitchActive('judgmentSearch')) {
+      return jsonNoStore(
+        { error: 'Search is temporarily disabled.', code: 'SEARCH_DISABLED' },
+        { status: 503 }
+      );
+    }
     const caller = await requireVerifiedAiCaller(req);
     const entitlement = await requireAiEntitlement(caller, 'ai.semantic_search');
     lease = acquireAiQuotaLease(caller, SEMANTIC_SEARCH_QUOTA);
