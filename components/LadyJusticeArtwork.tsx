@@ -150,7 +150,16 @@ export function LadyJusticeArtwork() {
 
           <div>
             <p className="text-sm font-semibold text-[var(--ink-primary)]">
-              {label.scales}
+              {language === 'en' ? (
+                <>
+                  <span lang="pa" className="font-gurmukhi text-[var(--link-color)]">
+                    ਤੱਕੜੀ
+                  </span>{' '}
+                  <span aria-hidden="true">—</span> {label.scales}
+                </>
+              ) : (
+                label.scales
+              )}
             </p>
             <p id="scales-status" aria-live="polite" className="text-xs text-[var(--ink-muted)] mt-0.5">
               {prefersReducedMotion
