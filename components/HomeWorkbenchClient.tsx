@@ -80,23 +80,23 @@ export function HomeWorkbenchClient() {
         <div className="grid gap-4 lg:grid-cols-2 items-stretch">
           <div className="grid gap-3">
             <Link className="block border border-[var(--border-hairline)] border-l-4 border-l-[var(--accent-burgundy)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/advanced-practice">
-              <p className="font-display text-xl sm:text-2xl font-semibold">Advanced Punjab Criminal Practice</p>
-              <p lang="pa" className="mt-1">ਪੰਜਾਬ ਦੀ ਅਦਾਲਤੀ ਪ੍ਰੈਕਟਿਸ</p>
-              <p className="text-sm mt-2">Phases 20–30 · Court offices, vernacular, case files, drafting and cross-examination · Private practice preview</p>
-              <span className="block underline mt-2 font-medium">Explore advanced workspaces</span>
+              <p className="font-display text-xl sm:text-2xl font-semibold">{strings.homeCards.advancedTitle}</p>
+              <p className="mt-1">{strings.homeCards.advancedSub}</p>
+              <p className="text-sm mt-2">{strings.homeCards.advancedBody}</p>
+              <span className="block underline mt-2 font-medium">{strings.homeCards.advancedAction}</span>
             </Link>
             <Link className="block border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 hover:border-[var(--accent-burgundy)]" href="/development-roadmap">
-              <p className="font-display text-xl sm:text-2xl font-semibold">65-phase development roadmap</p>
-              <p lang="pa" className="mt-1">ਅਕੈਡਮੀ ਦੇ 65 ਪੜਾਅ</p>
-              <p className="text-sm mt-2">Find academic workspaces, original engineering requirements, legal research tools and fictional professional training. Acceptance remains open.</p>
-              <span className="block underline mt-2 font-medium">Open the roadmap and training workbenches</span>
+              <p className="font-display text-xl sm:text-2xl font-semibold">{strings.homeCards.roadmapTitle}</p>
+              <p className="mt-1">{strings.homeCards.roadmapSub}</p>
+              <p className="text-sm mt-2">{strings.homeCards.roadmapBody}</p>
+              <span className="block underline mt-2 font-medium">{strings.homeCards.roadmapAction}</span>
             </Link>
           </div>
           <figure className="border border-[var(--border-ornamental)] flex flex-col bg-[var(--bg-subtle)]">
             <div className="relative aspect-video lg:aspect-auto lg:flex-1 lg:min-h-64">
-              <Image src="/learning-art/fictional-punjab-court-study.webp" alt="Illustrated law-study desk with open book, bound files and bronze scales beneath an imagined Punjab courtyard colonnade." fill sizes="(max-width: 1023px) 100vw, 50vw" className="object-cover object-right" />
+              <Image src="/learning-art/fictional-punjab-court-study.webp" alt={strings.homeCards.figureAlt} fill sizes="(max-width: 1023px) 100vw, 50vw" className="object-cover object-right" />
             </div>
-            <figcaption className="px-4 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">AI-generated fictional court-study illustration · Not a depiction of an actual court or court file.</figcaption>
+            <figcaption className="px-4 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">{strings.homeCards.figureCaption}</figcaption>
           </figure>
         </div>
       </section>
@@ -108,46 +108,46 @@ export function HomeWorkbenchClient() {
       <ContinueLearningSection />
 
       {/* Section 5: Criminal Case Lifecycle Roadmap (00–17) — Preserved & Accessible */}
-      <CollapsibleHomeSection title="Criminal Case Lifecycle · Stages 00 to 17">
+      <CollapsibleHomeSection title={strings.homeCards.sectionLifecycle}>
         <CriminalRoadmapSection />
       </CollapsibleHomeSection>
 
       {/* Section 6: 14 Frequently Used Practice Directories + Active Modules 00–04 */}
-      <CollapsibleHomeSection title="Frequently Used Practice Directories">
+      <CollapsibleHomeSection title={strings.homeCards.sectionDirectories}>
         <PracticeDirectoriesSection />
       </CollapsibleHomeSection>
 
       {/* Section 7: Evidence Law Spotlight (BSA / IEA / Cross-Examination / Exhibits) */}
-      <CollapsibleHomeSection title="Criminal Evidence Academy">
+      <CollapsibleHomeSection title={strings.homeCards.sectionEvidence}>
         <EvidenceSpotlightSection />
       </CollapsibleHomeSection>
 
       {/* Sections 8 & 9: Landmark Judgments & Daily Judgments (Official Court Portals) */}
-      <CollapsibleHomeSection title="Landmark Judgments & Daily Judgments">
+      <CollapsibleHomeSection title={strings.homeCards.sectionJudgments}>
         <JudgmentsHomeSection />
       </CollapsibleHomeSection>
 
       {/* Section 10: Legal Terminology of the Day & Punjab Criminal Court Glossary */}
-      <CollapsibleHomeSection title="Legal Terminology of the Day">
+      <CollapsibleHomeSection title={strings.homeCards.sectionTerminology}>
         <TerminologyOfDaySection />
       </CollapsibleHomeSection>
 
       {/* Sections 11 & 12: Learning Dashboard Preview, 8 Practice Tools, Julius Caesar Cultural Visual & Proposed Access Models */}
-      <CollapsibleHomeSection title="Learning Dashboard Preview & Professional Practice Tools">
+      <CollapsibleHomeSection title={strings.homeCards.sectionDashboard}>
         <DashboardAndToolsSection />
       </CollapsibleHomeSection>
 
       {/* Preserved Interactive Workbenches (M02 Continuity) */}
-      <CollapsibleHomeSection title="Old Law vs New Law Correspondence & Applicability Guide">
+      <CollapsibleHomeSection title={strings.homeCards.sectionStatuteTransition}>
         <StatuteTransitionSection />
       </CollapsibleHomeSection>
-      <CollapsibleHomeSection title="Virtual Junior Advocate’s Chamber · AI Legal Intelligence">
+      <CollapsibleHomeSection title={strings.homeCards.sectionAiChamber}>
         <AiChamberSection />
       </CollapsibleHomeSection>
-      <CollapsibleHomeSection title="Inspect, Reorder & Customize Courtroom Flow Diagrams">
+      <CollapsibleHomeSection title={strings.homeCards.sectionDiagrams}>
         <EditableDiagramStudio />
       </CollapsibleHomeSection>
-      <CollapsibleHomeSection title="Training Criminal Pleadings & Filing Checklists">
+      <CollapsibleHomeSection title={strings.homeCards.sectionDrafting}>
         <DraftingLabSection />
       </CollapsibleHomeSection>
     </div>

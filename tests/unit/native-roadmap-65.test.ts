@@ -49,8 +49,12 @@ test('visual evidence study bench teaches a linked record-review process with dr
 test('new supplementary home artwork is locally available and truthfully captioned', () => {
   const home = read('components/HomeWorkbenchClient.tsx');
   assert.match(home, /learning-art\/fictional-punjab-court-study.webp/);
-  assert.match(home, /AI-generated fictional court-study illustration/);
-  assert.match(home, /Not a depiction of an actual court/);
+  // Caption localised via homeCards strings (infra-i18n-residual); EN
+  // truthfulness wording must remain in the string table.
+  assert.match(home, /strings\.homeCards\.figureCaption/);
+  const strings = read('lib/i18n/ui-strings.ts');
+  assert.match(strings, /AI-generated fictional court-study illustration/);
+  assert.match(strings, /Not a depiction of an actual court/);
   const bytes = readFileSync(new URL('public/learning-art/fictional-punjab-court-study.webp', root));
   assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
 });
