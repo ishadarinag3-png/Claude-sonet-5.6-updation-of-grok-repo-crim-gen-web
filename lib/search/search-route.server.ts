@@ -1,0 +1,286 @@
+/**
+ * Server API wiring for the search index adapter (app/api/search).
+ *
+ * Fail-closed contract:
+ * - The SearchPrincipal is constructed server-side only: a verified
+ *   Firebase caller + entitlement snapshot (lib/commercial), or guest
+ *   when no Authorization header is present. Client-supplied
+ *   principal/visibility/features/isOwner/uid fields are rejected
+ *   (400), never honoured. A present-but-invalid token fails closed
+ *   with the guard error; it is never downgraded to guest.
+ * - Production without an injected durable adapter returns a typed
+ *   503 (SEARCH_INDEX_UNAVAILABLE). No sample data is ever served in
+ *   production, and env text naming a backend unlocks nothing —
+ *   resolveSearchIndexAdapter decides.
+ * - Non-production serves the in-memory reference seeded ONLY with the
+ *   existing clearly-labelled SAMPLE_JUDGMENTS fixtures (isSample),
+ *   mapped to Level C with citation null (the placeholder sample
+ *   citation is never served as a real citation) and a sample source
+ *   label. The response labels the corpus as sample. Level A count
+ *   remains 0 and no result carries an official-verified badge.
+ *   Gate 0 remains open; no pilot corpus is ingested here and no
+ *   coverage claim is made.
+ * - Bounded input: JSON only (415), 16 KiB body cap (413), strict
+ *   field allowlist, bounded query/filters/pagination. Rate/concurrency
+ *   guard reuses acquireAiQuotaLease (per-uid, guest bucket by IP).
+ * Payments and external AI are untouched and remain OFF.
+ */
+import { z } from 'zod';
+import {
+  acquireAiQuotaLease,
+  extractClientIp,
+  guardErrorToResponse,
+  jsonNoStore,
+  requireVerifiedAiCaller,
+  type QuotaLease,
+} from '@/lib/ai-route-guard.server';
+import { resolveEntitlementForCaller } from '@/lib/commercial/entitlements.server';
+import { bodyTooLargeResponse, readJsonObject } from '@/lib/request-body.server';
+import { SAMPLE_JUDGMENTS } from '@/lib/sample-judgments';
+import { LEVEL_A_COUNT } from '@/lib/judgment-search-contract';
+import {
+  SearchIndexError,
+  SearchIndexUnavailableError,
+  resolveSearchIndexAdapter,
+  type SearchDocument,
+  type SearchIndexAdapter,
+  type SearchPrincipal,
+} from './search-index-adapter';
+
+export const SEARCH_ROUTE_BODY_MAX_BYTES = 16 * 1024;
+export const SEARCH_ROUTE_QUERY_MAX_LENGTH = 500;
+export const SEARCH_SAMPLE_SOURCE_LABEL =
+  'Sample fixture record (isSample) — not a real judgment, not official-verified';
+export const SEARCH_SAMPLE_CORPUS_LABEL =
+  'Sample corpus only: clearly-labelled development fixtures, not a judgment corpus. No coverage claim; Level A count is 0.';
+
+const SearchBodySchema = z
+  .object({
+    query: z.string().trim().min(1).max(SEARCH_ROUTE_QUERY_MAX_LENGTH),
+    court: z.enum(['all', 'supreme_court', 'phhc']).optional(),
+    dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    levels: z.array(z.enum(['A', 'B', 'C'])).max(3).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+    offset: z.number().int().min(0).max(1_000).optional(),
+  })
+  .strict();
+
+type SearchBody = z.infer<typeof SearchBodySchema>;
+
+export interface SearchRouteDeps {
+  env?: Record<string, string | undefined>;
+  /** Injected adapter (future durable backend / tests). Non-durable is refused in production. */
+  adapter?: SearchIndexAdapter;
+  /** Server-side principal resolution override (tests). */
+  resolvePrincipal?: (request: Request) => Promise<SearchPrincipal>;
+  /** Rate/concurrency lease override (tests). */
+  acquireLease?: (caller: { uid: string; ip: string }) => QuotaLease;
+}
+
+/**
+ * Default principal: guest without an Authorization header; otherwise
+ * the verified caller plus their entitlement snapshot features. The
+ * client can never widen this.
+ */
+export async function resolveSearchPrincipal(request: Request): Promise<SearchPrincipal> {
+  if (!request.headers.get('authorization')) return { kind: 'guest' };
+  const caller = await requireVerifiedAiCaller(request);
+  const snapshot = await resolveEntitlementForCaller(caller);
+  return {
+    kind: 'authenticated',
+    uid: caller.uid,
+    features: snapshot.features,
+    isOwner: snapshot.isOwner,
+  };
+}
+
+function sampleDocuments(): SearchDocument[] {
+  return SAMPLE_JUDGMENTS.filter((r) => r.isSample).map((r) => ({
+    id: r.id,
+    title: r.caseTitle,
+    court: /supreme court/i.test(r.courtName) ? 'supreme_court' : 'phhc',
+    decisionDate: r.decisionDate,
+    // Placeholder '[Sample Citation - Replace via Admin]' must never be
+    // served or matched as a real citation.
+    citation: null,
+    cnr: null,
+    authenticationLevel: 'C',
+    sourceLabel: SEARCH_SAMPLE_SOURCE_LABEL,
+    visibility: 'public',
+    requiredFeature: null,
+    text: [r.headnote, r.fullSummary, ...r.statutes].join(' '),
+  }));
+}
+
+const seededAdapters = new WeakSet<SearchIndexAdapter>();
+
+async function seedSamplesOnce(adapter: SearchIndexAdapter): Promise<void> {
+  if (seededAdapters.has(adapter)) return;
+  seededAdapters.add(adapter);
+  await adapter.indexMany(sampleDocuments());
+}
+
+function errorBody(code: string, error: string) {
+  return { ok: false, code, error };
+}
+
+async function parsePostBody(request: Request): Promise<SearchBody | Response> {
+  let raw: Record<string, unknown>;
+  try {
+    raw = await readJsonObject(request, SEARCH_ROUTE_BODY_MAX_BYTES);
+  } catch (error) {
+    const bounded = bodyTooLargeResponse(error);
+    if (bounded) return bounded;
+    return jsonNoStore(errorBody('INVALID_JSON', 'Invalid JSON request body.'), { status: 400 });
+  }
+  const parsed = SearchBodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return jsonNoStore(
+      {
+        ...errorBody('INVALID_QUERY', 'Search request validation failed.'),
+        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`),
+      },
+      { status: 400 }
+    );
+  }
+  return parsed.data;
+}
+
+const GET_PARAMS = new Set(['q', 'court', 'dateFrom', 'dateTo', 'levels', 'limit', 'offset']);
+
+function parseGetParams(request: Request): SearchBody | Response {
+  const params = new URL(request.url).searchParams;
+  for (const key of params.keys()) {
+    if (!GET_PARAMS.has(key)) {
+      return jsonNoStore(
+        errorBody('INVALID_QUERY', `Unsupported search parameter "${key}".`),
+        { status: 400 }
+      );
+    }
+  }
+  const intParam = (name: string): number | undefined | null => {
+    const raw = params.get(name);
+    if (raw === null) return undefined;
+    return /^\d+$/.test(raw) ? Number(raw) : null;
+  };
+  const limit = intParam('limit');
+  const offset = intParam('offset');
+  if (limit === null || offset === null) {
+    return jsonNoStore(errorBody('INVALID_QUERY', 'limit and offset must be integers.'), {
+      status: 400,
+    });
+  }
+  const levelsRaw = params.get('levels');
+  const candidate: Record<string, unknown> = {
+    query: params.get('q') ?? '',
+    ...(params.get('court') ? { court: params.get('court') } : {}),
+    ...(params.get('dateFrom') ? { dateFrom: params.get('dateFrom') } : {}),
+    ...(params.get('dateTo') ? { dateTo: params.get('dateTo') } : {}),
+    ...(levelsRaw ? { levels: levelsRaw.split(',').map((v) => v.trim()) } : {}),
+    ...(limit !== undefined ? { limit } : {}),
+    ...(offset !== undefined ? { offset } : {}),
+  };
+  const parsed = SearchBodySchema.safeParse(candidate);
+  if (!parsed.success) {
+    return jsonNoStore(
+      {
+        ...errorBody('INVALID_QUERY', 'Search request validation failed.'),
+        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'query'}: ${i.message}`),
+      },
+      { status: 400 }
+    );
+  }
+  return parsed.data;
+}
+
+export async function handleSearchRequest(
+  request: Request,
+  deps: SearchRouteDeps = {}
+): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const parsed = request.method === 'GET' ? parseGetParams(request) : await parsePostBody(request);
+  if (parsed instanceof Response) return parsed;
+
+  let lease: QuotaLease | null = null;
+  try {
+    const principal = deps.resolvePrincipal
+      ? await deps.resolvePrincipal(request)
+      : await resolveSearchPrincipal(request);
+
+    const ip = extractClientIp(request);
+    const acquire = deps.acquireLease ?? ((caller) =>
+      acquireAiQuotaLease(caller, {
+        routeKey: 'search',
+        maxRequestsPerWindow: 60,
+        windowMs: 60_000,
+        maxConcurrentPerUser: 4,
+      }));
+    lease = acquire({
+      uid: principal.kind === 'authenticated' ? principal.uid : `guest:${ip}`,
+      ip,
+    });
+
+    let adapter: SearchIndexAdapter;
+    let corpusKind: 'sample' | 'durable';
+    if (deps.adapter) {
+      if (env.NODE_ENV === 'production' && !deps.adapter.durable) {
+        throw new SearchIndexUnavailableError(
+          'Injected search index adapter is not a durable backend; refusing it in production.'
+        );
+      }
+      adapter = deps.adapter;
+      corpusKind = adapter.durable ? 'durable' : 'sample';
+    } else {
+      // Throws SearchIndexUnavailableError in production: fail closed,
+      // no sample masquerade. Non-production: shared in-memory reference.
+      adapter = resolveSearchIndexAdapter({ env });
+      corpusKind = 'sample';
+      await seedSamplesOnce(adapter);
+    }
+
+    const result = await adapter.search({
+      query: parsed.query,
+      principal,
+      court: parsed.court,
+      dateFrom: parsed.dateFrom,
+      dateTo: parsed.dateTo,
+      levels: parsed.levels,
+      limit: parsed.limit,
+      offset: parsed.offset,
+      signal: request.signal,
+    });
+
+    return jsonNoStore({
+      ok: true,
+      corpus: {
+        kind: corpusKind,
+        label:
+          corpusKind === 'sample'
+            ? SEARCH_SAMPLE_CORPUS_LABEL
+            : 'Durable search index. No coverage claim; Level A count is 0.',
+        levelACount: LEVEL_A_COUNT,
+        officialVerified: false,
+      },
+      total: result.total,
+      limit: result.limit,
+      offset: result.offset,
+      results: result.results,
+    });
+  } catch (error) {
+    if (error instanceof SearchIndexUnavailableError) {
+      return jsonNoStore(errorBody(error.code, error.message), { status: error.status });
+    }
+    if (error instanceof SearchIndexError) {
+      const status = error.code === 'SEARCH_TIMEOUT' ? 504 : error.status;
+      return jsonNoStore(errorBody(error.code, error.message), { status });
+    }
+    const guard = guardErrorToResponse(error);
+    if (guard) return guard;
+    return jsonNoStore(errorBody('SEARCH_FAILED', 'Search is unavailable right now.'), {
+      status: 503,
+    });
+  } finally {
+    lease?.release();
+  }
+}
