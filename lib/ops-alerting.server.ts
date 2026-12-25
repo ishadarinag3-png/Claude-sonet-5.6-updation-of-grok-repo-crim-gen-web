@@ -12,7 +12,9 @@ import type { OpsHealth } from './ops-health.server';
  * (shared-quota / entitlement-quota resolvers, AI-usage
  * reserve/commit/release, file-store and rate-limit acquire, subscription
  * lookup) and the auth verification boundary (auth-failure spike
- * counting in lib/ai-route-guard.server.ts). No live provider is wired
+ * counting in lib/ai-route-guard.server.ts) and the billing webhook
+ * failure paths (signature rejection, replay/quarantine, durable
+ * ledger store failure). No live provider is wired
  * and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
@@ -34,6 +36,7 @@ export type AlertSeverity = 'info' | 'warning' | 'critical';
 export type AlertSignalType =
   | 'quota_store_failure'
   | 'auth_failure_spike'
+  | 'webhook_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -96,6 +99,7 @@ const SEVERITIES: readonly AlertSeverity[] = ['info', 'warning', 'critical'];
 const SIGNALS: readonly AlertSignalType[] = [
   'quota_store_failure',
   'auth_failure_spike',
+  'webhook_failure',
   'health_degradation',
   'generic',
 ];
@@ -103,6 +107,7 @@ const SIGNALS: readonly AlertSignalType[] = [
 const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   quota_store_failure: 'critical',
   auth_failure_spike: 'critical',
+  webhook_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -665,6 +670,25 @@ export async function alertOnHealthDegradation(
 const SAFE_ERROR_TOKEN = /^[A-Za-z0-9._:-]{1,80}$/;
 
 /**
+ * Only an error's name/code may reach an alert — never its message,
+ * which may embed UIDs, emails, IPs, provider ids or backend detail.
+ * Non-Error payloads are dropped entirely.
+ */
+function safeErrorSummary(
+  error: unknown
+): { name: string; code?: string } | undefined {
+  if (!(error instanceof Error)) return undefined;
+  const summary: { name: string; code?: string } = {
+    name: SAFE_ERROR_TOKEN.test(error.name) ? error.name : 'Error',
+  };
+  const code = (error as { code?: unknown }).code;
+  if (typeof code === 'string' && SAFE_ERROR_TOKEN.test(code)) {
+    summary.code = code;
+  }
+  return summary;
+}
+
+/**
  * Quota-store failure call sites (shared-quota / entitlement-quota
  * resolvers, AI-usage reserve/commit/release, file-store acquire/release,
  * API rate-limit acquire, subscription lookup). Only the operation label
@@ -680,18 +704,103 @@ export async function alertOnQuotaStoreFailure(
   dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
 ): Promise<AlertDispatchResult | null> {
   try {
-    let error: { name: string; code?: string } | undefined;
-    if (input.error instanceof Error) {
-      error = {
-        name: SAFE_ERROR_TOKEN.test(input.error.name) ? input.error.name : 'Error',
-      };
-      const code = (input.error as { code?: unknown }).code;
-      if (typeof code === 'string' && SAFE_ERROR_TOKEN.test(code)) {
-        error.code = code;
-      }
-    }
     return await dispatchOpsAlert(
-      buildQuotaStoreFailureAlert({ operation: input.operation, error }),
+      buildQuotaStoreFailureAlert({
+        operation: input.operation,
+        error: safeErrorSummary(input.error),
+      }),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Coarse billing-webhook failure categories. Only these allowlisted
+ * labels may reach an alert — never a payload, signature, secret,
+ * provider event/subscription id, UID, email or amount. Anything else
+ * at runtime is bucketed as `unclassified` rather than echoed.
+ * Signature rejection, plain duplicate replay and unknown-type
+ * quarantine are warning (expected provider/attacker noise, cooldown
+ * dedupes); a same-id/different-payload fingerprint mismatch, a
+ * durable ledger store failure and event-store capacity exhaustion
+ * are critical (possible tampering or a fail-closed store outage).
+ */
+export type WebhookFailureCategory =
+  | 'signature_rejected'
+  | 'duplicate_replay'
+  | 'fingerprint_mismatch'
+  | 'quarantined_unknown_type'
+  | 'ledger_store_failure'
+  | 'event_store_capacity'
+  | 'unclassified';
+
+const WEBHOOK_FAILURE_CATEGORIES: readonly WebhookFailureCategory[] = [
+  'signature_rejected',
+  'duplicate_replay',
+  'fingerprint_mismatch',
+  'quarantined_unknown_type',
+  'ledger_store_failure',
+  'event_store_capacity',
+  'unclassified',
+];
+
+const WEBHOOK_FAILURE_SEVERITY: Record<WebhookFailureCategory, AlertSeverity> = {
+  signature_rejected: 'warning',
+  duplicate_replay: 'warning',
+  fingerprint_mismatch: 'critical',
+  quarantined_unknown_type: 'warning',
+  ledger_store_failure: 'critical',
+  event_store_capacity: 'critical',
+  unclassified: 'warning',
+};
+
+function sanitizeWebhookFailureCategory(
+  raw: WebhookFailureCategory | undefined
+): WebhookFailureCategory {
+  return raw !== undefined && WEBHOOK_FAILURE_CATEGORIES.includes(raw)
+    ? raw
+    : 'unclassified';
+}
+
+export function buildWebhookFailureAlert(input: {
+  category: WebhookFailureCategory;
+  error?: unknown;
+}): AlertInput {
+  const category = sanitizeWebhookFailureCategory(input.category);
+  return {
+    signal: 'webhook_failure',
+    severity: WEBHOOK_FAILURE_SEVERITY[category],
+    message: `Billing webhook failure (${category}); acceptance semantics unchanged, failing closed.`,
+    dedupeKey: `webhook:${category}`,
+    context: { category },
+    // Redacted here as well as at dispatch, so a built alert is safe to log.
+    error: input.error === undefined ? undefined : redactForLogging(input.error),
+  };
+}
+
+/**
+ * Billing webhook failure call sites (webhook route signature /
+ * replay / quarantine / capacity paths, durable ledger duplicate /
+ * quarantine / store-failure paths). Only the coarse category plus
+ * the error's name/code ever reach the alert. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * category by the dispatcher, and this helper never throws: callers
+ * accept, reject, quarantine or rethrow exactly as they did before
+ * alerting existed — alerting must never change webhook acceptance
+ * semantics or open a fail-closed path. Payments remain OFF.
+ */
+export async function alertOnWebhookFailure(
+  input: { category: WebhookFailureCategory; error?: unknown },
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildWebhookFailureAlert({
+        category: input.category,
+        error: safeErrorSummary(input.error),
+      }),
       dispatcher
     );
   } catch {

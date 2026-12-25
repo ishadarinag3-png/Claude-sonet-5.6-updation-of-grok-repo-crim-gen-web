@@ -14,6 +14,10 @@ import {
   type NormalizedBillingEvent,
   type ProcessBillingEventResult,
 } from './webhook';
+import {
+  alertOnWebhookFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 
 /**
  * Durable webhook event ledger (server-only, interface/sandbox only).
@@ -29,6 +33,15 @@ import {
  * construction refuses a non-durable client, and nothing in this repo
  * injects one. Payments remain OFF until the owner-approved server
  * process wires a real transactional backend.
+ *
+ * Ops alerting (provider OFF / no-send, lib/ops-alerting.server.ts) is
+ * wired into the failure paths only: duplicate replay (critical on
+ * fingerprint mismatch), unknown-type quarantine and any store /
+ * corrupt-record failure. Only the coarse category plus error
+ * name/code reach an alert — never event/subscription ids, UIDs or
+ * amounts — repeats are cooldown-deduped, and alerting never changes
+ * acceptance semantics: results and rethrows are exactly as before,
+ * and a failing alert sink cannot break or open this path.
  */
 export interface DurableWebhookEventLedger {
   readonly durable: true;
@@ -40,6 +53,8 @@ export interface FirestoreWebhookLedgerOptions {
   client: FirestoreTransactionClientLike;
   eventsCollection?: string;
   subscriptionsCollection?: string;
+  /** Injectable for tests; defaults to the ops-alerting default dispatcher. */
+  alertDispatcher?: AlertDispatcher;
 }
 
 const COLLECTION_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
@@ -117,6 +132,7 @@ export class FirestoreWebhookEventLedger implements DurableWebhookEventLedger {
   private readonly client: FirestoreTransactionClientLike;
   private readonly eventsCollection: string;
   private readonly subscriptionsCollection: string;
+  private readonly alertDispatcher?: AlertDispatcher;
 
   constructor(options: FirestoreWebhookLedgerOptions) {
     if (!options.client || options.client.durable !== true) {
@@ -125,6 +141,7 @@ export class FirestoreWebhookEventLedger implements DurableWebhookEventLedger {
       );
     }
     this.client = options.client;
+    this.alertDispatcher = options.alertDispatcher;
     this.eventsCollection = options.eventsCollection ?? 'billingWebhookEvents';
     this.subscriptionsCollection =
       options.subscriptionsCollection ?? 'billingSubscriptionStates';
@@ -141,11 +158,23 @@ export class FirestoreWebhookEventLedger implements DurableWebhookEventLedger {
 
   async process(event: NormalizedBillingEvent): Promise<ProcessBillingEventResult> {
     const fingerprint = billingEventFingerprint(event);
-    const eventRef = this.eventRef(event.id);
-    const subRef = this.client.doc(
-      `${this.subscriptionsCollection}/${docId('sub', event.subscriptionId)}`
-    );
-    return this.client.runTransaction(async (tx) => {
+    let eventRef: ReturnType<FirestoreTransactionClientLike['doc']>;
+    let subRef: ReturnType<FirestoreTransactionClientLike['doc']>;
+    try {
+      eventRef = this.eventRef(event.id);
+      subRef = this.client.doc(
+        `${this.subscriptionsCollection}/${docId('sub', event.subscriptionId)}`
+      );
+    } catch (error) {
+      await alertOnWebhookFailure(
+        { category: 'ledger_store_failure', error },
+        this.alertDispatcher
+      );
+      throw error;
+    }
+    let result: ProcessBillingEventResult;
+    try {
+      result = await this.client.runTransaction(async (tx) => {
       const priorSnap = await tx.get(eventRef);
       if (priorSnap.exists) {
         return duplicateResult(parseRecordedEvent(priorSnap.data()), fingerprint);
@@ -217,18 +246,38 @@ export class FirestoreWebhookEventLedger implements DurableWebhookEventLedger {
             ? { lastAppliedAtMs }
             : {}),
       });
-      return {
-        outcome: 'applied' as const,
-        state: next,
-        grantsEntitlement: billingStatusGrantsAccess(next.status),
-      };
-    });
+        return {
+          outcome: 'applied' as const,
+          state: next,
+          grantsEntitlement: billingStatusGrantsAccess(next.status),
+        };
+      });
+    } catch (error) {
+      await alertOnWebhookFailure(
+        { category: 'ledger_store_failure', error },
+        this.alertDispatcher
+      );
+      throw error;
+    }
+    if (result.outcome === 'duplicate') {
+      await alertOnWebhookFailure(
+        {
+          category: result.fingerprintMismatch
+            ? 'fingerprint_mismatch'
+            : 'duplicate_replay',
+        },
+        this.alertDispatcher
+      );
+    }
+    return result;
   }
 
   async quarantine(eventId: string, eventType: string): Promise<ProcessBillingEventResult> {
     const fingerprint = JSON.stringify(['quarantined', eventType.slice(0, 128)]);
-    const eventRef = this.eventRef(eventId);
-    return this.client.runTransaction(async (tx) => {
+    let result: ProcessBillingEventResult;
+    try {
+      const eventRef = this.eventRef(eventId);
+      result = await this.client.runTransaction(async (tx) => {
       const priorSnap = await tx.get(eventRef);
       if (priorSnap.exists) {
         return duplicateResult(parseRecordedEvent(priorSnap.data()), fingerprint);
@@ -240,7 +289,26 @@ export class FirestoreWebhookEventLedger implements DurableWebhookEventLedger {
         state,
         type: eventType.slice(0, 128),
       });
-      return { outcome: 'quarantined' as const, state, grantsEntitlement: false };
-    });
+        return { outcome: 'quarantined' as const, state, grantsEntitlement: false };
+      });
+    } catch (error) {
+      await alertOnWebhookFailure(
+        { category: 'ledger_store_failure', error },
+        this.alertDispatcher
+      );
+      throw error;
+    }
+    await alertOnWebhookFailure(
+      {
+        category:
+          result.outcome === 'duplicate' && result.fingerprintMismatch
+            ? 'fingerprint_mismatch'
+            : result.outcome === 'duplicate'
+              ? 'duplicate_replay'
+              : 'quarantined_unknown_type',
+      },
+      this.alertDispatcher
+    );
+    return result;
   }
 }
