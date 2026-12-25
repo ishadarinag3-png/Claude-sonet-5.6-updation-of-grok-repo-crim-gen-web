@@ -27,7 +27,7 @@ import {
 import { auth, db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { commitAtomicAdminWrite, addAuditEventToBatch } from '@/lib/admin-firestore';
 import { sanitizeFirestoreId } from '@/lib/governance';
-import type { JudgmentDocumentClass } from '@/lib/legal-data';
+import type { JudgmentDocumentClass } from '@/lib/sample-judgments';
 import {
   DOCUMENT_CLASS_LABELS,
   OFFICIAL_COURT_ADAPTERS,
