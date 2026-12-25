@@ -2,9 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { Activity, AlertTriangle, CheckCircle2, ExternalLink, Search } from 'lucide-react';
-import { db } from '@/lib/firebase';
 import {
   OFFICIAL_COURT_ADAPTERS,
   derivePublicAdapterStatus,
@@ -17,7 +15,11 @@ const DEFAULT_PUBLIC_STATUSES: PublicCourtStatusRecord[] = OFFICIAL_COURT_ADAPTE
 );
 
 async function fetchPublicCourtStatuses(): Promise<PublicCourtStatusRecord[] | null> {
-  const snap = await getDocs(query(collection(db, 'publicCourtStatuses'), limit(20)));
+  // Lazy: Firestore stays out of /daily-judgments and /judgments First
+  // Load JS; the static adapter baseline renders first, live statuses
+  // merge in on mount exactly as before.
+  const { publicFirestoreClient: fs } = await import('@/lib/public-firestore-client');
+  const snap = await fs.getDocs(fs.query(fs.collection(fs.db, 'publicCourtStatuses'), fs.limit(20)));
   if (snap.empty) return null;
 
   const byId = new Map<string, PublicCourtStatusRecord>(

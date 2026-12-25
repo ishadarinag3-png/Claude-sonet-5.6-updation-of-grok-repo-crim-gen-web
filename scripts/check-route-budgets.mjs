@@ -12,8 +12,10 @@
  * judgment-search 388, daily-judgments 361. After lazy Firebase in the
  * root provider: home 197, pricing 157, judgment-search 206; judgments
  * 418, courses 353, daily-judgments 363 (those page components still
- * static-import Firestore themselves — next slimming target; +2 kB is
- * the provider loader). Budgets below = measured + ~5% headroom. Lower
+ * static-imported Firestore themselves). After lazy Firestore in those
+ * components via lib/public-firestore-client (canonical 6e1d12b):
+ * judgments 233, courses 168, daily-judgments 178. Budgets below =
+ * measured + ~5% headroom. Lower
  * them when routes slim down; raising one needs a named reason.
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -23,10 +25,10 @@ import { join } from 'node:path';
 const BUDGETS_GZIP_KB = {
   '/page': 210,
   '/pricing/page': 165,
-  '/judgments/page': 430,
-  '/courses/page': 365,
+  '/judgments/page': 245,
+  '/courses/page': 177,
   '/judgment-search/page': 215,
-  '/daily-judgments/page': 375,
+  '/daily-judgments/page': 187,
 };
 
 const nextDir = join(process.cwd(), '.next');

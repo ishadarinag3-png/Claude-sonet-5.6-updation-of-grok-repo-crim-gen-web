@@ -1,20 +1,6 @@
 'use client';
-import {readPages} from '@/lib/read-pages';
-
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  collection,
-  doc,
-  getDoc,
-
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
 import {
   Activity,
   AlertTriangle,
@@ -30,7 +16,6 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { OFFICIAL_AUTHORITATIVE_SOURCES } from '@/lib/official-sources';
 import {
@@ -113,12 +98,15 @@ function resolveInitialDatePreset(
 }
 
 async function fetchPublishedJudgmentsArchive(): Promise<JudgmentRecord[]> {
-  const q = query(
-    collection(db, 'judgments'),
-    where('status', '==', 'published'),
-    limit(100)
+  // Lazy: Firestore stays out of /judgments First Load JS; the bundled
+  // archive renders first, published live records merge in on mount.
+  const { publicFirestoreClient: fs } = await import('@/lib/public-firestore-client');
+  const q = fs.query(
+    fs.collection(fs.db, 'judgments'),
+    fs.where('status', '==', 'published'),
+    fs.limit(100)
   );
-  const snap = await readPages(q,100);
+  const snap = await fs.readPages(q,100);
   const liveItems: JudgmentRecord[] = [];
   snap.forEach((docSnap) => {
     const d = docSnap.data();
@@ -172,7 +160,8 @@ async function fetchPublishedJudgmentsArchive(): Promise<JudgmentRecord[]> {
 async function fetchReaderSubscription(
   uid: string
 ): Promise<{ exists: boolean; subscription: ReaderAlertSubscription } | null> {
-  const snap = await getDoc(doc(db, 'readerAlertSubscriptions', uid));
+  const { publicFirestoreClient: fs } = await import('@/lib/public-firestore-client');
+  const snap = await fs.getDoc(fs.doc(fs.db, 'readerAlertSubscriptions', uid));
   if (!snap.exists()) return null;
   const d = snap.data();
   const rawTabs = Array.isArray(d.courtTabs) ? d.courtTabs.map(String) : [];
@@ -254,11 +243,17 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
       })
       .catch((error) => {
         if(!cancelled) setArchiveIncomplete(true);
-        try {
-          handleFirestoreError(error, OperationType.LIST, 'judgments');
-        } catch {
-          // Non-fatal fallback for unauthenticated preview if rules check fails
-        }
+        // Best-effort error logging; if the Firestore chunk itself
+        // failed to load there is nothing to log through.
+        void import('@/lib/public-firestore-client')
+          .then(({ publicFirestoreClient: fs }) => {
+            try {
+              fs.handleFirestoreError(error, fs.OperationType.LIST, 'judgments');
+            } catch {
+              // Non-fatal fallback for unauthenticated preview if rules check fails
+            }
+          })
+          .catch(() => {});
       })
       .finally(() => {
         if (!cancelled) {
@@ -397,27 +392,28 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
     if(!preferencesReady) return;
     setAlertSaving(true);
     setAlertFeedback(null);
-    const ref = doc(db, 'readerAlertSubscriptions', user.uid);
     try {
+      const { publicFirestoreClient: fs } = await import('@/lib/public-firestore-client');
+      const ref = fs.doc(fs.db, 'readerAlertSubscriptions', user.uid);
       if (hasExistingSubscription) {
-        await updateDoc(ref, {
+        await fs.updateDoc(ref, {
           optedIn: alertOptedIn,
           courtTabs: alertTabs,
           topics: alertTopics,
           includeStatutes: alertIncludeStatutes,
           frequency: alertFrequency,
-          updatedAt: serverTimestamp(),
+          updatedAt: fs.serverTimestamp(),
         });
       } else {
-        await setDoc(ref, {
+        await fs.setDoc(ref, {
           ownerId: user.uid,
           optedIn: alertOptedIn,
           courtTabs: alertTabs,
           topics: alertTopics,
           includeStatutes: alertIncludeStatutes,
           frequency: alertFrequency,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
+          createdAt: fs.serverTimestamp(),
+          updatedAt: fs.serverTimestamp(),
         });
         setHasExistingSubscription(true);
       }
@@ -429,13 +425,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
     } catch (error) {
       setAlertFeedback('Could not save reader alert preferences. Verify your signed-in account.');
       try {
-        handleFirestoreError(
+        const { publicFirestoreClient: fs } = await import('@/lib/public-firestore-client');
+        fs.handleFirestoreError(
           error,
-          hasExistingSubscription ? OperationType.UPDATE : OperationType.CREATE,
+          hasExistingSubscription ? fs.OperationType.UPDATE : fs.OperationType.CREATE,
           `readerAlertSubscriptions/${user.uid}`
         );
       } catch {
-        // Logged
+        // Logged (or Firestore chunk unavailable; feedback already set)
       }
     } finally {
       setAlertSaving(false);
