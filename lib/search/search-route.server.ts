@@ -23,6 +23,16 @@
  * - Bounded input: JSON only (415), 16 KiB body cap (413), strict
  *   field allowlist, bounded query/filters/pagination. Rate/concurrency
  *   guard reuses acquireAiQuotaLease (per-uid, guest bucket by IP).
+ * - Plan daily quota: judgmentSearchesPerDay from the server-resolved
+ *   entitlement snapshot (guest = free plan, bucketed by IP; verified
+ *   owner null = unlimited) is enforced through the shared quota store
+ *   boundary (lib/commercial/shared-quota-store.server) over a rolling
+ *   24h window, before the adapter is touched. Production without an
+ *   injected durable quota store fails closed (503) — per-instance
+ *   memory never enforces a paid plan limit. Malformed quota values
+ *   fail closed (503); zero quota denies (429). A search attempt that
+ *   passes validation consumes one unit even if the adapter then
+ *   fails; invalid requests consume nothing.
  * Payments and external AI are untouched and remain OFF.
  */
 import { z } from 'zod';
@@ -35,6 +45,13 @@ import {
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 import { resolveEntitlementForCaller } from '@/lib/commercial/entitlements.server';
+import { FREE_PLAN } from '@/lib/commercial/plans';
+import {
+  SharedQuotaStoreUnavailableError,
+  resolveSharedQuotaStore,
+  type SharedQuotaLeaseHandle,
+  type SharedQuotaStore,
+} from '@/lib/commercial/shared-quota-store.server';
 import { bodyTooLargeResponse, readJsonObject } from '@/lib/request-body.server';
 import { SAMPLE_JUDGMENTS } from '@/lib/sample-judgments';
 import { LEVEL_A_COUNT } from '@/lib/judgment-search-contract';
@@ -68,6 +85,28 @@ const SearchBodySchema = z
 
 type SearchBody = z.infer<typeof SearchBodySchema>;
 
+export const SEARCH_DAILY_QUOTA_WINDOW_MS = 24 * 60 * 60_000;
+export const SEARCH_DAILY_QUOTA_ROUTE_KEY = 'judgment-search-daily';
+
+export class SearchQuotaError extends Error {
+  readonly status: number;
+  readonly code: 'SEARCH_QUOTA_UNAVAILABLE' | 'SEARCH_QUOTA_EXHAUSTED';
+  readonly retryAfterSeconds?: number;
+
+  constructor(
+    code: SearchQuotaError['code'],
+    message: string,
+    status: number,
+    retryAfterSeconds?: number
+  ) {
+    super(message);
+    this.name = 'SearchQuotaError';
+    this.code = code;
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 export interface SearchRouteDeps {
   env?: Record<string, string | undefined>;
   /** Injected adapter (future durable backend / tests). Non-durable is refused in production. */
@@ -76,6 +115,48 @@ export interface SearchRouteDeps {
   resolvePrincipal?: (request: Request) => Promise<SearchPrincipal>;
   /** Rate/concurrency lease override (tests). */
   acquireLease?: (caller: { uid: string; ip: string }) => QuotaLease;
+  /**
+   * Injected shared quota store for the plan daily limit. Production
+   * requires durable: true; without injection production fails closed.
+   */
+  quotaStore?: SharedQuotaStore;
+  /** Clock override (tests). */
+  nowMs?: number;
+}
+
+/**
+ * Resolve the plan daily search limit for a server-constructed
+ * principal. Returns null only for the verified owner (unlimited).
+ * Anything malformed fails closed instead of widening access.
+ */
+export function judgmentSearchDailyLimit(principal: SearchPrincipal): number | null {
+  if (principal.kind === 'guest') return FREE_PLAN.quotas.judgmentSearchesPerDay;
+  const quota = principal.judgmentSearchesPerDay;
+  if (quota === undefined) return FREE_PLAN.quotas.judgmentSearchesPerDay;
+  if (quota === null) {
+    if (principal.isOwner === true) return null;
+    throw new SearchQuotaError(
+      'SEARCH_QUOTA_UNAVAILABLE',
+      'Unlimited judgment search quota is owner-only; refusing to serve search.',
+      503
+    );
+  }
+  if (!Number.isInteger(quota) || quota < 0 || quota > 100_000) {
+    throw new SearchQuotaError(
+      'SEARCH_QUOTA_UNAVAILABLE',
+      'Plan judgment search quota is malformed; refusing to serve search.',
+      503
+    );
+  }
+  if (quota === 0) {
+    throw new SearchQuotaError(
+      'SEARCH_QUOTA_EXHAUSTED',
+      'Your plan includes no judgment searches per day.',
+      429,
+      Math.ceil(SEARCH_DAILY_QUOTA_WINDOW_MS / 1000)
+    );
+  }
+  return quota;
 }
 
 /**
@@ -92,6 +173,7 @@ export async function resolveSearchPrincipal(request: Request): Promise<SearchPr
     uid: caller.uid,
     features: snapshot.features,
     isOwner: snapshot.isOwner,
+    judgmentSearchesPerDay: snapshot.quotas.judgmentSearchesPerDay,
   };
 }
 
@@ -203,6 +285,7 @@ export async function handleSearchRequest(
   if (parsed instanceof Response) return parsed;
 
   let lease: QuotaLease | null = null;
+  let quotaLease: SharedQuotaLeaseHandle | null = null;
   try {
     const principal = deps.resolvePrincipal
       ? await deps.resolvePrincipal(request)
@@ -216,10 +299,8 @@ export async function handleSearchRequest(
         windowMs: 60_000,
         maxConcurrentPerUser: 4,
       }));
-    lease = acquire({
-      uid: principal.kind === 'authenticated' ? principal.uid : `guest:${ip}`,
-      ip,
-    });
+    const quotaUid = principal.kind === 'authenticated' ? principal.uid : `guest:${ip}`;
+    lease = acquire({ uid: quotaUid, ip });
 
     let adapter: SearchIndexAdapter;
     let corpusKind: 'sample' | 'durable';
@@ -238,6 +319,37 @@ export async function handleSearchRequest(
       corpusKind = 'sample';
       await seedSamplesOnce(adapter);
     }
+
+    // Plan daily quota via the shared/durable boundary, after adapter
+    // availability is proven (unavailable index consumes nothing) and
+    // before search executes. Owner (null limit) bypasses the store.
+    const dailyLimit = judgmentSearchDailyLimit(principal);
+    if (dailyLimit !== null) {
+      let quotaStore: SharedQuotaStore;
+      if (deps.quotaStore) {
+        if (env.NODE_ENV === 'production' && !deps.quotaStore.durable) {
+          throw new SharedQuotaStoreUnavailableError(
+            'Injected shared quota store is not a durable store; refusing it in production.'
+          );
+        }
+        quotaStore = deps.quotaStore;
+      } else {
+        // Throws 503 in production: no durable adapter is wired yet.
+        quotaStore = resolveSharedQuotaStore({ env });
+      }
+      quotaLease = await quotaStore.acquire({
+        routeKey: SEARCH_DAILY_QUOTA_ROUTE_KEY,
+        uid: quotaUid,
+        // No IP bucket: the plan limit is per-uid (guest uid already
+        // embeds the IP); the per-minute lease above bounds networks.
+        maxRequestsPerWindow: dailyLimit,
+        windowMs: SEARCH_DAILY_QUOTA_WINDOW_MS,
+        maxConcurrentPerUser: 4,
+        nowMs: deps.nowMs,
+        signal: request.signal,
+      });
+    }
+
 
     const result = await adapter.search({
       query: parsed.query,
@@ -266,8 +378,20 @@ export async function handleSearchRequest(
       limit: result.limit,
       offset: result.offset,
       results: result.results,
+    }, {
+      headers: {
+        'X-Judgment-Search-Limit': dailyLimit === null ? 'unlimited' : String(dailyLimit),
+      },
     });
   } catch (error) {
+    if (error instanceof SearchQuotaError) {
+      return jsonNoStore(errorBody(error.code, error.message), {
+        status: error.status,
+        ...(error.retryAfterSeconds
+          ? { headers: { 'Retry-After': String(error.retryAfterSeconds) } }
+          : {}),
+      });
+    }
     if (error instanceof SearchIndexUnavailableError) {
       return jsonNoStore(errorBody(error.code, error.message), { status: error.status });
     }
@@ -282,5 +406,8 @@ export async function handleSearchRequest(
     });
   } finally {
     lease?.release();
+    // Release only the concurrency slot; the daily window bucket stays
+    // counted. Identity-scoped and idempotent in the store.
+    await quotaLease?.release().catch(() => {});
   }
 }

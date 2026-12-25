@@ -72,6 +72,12 @@ export type SearchPrincipal =
       uid: string;
       features: readonly FeatureKey[];
       isOwner?: boolean;
+      /**
+       * Plan quota (judgmentSearchesPerDay) from the server-resolved
+       * entitlement snapshot. null = unlimited, honoured only for the
+       * verified owner; undefined = legacy principal, free-plan quota.
+       */
+      judgmentSearchesPerDay?: number | null;
     };
 
 export interface SearchDocument {
@@ -269,6 +275,12 @@ function normalizePrincipal(principal: SearchPrincipal): SearchPrincipal {
       uid: principal.uid,
       features: principal.features.filter(isFeatureKey),
       isOwner: principal.isOwner === true,
+      // Preserve the server-resolved plan quota for route enforcement;
+      // anything that is not a number/null is dropped (free-plan quota).
+      ...(typeof principal.judgmentSearchesPerDay === 'number' ||
+      principal.judgmentSearchesPerDay === null
+        ? { judgmentSearchesPerDay: principal.judgmentSearchesPerDay }
+        : {}),
     };
   }
   return { kind: 'guest' };
