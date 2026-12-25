@@ -15,6 +15,7 @@ import {
   type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
+import { sanitizeAiSvg } from '@/lib/ai-upload-security.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
           const mime = part.inlineData.mimeType ?? '';
           if (mime === 'image/svg+xml') {
             svgMarkup = Buffer.from(part.inlineData.data, 'base64').toString('utf-8');
-          } else if (mime.startsWith('image/')) {
+          } else if (['image/png', 'image/jpeg', 'image/webp'].includes(mime)) {
             previewDataUrl = `data:${mime};base64,${part.inlineData.data}`;
           }
         }
@@ -104,8 +105,12 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const sanitized = sanitizeAiSvg(svgMarkup);
+      if (!sanitized.ok) {
+        return jsonNoStore({ error: sanitized.error, code: sanitized.code }, { status: sanitized.status });
+      }
       return jsonNoStore({
-        svg: svgMarkup,
+        svg: sanitized.svg,
         previewDataUrl: previewDataUrl || null,
         engineUsed: 'gemini-nano-banana-3',
       });
@@ -142,8 +147,12 @@ Strict Structural Requirements for Interactive Layer Editing:
       );
     }
 
+    const sanitized = sanitizeAiSvg(match[0]);
+    if (!sanitized.ok) {
+      return jsonNoStore({ error: sanitized.error, code: sanitized.code }, { status: sanitized.status });
+    }
     return jsonNoStore({
-      svg: match[0],
+      svg: sanitized.svg,
       previewDataUrl: null,
       engineUsed: 'gemini-4-hydrogen',
     });

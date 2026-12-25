@@ -59,6 +59,7 @@ export function AiChamberSection() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [docLens, setDocLens] = useState<'case-audit' | 'judgment-headnote' | 'cross-exam' | 'custom'>('case-audit');
   const [docPrompt, setDocPrompt] = useState('');
+  const [docConsent, setDocConsent] = useState(false);
   const [docLoading, setDocLoading] = useState(false);
   const [docResult, setDocResult] = useState<string | null>(null);
   const [docError, setDocError] = useState<string | null>(null);
@@ -269,6 +270,10 @@ export function AiChamberSection() {
       setDocError('Please select a .pdf, .docx, .xlsx, .pptx, or .txt file first.');
       return;
     }
+    if (!docConsent) {
+      setDocError('Please confirm external-AI consent and that the file contains no confidential client data or PII.');
+      return;
+    }
     setDocLoading(true);
     setDocError(null);
     setDocResult(null);
@@ -285,6 +290,8 @@ export function AiChamberSection() {
       formData.append('lens', docLens);
       formData.append('prompt', docPrompt);
       formData.append('language', language);
+      formData.append('externalAiConsent', 'true');
+      formData.append('piiAttestation', 'no-confidential-pii');
 
       const res = await fetch('/api/ai/analyze-doc', {
         method: 'POST',
@@ -754,9 +761,22 @@ export function AiChamberSection() {
                 />
               </div>
 
+              <label className="flex items-start gap-2 text-xs text-[var(--ink-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={docConsent}
+                  onChange={(e) => setDocConsent(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0"
+                />
+                <span>
+                  I consent to this file being sent to external AI for analysis and confirm it
+                  contains no confidential client data or personal information (PII).
+                </span>
+              </label>
+
               <button
                 type="submit"
-                disabled={docLoading}
+                disabled={docLoading || !docConsent}
                 className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 min-h-11"
               >
                 {docLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
