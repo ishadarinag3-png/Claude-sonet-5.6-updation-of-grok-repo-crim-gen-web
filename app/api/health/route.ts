@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { evaluateOpsHealth } from '@/lib/ops-health.server';
+import { withApiObservability } from '@/lib/api-observability.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,14 @@ export const dynamic = 'force-dynamic';
  * commercialReady remains false until Gate 0, rules deployment and
  * Level A verification evidence exist.
  */
-export async function GET() {
+export async function GET(request?: Request) {
+  return withApiObservability(
+    request ?? new Request('http://localhost/api/health'),
+    async () => handleGet()
+  );
+}
+
+async function handleGet() {
   const health = evaluateOpsHealth();
   return NextResponse.json(health, {
     status: health.servingReady ? 200 : 503,

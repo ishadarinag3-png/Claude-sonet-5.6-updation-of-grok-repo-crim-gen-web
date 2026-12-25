@@ -1,3 +1,4 @@
+import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
@@ -52,7 +53,7 @@ STRICT LEGAL ACCURACY & INTEGRITY RULES (MANDATORY):
    - 'bilingual': Provide authoritative English followed by a parallel Punjabi (Gurmukhi) practical summary.
 5. EDUCATIONAL DISCLAIMER: Clarify briefly that this response is for legal education and chamber training, and final court filings require independent verification against official bare acts and judgments.`;
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
@@ -139,4 +140,9 @@ export async function POST(req: NextRequest) {
   } finally {
     lease?.release();
   }
+}
+
+// Observability wiring: request ID + coarse completion log, provider OFF.
+export async function POST(req: NextRequest) {
+  return withApiObservability(req, () => handlePOST(req));
 }

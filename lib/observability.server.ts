@@ -1,4 +1,15 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import {
+  generateRequestId,
+  sanitizeRequestId,
+} from './request-id';
+
+export {
+  generateRequestId,
+  getOrCreateRequestId,
+  requestIdHeaders,
+  sanitizeRequestId,
+} from './request-id';
 
 /**
  * Privacy-safe observability infrastructure.
@@ -66,7 +77,6 @@ const MAX_DEPTH = 5;
 const MAX_KEYS = 50;
 const MAX_ITEMS = 20;
 const MAX_STRING = 500;
-const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
 
 const SENSITIVE_KEY =
   /(pass(word|code)?|secret|token|authorization|cookie|api[-_]?key|credential|private|session|otp|pin|cvv|card|account|iban|aadhaar|aadhar|pan|ssn|dob|date[-_]?of[-_]?birth|email|phone|mobile|address|full[-_]?name|user[-_]?name|uid|user[-_]?id|client[-_]?id|ip[-_]?address|forwarded[-_]?for)/i;
@@ -84,24 +94,6 @@ export function resolveObservabilityConfig(
     externalSendingEnabled: false,
     requestedProviderBlocked: requested !== '' && requested !== 'off',
   };
-}
-
-export function sanitizeRequestId(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return REQUEST_ID_PATTERN.test(trimmed) ? trimmed : null;
-}
-
-export function generateRequestId(): string {
-  return randomUUID();
-}
-
-export function getOrCreateRequestId(headers?: Headers | null): string {
-  return sanitizeRequestId(headers?.get('x-request-id')) ?? generateRequestId();
-}
-
-export function requestIdHeaders(requestId: string): Record<string, string> {
-  return { 'x-request-id': sanitizeRequestId(requestId) ?? generateRequestId() };
 }
 
 function redactString(value: string): string {

@@ -1,3 +1,4 @@
+import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
@@ -80,7 +81,7 @@ function extractInteractionProgress(interaction: unknown) {
   };
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
@@ -205,7 +206,7 @@ Mandatory Requirements:
   }
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   let lease: QuotaLease | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
@@ -232,4 +233,13 @@ export async function GET(req: NextRequest) {
   } finally {
     lease?.release();
   }
+}
+
+// Observability wiring: request ID + coarse completion log, provider OFF.
+export async function POST(req: NextRequest) {
+  return withApiObservability(req, () => handlePOST(req));
+}
+
+export async function GET(req: NextRequest) {
+  return withApiObservability(req, () => handleGET(req));
 }

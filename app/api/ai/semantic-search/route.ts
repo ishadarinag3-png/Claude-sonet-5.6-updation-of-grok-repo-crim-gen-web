@@ -1,3 +1,4 @@
+import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
@@ -82,7 +83,7 @@ async function getOrComputeCorpusEmbeddings(): Promise<EmbeddedDoc[]> {
   return cachedCorpusEmbeddings;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
@@ -158,4 +159,9 @@ export async function POST(req: NextRequest) {
   } finally {
     lease?.release();
   }
+}
+
+// Observability wiring: request ID + coarse completion log, provider OFF.
+export async function POST(req: NextRequest) {
+  return withApiObservability(req, () => handlePOST(req));
 }

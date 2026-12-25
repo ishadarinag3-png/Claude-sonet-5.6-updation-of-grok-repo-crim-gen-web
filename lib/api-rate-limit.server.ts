@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { extractClientIp } from '@/lib/client-ip.server';
+import { withApiObservability } from '@/lib/api-observability.server';
 import {
   SharedQuotaLimitError,
   SharedQuotaRequestError,
@@ -365,6 +366,17 @@ export function apiRateLimitErrorResponse(error: unknown): Response | null {
  * each route keeps its own error contract.
  */
 export async function withApiRateLimit(
+  req: Request,
+  options: EnforceApiRateLimitOptions,
+  handler: () => Promise<Response>
+): Promise<Response> {
+  // Observability wraps the guard itself so rate-limit rejections are
+  // also logged (coarse method/pathname/status only) and carry the
+  // x-request-id echoed by middleware. Provider sending remains OFF.
+  return withApiObservability(req, () => runRateLimited(req, options, handler));
+}
+
+async function runRateLimited(
   req: Request,
   options: EnforceApiRateLimitOptions,
   handler: () => Promise<Response>

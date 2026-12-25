@@ -1,3 +1,4 @@
+import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
 import {
@@ -24,7 +25,7 @@ const ANALYZE_DOC_QUOTA = {
   timeoutMs: 60_000,
 };
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
   let usage: AiUsageHandle | null = null;
   try {
@@ -158,4 +159,9 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
   } finally {
     lease?.release();
   }
+}
+
+// Observability wiring: request ID + coarse completion log, provider OFF.
+export async function POST(req: NextRequest) {
+  return withApiObservability(req, () => handlePOST(req));
 }
