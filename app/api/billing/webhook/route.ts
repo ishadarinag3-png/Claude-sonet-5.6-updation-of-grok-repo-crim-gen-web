@@ -7,6 +7,7 @@ import {
   BillingEventStoreCapacityError,
   parseBillingWebhook,
   verifyWebhookSignature,
+  verifyWebhookSignatureWithTimestamp,
 } from '@/lib/commercial/webhook';
 import { AiGuardError, readBoundedRequestBytes } from '@/lib/ai-route-guard.server';
 
@@ -48,14 +49,35 @@ async function handlePOST(request: Request) {
     return NextResponse.json({ code: 'MALFORMED_BODY' }, { status: 400 });
   }
   const signature = request.headers.get('x-clpa-signature');
-  if (!verifyWebhookSignature(rawBody, signature, secret)) {
+  // Timestamped headers (t=<unix>,sha256=<hex>) get replay-window
+  // enforcement; the legacy sandbox header remains accepted in sandbox
+  // only, where event-id dedupe still applies. Outside sandbox: 503 above.
+  const signatureOk =
+    signature !== null && /(^|,)\s*t=/.test(signature)
+      ? verifyWebhookSignatureWithTimestamp(rawBody, signature, secret)
+      : verifyWebhookSignature(rawBody, signature, secret);
+  if (!signatureOk) {
     return NextResponse.json({ code: 'INVALID_SIGNATURE' }, { status: 400 });
   }
   const parsed = parseBillingWebhook(rawBody);
   if (!parsed.ok) {
-    // Unknown event types are ack-ignored; malformed payloads are rejected.
-    const status = parsed.code === 'UNKNOWN_EVENT_TYPE' ? 200 : 400;
-    return NextResponse.json({ code: parsed.code, applied: false }, { status });
+    if (parsed.code === 'UNKNOWN_EVENT_TYPE' && parsed.eventId) {
+      // Quarantine under the event id (ack-ignore): a later same-id
+      // delivery can never apply or grant.
+      try {
+        const quarantined = eventStore.quarantine(parsed.eventId, parsed.eventType ?? 'unknown');
+        return NextResponse.json(
+          { code: parsed.code, applied: false, outcome: quarantined.outcome },
+          { status: 200 }
+        );
+      } catch (error) {
+        if (error instanceof BillingEventStoreCapacityError) {
+          return NextResponse.json({ code: error.code }, { status: error.status });
+        }
+        throw error;
+      }
+    }
+    return NextResponse.json({ code: parsed.code, applied: false }, { status: 400 });
   }
   if (
     !sandboxStates.has(parsed.event.subscriptionId) &&
@@ -73,7 +95,11 @@ async function handlePOST(request: Request) {
     }
     throw error;
   }
-  sandboxStates.set(parsed.event.subscriptionId, result.state);
+  // Only an applied event moves sandbox state: a duplicate returns the
+  // prior result, which must not overwrite newer state.
+  if (result.outcome === 'applied') {
+    sandboxStates.set(parsed.event.subscriptionId, result.state);
+  }
   return NextResponse.json({
     outcome: result.outcome,
     status: result.state.status,

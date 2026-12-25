@@ -139,7 +139,7 @@ describe('Sandbox billing — webhook HMAC + idempotency', () => {
     assert.deepEqual(parseBillingWebhook('not json'), { ok: false, code: 'MALFORMED_JSON' });
     assert.equal(parseBillingWebhook('{"type":"checkout.completed","subscriptionId":"s"}').ok, false);
     const unknown = parseBillingWebhook('{"id":"e","type":"nope","subscriptionId":"s"}');
-    assert.deepEqual(unknown, { ok: false, code: 'UNKNOWN_EVENT_TYPE' });
+    assert.deepEqual(unknown, { ok: false, code: 'UNKNOWN_EVENT_TYPE', eventId: 'e', eventType: 'nope' });
     const good = parseBillingWebhook(raw);
     assert.equal(good.ok, true);
   });
