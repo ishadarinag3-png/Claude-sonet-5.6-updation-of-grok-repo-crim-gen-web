@@ -1,7 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-26 IST · **Canonical:** `8bab546` (clean) · **Unit:** 1807/1807 (217 files, manager-run at `8bab546`); **security:** 7/7; **typecheck:** pass; **lint:** targeted lint pass (not full lint) (all manager-run at `8bab546`) · **Production build:** completed exit 0 at `3787337` (before the batch-2 merges); **not run at `8bab546`** — no build result is claimed for `8bab546` · **Production integration:** 116/116 at `158f663` via harness; **not re-run since `158f663`**, including not at `8bab546` (see record below) · **Branch:**
-`monkey/infra-scorecard11` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-26 IST · **Canonical:** `eb7346c` (clean) · **Unit:** 1872/1872 (222 files, manager-run at `eb7346c`); **security:** 7/7; **typecheck:** pass (all manager-run at `eb7346c`) · **Production build:** completed exit 0 at `38090b4`; **not re-run at `eb7346c`** — no build result is claimed for `eb7346c` · **Production integration:** 116/116 at `38090b4` via harness; **not re-run at `eb7346c`** (see record below) · **Branch:**
+`monkey/infra-scorecard12` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -9,8 +9,8 @@
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented (internal estimate, method v1 below): 81.6/100 weighted points = 81.6%.**
-- **Infrastructure subsystem-verified (internal estimate, method v1 below): 53.4/100 = 53.4%.**
+- **Infrastructure implemented (internal estimate, method v1 below): 82.1/100 weighted points = 82.1%.**
+- **Infrastructure subsystem-verified (internal estimate, method v1 below): 53.9/100 = 53.9%.**
   Never shorten subsystem-verified to "verified". Subsystem evidence is not phase verification and not deployment.
 - **Prior figures 72.5/100 and 46.1/100 at `b7134da` were internal estimates**:
   weights were assigned by the Muse scorecard lane on 2026-12-25 (first
@@ -41,15 +41,59 @@ are exact.
 | Auth / identity | 10 | 89% | 59% | 8.90 | 5.90 | Owner identity, secret guard, CSP, user-rights, verified-uid rate limit, session-revocation watermark + auth freshness (fail-closed), durable session-revocation watermark persistence via injected CAS store (`cc26d5d`), audited session-revocation issuance service (`4c4909f`, credited once here, not again in admin/ops), owner UID pin hardening with MFA/App Check assurance model (`0ce2fcb`, credited once here); live UID pin/MFA/App Check configuration and live durable revocation adapter still unproven, rules undeployed |
 | Entitlements / billing | 12 | 86% | 56% | 10.32 | 6.72 | Durable adapter, sandbox lifecycle, webhook idempotency/replay quarantine, sandbox invoice/GST model (liveIssuance:false), sandbox refund/credit-note model with GST reversal and idempotency, sandbox invoice/credit-note sequence allocation via CAS durable-store interface, sandbox billing coordinator composing lifecycle/invoice/sequence/refund/webhook idempotency (live mode refused, liveIssuance:false), durable billing-coordinator state persistence (CAS, checksum, fail-closed, `a7e7c7f`), end-to-end sandbox billing scenario harness across restarts (`937a2c6`) incl. replay-after-cancel `previewAccess` bug fix (credited once here), sandbox subscription renewal/expiry planner, dry-run only (`00dab7a`), sandbox renewal executor, dry-run (`4460676`) (both credited once here), renewal scheduler dry-run batch tick, preview only (`4356b33`), renewal tick counts-only audit + CAS checkpoint, dry-run only, replayed tick cannot double-apply (`f03ae3c`) (both credited once here, not again in admin/ops; nothing wired to a live scheduler, no dunning/grace policy invented); no live provider/GST filing/live refund, payments OFF |
 | Quota / AI guard | 10 | 90% | 63% | 9.00 | 6.30 | Reserve/commit/release, shared quota, file durable quota store, trusted-proxy production harness, verified-uid rate limit, upload refusal, owner live approval gating the actual Gemini call path (`1b4261a`) and `CLPA_KILL_EXTERNAL_AI` wired into the AI call path fail-closed (`363e905`) (both credited once here; implemented now at the 90% method-v1 cap while live AI is absent — no further implemented movement in this row until the live dependency exists); no live cross-instance store, AI OFF |
-| Search | 10 | 75% | 45% | 7.50 | 4.50 | Query parser, index adapter, fail-closed API + plan quota, signed cursor pagination/facets, dry-run ingestion planner (Level D tombstone/reject), boolean/phrase/citation execution fixes (punctuation, PA/HI terms, citation-exact, NEAR prefix), index-ingestion plan applier interface (injected writer, checkpoint/resume, dry-run zero writes), durable CAS ledger/checkpoint store for the applier (injected store, fail-closed), counts-only snapshot manifest + fail-closed rollback decision (dry-run, rollbackPerformed always false), fail-closed dry-run index pipeline coordinator composing snapshot/applier/ledger/alerting (live mode refused, zero writes), offline frozen-set relevance evaluation harness (`f82bd42`, credited once here, not again in tests/CI or RAG), atomic per-batch index apply orchestration, dry-run/simulated only (`19c6a65`), pipeline simulated apply delegated to that atomic orchestration (`04609d7`) (both credited once here, not again in data pipeline/ops), fail-closed search evaluation release gate, owner thresholds only, no defaults (`a9d8d84`, credited once here, not again in tests/CI or RAG); pilot not integrated, no live index, indexing OFF, cursor inert without secret, frozen set/gate is not live-corpus relevance proof and closes no launch gate |
+| Search | 10 | 77% | 47% | 7.70 | 4.70 | Query parser, index adapter, fail-closed API + plan quota, signed cursor pagination/facets, dry-run ingestion planner (Level D tombstone/reject), boolean/phrase/citation execution fixes (punctuation, PA/HI terms, citation-exact, NEAR prefix), index-ingestion plan applier interface (injected writer, checkpoint/resume, dry-run zero writes), durable CAS ledger/checkpoint store for the applier (injected store, fail-closed), counts-only snapshot manifest + fail-closed rollback decision (dry-run, rollbackPerformed always false), fail-closed dry-run index pipeline coordinator composing snapshot/applier/ledger/alerting (live mode refused, zero writes), offline frozen-set relevance evaluation harness (`f82bd42`, credited once here, not again in tests/CI or RAG), atomic per-batch index apply orchestration, dry-run/simulated only (`19c6a65`), pipeline simulated apply delegated to that atomic orchestration (`04609d7`) (both credited once here, not again in data pipeline/ops), fail-closed search evaluation release gate, owner thresholds only, no defaults (`a9d8d84`, credited once here, not again in tests/CI or RAG), privacy-disposition eligibility gating of dry-run index ingestion — only cleared-for-Level-B (four-eyes) items plan, all other/unknown/corrupt dispositions reject or tombstone, Level B cap, counts-only reasons (`0d45498`, credited once here, not again in data pipeline; composition over the existing planner, no caller wiring to hold-out corpus yet); pilot not integrated, no live index, indexing OFF, cursor inert without secret, frozen set/gate is not live-corpus relevance proof and closes no launch gate |
 | RAG / AI grounding | 10 | 60% | 36% | 6.00 | 3.60 | Citation grounding/abstention, citation verification gate over retrieved chunks, privacy canary oracle (2 quarantine leaks found+fixed), synthetic benchmark harness, deterministic offline synthetic RAG evaluation runner (not a qualified benchmark), fail-closed answer/abstain policy gate with language grounding (`41b5d25`, credited once here; its alerting is credited once in deployment/ops, not here), fail-closed RAG evaluation release gate, owner thresholds only, no defaults (`09e8c28`, credited once here, not again in tests/CI or search); provider OFF, no qualified set/frozen-corpus run — "gate"/"oracle" names close no launch gate |
 | Admin | 6 | 84% | 51% | 5.04 | 3.06 | Delegated-admin split, audit hash chain wired, durable CAS persistence interface for the audit hash chain (`73241d5`) composed into governance wiring fail-closed (`219fd53`) (both credited once here; interface/injected backend, no live durable audit store proven), consent/retention ledger interface (dry-run eligibility, deletionPerformed:false), fail-closed consent purpose vocabulary mapping (dry-run), durable CAS persistence interface for the consent/retention ledger (injected store, checksum + hash-chain verification, fail-closed, `051c0ae`), async consent service over the vocabulary gate + CAS ledger (counts/status-only, deletionPerformed always false, `5932f58`) (both credited once here; interface/injected backend, no live durable consent store proven, no route/UI wiring); rules undeployed, consent vocabulary owner decision still owed (default table has zero exact mappings, so recording stays blocked for user_rights purposes) |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
 | Accessibility / performance | 8 | 88% | 64% | 7.04 | 5.12 | Axe 0 violations/60 EN-PA-HI combos rerun at c44a264, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 98% | 83% | 5.88 | 4.98 | Unit 1807/1807 (217 files) + security 7/7 + typecheck pass + targeted lint pass (not full lint), manager-run at 8bab546; production build completed exit 0 at 3787337 (before the batch-2 merges), NOT at 8bab546; production integration 116/116 at 158f663 via harness, not re-run since 158f663 — suite growth earns no movement this refresh while build/integration evidence at the named head, full lint and green CI/emulator proof remain absent; CI hardened with fail-closed emulator proof checks (explicit Java absence failure, rules suite must exist with pass>0/fail=0/skipped=0, seed/restore markers, timeouts, least-privilege permissions) but no recorded green CI run at a named head and no local Java — shape lock only, emulator/rules gate stays open, no proof claimed; online advisory/live load missing |
-| Deployment / ops | 5 | 81% | 52% | 4.05 | 2.60 | Health, staging/kill switches, backup drill, observability wired, ops alerting now wired fail-closed to call sites: health/API error paths, quota-store failure, auth-failure spike, webhook failure + signature-rejection spike, search failure, AI provider + RAG gate failure, index-apply partial-failure/validation alerting seam, RAG answer/abstain policy-gate ops alerting (`eb7d0b3`, alerting credited once here, not again in RAG), fail-closed release/staging preflight composition, dry-run only (`2ed6468`, credited once here), mode hardening — owner live approval required for external AI and staging kill switches must be present strict booleans (`f329e55`; its AI-approval config credited once here, the Gemini call-path gate itself credited once in quota/AI guard), payments/uploads/search kill switches wired into call paths fail-closed (`9d53433`, credited once here, not again in entitlements/quota/search) (all provider OFF/no-send, counts-only, no double-alert); no live staging/monitoring/alert delivery/backup/load, preflight is not a release |
-| Data pipeline (infra only) | 5 | 61% | 31% | 3.05 | 1.55 | Corpus freeze/reconciliation/read-only view synthetic, corpus reconciliation manifest verifier (synthetic, counts-only, `3803242`, credited once here, not again in search), fail-closed on conflicting canonical hash for the same caseId (`d8c95b0`, credited once here), Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared), privacy hold-out disposition register interface (opaque ids, four-eyes, Level B cap, `c2dcac9`, credited once here, not again in admin; interface only — no hold-out actually dispositioned by this slice); Gate 0 open, Level A 0, not integrated, verifier/register prove consistency/process only, not legality/privacy/Level A |
-| **Total** | **100** |  |  | **81.62** | **53.41** | Rounded: **81.6% implemented, 53.4% subsystem-verified** (internal estimates, method v1) |
+| Tests / CI | 6 | 99% | 83% | 5.94 | 4.98 | Unit 1872/1872 (222 files) + security 7/7 + typecheck pass, manager-run at eb7346c; production build completed exit 0 and production integration 116/116 via harness at 38090b4, neither re-run at eb7346c — no build/integration result is claimed for eb7346c; fail-closed CI/emulator evidence-record validator (`b423773`, credited once here; interface only — validates shape/consistency of an injected record, creates no proof, contacts neither GitHub nor any emulator, authenticity remains the caller's responsibility) earns +1 implemented as a shape lock (as the earlier CI hardening did) with subsystem-verified held at 83% while a recorded green CI/emulator run at a named head, build/integration evidence at the named head and full lint remain absent; CI hardened with fail-closed emulator proof checks (explicit Java absence failure, rules suite must exist with pass>0/fail=0/skipped=0, seed/restore markers, timeouts, least-privilege permissions) but no recorded green CI run at a named head and no local Java — emulator/rules gate stays open, no proof claimed; online advisory/live load missing |
+| Deployment / ops | 5 | 84% | 55% | 4.20 | 2.75 | Health, staging/kill switches, backup drill, observability wired, ops alerting now wired fail-closed to call sites: health/API error paths, quota-store failure, auth-failure spike, webhook failure + signature-rejection spike, search failure, AI provider + RAG gate failure, index-apply partial-failure/validation alerting seam, RAG answer/abstain policy-gate ops alerting (`eb7d0b3`, alerting credited once here, not again in RAG), fail-closed release/staging preflight composition, dry-run only (`2ed6468`, credited once here), mode hardening — owner live approval required for external AI and staging kill switches must be present strict booleans (`f329e55`; its AI-approval config credited once here, the Gemini call-path gate itself credited once in quota/AI guard), payments/uploads/search kill switches wired into call paths fail-closed (`9d53433`, credited once here, not again in entitlements/quota/search), evaluation gates composed into release preflight — optional synthetic RAG/search reports run through the existing gates, absent report/thresholds can never claim a pass, qualifiedBenchmark/launchReady stay false (`63e748b`), plus owner eval-threshold config validation interface — strict fail-closed boundary requiring an owner-approval reference, no defaults chosen, nothing wired to a caller yet (`482d65b`) (both credited once here as release/eval governance, not again in search/RAG/tests-CI) (all provider OFF/no-send, counts-only, no double-alert); no live staging/monitoring/alert delivery/backup/load, preflight is not a release, no owner threshold values supplied |
+| Data pipeline (infra only) | 5 | 63% | 33% | 3.15 | 1.65 | Corpus freeze/reconciliation/read-only view synthetic, corpus reconciliation manifest verifier (synthetic, counts-only, `3803242`, credited once here, not again in search), fail-closed on conflicting canonical hash for the same caseId (`d8c95b0`, credited once here), Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared), privacy hold-out disposition register interface (opaque ids, four-eyes, Level B cap, `c2dcac9`, credited once here, not again in admin; interface only — no hold-out actually dispositioned by this slice), durable CAS persistence interface for that register — injected backend, SHA-256 checksum verified on load, stale writes fail closed, monotonic no-deletion saves, counts/status-only (`8f34143`, credited once here, not again in admin/search; interface/injected backend, no live durable store proven, no hold-out actually dispositioned); Gate 0 open, Level A 0, not integrated, verifier/register prove consistency/process only, not legality/privacy/Level A |
+| **Total** | **100** |  |  | **82.13** | **53.86** | Rounded: **82.1% implemented, 53.9% subsystem-verified** (internal estimates, method v1) |
+
+Movement since `8bab546` (81.6/100 implemented, 53.4/100
+subsystem-verified, internal estimates under frozen method v1) is credited
+only to the five slices merged into canonical by `eb7346c`, each credited
+once and discounted as interface/dry-run/provider-OFF work under the
+method v1 caps (90% implemented / 70% subsystem-verified while the live
+dependency is absent; no moved row approaches its cap, tests/CI excepted
+as before): privacy-disposition eligibility gating of dry-run index
+ingestion, cleared-for-Level-B only, reject/tombstone otherwise, Level B
+cap (`0d45498`), indexing OFF (search 75->77% implemented, 45->47%
+subsystem-verified; credited once here, not again in data pipeline;
+composition over the existing planner, hold-out-corpus caller wiring not
+made); evaluation gates composed into release preflight, synthetic
+reports only, absent report/thresholds never pass (`63e748b`), plus owner
+eval-threshold config validation interface, fail-closed, no defaults,
+unwired (`482d65b`) (deployment/ops 81->84%, 52->55%; both credited once
+here as release/eval governance, not again in search/RAG/tests-CI; no
+owner threshold values supplied, qualified benchmark still absent);
+durable CAS persistence interface for the privacy disposition register,
+injected backend, checksum + monotonic no-deletion (`8f34143`) (data
+pipeline 61->63%, 31->33%; credited once here, not again in
+admin/search; no live durable store proven, no hold-out actually
+dispositioned); fail-closed CI/emulator evidence-record validator,
+interface only, creates no proof (`b423773`) (tests/CI 98->99%
+implemented as a shape lock, subsystem-verified held at 83%: unit grew
+to 1872/1872 (222 files, manager-run at `eb7346c`, security 7/7,
+typecheck pass), but production build exit 0 and production integration
+116/116 via harness were at `38090b4`, NOT re-run at `eb7346c`, and there
+is still no recorded green CI/emulator run at a named head — suite
+growth and the validator therefore earn no subsystem-verified movement).
+Arithmetic: implemented 81.62 + 0.20 (search: 10 x 2%) + 0.15 (ops:
+5 x 3%) + 0.10 (data pipeline: 5 x 2%) + 0.06 (tests/CI: 6 x 1%) =
+82.13 -> 82.1; subsystem-verified 53.41 + 0.20 (search) + 0.15 (ops) +
+0.10 (data pipeline) + 0.00 (tests/CI held) = 53.86 -> 53.9.
+Sensitivity remains about +/-5 points; decimals are arithmetic, not
+precision. No launch gate closed: Gate 0, Level A, privacy disposition,
+live store/quota, rules emulator-green, owner live config, live billing,
+pricing/conduct, qualified benchmark, device/Sim sign-off and
+staging/owner release all remain open (0/12) — an ingestion eligibility
+gate, preflight/threshold interfaces, a CAS interface and an
+evidence-record validator close none of them. Verified phases remain
+0/65. Content counts unchanged and separate: Level A 0, live pilot
+Level B 10,731 / Level D 216, in-app 25. Payments/external AI OFF,
+indexing OFF, rules undeployed, Bob 0 commits.
 
 Movement since `aa98d8f` (80.2/100 implemented, 52.2/100
 subsystem-verified, internal estimates under frozen method v1) is credited
@@ -320,7 +364,7 @@ content is counted separately below.
 
 ## Unit-count jump and integration record
 
-- **Unit 786 -> 1066 -> 1232 -> 1355 -> 1504 -> 1607 -> 1708 -> 1807:** the jump is new test files merged with the
+- **Unit 786 -> 1066 -> 1232 -> 1355 -> 1504 -> 1607 -> 1708 -> 1807 -> 1872:** the jump is new test files merged with the
   slices they lock, not re-counting. Categories added across the
   2026-12-25 infrastructure run include observability, API rate limiting
   (incl. verified-uid identity), search adapter/route/quota/cursor,
@@ -346,7 +390,10 @@ content is counted separately below.
   manager-run, security 7/7, typecheck pass, targeted lint pass — not
   full lint; production build exit 0 was at `3787337`, before the
   batch-2 merges, NOT at `8bab546`, so no build result is claimed for
-  `8bab546`).
+  `8bab546`); 1872/1872 at `eb7346c` (222 files, manager-run, security
+  7/7, typecheck pass; production build exit 0 and production
+  integration 116/116 via harness were at `38090b4`, NOT re-run at
+  `eb7346c`, so no build/integration result is claimed for `eb7346c`).
 - **Production integration 116/116:** first production run was
   47 pass / 69 fail because guarded API routes correctly fail-closed 503
   without trusted-proxy identity and a durable shared quota store. The
@@ -372,7 +419,14 @@ content is counted separately below.
   typecheck pass and targeted lint pass (not full lint); the production
   build exit 0 was at `3787337` (before the batch-2 merges), **not at
   `8bab546`**, and production integration was **not re-run since
-  `158f663`** and remains 116/116 at `158f663` via harness. No
+  `158f663`** and remains 116/116 at `158f663` via harness. It was
+  subsequently **re-run at `38090b4`** (manager-run, after a production
+  build exit 0 at the same head): **116/116 via harness**; quoting
+  116/116 must now carry its head (`38090b4` current, `158f663` prior)
+  and the harness caveat above. At `eb7346c` the manager ran unit
+  1872/1872 (222 files), security 7/7 and typecheck pass; production
+  build and production integration were **not re-run at `eb7346c`** and
+  no build/integration result is claimed for that head. No
   percentage movement is
   claimed for the re-run; tests/CI subsystem-verified stays 83% while
   emulator/rules proof and live load remain absent.
@@ -381,8 +435,12 @@ content is counted separately below.
   delegated-admin rules behavioural tests, auth recovery), hardened at
   `1ce2a39` so emulator steps fail closed (explicit Java-absence failure,
   rules suite must exist and parse to pass>0/fail=0/skipped=0, synthetic
-  seed/restore markers required), but there is still **no recorded green
-  CI run at a named head** and no local Java in this environment, so no
+  seed/restore markers required), and a fail-closed evidence-record
+  validator (`b423773`) now checks the shape/consistency of an injected
+  run record (interface only; it creates no proof, contacts neither
+  GitHub nor any emulator, and record authenticity remains the caller's
+  responsibility), but there is still **no recorded green CI run at a
+  named head** and no local Java in this environment, so no
   emulator/rules proof is claimed. Gate 6 stays open and rules remain
   undeployed.
 
