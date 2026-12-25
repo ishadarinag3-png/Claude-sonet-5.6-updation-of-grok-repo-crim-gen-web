@@ -1,6 +1,10 @@
 import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
-import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
+import {
+  getGeminiClient,
+  formatGeminiError,
+  alertOnAiRouteProviderFailure,
+} from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
   guardErrorToResponse,
@@ -153,8 +157,20 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
-    if (guardResp) return guardResp;
+    if (guardResp) {
+      // Provider time-budget timeouts alert here (claiming the generic
+      // 5xx slot); expected OFF/auth/quota guard outcomes stay silent.
+      await alertOnAiRouteProviderFailure(error, {
+        operation: 'ai-analyze-doc', method: req.method, pathname: '/api/ai/analyze-doc', status: guardResp.status,
+      });
+      return guardResp;
+    }
     const formatted = formatGeminiError(error);
+    // Reason-coded provider alert: the 403/429/404 mappings are
+    // invisible to the generic 5xx alert; 500 claims its slot.
+    await alertOnAiRouteProviderFailure(error, {
+      operation: 'ai-analyze-doc', method: req.method, pathname: '/api/ai/analyze-doc', status: formatted.status,
+    });
     return jsonNoStore({ error: formatted.message }, { status: formatted.status });
   } finally {
     lease?.release();

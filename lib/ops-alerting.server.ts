@@ -13,10 +13,15 @@ import type { OpsHealth } from './ops-health.server';
  * reserve/commit/release, file-store and rate-limit acquire, subscription
  * lookup), the auth verification boundary (auth-failure spike
  * counting in lib/ai-route-guard.server.ts), the billing webhook
- * failure paths (signature rejection with spike escalation,
- * replay/quarantine, durable ledger store failure) and the search
- * failure paths (adapter
- * resolution, search route, ingestion planner). No live provider is
+ * failure paths (signature rejection with spike escalation, replay/quarantine, durable
+ * ledger store failure), the search failure paths (adapter
+ * resolution, search route, ingestion planner), the AI provider
+ * failure paths (provider auth/quota/model/timeout/empty/unavailable
+ * classification in lib/gemini.ts — the 403/429/404 mappings are
+ * invisible to the generic 5xx alert) and the RAG grounding /
+ * citation-verification gate rejections (lib/rag-gate-alerting.server.ts;
+ * the gates have no route call site yet, so that wrapper is the
+ * integration point when one lands). No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
@@ -40,6 +45,8 @@ export type AlertSignalType =
   | 'search_index_failure'
   | 'auth_failure_spike'
   | 'webhook_failure'
+  | 'ai_provider_failure'
+  | 'rag_gate_rejection'
   | 'health_degradation'
   | 'generic';
 
@@ -104,6 +111,8 @@ const SIGNALS: readonly AlertSignalType[] = [
   'search_index_failure',
   'auth_failure_spike',
   'webhook_failure',
+  'ai_provider_failure',
+  'rag_gate_rejection',
   'health_degradation',
   'generic',
 ];
@@ -113,6 +122,8 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   search_index_failure: 'critical',
   auth_failure_spike: 'critical',
   webhook_failure: 'warning',
+  ai_provider_failure: 'warning',
+  rag_gate_rejection: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -1104,6 +1115,242 @@ export async function alertOnSearchFailure(
 ): Promise<AlertDispatchResult | null> {
   try {
     return await dispatchOpsAlert(buildSearchFailureAlert(input), dispatcher);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Coarse external-AI provider failure categories, classified in
+ * lib/gemini.ts from the same branches that map provider errors to
+ * route responses. Only these allowlisted labels may reach an alert —
+ * never prompt text, user content, a UID/email or the provider error
+ * message (which may embed all three). Anything else at runtime is
+ * bucketed as `unclassified` rather than echoed. A broken key, a
+ * missing key and an unreachable provider are critical (every AI route
+ * is down until an operator acts); quota exhaustion, an unavailable
+ * model, a route time-budget timeout and an empty provider payload
+ * are warning (degraded, bounded, cooldown-deduped). Expected
+ * external-AI-OFF, client disconnect, auth and quota-lease outcomes
+ * are not provider failures and are never classified here.
+ */
+export type AiProviderFailureCategory =
+  | 'provider_auth_rejected'
+  | 'provider_not_configured'
+  | 'provider_unavailable'
+  | 'provider_quota_exhausted'
+  | 'provider_model_unavailable'
+  | 'provider_timeout'
+  | 'provider_empty_response'
+  | 'unclassified';
+
+const AI_PROVIDER_FAILURE_CATEGORIES: readonly AiProviderFailureCategory[] = [
+  'provider_auth_rejected',
+  'provider_not_configured',
+  'provider_unavailable',
+  'provider_quota_exhausted',
+  'provider_model_unavailable',
+  'provider_timeout',
+  'provider_empty_response',
+  'unclassified',
+];
+
+const AI_PROVIDER_FAILURE_SEVERITY: Record<AiProviderFailureCategory, AlertSeverity> = {
+  provider_auth_rejected: 'critical',
+  provider_not_configured: 'critical',
+  provider_unavailable: 'critical',
+  provider_quota_exhausted: 'warning',
+  provider_model_unavailable: 'warning',
+  provider_timeout: 'warning',
+  provider_empty_response: 'warning',
+  unclassified: 'warning',
+};
+
+export interface AiProviderFailureInput {
+  category: AiProviderFailureCategory;
+  /** Coarse call-site label, e.g. 'ai-tutor'. */
+  operation?: string;
+  error?: unknown;
+  /**
+   * When the failure already surfaces as this API 5xx response, claim
+   * the generic api-server-error dedupe slot for that method/path/
+   * status (same no-double-alert pattern as search): this
+   * reason-coded alert is recorded first (inside the handler) and the
+   * observability wrapper's generic warning for the same response is
+   * cooldown-suppressed. Provider failures mapped to 4xx (403/429/404)
+   * never reach the generic alert at all — that gap is why this
+   * signal exists — so they claim no slot and dedupe per category.
+   */
+  claimApiServerErrorSlot?: { method: string; pathname: string; status: number };
+}
+
+export function buildAiProviderFailureAlert(input: AiProviderFailureInput): AlertInput {
+  const category = AI_PROVIDER_FAILURE_CATEGORIES.includes(input.category)
+    ? input.category
+    : 'unclassified';
+  const operation = sanitizeDedupeKey(input.operation, 'ai-route');
+  return {
+    signal: 'ai_provider_failure',
+    severity: AI_PROVIDER_FAILURE_SEVERITY[category],
+    message: `AI provider failure (${category}) during ${operation}; response semantics unchanged, external AI stays OFF unless owner-enabled.`,
+    dedupeKey: input.claimApiServerErrorSlot
+      ? apiServerErrorDedupeKey(input.claimApiServerErrorSlot)
+      : `ai-provider:${category}`,
+    context: { operation, category },
+    // Error name/code only, never its message.
+    error: safeErrorSummary(input.error),
+  };
+}
+
+/**
+ * AI provider failure call sites (the five app/api/ai routes, via
+ * alertOnAiRouteProviderFailure in lib/gemini.ts). Category/operation
+ * plus error name/code only. Provider stays OFF (local log sink or
+ * no-send), repeats are cooldown-deduped, and this helper never
+ * throws: callers return their existing error response byte-identical
+ * whether or not alerting succeeds.
+ */
+export async function alertOnAiProviderFailure(
+  input: AiProviderFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(buildAiProviderFailureAlert(input), dispatcher);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * RAG grounding / citation-verification gate rejection reason codes:
+ * the union of GroundingErrorCode (lib/rag-grounding.ts) and
+ * CitationErrorCode (lib/rag-citation-verification.ts). Only these
+ * allowlisted codes and their counts may reach an alert — never claim
+ * or answer text, judgment text, a passage/chunk/judgment id, a
+ * citation string, a UID or an email. Unknown runtime codes bucket as
+ * UNCLASSIFIED. Fabrication, unsupported/quarantined citations,
+ * prompt injection in a source, treatment overclaim and a
+ * provider-not-off refusal are critical: each is a possible
+ * fabrication, quarantine-leak or configuration-breach signal an
+ * operator must see. The remaining mismatch/marker/input codes are
+ * warning (generator quality drift, cooldown-deduped). Abstention is
+ * the gate working as designed and never alerts.
+ */
+export type RagGateReasonCode =
+  | 'FABRICATED_PASSAGE'
+  | 'PARAGRAPH_MISMATCH'
+  | 'CITATION_MISMATCH'
+  | 'QUOTE_NOT_IN_PASSAGE'
+  | 'CHUNK_OFFSET_MISMATCH'
+  | 'PROMPT_INJECTION_IN_SOURCE'
+  | 'TREATMENT_OVERCLAIM'
+  | 'DUPLICATE_PASSAGE_ID'
+  | 'INVALID_INPUT'
+  | 'PROVIDER_NOT_OFF'
+  | 'DUPLICATE_CHUNK_ID'
+  | 'UNSUPPORTED_CITATION'
+  | 'JUDGMENT_MISMATCH'
+  | 'PAGE_MISMATCH'
+  | 'PAGE_UNVERIFIABLE'
+  | 'QUOTE_NOT_IN_CHUNK'
+  | 'QUOTE_OFFSET_MISMATCH'
+  | 'TRANSLATED_QUOTE_NOT_VERIFIABLE'
+  | 'QUARANTINED_CHUNK'
+  | 'UNRESOLVED_CITATION_MARKER'
+  | 'CITATION_NOT_ANCHORED'
+  | 'MALFORMED_CITATION_MARKER'
+  | 'GROUNDING_REJECTED'
+  | 'UNCLASSIFIED';
+
+const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
+  'FABRICATED_PASSAGE',
+  'PARAGRAPH_MISMATCH',
+  'CITATION_MISMATCH',
+  'QUOTE_NOT_IN_PASSAGE',
+  'CHUNK_OFFSET_MISMATCH',
+  'PROMPT_INJECTION_IN_SOURCE',
+  'TREATMENT_OVERCLAIM',
+  'DUPLICATE_PASSAGE_ID',
+  'INVALID_INPUT',
+  'PROVIDER_NOT_OFF',
+  'DUPLICATE_CHUNK_ID',
+  'UNSUPPORTED_CITATION',
+  'JUDGMENT_MISMATCH',
+  'PAGE_MISMATCH',
+  'PAGE_UNVERIFIABLE',
+  'QUOTE_NOT_IN_CHUNK',
+  'QUOTE_OFFSET_MISMATCH',
+  'TRANSLATED_QUOTE_NOT_VERIFIABLE',
+  'QUARANTINED_CHUNK',
+  'UNRESOLVED_CITATION_MARKER',
+  'CITATION_NOT_ANCHORED',
+  'MALFORMED_CITATION_MARKER',
+  'GROUNDING_REJECTED',
+  'UNCLASSIFIED',
+];
+
+const RAG_GATE_CRITICAL_CODES: ReadonlySet<RagGateReasonCode> = new Set([
+  'FABRICATED_PASSAGE',
+  'PROMPT_INJECTION_IN_SOURCE',
+  'TREATMENT_OVERCLAIM',
+  'PROVIDER_NOT_OFF',
+  'UNSUPPORTED_CITATION',
+  'QUARANTINED_CHUNK',
+]);
+
+export interface RagGateRejectionInput {
+  /** Coarse call-site label, e.g. 'rag-answer'. */
+  operation?: string;
+  /** Gate error codes only; ids/text must never be passed here. */
+  reasonCodes: readonly string[];
+}
+
+export function buildRagGateRejectionAlert(input: RagGateRejectionInput): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'rag-gate');
+  const reasonCounts: Partial<Record<RagGateReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of input.reasonCodes ?? []) {
+    const code = (RAG_GATE_REASON_CODES as readonly string[]).includes(raw)
+      ? (raw as RagGateReasonCode)
+      : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (RAG_GATE_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the same gate.
+  const primary =
+    RAG_GATE_REASON_CODES.find(
+      (code) => RAG_GATE_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ?? RAG_GATE_REASON_CODES.find((code) => reasonCounts[code]) ?? 'UNCLASSIFIED';
+  return {
+    signal: 'rag_gate_rejection',
+    severity: critical ? 'critical' : 'warning',
+    message: `RAG gate rejection (${primary}) during ${operation}: ${totalRejections} reason(s); answer refused/abstained semantics unchanged.`,
+    dedupeKey: `rag-gate:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * RAG gate rejection call site (lib/rag-gate-alerting.server.ts).
+ * Reason codes/counts only. Provider stays OFF (local log sink or
+ * no-send), repeats are cooldown-deduped per operation/primary code,
+ * and this helper never throws: the gate result the caller returns
+ * is identical whether or not alerting succeeds.
+ */
+export async function alertOnRagGateRejection(
+  input: RagGateRejectionInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(buildRagGateRejectionAlert(input), dispatcher);
   } catch {
     return null;
   }

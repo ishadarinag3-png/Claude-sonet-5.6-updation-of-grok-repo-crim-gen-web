@@ -1,5 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
 import { AiGuardError } from '@/lib/ai-route-guard.server';
+import {
+  alertOnAiProviderFailure,
+  type AiProviderFailureCategory,
+  type AlertDispatcher,
+  type AlertDispatchResult,
+} from '@/lib/ops-alerting.server';
 
 export function assertExternalAiEnabled(): void {
   if (process.env.CLPA_EXTERNAL_AI_ENABLED !== 'true') {
@@ -72,4 +78,111 @@ export function formatGeminiError(error: unknown): { status: number; message: st
     status: 500,
     message: 'An unexpected error occurred while contacting Gemini.',
   };
+}
+
+
+/**
+ * Classify a route-catch error as an external-AI provider failure for
+ * ops alerting, or null when it is not one. Mirrors the
+ * formatGeminiError branches (whose 403/429/404 mappings are invisible
+ * to the generic API 5xx alert) plus the missing-key error and the
+ * route time-budget timeout. Guard outcomes that are expected while
+ * external AI is OFF (503 disabled), client disconnect (499), auth,
+ * entitlement and quota-lease rejections are never provider failures.
+ * Classification only: no provider call is made, external AI stays
+ * OFF, and only the category label ever reaches an alert — never the
+ * error message, prompt text or user content.
+ */
+export function classifyAiProviderFailure(
+  error: unknown
+): AiProviderFailureCategory | null {
+  if (error instanceof AiGuardError) {
+    return error.status === 504 &&
+      error.message.includes('exceeded the server time budget')
+      ? 'provider_timeout'
+      : null;
+  }
+  const raw = error instanceof Error ? error.message : String(error);
+  if (raw.startsWith('GEMINI_API_KEY is not configured')) {
+    return 'provider_not_configured';
+  }
+  if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || /\b403\b/.test(raw)) {
+    return 'provider_auth_rejected';
+  }
+  if (raw.includes('RESOURCE_EXHAUSTED') || /\b429\b/.test(raw)) {
+    return 'provider_quota_exhausted';
+  }
+  if (raw.includes('NOT_FOUND') || /\b404\b/.test(raw)) {
+    return 'provider_model_unavailable';
+  }
+  return 'provider_unavailable';
+}
+
+/**
+ * AI-route catch-block alerting hook. Classifies the error, stays
+ * silent for non-provider guard outcomes, and claims the generic
+ * api-server-error dedupe slot when the response is 5xx so the
+ * observability wrapper does not double-alert the same failure
+ * (provider failures mapped to 403/429/404 claim no slot: the generic
+ * alert never fires for them). Never throws and never changes the
+ * response the route is about to return; the alert provider stays
+ * OFF (local log sink or fail-closed no-send).
+ */
+export async function alertOnAiRouteProviderFailure(
+  error: unknown,
+  input: { operation: string; method: string; pathname: string; status: number },
+  alertDispatcher?: AlertDispatcher
+): Promise<AlertDispatchResult | null> {
+  try {
+    const category = classifyAiProviderFailure(error);
+    if (!category) return null;
+    return await alertOnAiProviderFailure(
+      {
+        category,
+        operation: input.operation,
+        error,
+        ...(input.status >= 500
+          ? {
+              claimApiServerErrorSlot: {
+                method: input.method,
+                pathname: input.pathname,
+                status: input.status,
+              },
+            }
+          : {}),
+      },
+      alertDispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Empty/unusable provider payload returned as a 5xx by an AI route
+ * (no SVG payload, no research interaction id, no embedding vector):
+ * reason-coded warning claiming the generic api-server-error slot so
+ * the observability wrapper does not double-alert. Never throws;
+ * the route response is unchanged.
+ */
+export async function alertOnAiEmptyProviderResponse(
+  input: { operation: string; method: string; pathname: string; status: number },
+  alertDispatcher?: AlertDispatcher
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await alertOnAiProviderFailure(
+      {
+        category: 'provider_empty_response',
+        operation: input.operation,
+        claimApiServerErrorSlot: {
+          method: input.method,
+          pathname: input.pathname,
+          status: input.status,
+        },
+      },
+      alertDispatcher
+    );
+  } catch {
+    return null;
+  }
 }

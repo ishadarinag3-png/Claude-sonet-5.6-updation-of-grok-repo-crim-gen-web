@@ -1,7 +1,12 @@
 import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
+import {
+  getGeminiClient,
+  formatGeminiError,
+  alertOnAiRouteProviderFailure,
+  alertOnAiEmptyProviderResponse,
+} from '@/lib/gemini';
 import { SEARCHABLE_KNOWLEDGE_CORPUS } from '@/lib/searchable-knowledge-corpus.server';
 import {
   acquireAiQuotaLease,
@@ -126,6 +131,9 @@ async function handlePOST(req: NextRequest) {
 
     const queryVector = queryEmbedRes.embeddings?.[0]?.values ?? [];
     if (queryVector.length === 0) {
+      await alertOnAiEmptyProviderResponse({
+        operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: 500,
+      });
       return jsonNoStore(
         { error: 'Unable to compute embedding vector for query.' },
         { status: 500 }
@@ -153,8 +161,20 @@ async function handlePOST(req: NextRequest) {
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
-    if (guardResp) return guardResp;
+    if (guardResp) {
+      // Provider time-budget timeouts alert here (claiming the generic
+      // 5xx slot); expected OFF/auth/quota guard outcomes stay silent.
+      await alertOnAiRouteProviderFailure(error, {
+        operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: guardResp.status,
+      });
+      return guardResp;
+    }
     const formatted = formatGeminiError(error);
+    // Reason-coded provider alert: the 403/429/404 mappings are
+    // invisible to the generic 5xx alert; 500 claims its slot.
+    await alertOnAiRouteProviderFailure(error, {
+      operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: formatted.status,
+    });
     return jsonNoStore({ error: formatted.message }, { status: formatted.status });
   } finally {
     lease?.release();
