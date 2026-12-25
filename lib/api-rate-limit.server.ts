@@ -17,7 +17,12 @@ import {
  * (lib/ai-route-guard.server.ts); this guard refuses /api/ai/* so the two
  * systems can never double-count or be swapped to bypass AI controls.
  * /api/health is exempt: a liveness probe must not be throttled into a
- * false outage, and it returns only coarse gate posture.
+ * false outage, and it returns only coarse gate posture. Exact
+ * POST /api/practice/upload is also exempt: that handler performs no
+ * upload, storage, search or AI work and unconditionally returns the
+ * deterministic 403 REAL_CLIENT_UPLOADS_PROHIBITED refusal, which must
+ * not be masked by a rate-limit identity/store 503. Every other method,
+ * subpath and route remains guarded.
  *
  * Fail-closed shared-store boundary: counting/concurrency state lives in
  * the shared quota store (lib/commercial/shared-quota-store.server.ts).
@@ -150,7 +155,9 @@ export function classifyApiRateLimit(req: Request): ApiRateLimitClassification {
   else policyClass = 'write';
 
   const exempt =
-    (lower === '/api/health' && (method === 'GET' || method === 'HEAD')) || method === 'OPTIONS';
+    (lower === '/api/health' && (method === 'GET' || method === 'HEAD')) ||
+    (lower === '/api/practice/upload' && method === 'POST') ||
+    method === 'OPTIONS';
   const digest = crypto
     .createHash('sha256')
     .update(`${method} ${lower}`)

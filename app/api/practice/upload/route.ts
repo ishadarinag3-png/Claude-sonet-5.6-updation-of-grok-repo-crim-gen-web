@@ -6,6 +6,9 @@ import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 /**
  * Explicit server-side enforcement of P06.13 (Real client uploads strictly excluded).
  * Any attempt to POST external/client case files is rejected with HTTP 403.
+ * Exact POST is exempt in the rate-limit classifier so this deterministic
+ * refusal is never masked by a rate-limit identity/store 503; no upload,
+ * storage, search or AI work is performed here.
  */
 export async function POST(req: NextRequest) {
   return withApiRateLimit(req, {}, async () => {
