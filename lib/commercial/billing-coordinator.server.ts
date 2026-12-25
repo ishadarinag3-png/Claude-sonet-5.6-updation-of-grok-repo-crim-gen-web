@@ -445,8 +445,11 @@ export class SandboxBillingCoordinator {
         return {
           ...this.markers(),
           outcome: duplicate.outcome,
-          state: duplicate.state,
-          previewAccess: billingStatusGrantsAccess(duplicate.state.status),
+          // Report the CURRENT subscription state, not the state captured
+          // when the event first applied: a payment webhook replayed after
+          // cancellation/expiry must not report preview access again.
+          state: { ...record.state },
+          previewAccess: billingStatusGrantsAccess(record.state.status),
           duplicate: true,
           fingerprintMismatch: duplicate.fingerprintMismatch,
           invoice:
