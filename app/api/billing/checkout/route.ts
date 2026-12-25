@@ -5,6 +5,7 @@ import {
 } from '@/lib/commercial/payment-provider';
 import { resolveCommercialMode, type PlanId } from '@/lib/commercial/plans';
 import { readJsonObject, RequestBodyError } from '@/lib/request-body.server';
+import { guardErrorToResponse, requireVerifiedAiCaller } from '@/lib/ai-route-guard.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,13 +36,25 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ code: 'INVALID_JSON' }, { status: 400 });
   }
+  // Even in sandbox, a checkout session is bound to the verified caller:
+  // a caller-supplied uid must never create a session for someone else.
+  let caller;
+  try {
+    caller = await requireVerifiedAiCaller(request);
+  } catch (error) {
+    return guardErrorToResponse(error) ??
+      NextResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+  }
   const { uid, planId } = (body ?? {}) as { uid?: unknown; planId?: unknown };
-  if (typeof uid !== 'string' || !uid || typeof planId !== 'string' || !planId) {
+  if (
+    (uid !== undefined && uid !== caller.uid) ||
+    typeof planId !== 'string' || !planId || planId.length > 64
+  ) {
     return NextResponse.json({ code: 'INVALID_REQUEST' }, { status: 400 });
   }
   try {
     const session = await selectPaymentProvider().createCheckout({
-      uid,
+      uid: caller.uid,
       planId: planId as PlanId,
     });
     return NextResponse.json({ ...session, mode, sandbox: true });

@@ -48,22 +48,31 @@ export class UsageLedgerError extends Error {
   }
 }
 
+export function assertValidAllowance(allowance: number | null): void {
+  if (allowance !== null && (!Number.isInteger(allowance) || allowance < 0)) {
+    throw new UsageLedgerError('INVALID_COST', 'Allowance must be a non-negative integer or null.');
+  }
+}
+
 export function createUsageAccount(
   uid: string,
   period: string,
   allowance: number | null
 ): UsageAccount {
-  if (allowance !== null && (!Number.isInteger(allowance) || allowance < 0)) {
-    throw new UsageLedgerError('INVALID_COST', 'Allowance must be a non-negative integer or null.');
-  }
-  return { uid, period, allowance, reservations: {} };
+  assertValidAllowance(allowance);
+  // Null-prototype map: '__proto__'/'constructor' idempotency keys are
+  // ordinary keys, never prototype access.
+  return { uid, period, allowance, reservations: Object.create(null) };
 }
 
 function clone(account: UsageAccount): UsageAccount {
   return {
     ...account,
-    reservations: Object.fromEntries(
-      Object.entries(account.reservations).map(([key, value]) => [key, { ...value }])
+    reservations: Object.assign(
+      Object.create(null),
+      Object.fromEntries(
+        Object.entries(account.reservations).map(([key, value]) => [key, { ...value }])
+      )
     ),
   };
 }
@@ -77,6 +86,7 @@ export interface UsageSummary {
 }
 
 export function summarizeUsage(account: UsageAccount, now: Date = new Date()): UsageSummary {
+  assertValidAllowance(account.allowance);
   let committed = 0;
   let reserved = 0;
   for (const reservation of Object.values(account.reservations)) {
@@ -120,6 +130,12 @@ export function reserveCredits(account: UsageAccount, input: ReserveInput): Rese
   if (!input.idempotencyKey || input.idempotencyKey.length > 200) {
     throw new UsageLedgerError('IDEMPOTENCY_CONFLICT', 'A bounded idempotency key is required.');
   }
+  const ttlMs = input.ttlMs ?? DEFAULT_RESERVATION_TTL_MS;
+  if (!Number.isInteger(ttlMs) || ttlMs < 1_000 || ttlMs > 30 * 60_000) {
+    // Unbounded/NaN TTLs either crash date handling or pin/free credits
+    // unpredictably; reservations are short-lived by design.
+    throw new UsageLedgerError('INVALID_COST', 'Reservation TTL must be between 1s and 30m.');
+  }
   const now = input.now ?? new Date();
   const next = clone(account);
 
@@ -134,7 +150,9 @@ export function reserveCredits(account: UsageAccount, input: ReserveInput): Rese
     }
   }
 
-  const existing = next.reservations[input.idempotencyKey];
+  const existing = Object.hasOwn(next.reservations, input.idempotencyKey)
+    ? next.reservations[input.idempotencyKey]
+    : undefined;
   if (existing) {
     if (existing.cost !== input.cost || existing.feature !== input.feature) {
       throw new UsageLedgerError(
@@ -165,7 +183,7 @@ export function reserveCredits(account: UsageAccount, input: ReserveInput): Rese
     cost: input.cost,
     status: 'reserved',
     reservedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + (input.ttlMs ?? DEFAULT_RESERVATION_TTL_MS)).toISOString(),
+    expiresAt: new Date(now.getTime() + ttlMs).toISOString(),
     settledAt: null,
   };
   next.reservations[input.idempotencyKey] = reservation;

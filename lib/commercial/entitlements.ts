@@ -162,12 +162,24 @@ export function resolveEntitlement(
 
   const getPlan = options.getPlan ?? ((id: string) => getSeedPlan(id));
   const plan = getPlan(sub.planId, sub.planVersion);
-  if (!plan || plan.status === 'archived') {
+  // A version mismatch must not silently grant current plan terms: the
+  // subscriber bought a specific plan version, and an unknown/future
+  // version is a data-integrity failure that falls back to free.
+  if (!plan || plan.status === 'archived' || plan.version !== sub.planVersion) {
     return freeSnapshot(caller, 'free-fallback');
   }
 
+  const periodStartMs = parseTime(sub.currentPeriodStart);
   const periodEndMs = parseTime(sub.currentPeriodEnd);
-  if (periodEndMs === null) return freeSnapshot(caller, 'free-fallback');
+  // Future-dated, malformed or inverted periods grant nothing yet.
+  if (
+    periodStartMs === null ||
+    periodEndMs === null ||
+    periodStartMs > nowMs ||
+    periodStartMs >= periodEndMs
+  ) {
+    return freeSnapshot(caller, 'free-fallback');
+  }
 
   switch (sub.status) {
     case 'trialing':
@@ -219,6 +231,16 @@ export function requireEntitlement(
       'ENTITLEMENT_REQUIRED',
       feature,
       `Your current plan (${snapshot.planId}) does not include this feature.`,
+      cheapestPlanForFeature(feature)
+    );
+  }
+  if (!Number.isInteger(quotaCost) || quotaCost < 0) {
+    // NaN/negative/fractional costs must fail closed: NaN comparisons are
+    // always false and would otherwise bypass the credit check entirely.
+    throw new EntitlementError(
+      'INSUFFICIENT_CREDITS',
+      feature,
+      'Invalid AI credit cost for this feature.',
       cheapestPlanForFeature(feature)
     );
   }

@@ -3,9 +3,11 @@ import { INITIAL_BILLING_STATE, type BillingState } from '@/lib/commercial/billi
 import { resolveCommercialMode } from '@/lib/commercial/plans';
 import {
   BillingEventStore,
+  BillingEventStoreCapacityError,
   parseBillingWebhook,
   verifyWebhookSignature,
 } from '@/lib/commercial/webhook';
+import { AiGuardError, readBoundedRequestBytes } from '@/lib/ai-route-guard.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +19,8 @@ export const dynamic = 'force-dynamic';
  */
 const eventStore = new BillingEventStore();
 const sandboxStates = new Map<string, BillingState>();
+const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
+const MAX_SANDBOX_SUBSCRIPTIONS = 10_000;
 
 export async function POST(request: Request) {
   const { mode } = resolveCommercialMode();
@@ -30,7 +34,18 @@ export async function POST(request: Request) {
   if (!secret) {
     return NextResponse.json({ code: 'SANDBOX_NOT_CONFIGURED' }, { status: 503 });
   }
-  const rawBody = await request.text();
+  let rawBody: string;
+  try {
+    // Bounded read before signature work: an unauthenticated sender must
+    // not be able to force unbounded memory allocation in sandbox mode.
+    const rawBytes = await readBoundedRequestBytes(request, MAX_WEBHOOK_BODY_BYTES);
+    rawBody = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
+  } catch (error) {
+    if (error instanceof AiGuardError) {
+      return NextResponse.json({ code: 'PAYLOAD_TOO_LARGE' }, { status: error.status });
+    }
+    return NextResponse.json({ code: 'MALFORMED_BODY' }, { status: 400 });
+  }
   const signature = request.headers.get('x-clpa-signature');
   if (!verifyWebhookSignature(rawBody, signature, secret)) {
     return NextResponse.json({ code: 'INVALID_SIGNATURE' }, { status: 400 });
@@ -41,8 +56,22 @@ export async function POST(request: Request) {
     const status = parsed.code === 'UNKNOWN_EVENT_TYPE' ? 200 : 400;
     return NextResponse.json({ code: parsed.code, applied: false }, { status });
   }
+  if (
+    !sandboxStates.has(parsed.event.subscriptionId) &&
+    sandboxStates.size >= MAX_SANDBOX_SUBSCRIPTIONS
+  ) {
+    return NextResponse.json({ code: 'SANDBOX_CAPACITY_FULL' }, { status: 503 });
+  }
   const current = sandboxStates.get(parsed.event.subscriptionId) ?? { ...INITIAL_BILLING_STATE };
-  const result = eventStore.process(parsed.event, current);
+  let result;
+  try {
+    result = eventStore.process(parsed.event, current);
+  } catch (error) {
+    if (error instanceof BillingEventStoreCapacityError) {
+      return NextResponse.json({ code: error.code }, { status: error.status });
+    }
+    throw error;
+  }
   sandboxStates.set(parsed.event.subscriptionId, result.state);
   return NextResponse.json({
     outcome: result.outcome,

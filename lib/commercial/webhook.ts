@@ -74,13 +74,17 @@ export function parseBillingWebhook(rawBody: string): ParseWebhookResult {
   }
   if (!parsed || typeof parsed !== 'object') return { ok: false, code: 'MALFORMED_JSON' };
   const body = parsed as Record<string, unknown>;
-  if (typeof body.id !== 'string' || body.id.length === 0) {
+  if (typeof body.id !== 'string' || body.id.length === 0 || body.id.length > 200) {
     return { ok: false, code: 'MISSING_EVENT_ID' };
   }
   if (typeof body.type !== 'string' || !KNOWN_EVENT_TYPES.has(body.type)) {
     return { ok: false, code: 'UNKNOWN_EVENT_TYPE' };
   }
-  if (typeof body.subscriptionId !== 'string' || body.subscriptionId.length === 0) {
+  if (
+    typeof body.subscriptionId !== 'string' ||
+    body.subscriptionId.length === 0 ||
+    body.subscriptionId.length > 200
+  ) {
     return { ok: false, code: 'MISSING_SUBSCRIPTION_ID' };
   }
   return {
@@ -89,10 +93,16 @@ export function parseBillingWebhook(rawBody: string): ParseWebhookResult {
       id: body.id,
       type: body.type as BillingEventType,
       subscriptionId: body.subscriptionId,
-      uid: typeof body.uid === 'string' ? body.uid : undefined,
-      planId: typeof body.planId === 'string' ? body.planId : undefined,
-      amountPaise: typeof body.amountPaise === 'number' ? body.amountPaise : undefined,
-      currency: typeof body.currency === 'string' ? body.currency : undefined,
+      uid: typeof body.uid === 'string' && body.uid.length <= 128 ? body.uid : undefined,
+      planId: typeof body.planId === 'string' && body.planId.length <= 64 ? body.planId : undefined,
+      amountPaise:
+        typeof body.amountPaise === 'number' &&
+        Number.isInteger(body.amountPaise) &&
+        body.amountPaise >= 0
+          ? body.amountPaise
+          : undefined,
+      currency:
+        typeof body.currency === 'string' && body.currency.length <= 8 ? body.currency : undefined,
       createdAt: typeof body.createdAt === 'string' ? body.createdAt : undefined,
     },
   };
@@ -110,8 +120,24 @@ export interface ProcessBillingEventResult {
  * collection keyed by provider event id (create-if-absent); this in-memory
  * store serves sandbox/tests and pins the semantics.
  */
+export class BillingEventStoreCapacityError extends Error {
+  readonly status = 503;
+  readonly code = 'BILLING_EVENT_STORE_FULL';
+  constructor() {
+    super('Billing event idempotency store capacity reached; refusing new event.');
+    this.name = 'BillingEventStoreCapacityError';
+  }
+}
+
+export const BILLING_EVENT_STORE_MAX_SEEN = 10_000;
+
 export class BillingEventStore {
   private readonly seen = new Map<string, string>();
+  private readonly maxSeen: number;
+
+  constructor(maxSeen: number = BILLING_EVENT_STORE_MAX_SEEN) {
+    this.maxSeen = maxSeen;
+  }
 
   process(event: NormalizedBillingEvent, state: BillingState): ProcessBillingEventResult {
     const fingerprint = JSON.stringify([event.type, event.subscriptionId, event.uid ?? null]);
@@ -119,6 +145,11 @@ export class BillingEventStore {
     if (prior !== undefined) {
       // Same id, same or different payload: original stands, never re-apply.
       return { outcome: 'duplicate', state, grantsEntitlement: false };
+    }
+    if (this.seen.size >= this.maxSeen) {
+      // Fail closed rather than evicting: eviction would let a replayed
+      // event apply (and grant) a second time.
+      throw new BillingEventStoreCapacityError();
     }
     this.seen.set(event.id, fingerprint);
     try {
