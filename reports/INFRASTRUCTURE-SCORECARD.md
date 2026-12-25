@@ -1,7 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `b7134da` · **Unit:** 1066/1066 · **Production integration:** 116/116 · **Branch:**
-`monkey/infra-scorecard6` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-25 IST · **Canonical:** `1adb852` · **Unit:** 1232/1232 (172 files, at `1adb852`) · **Production integration:** 116/116 at `b7134da` via harness (not re-run at `1adb852`; see record below) · **Branch:**
+`monkey/scorecard-method` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -9,9 +9,16 @@
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented: 72.5/100 weighted points = 72.5%.**
-- **Infrastructure verified (subsystem evidence): 46.1/100 = 46.1%.**
-  Subsystem evidence is not phase verification and not deployment.
+- **Infrastructure implemented (internal estimate, method v1 below): 74.3/100 weighted points = 74.3%.**
+- **Infrastructure subsystem-verified (internal estimate, method v1 below): 47.4/100 = 47.4%.**
+  Never shorten subsystem-verified to "verified". Subsystem evidence is not phase verification and not deployment.
+- **Prior figures 72.5/100 and 46.1/100 at `b7134da` were internal estimates**:
+  weights were assigned by the Muse scorecard lane on 2026-12-25 (first
+  recorded at `7f071b3`) and were **not frozen before first scoring**, nor
+  mapped point-by-point to the 65 phases. Decimal movement without code
+  change was possible. Method v1 below freezes weights, mapping and rules
+  prospectively from this refresh; it does not retroactively validate
+  earlier decimals.
 - **Commercial launch gates closed: 0/12 = 0%** on the frozen list below.
   No partial credit. Launch remains blocked.
 - **Legal content verified/filled: 0** Level A judgments; content is counted
@@ -31,31 +38,109 @@ are exact.
 | Subsystem | Weight | Implemented | Verified | Weighted impl. | Weighted ver. | Evidence / remaining gap |
 |---|---:|---:|---:|---:|---:|---|
 | App shell / routes | 10 | 86% | 54% | 8.60 | 5.40 | Owner-gated SEO/hreflang, PWA offline shell (legal content not cached), trilingual error boundaries; indexing OFF, many routes over sample/draft data |
-| Auth / identity | 10 | 82% | 52% | 8.20 | 5.20 | Owner identity, public-secret guard, CSP, user-rights interface, API rate-limit keyed by verified uid; live UID pin/MFA/App Check/revocation unproven |
-| Entitlements / billing | 12 | 64% | 40% | 7.68 | 4.80 | Durable adapter + file durable quota store, sandbox lifecycle, plan search-quota fail-closed; no live provider/invoice/GST/refund, payments OFF |
+| Auth / identity | 10 | 84% | 54% | 8.40 | 5.40 | Owner identity, secret guard, CSP, user-rights, verified-uid rate limit, session-revocation watermark + auth freshness (fail-closed); live UID pin/MFA/App Check/durable revocation adapter unproven |
+| Entitlements / billing | 12 | 67% | 42% | 8.04 | 5.04 | Durable adapter, sandbox lifecycle, webhook idempotency/replay quarantine, sandbox invoice/GST model (liveIssuance:false); no live provider/GST filing/refund, payments OFF |
 | Quota / AI guard | 10 | 88% | 60% | 8.80 | 6.00 | Reserve/commit/release, shared quota, file durable quota store, trusted-proxy production harness, verified-uid rate limit, upload refusal; no live cross-instance store, AI OFF |
-| Search | 10 | 54% | 28% | 5.40 | 2.80 | Query parser, index adapter, fail-closed search API route wiring + plan quota; pilot not integrated, no live production index |
-| RAG / AI grounding | 10 | 48% | 26% | 4.80 | 2.60 | Citation grounding/abstention + synthetic 500-question benchmark harness; no real qualified set or frozen-corpus run |
-| Admin | 6 | 73% | 43% | 4.38 | 2.58 | Delegated-admin split, audit hash chain wired into owner gate/governance, admin code-split; rules undeployed, green-CI evidence not recorded here |
+| Search | 10 | 58% | 31% | 5.80 | 3.10 | Query parser, index adapter, fail-closed API + plan quota, signed cursor pagination/facets, dry-run ingestion planner (Level D tombstone/reject); pilot not integrated, no live index, cursor inert without secret |
+| RAG / AI grounding | 10 | 53% | 30% | 5.30 | 3.00 | Citation grounding/abstention, citation verification gate over retrieved chunks, privacy canary oracle (2 quarantine leaks found+fixed), synthetic benchmark harness; provider OFF, no qualified set/frozen-corpus run — "gate"/"oracle" names close no launch gate |
+| Admin | 6 | 74% | 44% | 4.44 | 2.64 | Delegated-admin split, audit hash chain wired, consent/retention ledger interface (dry-run eligibility, deletionPerformed:false); rules undeployed, consent vocabulary mapping owner decision owed |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
 | Accessibility / performance | 8 | 88% | 64% | 7.04 | 5.12 | Axe 0 violations/60 EN-PA-HI combos rerun at c44a264, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 95% | 82% | 5.70 | 4.92 | Unit 1066/1066, production integration 116/116 via harness, security 7/7, dependency checker, budgets; online advisory/emulator-green/live load missing |
-| Deployment / ops | 5 | 62% | 36% | 3.10 | 1.80 | Health, staging/kill switches, backup drill, observability wired (request IDs/API logs, provider OFF), trusted-proxy harness; no live staging/monitoring/backup/load |
-| Data pipeline (infra only) | 5 | 52% | 23% | 2.60 | 1.15 | Corpus freeze/reconciliation/quarantine oracle/read-only view synthetic + Gate 0 legal register template; Gate 0 open, Level A 0, not integrated |
-| **Total** | **100** |  |  | **72.54** | **46.05** | Rounded: **72.5% implemented, 46.1% verified** |
+| Tests / CI | 6 | 96% | 83% | 5.76 | 4.98 | Unit 1232/1232 at 1adb852, production integration 116/116 at b7134da via harness, security 7/7, budgets; integration/build not re-run at 1adb852, online advisory/emulator-green/live load missing |
+| Deployment / ops | 5 | 64% | 37% | 3.20 | 1.85 | Health, staging/kill switches, backup drill, observability wired, ops alerting interface (provider OFF/no-send, unwired to call sites); no live staging/monitoring/backup/load |
+| Data pipeline (infra only) | 5 | 54% | 24% | 2.70 | 1.20 | Corpus freeze/reconciliation/read-only view synthetic, Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared); Gate 0 open, Level A 0, not integrated |
+| **Total** | **100** |  |  | **74.32** | **47.41** | Rounded: **74.3% implemented, 47.4% subsystem-verified** (internal estimates, method v1) |
 
-Movement since `c44a264` (71.2% implemented, 44.0% verified) comes only
-from merged slices: full 60-combination EN/PA/HI axe rerun at `c44a264`
-(0 violations), observability wiring (request IDs/API logs, provider OFF),
-audit hash-chain wiring into owner gate/governance actions, API rate-limit
-keyed by verified uid, health-route build fix, and production integration
-harness with trusted proxy + file durable quota store (production
-integration 116/116, unit 1066/1066). File/local durable quota is not a
-live cross-instance store. No launch gate closed: Gate 0, Level A,
-privacy, live store/quota, rules emulator-green, owner live config, live
-billing, pricing/conduct, qualified benchmark, device/Sim sign-off and
-staging/owner release all remain open. Content counts unchanged and
-separate.
+Movement since `b7134da` (72.5/100 implemented, 46.1/100 subsystem-verified,
+both internal estimates — see headline) is credited only to merged slices:
+RAG citation verification gate, signed search cursor pagination + facets,
+webhook idempotency, ops alerting interface, session revocation/auth
+freshness, privacy canary leak oracle (2 real RAG quarantine leaks fixed),
+Gate 0 per-source evidence pack, dry-run index ingestion planner,
+consent/retention ledger interface, sandbox invoice/GST model. Each is an
+implemented claim with stated limits (provider OFF, sandbox/dry-run,
+inert without secrets/adapters); none closes a launch gate and names such
+as "citation gate" or "leak oracle" must not be read as closed gates.
+No launch gate closed: Gate 0, Level A, privacy, live store/quota, rules
+emulator-green, owner live config, live billing, pricing/conduct, qualified
+benchmark, device/Sim sign-off and staging/owner release all remain open.
+Content counts unchanged and separate.
+
+## Scorecard method v1 — frozen prospectively (2026-12-25, at `1adb852`)
+
+Challenge accepted (Knight King's Muse): verified phases 0/65 and launch
+gates 0/12 hold as exact fractions; the weighted percentages did not yet
+hold as register percentages. This section is the register entry.
+
+- **Who assigned weights:** the Muse scorecard lane, 2026-12-25, first
+  recorded at `7f071b3`. Not Babbu, not Knight King, not Sim. **They were
+  not frozen before first scoring.** Figures before this refresh
+  (including 72.5/46.1 at `b7134da`) are internal estimates only.
+- **Frozen from this refresh:** the 12 subsystem weights in the table
+  above (sum 100), the phase mapping below, and these scoring rules.
+  Any change to weights/mapping/rules requires a new method version,
+  restatement of the prior figure under both methods, and backwards
+  movement reported as backwards. No silent reweighting.
+- **Scoring rules:** subsystem implemented/subsystem-verified are integer
+  percents; weighted points = weight x percent / 100; totals rounded to
+  one decimal. Movement credited only for code merged into canonical with
+  tests actually run at a named head. Mock/sample/synthetic/dry-run/
+  sandbox/provider-OFF work is discounted and capped: a subsystem cannot
+  exceed 90% implemented or 70% subsystem-verified while its live
+  dependency (live store, provider, corpus, counsel, device/Sim sign-off)
+  is absent. Subsystem-verified requires test/axe/emulator/legal-language/
+  owner evidence as applicable, named in the evidence column. Sensitivity
+  is about +/-5 points; decimals are arithmetic, not precision. Gate and
+  phase fractions are exact and earn no partial credit from these points.
+- **Mapping to the 65 phases:** many-to-many and indicative only. Points
+  do **not** map 1:1 to phases and cannot move any phase status; phase
+  verification still requires requirement trace, prod-like acceptance,
+  legal/language sign-off, security/entitlement evidence, real data and
+  owner sign-off on a dated commit (currently 0/65).
+
+| Subsystem | Indicative phase ranges (of 65) |
+|---|---|
+| App shell / routes | 1-10, 31-34 |
+| Auth / identity | 1-2, 35, 40 |
+| Entitlements / billing | 33, 55, 63-65 |
+| Quota / AI guard | 35, 55, 62-65 |
+| Search | 41-48 |
+| RAG / AI grounding | 49-55, 62 |
+| Admin | 1-2, 36-39 |
+| i18n EN/PA/HI | 11-30 (language layer only) |
+| Accessibility / performance | 31-32, all guest routes |
+| Tests / CI | cross-cutting, no phase of its own |
+| Deployment / ops | 34-40 |
+| Data pipeline (infra only) | 41-48 (infra only, not content) |
+
+Phases 3-30 and 56-61 (teaching/practice content) have no dedicated
+infrastructure subsystem and earn no points here; that is deliberate —
+content is counted separately below.
+
+## Unit-count jump and integration record
+
+- **Unit 786 -> 1066 -> 1232:** the jump is new test files merged with the
+  slices they lock, not re-counting. Categories added across the
+  2026-12-25 infrastructure run include observability, API rate limiting
+  (incl. verified-uid identity), search adapter/route/quota/cursor,
+  subscriptions/webhooks/invoice, RAG grounding/citation gate, owner
+  identity/session revocation, secret guard, upload security, PWA,
+  route budgets, user rights/consent, axe locks, privacy canary oracle,
+  ingestion planner, Gate 0 evidence pack and scorecard denominators
+  (172 unit files at `1adb852`). Exact per-head counts are in
+  `reports/TEST-RESULTS.md`; 1066/1066 was at `b7134da`, 1232/1232 at
+  `1adb852`.
+- **Production integration 116/116:** first production run was
+  47 pass / 69 fail because guarded API routes correctly fail-closed 503
+  without trusted-proxy identity and a durable shared quota store. The
+  harness (`scripts/run-production-integration.mjs`) adds a loopback
+  trusted proxy (strips client forwarded headers) plus a single-host
+  file durable quota store behind every opt-in at once; with it,
+  integration is 116/116 at `b7134da`, and direct production without the
+  harness still returns 503 including with spoofed forwarded headers.
+  The file store is integration-only, not a commercial backend.
+  Integration and production build were **not re-run at `1adb852`** in
+  this refresh; quoting 116/116 must carry its `b7134da` head.
 
 ## Phase denominator (65)
 
