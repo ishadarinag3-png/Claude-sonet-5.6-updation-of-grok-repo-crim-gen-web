@@ -1,6 +1,6 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `d57c6e4` · **Unit:** 1355/1355 (181 files, manager-run at `d57c6e4`); **security:** 7/7; **typecheck:** pass (manager-run at `d57c6e4`) · **Production integration:** 116/116 at `b7134da` via harness (not re-run since; see record below) · **Branch:**
+**Refresh:** 2026-12-25 IST · **Canonical:** `d57c6e4` · **Unit:** 1355/1355 (181 files, manager-run at `d57c6e4`); **security:** 7/7; **typecheck:** pass (manager-run at `d57c6e4`) · **Production integration:** 116/116 at `158f663` via harness, manager re-run 2026-12-25 after production build pass (previously 116/116 at `b7134da`; see record below) · **Branch:**
 `monkey/infra-scorecard7` (branch only; not merged, not deployed)
 
 ## Headline — never blended
@@ -46,7 +46,7 @@ are exact.
 | Admin | 6 | 74% | 44% | 4.44 | 2.64 | Delegated-admin split, audit hash chain wired, consent/retention ledger interface (dry-run eligibility, deletionPerformed:false); rules undeployed, consent vocabulary mapping owner decision owed |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
 | Accessibility / performance | 8 | 88% | 64% | 7.04 | 5.12 | Axe 0 violations/60 EN-PA-HI combos rerun at c44a264, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 97% | 83% | 5.82 | 4.98 | Unit 1355/1355 (181 files) + security 7/7 + typecheck pass, manager-run at d57c6e4; production integration 116/116 at b7134da via harness, not re-run since; CI workflow has emulator jobs (Java 21) but no recorded green CI run at a named head and no local Java — emulator/rules gate stays open, no proof claimed; online advisory/live load missing |
+| Tests / CI | 6 | 97% | 83% | 5.82 | 4.98 | Unit 1355/1355 (181 files) + security 7/7 + typecheck pass, manager-run at d57c6e4; production integration 116/116 re-run at 158f663 via harness after build pass (manager-run); CI workflow has emulator jobs (Java 21) but no recorded green CI run at a named head and no local Java — emulator/rules gate stays open, no proof claimed; online advisory/live load missing |
 | Deployment / ops | 5 | 72% | 44% | 3.60 | 2.20 | Health, staging/kill switches, backup drill, observability wired, ops alerting now wired fail-closed to call sites: health/API error paths, quota-store failure, auth-failure spike, webhook failure + signature-rejection spike, search failure, AI provider + RAG gate failure (all provider OFF/no-send, no double-alert); no live staging/monitoring/alert delivery/backup/load |
 | Data pipeline (infra only) | 5 | 54% | 24% | 2.70 | 1.20 | Corpus freeze/reconciliation/read-only view synthetic, Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared); Gate 0 open, Level A 0, not integrated |
 | **Total** | **100** |  |  | **75.64** | **48.40** | Rounded: **75.6% implemented, 48.4% subsystem-verified** (internal estimates, method v1) |
@@ -160,9 +160,13 @@ content is counted separately below.
   integration is 116/116 at `b7134da`, and direct production without the
   harness still returns 503 including with spoofed forwarded headers.
   The file store is integration-only, not a commercial backend.
-  Production integration was **not re-run since `b7134da`** — not at
-  `1adb852` and not at `d57c6e4`; quoting 116/116 must carry its
-  `b7134da` head and this caveat.
+  Production integration was not re-run at `1adb852` or `d57c6e4`, but
+  was **re-run by the manager at `158f663`** (2026-12-25, after a
+  production build pass): **116 pass / 0 fail, 29 files**, exit 0.
+  Quoting 116/116 must carry its head (`158f663` current, `b7134da`
+  prior) and the harness caveat above. No percentage movement is
+  claimed for the re-run; tests/CI subsystem-verified stays 83% while
+  emulator/rules proof and live load remain absent.
 - **Emulator/rules:** the CI workflow (`.github/workflows/clpav4-quality.yml`)
   contains Firestore emulator jobs (Java 21: backup/restore drill,
   delegated-admin rules behavioural tests, auth recovery), but there is

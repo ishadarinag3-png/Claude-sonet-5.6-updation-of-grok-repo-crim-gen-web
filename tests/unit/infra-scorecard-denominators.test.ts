@@ -30,7 +30,7 @@ describe('infrastructure scorecard exact denominators', () => {
     assert.ok(scorecard.includes('Never shorten subsystem-verified'));
     assert.ok(scorecard.includes('Mapping to the 65 phases'));
     assert.ok(scorecard.includes('1355/1355'));
-    assert.ok(scorecard.includes('116/116 at `b7134da`'));
+    assert.ok(scorecard.includes('116/116 at `158f663`'));
   });
 
   it('phase distribution denominator is 65 and content stays separate', () => {

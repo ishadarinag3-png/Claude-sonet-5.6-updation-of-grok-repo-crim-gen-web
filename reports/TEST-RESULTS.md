@@ -548,3 +548,17 @@ Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATE
 ## Scorecard refresh 2026-12-25 at d57c6e4
 
 Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 75.6/100, subsystem-verified 48.4/100 — internal estimates under frozen method v1 in INFRASTRUCTURE-SCORECARD.md (was 74.3/47.4 at 1adb852). Manager-run at d57c6e4: unit 1355/1355 (181 files), security 7/7, typecheck pass. Production integration 116/116 was at b7134da via harness, NOT re-run since — carry that caveat exactly. Emulator/rules: CI workflow has emulator jobs (Java 21) but no recorded green CI run at a named head and no local Java — gate stays open, no proof claimed. Content separate/unchanged: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF, Bob 0 commits. See INFRASTRUCTURE-SCORECARD.md.
+
+## Production integration re-run 2026-12-25 at 158f663
+
+Manager-run after merging ops-alert polish (`6e2caf9`, merge `158f663`):
+unit **1363/1363** (182 files), security **7/7**, typecheck pass,
+production build pass, then `node scripts/run-production-integration.mjs
+--port 3317`: **116 pass / 0 fail, 29 files**, exit 0. This supersedes
+the "not re-run since b7134da" caveat; the harness caveat stands
+(loopback trusted proxy + single-host file quota store, integration
+only, not a commercial backend; direct production without harness
+still fails closed 503). Emulator/rules proof still absent (CI jobs
+exist, no recorded green CI at a named head, no local Java). Phases
+0/65 verified, launch gates 0/12, Gate 0 open, Level A 0, payments/
+external AI OFF, rules undeployed, Bob 0 commits.
