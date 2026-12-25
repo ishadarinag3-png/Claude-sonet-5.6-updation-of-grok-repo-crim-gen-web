@@ -2,9 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { ArrowRight, BookOpen, CheckCircle2, Search } from 'lucide-react';
-import { db } from '@/lib/firebase';
 import { ACADEMY_COURSE_METADATA, type CourseMetadata } from '@/lib/course-metadata';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
@@ -130,12 +128,18 @@ export function CoursesDirectoryClient() {
 
   useEffect(() => {
     let cancelled = false;
-    const q = query(
-      collection(db, 'courses'),
-      where('status', '==', 'published'),
-      limit(30)
-    );
-    getDocs(q)
+    // Lazy: Firestore stays out of /courses First Load JS; bundled
+    // canonical modules render first, published owner courses merge in.
+    import('@/lib/public-firestore-client')
+      .then(({ publicFirestoreClient: fs }) =>
+        fs.getDocs(
+          fs.query(
+            fs.collection(fs.db, 'courses'),
+            fs.where('status', '==', 'published'),
+            fs.limit(30)
+          )
+        )
+      )
       .then((snap) => {
         if (cancelled || snap.empty) return;
         const rows: CustomCourseRow[] = [];

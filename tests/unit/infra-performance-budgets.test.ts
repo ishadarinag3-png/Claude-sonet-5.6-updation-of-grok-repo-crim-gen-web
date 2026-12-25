@@ -38,10 +38,34 @@ test('route bundle budgets exist, cover guest routes and gate CI after build', (
   for (const route of ['/page', '/pricing/page', '/judgments/page', '/courses/page', '/judgment-search/page', '/daily-judgments/page']) {
     assert.ok(script.includes(`'${route}'`), route);
   }
+  // Ratchet: budgets must stay near the lazy-Firestore measurements
+  // (judgments 233, courses 168, daily-judgments 178 gzip kB), not the
+  // old static-Firestore ceilings (430/365/375).
+  for (const [route, ceiling] of [['/judgments/page', 250], ['/courses/page', 180], ['/daily-judgments/page', 190]] as const) {
+    const m = script.match(new RegExp(`'${route}': (\\d+)`));
+    assert.ok(m && Number(m[1]) <= ceiling, `${route} budget ${m?.[1]} > ${ceiling}`);
+  }
   assert.match(script, /app-build-manifest\.json/);
   assert.match(script, /gzip/);
   const ci = read('.github/workflows/clpav4-quality.yml');
   const buildAt = ci.indexOf('bun run build');
   const budgetAt = ci.indexOf('check-route-budgets');
   assert.ok(buildAt >= 0 && budgetAt > buildAt, 'budget gate runs after production build');
+});
+
+test('judgments/courses/daily guest components lazy-load Firestore', () => {
+  for (const file of [
+    'components/JudgmentsPortalClient.tsx',
+    'components/CoursesDirectoryClient.tsx',
+    'components/PublicCourtStatusDesk.tsx',
+  ]) {
+    const src = read(file);
+    assert.ok(!/^import \{[^}]*\} from 'firebase\//m.test(src), `${file} static firebase value import`);
+    assert.ok(!/^import \{[^}]*\} from '@\/lib\/firebase'/m.test(src), `${file} static lib/firebase import`);
+    assert.ok(!/^import \{[^}]*\} from '@\/lib\/read-pages'/m.test(src), `${file} static read-pages import`);
+    assert.match(src, /import\('@\/lib\/public-firestore-client'\)/, `${file} lazy public firestore client`);
+  }
+  const client = read('lib/public-firestore-client.ts');
+  assert.match(client, /from 'firebase\/firestore'/);
+  assert.match(client, /readPages/);
 });

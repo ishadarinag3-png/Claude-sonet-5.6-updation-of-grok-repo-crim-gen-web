@@ -40,3 +40,35 @@ Remaining: `/judgments`, `/courses`, `/daily-judgments` page components
 still static-import Firestore themselves (+2 kB gzip is the provider
 loader) — next slimming target. No Lighthouse/Core Web Vitals, device or
 load-test claim is made from bundle numbers alone.
+
+## 2026-12-25 infrastructure slice 2 — lazy Firestore in judgments/courses/daily
+
+Measured with production `next build` (exit 0) at canonical `6e1d12b`,
+then after this slice. First Load JS (Next build table) / gzip JS from
+`.next/app-build-manifest.json` via `scripts/check-route-budgets.mjs`:
+
+| Route | Before First Load | After First Load | Gzip before | Gzip after |
+|---|---|---|---|---|
+| `/judgments` | 427 kB | 238 kB | 418 kB | 233 kB |
+| `/courses` | 361 kB | 172 kB | 353 kB | 168 kB |
+| `/daily-judgments` | 371 kB | 182 kB | 363 kB | 178 kB |
+
+Root cause: `JudgmentsPortalClient`, `CoursesDirectoryClient` and
+`PublicCourtStatusDesk` (used by `/daily-judgments` and `/judgments`)
+statically imported `firebase/firestore` + `lib/firebase` (which also
+pulls Auth), so Firestore shipped in First Load JS even though every
+read happens in a mount effect and bundled fallback content renders
+first. Fix: new `lib/public-firestore-client.ts` lazy entry point
+(named imports, tree-shaking preserved, mirroring
+`lib/academy-firebase-client.ts`); the three components
+dynamic-import it inside their effects / reader-alert save handler.
+Behaviour, design, content and languages unchanged: same queries,
+limits, fallbacks and error feedback once the chunk loads; a failed
+chunk load lands in the same catch/fallback paths as a failed read.
+Route budgets ratcheted to measured + ~5% (judgments 245, courses
+177, daily-judgments 187 gzip kB) and locked by unit test.
+
+Remaining: other routes (lesson detail, precedents, practice lab,
+admin) still static-import Firestore — not guest-budgeted routes.
+No Lighthouse/Core Web Vitals, device or load-test claim is made from
+bundle numbers alone.
