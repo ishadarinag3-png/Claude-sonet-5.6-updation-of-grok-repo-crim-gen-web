@@ -15,7 +15,10 @@ firebase emulators:exec --project demo-clpa-rules --only firestore \
 
 `firebase` is the repo-pinned firebase-tools (`node_modules/.bin/firebase`).
 CI runs this in `.github/workflows/clpav4-quality.yml`
-("Delegated-admin Firestore rules behavioural tests").
+("Delegated-admin Firestore rules behavioural tests") on pushes to
+`clpav4`, `muse/**` and `monkey/**`, on pull requests, and on manual
+dispatch — previously only `clpav4` pushes triggered it, so Monkey/Muse
+branch work had no emulator proof gate.
 
 ## Coverage
 
@@ -24,8 +27,14 @@ asymmetry pinned), identity edges (unverified owner, role-only admin, grant
 email mismatch, case-insensitive owner email), admin grant lifecycle and
 revocation, corrections (reporter/owner only, owner-only update/delete),
 source registry (delegated draft-only, public active read), audit events
-(delegated write-only; actor spoofing, backdating, extra keys, update and
-delete denied), court adapters owner-only, default-deny, invalid IDs.
+(delegated write-only; actor spoofing, backdating/future-dating, extra keys,
+update and delete denied), court adapters owner-only, default-deny, invalid
+IDs, delegated draft-only judgments/courses/roadmap stages (cannot publish,
+edit or delete published), delegated cannot publish/approve precedents, study
+notices, content revisions or intake items, reviewer-uid forgery at create
+denied on editorial collections (self-attribution allowed), https-only
+judgment official/pdf URLs, and commercial plans/subscriptions/orgs
+(server-written only, own-record/org IDOR denied).
 
 Manager 36B staged fix: reporter `reviewerNotes` pre-fill at correction
 creation is now denied; delegated audit creation is scoped by action/entity

@@ -18,6 +18,15 @@ const correction = (uid, extra = {}) => ({ targetType: 'judgment', targetId: 'j1
 const source = (uid, status = 'draft') => ({ sourceId: 'src1', issuer: 'PHHC', jurisdiction: 'Punjab', sourceClass: 'primary_official', officialUrl: 'https://example.gov.in/', permissions: 'link only', verificationDate: '2026-01-01', healthStatus: 'healthy', status, updatedByUid: uid, createdAt: past, updatedAt: past });
 const audit = (u, extra = {}) => ({ actorUid: u.uid, actorEmail: u.email, action: 'update', entityType: 'sourceRegistry', entityId: 'src1', summary: 'Updated source registry', createdAt: serverTimestamp(), ...extra });
 
+const judgment = (uid, status = 'draft', extra = {}) => ({ slug: 'test-judgment', caseTitle: 'Test v State', citation: '2026 Test 1', courtName: 'Punjab and Haryana High Court', bench: 'Division Bench', decisionDate: '2026-01-01', statutes: ['BNSS'], headnote: 'Headnote text here', fullSummary: 'Full summary text here', status, isSample: true, authorUid: uid, createdAt: past, updatedAt: past, ...extra });
+const course = (uid, status = 'draft') => ({ slug: 'test-course', moduleNumber: 1, title: 'Test Course', subjectTag: 'Criminal', summary: 'Course summary text', status, orderIndex: 1, authorUid: uid, createdAt: past, updatedAt: past });
+const roadmap = (uid, status = 'draft') => ({ stageCode: 'S01', orderIndex: 1, title: 'Test Stage', officeResponsible: 'Court Office', status, authorUid: uid, createdAt: past, updatedAt: past });
+const precedent = (uid, id, reviewState = 'draft', extra = {}) => ({ precedentId: id, slug: 'test-precedent', court: 'Supreme Court', caseTypeNumberYear: 'Crl A 1 of 2026', title: 'Test Precedent', decisionDate: '2026-01-01', coram: 'Two Judges', applicableLaw: ['BNSS'], facts: 'Facts of the case here', issues: 'Issues in the case', petitionerArguments: 'Petitioner said', respondentArguments: 'Respondent said', reasoning: 'Reasoning of the court', ratio: 'Ratio of the case', disposition: 'Allowed', pinpoints: [{ para: 1 }], subsequentTreatment: 'Not checked yet', reviewedBindingStatus: 'sample_preview_unverified', punjabRelevance: 'Relevant in Punjab', unavailableFields: [], redactedOrConfidential: false, collectionTag: 'recent_order', revisionLabel: 'v1', reviewState, isSample: true, authorUid: uid, createdAt: past, updatedAt: past, ...extra });
+const notice = (uid, id, editorialStatus = 'pending_review', extra = {}) => ({ noticeId: id, targetType: 'precedent', targetId: 'prec1', targetTitle: 'Test Precedent', changeType: 'textual_correction', revisionFrom: 'v1', revisionTo: 'v2', summary: 'Summary of change here', affectedLessons: [], affectedTranslations: [], affectedDiagrams: [], editorialStatus, authorUid: uid, createdAt: past, updatedAt: past, ...extra });
+const revision = (uid, status = 'draft', extra = {}) => ({ targetType: 'judgment', targetId: 'j1', versionLabel: 'v2', title: 'Revision title', changeSummary: 'Change summary text here', status, authorUid: uid, createdAt: past, updatedAt: past, ...extra });
+const intake = (uid, id, intakeStatus = 'staged_pending_review') => ({ intakeId: id, adapterId: 'phhc-adapter', tabKey: 'phhc', courtCode: 'PHHC', courtName: 'Punjab and Haryana High Court', documentClass: 'judgment', slug: 'intake-judgment', caseTitle: 'Intake v State', citation: '2026 Intake 1', caseNumbers: [], bench: 'Division Bench', decisionDate: '2026-01-01', statutes: ['BNSS'], headnote: 'Headnote text here', fullSummary: 'Full summary text here', officialSourceUrl: 'https://highcourtchd.gov.in/', contentHash: 'a'.repeat(64), canonicalKey: 'intake-key-1', revisionNumber: 1, isSample: true, affectedLessonSlugs: [], intakeStatus, authorUid: uid, createdAt: past, updatedAt: past });
+const nowFields = (doc) => ({ ...doc, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-clpa-rules',
@@ -32,7 +41,15 @@ beforeEach(async () => {
   // build (same for PUT :securityRules). Reseed by overwriting fixtures rules-disabled instead.
   await env.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
-    for (const [col, id] of [['admins', OTHER.uid], ['admins', 'ghostUid'], ['corrections', 'corr2'], ['corrections', 'corr3'], ['corrections', 'corr4'], ['corrections', 'corr5'], ['sourceRegistry', 'src2'], ['sourceRegistry', 'src3'], ['sourceRegistry', 'src9'], ['auditEvents', 'ev2'], ['auditEvents', 'ev3'], ['auditEvents', 'ev4'], ['auditEvents', 'ev5'], ['auditEvents', 'ev6'], ['auditEvents', 'ev7'], ['auditEvents', 'ev8'], ['auditEvents', 'ev9'], ['auditEvents', 'ev10'], ['auditEvents', 'ev11'], ['auditEvents', 'ev12'], ['auditEvents', 'ev13'], ['auditEvents', 'ev14'], ['unknownCollection', 'x1']]) {
+    for (const [col, id] of [['admins', OTHER.uid], ['admins', 'ghostUid'], ['corrections', 'corr2'], ['corrections', 'corr3'], ['corrections', 'corr4'], ['corrections', 'corr5'], ['sourceRegistry', 'src2'], ['sourceRegistry', 'src3'], ['sourceRegistry', 'src9'], ['auditEvents', 'ev2'], ['auditEvents', 'ev3'], ['auditEvents', 'ev4'], ['auditEvents', 'ev5'], ['auditEvents', 'ev6'], ['auditEvents', 'ev7'], ['auditEvents', 'ev8'], ['auditEvents', 'ev9'], ['auditEvents', 'ev10'], ['auditEvents', 'ev11'], ['auditEvents', 'ev12'], ['auditEvents', 'ev13'], ['auditEvents', 'ev14'], ['unknownCollection', 'x1'],
+      ...['jDraftNew','jPubNew','jBadUrl'].map(id=>['judgments',id]),
+      ...['cDraftNew','cPubNew'].map(id=>['courses',id]),
+      ...['rDraftNew','rPubNew'].map(id=>['roadmapStages',id]),
+      ...['precNew','precApproved','precForged','precSelf'].map(id=>['precedents',id]),
+      ...['noticeNew','noticeApproved','noticeForged','noticeSelf'].map(id=>['studyChangeNotices',id]),
+      ...['revNew','revApproved','revForged','revSelf'].map(id=>['contentRevisions',id]),
+      ...['intakeNew','intakeApproved'].map(id=>['intakeItems',id]),
+      ['auditEvents','ev15'],['auditEvents','ev16'],['plans','advocate'],['subscriptions','subNew']]) {
       await deleteDoc(doc(db, col, id));
     }
     await setDoc(doc(db, 'users', OWNER.uid), profile(OWNER, 'admin'));
@@ -46,6 +63,21 @@ beforeEach(async () => {
     await setDoc(doc(db, 'sourceRegistry', 'src1'), source(DELEG.uid, 'draft'));
     await setDoc(doc(db, 'sourceRegistry', 'srcActive'), { ...source(OWNER.uid, 'active'), sourceId: 'srcActive' });
     await setDoc(doc(db, 'auditEvents', 'ev1'), { ...audit(DELEG), createdAt: past });
+    await setDoc(doc(db, 'judgments', 'jDraft'), judgment(DELEG.uid, 'draft'));
+    await setDoc(doc(db, 'judgments', 'jPublished'), { ...judgment(OWNER.uid, 'published'), slug: 'published-judgment' });
+    await setDoc(doc(db, 'courses', 'courseDraft'), course(DELEG.uid, 'draft'));
+    await setDoc(doc(db, 'courses', 'coursePublished'), { ...course(OWNER.uid, 'published'), slug: 'published-course' });
+    await setDoc(doc(db, 'roadmapStages', 'stageDraft'), roadmap(DELEG.uid, 'draft'));
+    await setDoc(doc(db, 'roadmapStages', 'stagePublished'), roadmap(OWNER.uid, 'published'));
+    await setDoc(doc(db, 'precedents', 'precDraft'), precedent(DELEG.uid, 'precDraft', 'draft'));
+    await setDoc(doc(db, 'precedents', 'precApprovedSeed'), precedent(OWNER.uid, 'precApprovedSeed', 'approved'));
+    await setDoc(doc(db, 'studyChangeNotices', 'noticeDraft'), notice(DELEG.uid, 'noticeDraft'));
+    await setDoc(doc(db, 'contentRevisions', 'revDraft'), revision(DELEG.uid, 'draft'));
+    await setDoc(doc(db, 'intakeItems', 'intakeDraft'), intake(DELEG.uid, 'intakeDraft'));
+    await setDoc(doc(db, 'plans', 'free'), { id: 'free', version: 1, status: 'published', name: { en: 'Free' }, tagline: { en: 'Preview' }, prices: [{ amount: 0 }], trialDays: 0, seatsIncluded: 1, features: [], quotas: {}, visibility: 'public', mode: 'preview', paymentProcessingEnabled: false, paidAiEnabled: false, updatedByUid: OWNER.uid, createdAt: past, updatedAt: past });
+    await setDoc(doc(db, 'subscriptions', 'sub1'), { ownerUid: LEARN.uid, planId: 'free', status: 'preview' });
+    await setDoc(doc(db, 'orgs', 'org1'), { name: 'Chamber', memberUids: [LEARN.uid] });
+    await setDoc(doc(db, 'orgs', 'org1', 'members', LEARN.uid), { uid: LEARN.uid, role: 'member', status: 'active' });
     await setDoc(doc(db, 'courtAdapters', 'ca1'), { any: 'thing' });
   });
 });
@@ -152,4 +184,70 @@ test('court adapters owner-only; default deny; invalid ids', async () => {
   await assertFails(setDoc(doc(ctx(OWNER), 'unknownCollection', 'x1'), { a: 1 }));
   await assertFails(getDoc(doc(ctx(OWNER), 'auditEvents', 'bad id!')));
   assert.ok(true);
+});
+
+
+test('delegated draft-only: judgments/courses/roadmap cannot publish, edit or delete published', async () => {
+  await assertSucceeds(getDoc(doc(guest(), 'judgments', 'jPublished')));
+  await assertFails(getDoc(doc(guest(), 'judgments', 'jDraft')));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'judgments', 'jDraftNew'), nowFields(judgment(DELEG.uid, 'draft'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'judgments', 'jPubNew'), nowFields(judgment(DELEG.uid, 'published'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'judgments', 'jDraft'), { status: 'published', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'judgments', 'jPublished'), { headnote: 'Tampered headnote text', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(ctx(DELEG), 'judgments', 'jPublished')));
+  await assertFails(setDoc(doc(ctx(DELEG), 'judgments', 'jBadUrl'), nowFields(judgment(DELEG.uid, 'draft', { officialSourceUrl: 'javascript:alert(1)' }))));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'courses', 'cDraftNew'), nowFields(course(DELEG.uid, 'draft'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'courses', 'cPubNew'), nowFields(course(DELEG.uid, 'published'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'courses', 'courseDraft'), { status: 'published', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(ctx(DELEG), 'courses', 'coursePublished')));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'roadmapStages', 'rDraftNew'), nowFields(roadmap(DELEG.uid, 'draft'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'roadmapStages', 'rPubNew'), nowFields(roadmap(DELEG.uid, 'published'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'roadmapStages', 'stageDraft'), { status: 'published', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(ctx(DELEG), 'roadmapStages', 'stagePublished')));
+});
+
+test('delegated cannot publish precedent/study notice/content revision/intake', async () => {
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'precedents', 'precNew'), nowFields(precedent(DELEG.uid, 'precNew', 'draft'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'precedents', 'precApproved'), nowFields(precedent(DELEG.uid, 'precApproved', 'approved'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'precedents', 'precDraft'), { reviewState: 'approved', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'precedents', 'precApprovedSeed'), { title: 'Tampered Precedent', updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'studyChangeNotices', 'noticeNew'), nowFields(notice(DELEG.uid, 'noticeNew'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'studyChangeNotices', 'noticeApproved'), nowFields(notice(DELEG.uid, 'noticeApproved', 'approved'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'studyChangeNotices', 'noticeDraft'), { editorialStatus: 'approved', updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'contentRevisions', 'revNew'), nowFields(revision(DELEG.uid, 'draft'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'contentRevisions', 'revApproved'), nowFields(revision(DELEG.uid, 'approved'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'contentRevisions', 'revDraft'), { status: 'approved', updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'intakeItems', 'intakeNew'), nowFields(intake(DELEG.uid, 'intakeNew'))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'intakeItems', 'intakeApproved'), nowFields(intake(DELEG.uid, 'intakeApproved', 'approved_published'))));
+  await assertFails(updateDoc(doc(ctx(DELEG), 'intakeItems', 'intakeDraft'), { intakeStatus: 'approved_published', updatedAt: serverTimestamp() }));
+});
+
+test('reviewer forgery at create denied; self-attribution allowed', async () => {
+  await assertFails(setDoc(doc(ctx(DELEG), 'precedents', 'precForged'), nowFields(precedent(DELEG.uid, 'precForged', 'draft', { reviewerUid: OWNER.uid }))));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'precedents', 'precSelf'), nowFields(precedent(DELEG.uid, 'precSelf', 'draft', { reviewerUid: DELEG.uid }))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'studyChangeNotices', 'noticeForged'), nowFields(notice(DELEG.uid, 'noticeForged', 'pending_review', { reviewerUid: OWNER.uid }))));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'studyChangeNotices', 'noticeSelf'), nowFields(notice(DELEG.uid, 'noticeSelf', 'pending_review', { reviewerUid: DELEG.uid }))));
+  await assertFails(setDoc(doc(ctx(DELEG), 'contentRevisions', 'revForged'), nowFields(revision(DELEG.uid, 'draft', { reviewerUid: OWNER.uid, reviewNotes: 'Owner approved this' }))));
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'contentRevisions', 'revSelf'), nowFields(revision(DELEG.uid, 'draft', { reviewerUid: DELEG.uid }))));
+});
+
+test('commercial docs server-written only; own-record and org IDOR denied', async () => {
+  await assertSucceeds(getDoc(doc(guest(), 'plans', 'free')));
+  await assertFails(setDoc(doc(ctx(DELEG), 'plans', 'advocate'), { id: 'advocate' }));
+  await assertSucceeds(getDoc(doc(ctx(LEARN), 'subscriptions', 'sub1')));
+  await assertFails(getDoc(doc(ctx(OTHER), 'subscriptions', 'sub1')));
+  await assertFails(getDoc(doc(ctx(DELEG), 'subscriptions', 'sub1')));
+  await assertFails(setDoc(doc(ctx(LEARN), 'subscriptions', 'subNew'), { ownerUid: LEARN.uid, planId: 'advocate' }));
+  await assertFails(updateDoc(doc(ctx(LEARN), 'subscriptions', 'sub1'), { planId: 'advocate' }));
+  await assertFails(deleteDoc(doc(ctx(OWNER), 'subscriptions', 'sub1')));
+  await assertSucceeds(getDoc(doc(ctx(LEARN), 'orgs', 'org1')));
+  await assertFails(getDoc(doc(ctx(OTHER), 'orgs', 'org1')));
+  await assertFails(getDoc(doc(ctx(DELEG), 'orgs', 'org1')));
+  await assertFails(updateDoc(doc(ctx(LEARN), 'orgs', 'org1', 'members', LEARN.uid), { role: 'admin' }));
+});
+
+test('audit future-dating and out-of-scope delete action denied', async () => {
+  const future = Timestamp.fromDate(new Date(Date.now() + 86400000));
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev15'), { ...audit(DELEG), createdAt: future }));
+  await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev16'), audit(DELEG, { action: 'delete', summary: 'Deleted source registry entry' })));
 });
