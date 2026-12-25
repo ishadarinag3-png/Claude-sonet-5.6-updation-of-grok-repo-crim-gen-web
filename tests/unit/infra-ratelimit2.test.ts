@@ -30,11 +30,11 @@ const AI_ROUTES = [
 const EXEMPT_ROUTES = ['app/api/health/route.ts'];
 
 describe('rate-limit migration inventory (infra-ratelimit2)', () => {
-  it('inventory is exact: 42 routes = 36 guarded + 5 AI + 1 exempt health', () => {
+  it('inventory is exact: 43 routes = 37 guarded + 5 AI + 1 exempt health', () => {
     const all = routeFiles();
-    assert.equal(all.length, 42, all.join('\n'));
+    assert.equal(all.length, 43, all.join('\n'));
     const guarded = all.filter((f) => !AI_ROUTES.includes(f) && !EXEMPT_ROUTES.includes(f));
-    assert.equal(guarded.length, 36);
+    assert.equal(guarded.length, 37);
     for (const f of [...AI_ROUTES, ...EXEMPT_ROUTES]) assert.ok(all.includes(f), f);
   });
 

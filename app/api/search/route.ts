@@ -1,4 +1,5 @@
 import { handleSearchRequest } from '@/lib/search/search-route.server';
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 
 /**
  * Judgment search over the search index adapter boundary.
@@ -11,9 +12,9 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  return handleSearchRequest(request);
+  return withApiRateLimit(request, {}, () => handleSearchRequest(request));
 }
 
 export async function POST(request: Request) {
-  return handleSearchRequest(request);
+  return withApiRateLimit(request, {}, () => handleSearchRequest(request));
 }

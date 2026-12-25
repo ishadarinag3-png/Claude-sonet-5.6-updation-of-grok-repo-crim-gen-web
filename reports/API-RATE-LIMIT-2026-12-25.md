@@ -49,7 +49,7 @@ Level A 0, verified phases 0/65.
 
 ## Migration completed (infra-ratelimit2, canonical `2153ca0`)
 
-Exact inventory: **42 API routes = 36 guarded + 5 AI + 1 exempt**.
+Exact inventory: **43 API routes = 37 guarded + 5 AI + 1 exempt**.
 
 - Guarded (36): the 2 representative routes above plus 34 migrated in this
   slice — advanced-legal-tutor, advocate-diary, bilingual-audio-parity,
@@ -71,7 +71,7 @@ Exact inventory: **42 API routes = 36 guarded + 5 AI + 1 exempt**.
 - Identity remains trusted-proxy IP (hashed) or dev/test anon bucket;
   verified-uid identity is not yet passed by authenticated routes, so
   authenticated callers share the IP bucket until that wiring lands.
-- Production consequence, unchanged and deliberate: **all 36 guarded routes
+- Production consequence, unchanged and deliberate: **all 37 guarded routes
   fail closed 503 in production** until a durable shared store adapter and
   trusted-proxy configuration land. No deployment, payments/external AI
   OFF, rules undeployed, Gate 0 open, Level A 0, phases 0/65 verified.
