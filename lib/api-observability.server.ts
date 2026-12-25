@@ -8,6 +8,7 @@ import {
   getDefaultAlertDispatcher,
   type AlertDispatcher,
 } from './ops-alerting.server';
+import { isExpectedExternalAiOffOutcome } from './external-ai-disabled';
 
 /**
  * API-route observability wiring (server-only).
@@ -30,7 +31,13 @@ import {
  * warning on a 5xx response, critical on a handler throw. The health
  * probe's own 503 is exempt from the generic alert — the health route
  * raises the dedicated health_degradation alert for it instead, so one
- * degradation is not double-counted. Client errors raise no alert.
+ * degradation is not double-counted. The expected external-AI-OFF 503
+ * on an AI route is likewise exempt (exact sole-key error marker, see
+ * lib/external-ai-disabled.ts): AI being OFF pending owner
+ * authorization is the designed state, not a server fault, and the
+ * provider-failure hook already stays silent for it. Every other 5xx
+ * — including quota/guard 503s on the same AI routes — alerts as
+ * before. Client errors raise no alert.
  */
 
 export interface ApiObservabilityOptions {
@@ -53,6 +60,26 @@ function resolveLogger(options?: ApiObservabilityOptions): ObservabilityLogger {
     );
   }
   return defaultLogger;
+}
+
+/**
+ * True only for the exact expected external-AI-OFF 503 outcome. Reads a
+ * clone so the caller's response body is never consumed or changed;
+ * any clone/parse failure fails toward alerting (not exempt).
+ */
+async function isExpectedAiOffResponse(
+  pathname: string,
+  response: Response
+): Promise<boolean> {
+  if (response.status !== 503 || !pathname.startsWith('/api/ai/')) {
+    return false;
+  }
+  try {
+    const body: unknown = await response.clone().json();
+    return isExpectedExternalAiOffOutcome(pathname, response.status, body);
+  } catch {
+    return false;
+  }
 }
 
 function pathnameOf(req: Request): string {
@@ -88,7 +115,10 @@ export async function withApiObservability(
         requestId,
         context,
       });
-      if (pathname !== '/api/health') {
+      if (
+        pathname !== '/api/health' &&
+        !(await isExpectedAiOffResponse(pathname, response))
+      ) {
         await alertOnApiServerError(
           { method, pathname, status: response.status },
           options?.alertDispatcher ?? getDefaultAlertDispatcher()
