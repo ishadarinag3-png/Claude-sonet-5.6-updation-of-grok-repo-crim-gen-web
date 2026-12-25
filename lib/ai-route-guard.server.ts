@@ -19,6 +19,14 @@ import {
   verifyOwnerIdentity,
 } from '@/lib/owner-identity.server';
 import { AiUsageReplayError, reserveAiUsage, type AiUsageHandle } from '@/lib/commercial/ai-usage.server';
+import {
+  SessionRevocationUnavailableError,
+  SessionRevokedError,
+  checkSessionRevocation,
+  getSessionRevocationStore,
+  makeOwnerRevocationChecker,
+  sessionPolicyFromEnv,
+} from '@/lib/session-revocation.server';
 import { extractClientIp } from '@/lib/client-ip.server';
 
 export { extractClientIp };
@@ -34,6 +42,8 @@ export interface VerifiedAiCaller {
   emailVerified: boolean;
   ip: string;
   authTimeSeconds?: number;
+  /** Token `iat`, epoch seconds. */
+  issuedAtSeconds?: number;
   ownerClaim?: unknown;
   secondFactor?: string;
   signInProvider?: string;
@@ -192,11 +202,28 @@ export async function verifyFirebaseIdToken(
   if (typeof payload.sub !== 'string' || payload.sub.length === 0 || payload.sub.length > 128) {
     throw new AiGuardError('Authentication token subject is invalid.', 401);
   }
-  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+  if (!Number.isInteger(payload.exp) || (payload.exp as number) <= nowSec) {
     throw new AiGuardError('Your session token has expired. Please refresh your sign-in.', 401);
   }
-  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 300) {
+  if (
+    !Number.isInteger(payload.iat) ||
+    (payload.iat as number) <= 0 ||
+    (payload.iat as number) > nowSec + 300
+  ) {
     throw new AiGuardError('Authentication token issue time is invalid.', 401);
+  }
+  // auth_time is optional at this layer for legacy tokens, but when present
+  // it must be sane: authentication cannot complete after issuance (beyond
+  // clock skew). The session-revocation gate requires it when enabled.
+  if (payload.auth_time !== undefined) {
+    if (
+      !Number.isInteger(payload.auth_time) ||
+      payload.auth_time <= 0 ||
+      payload.auth_time > nowSec + 300 ||
+      payload.auth_time > (payload.iat as number) + 300
+    ) {
+      throw new AiGuardError('Authentication token auth time is invalid.', 401);
+    }
   }
 
   let publicKeyPem: string | undefined;
@@ -233,6 +260,7 @@ export async function verifyFirebaseIdToken(
     email: payload.email.trim().toLowerCase(),
     emailVerified: true,
     authTimeSeconds: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
+    issuedAtSeconds: payload.iat,
     ownerClaim: payload.clpa_owner,
     secondFactor: payload.firebase?.sign_in_second_factor,
     signInProvider: payload.firebase?.sign_in_provider,
@@ -262,6 +290,27 @@ export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiC
   }
 
   const verified = await verifyFirebaseIdToken(match[1].trim());
+  // Session revocation/freshness: active when a store is registered or
+  // CLPA_REQUIRE_SESSION_REVOCATION=true (missing/production non-durable
+  // store then fails closed). Owner callers get the stricter owner policy
+  // here too, not only in requireSoleOwner.
+  const policy = sessionPolicyFromEnv(process.env);
+  const store = getSessionRevocationStore();
+  if (store || policy.required) {
+    const role =
+      verified.email.trim().toLowerCase() ===
+      ACADEMY_IDENTITY.soleOwnerEmail.trim().toLowerCase()
+        ? 'owner'
+        : 'user';
+    await checkSessionRevocation(verified, {
+      store,
+      role,
+      required: policy.required || Boolean(store),
+      production: process.env.NODE_ENV === 'production',
+      clockSkewSeconds: policy.clockSkewSeconds,
+      maxAuthAgeSeconds: policy.maxAuthAgeSecondsByRole[role],
+    });
+  }
   return {
     ...verified,
     ip: extractClientIp(req),
@@ -272,12 +321,15 @@ export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiC
 // Authorization uses a verified Firebase token, never a caller-supplied role or email.
 export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> {
   const caller = await requireVerifiedAiCaller(req);
+  const sessionStore = getSessionRevocationStore();
   const result = await verifyOwnerIdentity(
     caller,
     ownerIdentityConfigFromEnv(process.env, ACADEMY_IDENTITY.soleOwnerEmail),
     {
       production: process.env.NODE_ENV === 'production',
-      revocationChecker: getOwnerRevocationChecker(),
+      revocationChecker:
+        getOwnerRevocationChecker() ??
+        (sessionStore ? makeOwnerRevocationChecker(sessionStore) : undefined),
     }
   );
   if (!result.isOwner) {
@@ -780,6 +832,15 @@ export async function readBoundedRequestBytes(
 }
 
 export function guardErrorToResponse(error: unknown): NextResponse | null {
+  if (
+    error instanceof SessionRevokedError ||
+    error instanceof SessionRevocationUnavailableError
+  ) {
+    return jsonNoStore(
+      { error: error.message, code: error.code },
+      { status: error.status }
+    );
+  }
   if (error instanceof DurableStoreUnavailableError) {
     return jsonNoStore(
       { error: error.message, code: error.code },
