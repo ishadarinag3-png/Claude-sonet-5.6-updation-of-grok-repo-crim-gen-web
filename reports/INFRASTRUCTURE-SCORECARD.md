@@ -1,7 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `1adb852` · **Unit:** 1232/1232 (172 files, at `1adb852`) · **Production integration:** 116/116 at `b7134da` via harness (not re-run at `1adb852`; see record below) · **Branch:**
-`monkey/scorecard-method` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-25 IST · **Canonical:** `d57c6e4` · **Unit:** 1355/1355 (181 files, manager-run at `d57c6e4`); **security:** 7/7; **typecheck:** pass (manager-run at `d57c6e4`) · **Production integration:** 116/116 at `b7134da` via harness (not re-run since; see record below) · **Branch:**
+`monkey/infra-scorecard7` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -9,8 +9,8 @@
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented (internal estimate, method v1 below): 74.3/100 weighted points = 74.3%.**
-- **Infrastructure subsystem-verified (internal estimate, method v1 below): 47.4/100 = 47.4%.**
+- **Infrastructure implemented (internal estimate, method v1 below): 75.6/100 weighted points = 75.6%.**
+- **Infrastructure subsystem-verified (internal estimate, method v1 below): 48.4/100 = 48.4%.**
   Never shorten subsystem-verified to "verified". Subsystem evidence is not phase verification and not deployment.
 - **Prior figures 72.5/100 and 46.1/100 at `b7134da` were internal estimates**:
   weights were assigned by the Muse scorecard lane on 2026-12-25 (first
@@ -39,32 +39,50 @@ are exact.
 |---|---:|---:|---:|---:|---:|---|
 | App shell / routes | 10 | 86% | 54% | 8.60 | 5.40 | Owner-gated SEO/hreflang, PWA offline shell (legal content not cached), trilingual error boundaries; indexing OFF, many routes over sample/draft data |
 | Auth / identity | 10 | 84% | 54% | 8.40 | 5.40 | Owner identity, secret guard, CSP, user-rights, verified-uid rate limit, session-revocation watermark + auth freshness (fail-closed); live UID pin/MFA/App Check/durable revocation adapter unproven |
-| Entitlements / billing | 12 | 67% | 42% | 8.04 | 5.04 | Durable adapter, sandbox lifecycle, webhook idempotency/replay quarantine, sandbox invoice/GST model (liveIssuance:false); no live provider/GST filing/refund, payments OFF |
+| Entitlements / billing | 12 | 70% | 44% | 8.40 | 5.28 | Durable adapter, sandbox lifecycle, webhook idempotency/replay quarantine, sandbox invoice/GST model (liveIssuance:false), sandbox refund/credit-note model with GST reversal and idempotency; no live provider/GST filing/live refund, payments OFF |
 | Quota / AI guard | 10 | 88% | 60% | 8.80 | 6.00 | Reserve/commit/release, shared quota, file durable quota store, trusted-proxy production harness, verified-uid rate limit, upload refusal; no live cross-instance store, AI OFF |
-| Search | 10 | 58% | 31% | 5.80 | 3.10 | Query parser, index adapter, fail-closed API + plan quota, signed cursor pagination/facets, dry-run ingestion planner (Level D tombstone/reject); pilot not integrated, no live index, cursor inert without secret |
-| RAG / AI grounding | 10 | 53% | 30% | 5.30 | 3.00 | Citation grounding/abstention, citation verification gate over retrieved chunks, privacy canary oracle (2 quarantine leaks found+fixed), synthetic benchmark harness; provider OFF, no qualified set/frozen-corpus run — "gate"/"oracle" names close no launch gate |
+| Search | 10 | 61% | 34% | 6.10 | 3.40 | Query parser, index adapter, fail-closed API + plan quota, signed cursor pagination/facets, dry-run ingestion planner (Level D tombstone/reject), boolean/phrase/citation execution fixes (punctuation, PA/HI terms, citation-exact, NEAR prefix); pilot not integrated, no live index, cursor inert without secret |
+| RAG / AI grounding | 10 | 55% | 31% | 5.50 | 3.10 | Citation grounding/abstention, citation verification gate over retrieved chunks, privacy canary oracle (2 quarantine leaks found+fixed), synthetic benchmark harness, deterministic offline synthetic RAG evaluation runner (not a qualified benchmark); provider OFF, no qualified set/frozen-corpus run — "gate"/"oracle" names close no launch gate |
 | Admin | 6 | 74% | 44% | 4.44 | 2.64 | Delegated-admin split, audit hash chain wired, consent/retention ledger interface (dry-run eligibility, deletionPerformed:false); rules undeployed, consent vocabulary mapping owner decision owed |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
 | Accessibility / performance | 8 | 88% | 64% | 7.04 | 5.12 | Axe 0 violations/60 EN-PA-HI combos rerun at c44a264, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 96% | 83% | 5.76 | 4.98 | Unit 1232/1232 at 1adb852, production integration 116/116 at b7134da via harness, security 7/7, budgets; integration/build not re-run at 1adb852, online advisory/emulator-green/live load missing |
-| Deployment / ops | 5 | 64% | 37% | 3.20 | 1.85 | Health, staging/kill switches, backup drill, observability wired, ops alerting interface (provider OFF/no-send, unwired to call sites); no live staging/monitoring/backup/load |
+| Tests / CI | 6 | 97% | 83% | 5.82 | 4.98 | Unit 1355/1355 (181 files) + security 7/7 + typecheck pass, manager-run at d57c6e4; production integration 116/116 at b7134da via harness, not re-run since; CI workflow has emulator jobs (Java 21) but no recorded green CI run at a named head and no local Java — emulator/rules gate stays open, no proof claimed; online advisory/live load missing |
+| Deployment / ops | 5 | 72% | 44% | 3.60 | 2.20 | Health, staging/kill switches, backup drill, observability wired, ops alerting now wired fail-closed to call sites: health/API error paths, quota-store failure, auth-failure spike, webhook failure + signature-rejection spike, search failure, AI provider + RAG gate failure (all provider OFF/no-send, no double-alert); no live staging/monitoring/alert delivery/backup/load |
 | Data pipeline (infra only) | 5 | 54% | 24% | 2.70 | 1.20 | Corpus freeze/reconciliation/read-only view synthetic, Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared); Gate 0 open, Level A 0, not integrated |
-| **Total** | **100** |  |  | **74.32** | **47.41** | Rounded: **74.3% implemented, 47.4% subsystem-verified** (internal estimates, method v1) |
+| **Total** | **100** |  |  | **75.64** | **48.40** | Rounded: **75.6% implemented, 48.4% subsystem-verified** (internal estimates, method v1) |
 
-Movement since `b7134da` (72.5/100 implemented, 46.1/100 subsystem-verified,
-both internal estimates — see headline) is credited only to merged slices:
-RAG citation verification gate, signed search cursor pagination + facets,
-webhook idempotency, ops alerting interface, session revocation/auth
-freshness, privacy canary leak oracle (2 real RAG quarantine leaks fixed),
-Gate 0 per-source evidence pack, dry-run index ingestion planner,
-consent/retention ledger interface, sandbox invoice/GST model. Each is an
-implemented claim with stated limits (provider OFF, sandbox/dry-run,
-inert without secrets/adapters); none closes a launch gate and names such
-as "citation gate" or "leak oracle" must not be read as closed gates.
-No launch gate closed: Gate 0, Level A, privacy, live store/quota, rules
-emulator-green, owner live config, live billing, pricing/conduct, qualified
-benchmark, device/Sim sign-off and staging/owner release all remain open.
-Content counts unchanged and separate.
+Movement since `1adb852` (74.3/100 implemented, 47.4/100
+subsystem-verified, internal estimates under method v1) is credited only
+to slices merged into canonical by `d57c6e4`: sandbox refund/credit-note
+model (entitlements 67->70% implemented, 42->44% subsystem-verified);
+search boolean/phrase/citation execution fixes (search 58->61%,
+31->34%); offline synthetic RAG evaluation runner (RAG 53->55%, 30->31%,
+synthetic discounted, not a qualified benchmark); ops alerting wired
+fail-closed to call sites — health/API, quota-store failure, auth-failure
+spike, webhook failure + signature-rejection spike, search failure, AI
+provider + RAG gate failure, all provider OFF/no-send (deployment/ops
+64->72%, 37->44%; alerting credited once here, not again in the
+auth/quota/entitlements/search/RAG rows); unit suite growth to 1355/1355
+(tests/CI 96->97% implemented, subsystem-verified held at 83% because
+production integration was not re-run since `b7134da` and emulator/rules
+proof is still absent). Arithmetic: implemented 74.32 + 0.36
+(entitlements) + 0.30 (search) + 0.20 (RAG) + 0.40 (ops) + 0.06 (tests)
+= 75.64 -> 75.6; subsystem-verified 47.41 + 0.24 + 0.30 + 0.10 + 0.35
++ 0.00 = 48.40 -> 48.4. Sensitivity remains about +/-5 points; caps
+(90% implemented / 70% subsystem-verified while the live dependency is
+absent) are not approached by any moved row. Each slice is an implemented
+claim with stated limits (provider OFF, sandbox/synthetic, no-send);
+none closes a launch gate. No launch gate closed: Gate 0, Level A,
+privacy, live store/quota, rules emulator-green, owner live config, live
+billing, pricing/conduct, qualified benchmark, device/Sim sign-off and
+staging/owner release all remain open. Content counts unchanged and
+separate. Prior movement (`b7134da` 72.5/46.1 -> `1adb852` 74.3/47.4)
+was credited to: RAG citation verification gate, signed search cursor
+pagination + facets, webhook idempotency, ops alerting interface,
+session revocation/auth freshness, privacy canary leak oracle (2 real
+RAG quarantine leaks fixed), Gate 0 per-source evidence pack, dry-run
+index ingestion planner, consent/retention ledger interface, sandbox
+invoice/GST model.
 
 ## Scorecard method v1 — frozen prospectively (2026-12-25, at `1adb852`)
 
@@ -119,7 +137,7 @@ content is counted separately below.
 
 ## Unit-count jump and integration record
 
-- **Unit 786 -> 1066 -> 1232:** the jump is new test files merged with the
+- **Unit 786 -> 1066 -> 1232 -> 1355:** the jump is new test files merged with the
   slices they lock, not re-counting. Categories added across the
   2026-12-25 infrastructure run include observability, API rate limiting
   (incl. verified-uid identity), search adapter/route/quota/cursor,
@@ -127,9 +145,12 @@ content is counted separately below.
   identity/session revocation, secret guard, upload security, PWA,
   route budgets, user rights/consent, axe locks, privacy canary oracle,
   ingestion planner, Gate 0 evidence pack and scorecard denominators
-  (172 unit files at `1adb852`). Exact per-head counts are in
+  (172 unit files at `1adb852`; 181 files at `d57c6e4`, the added files
+  locking the refund/credit-note, search-execution, RAG-eval and
+  alerting-wiring slices). Exact per-head counts are in
   `reports/TEST-RESULTS.md`; 1066/1066 was at `b7134da`, 1232/1232 at
-  `1adb852`.
+  `1adb852`, 1355/1355 at `d57c6e4` (manager-run, with security 7/7 and
+  typecheck pass at the same head).
 - **Production integration 116/116:** first production run was
   47 pass / 69 fail because guarded API routes correctly fail-closed 503
   without trusted-proxy identity and a durable shared quota store. The
@@ -139,8 +160,15 @@ content is counted separately below.
   integration is 116/116 at `b7134da`, and direct production without the
   harness still returns 503 including with spoofed forwarded headers.
   The file store is integration-only, not a commercial backend.
-  Integration and production build were **not re-run at `1adb852`** in
-  this refresh; quoting 116/116 must carry its `b7134da` head.
+  Production integration was **not re-run since `b7134da`** — not at
+  `1adb852` and not at `d57c6e4`; quoting 116/116 must carry its
+  `b7134da` head and this caveat.
+- **Emulator/rules:** the CI workflow (`.github/workflows/clpav4-quality.yml`)
+  contains Firestore emulator jobs (Java 21: backup/restore drill,
+  delegated-admin rules behavioural tests, auth recovery), but there is
+  **no recorded green CI run at a named head** and no local Java in this
+  environment, so no emulator/rules proof is claimed. Gate 6 stays open
+  and rules remain undeployed.
 
 ## Phase denominator (65)
 
