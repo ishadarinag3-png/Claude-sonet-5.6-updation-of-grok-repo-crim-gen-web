@@ -160,7 +160,7 @@ export const PRECEDENT_INTELLIGENCE_UI_COPY: Record<
 > = {
   en: {
     eyebrow: 'Phase 43 · Evidence-Backed Precedent Intelligence',
-    heading: 'Precedent Intelligence & Treatment Chains',
+    heading: 'Precedent Intelligence & How Later Courts Treated Cases',
     subheading:
       'Inspect citing ↔ cited precedent relationships, exact paragraph/excerpt citations, and 4-part Sole-Owner verification records. Never assumes "good_law".',
     caseSelectorLabel: 'Select Indexed Case Record',
@@ -196,7 +196,7 @@ export const PRECEDENT_INTELLIGENCE_UI_COPY: Record<
   },
   hi: {
     eyebrow: 'फेज़ 43 · साक्ष्य-आधारित पूर्वनिर्णय बुद्धिमत्ता',
-    heading: 'पूर्वनिर्णय बुद्धिमत्ता और उपचार श्रृंखला',
+    heading: 'पूर्वनिर्णय बुद्धिमत्ता और बाद के न्यायालयों का व्यवहार',
     subheading:
       'उद्धृत करने वाले ↔ उद्धृत मामलों के संबंध, पैरा उद्धरण और 4-भाग स्वामी-सत्यापन रिकॉर्ड देखें। कभी भी "good_law" नहीं माना जाता।',
     caseSelectorLabel: 'सूचीबद्ध मामला रिकॉर्ड चुनें',
