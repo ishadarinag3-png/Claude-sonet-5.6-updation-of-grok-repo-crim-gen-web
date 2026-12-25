@@ -295,3 +295,17 @@ Caveats unchanged and explicit: phases **0/65 verified**; Gate 0 open;
 **Level A 0**; pilot corpus not integrated; **payments and external AI
 OFF**; Firestore **rules undeployed**; Bob **0 commits**; indexing OFF;
 no commercial coverage or launch claim.
+
+## Recorded localhost load run — 2026-12-25, canonical `78f3ce5`
+
+First recorded run of `scripts/load-harness.mjs` against a production
+build served on `127.0.0.1` only; full report
+`reports/LOAD-RUN-2026-12-25-78f3ce5.md`. Per-route concurrency 10,
+200 requests each on `/`, `/pricing`, `/courses`, `/judgments`,
+`/judgment-search`, `/daily-judgments`, `/precedents`, `/api/health`:
+all 200/200 HTTP 200, errors 0; worst p95 `/judgments` 398.91 ms,
+`/` 391.81 ms; `/api/health` p50/p95/p99 18.23/72.94/102.67 ms.
+Combined concurrency 20, 1,000 requests: errors 0, p50 205.29 ms,
+p95 810.19 ms, p99 1,309.78 ms. Shared-VM CPU contention caveat
+applies; no staging/production load, payments/external AI OFF,
+Gate 0 open, Level A 0, rules undeployed, phases 0/65 verified.
