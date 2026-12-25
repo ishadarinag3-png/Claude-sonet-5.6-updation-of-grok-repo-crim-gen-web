@@ -68,6 +68,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The shell worker script must always revalidate so cache-policy
+        // updates reach installed clients immediately.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+        ],
+      },
+      {
         source: '/admin/:path*',
         headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
       },

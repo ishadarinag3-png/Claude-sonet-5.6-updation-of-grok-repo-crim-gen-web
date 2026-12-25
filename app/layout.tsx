@@ -10,6 +10,7 @@ import {
 import './globals.css';
 import { AcademyProvider } from '@/components/AcademyProvider';
 import { AppShell } from '@/components/AppShell';
+import { PwaRegistrar } from '@/components/PwaRegistrar';
 
 const cinzel = Cinzel({
   subsets: ['latin'],
@@ -76,6 +77,13 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
+  // Installable shell only: legal content is never cached for offline use
+  // (see app/manifest.ts and public/sw.js cache policy).
+  appleWebApp: {
+    capable: true,
+    title: 'CLPA',
+    statusBarStyle: 'default',
+  },
   openGraph: {
     title: 'Criminal Law Practice Academy — Developed by Shergill',
     description:
@@ -108,6 +116,7 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        <PwaRegistrar />
         <AcademyProvider>
           <AppShell>{children}</AppShell>
         </AcademyProvider>
