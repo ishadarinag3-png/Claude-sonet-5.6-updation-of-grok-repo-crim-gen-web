@@ -77,3 +77,7 @@ Verified phases 0/65 = 0%. Infrastructure implemented 72.5/100, subsystem-verifi
 ## Scorecard method v1 refresh 2026-12-25 at 1adb852
 
 Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 74.3/100, subsystem-verified 47.4/100 — internal estimates under method v1 frozen prospectively in INFRASTRUCTURE-SCORECARD.md; prior 72.5/46.1 at b7134da were internal estimates, weights not frozen before first scoring. Unit 1232/1232 at 1adb852; production integration 116/116 at b7134da via harness, not re-run at 1adb852. Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-25 at c863f0f
+
+Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 77.0/100, subsystem-verified 49.3/100 — internal estimates under frozen method v1 in INFRASTRUCTURE-SCORECARD.md (was 75.6/48.4 at d57c6e4). Manager-run at c863f0f: unit 1504/1504 (191 files), security 7/7, typecheck/lint/production build pass; production integration 116/116 at 158f663 via harness, not re-run at c863f0f; no recorded green CI/emulator run, no emulator/rules proof claimed. Content separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D 216, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, indexing OFF, rules undeployed, Bob 0 commits. See INFRASTRUCTURE-SCORECARD.md.

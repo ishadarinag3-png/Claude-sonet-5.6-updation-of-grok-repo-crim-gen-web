@@ -562,3 +562,7 @@ still fails closed 503). Emulator/rules proof still absent (CI jobs
 exist, no recorded green CI at a named head, no local Java). Phases
 0/65 verified, launch gates 0/12, Gate 0 open, Level A 0, payments/
 external AI OFF, rules undeployed, Bob 0 commits.
+
+## Scorecard refresh 2026-12-25 at c863f0f
+
+Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 77.0/100, subsystem-verified 49.3/100 — internal estimates under frozen method v1 in INFRASTRUCTURE-SCORECARD.md (was 75.6/48.4 at d57c6e4). Manager-run at c863f0f: unit 1504/1504 (191 files), security 7/7, typecheck pass, lint pass, production build pass (exit 0, canonical clean). Production integration 116/116 was at 158f663 via harness, NOT re-run at c863f0f — carry that caveat exactly. Emulator/rules: CI hardened with fail-closed emulator proof checks, but no recorded green CI run at a named head and no local Java — gate stays open, no proof claimed. Content separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D 216, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, indexing OFF, rules undeployed, Bob 0 commits. See INFRASTRUCTURE-SCORECARD.md.
