@@ -135,3 +135,67 @@ implemented 61.8/100, subsystem-verified 36.2/100, verified phases headline
 Level B 10,731 / Level D 216; V2 Level B 10,508 / Level D 439; in-app 25).
 Security/typecheck/lint/build results for this refresh are recorded in the
 branch commit report; no result is claimed here beyond the unit run above.
+
+## Full verification 2026-12-25 16:31 IST at canonical `3c1e676`
+
+Freshly run in worktree `CLPAV4-infra-fullverify` on branch
+`monkey/infra-full-verify`, branched from canonical `3c1e676`
+(`muse/commercial-features-legal-data`, clean before verification).
+`node_modules` was symlinked from the canonical tree after verifying
+identical `package.json` and `bun.lock` SHA-256 hashes; no install was
+performed and no dependency was changed. Bun 1.4.4, Node v24.22.1,
+Next.js 15.5.29.
+
+| Check | Command | Result | Exit |
+|---|---|---|---|
+| Unit | `bun test tests/unit` | **913 pass / 0 fail, 136 files** | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail, 1 file** | 0 |
+| Typecheck | `bun run typecheck` (`tsc --noEmit`) | no errors | 0 |
+| Lint | `bun run lint` (`eslint .`) | no errors/warnings output | 0 |
+| Dependency checker | `node scripts/check-dependencies.mjs` | pass with warnings below | 0 |
+| Production build | `bun run build` (`next build`) | compiled, **72/72 static pages**, no warning/error lines in log | 0 |
+| Route budgets | `node scripts/check-route-budgets.mjs` | all six guest routes within budget | 0 |
+| Integration | `SMOKE_BASE_URL=http://127.0.0.1:3107 bun test tests/integration` against local production server (`next start -p 3107`) | **115 pass / 1 fail, 116 tests, 29 files** | 1 |
+
+The single integration failure is pre-existing and unchanged from the
+perf2 lane report: `tests/integration/http-smoke.test.ts:33` asserts the
+homepage HTML includes the Punjabi Gurmukhi scales term `ਤੱਕੜੀ`
+(AssertionError: "Missing Punjabi Gurmukhi Scales terminology"). It was
+not fixed in this verification slice (report-only scope). Local
+`/api/health` returned 200 with payments off, external AI off, rules
+undeployed, Gate 0 open, Level A 0, `commercialReady:false`. Server
+log note: `next start` warns it does not work with
+`output: standalone` configuration; the server still served the suite.
+
+Route budgets (gzip First Load / budget): `/` 197/210 kB,
+`/pricing` 157/165 kB, `/judgments` 233/245 kB, `/courses` 168/177 kB,
+`/judgment-search` 206/215 kB, `/daily-judgments` 178/187 kB.
+Build First Load JS: `/` 201 kB, `/pricing` 160 kB, `/judgments`
+238 kB, `/courses` 172 kB, `/judgment-search` 210 kB,
+`/daily-judgments` 182 kB; shared by all 104 kB. Heaviest non-guest
+routes in the same build (observation, not budget-gated): `/admin`
+1.46 MB, `/advanced-practice/[phase]/[chapter]` 439 kB,
+`/practice-lab` 418 kB, `/judgments/[slug]` 408 kB,
+`/courses/[courseSlug]/[lessonSlug]` 397 kB.
+
+Dependency checker warnings (exit 0, unchanged from the dependency
+audit): unused candidates `@hookform/resolvers`,
+`class-variance-authority`, `motion`, `@tailwindcss/typography`;
+build/type tooling in runtime dependencies
+(`@firebase/eslint-plugin-security-rules`, `@types/dompurify`,
+`autoprefixer`, `postcss`); `eslint-config-next@16.0.8` paired with
+Next `^15.4.9`; GitHub Actions `actions/checkout@v4` and
+`oven-sh/setup-bun@v2` not SHA-pinned. Lockfiles: root 1,211 entries /
+1,011 unique names / 85 multi-version, rules 114 / 113 / 1, all
+integrity-hashed and registry-only; 5 licence exceptions registered
+(MPL/LGPL/unknown). No vulnerability-free claim is made (no online
+advisory scan run).
+
+Not run in this verification: Firestore emulator/rules behavioural
+proof, axe/screenshot pack, Lighthouse.
+No result is claimed for those at `3c1e676`.
+
+Caveats unchanged and explicit: phases **0/65 verified**; Gate 0 open;
+**Level A 0**; pilot corpus not integrated; **payments and external AI
+OFF**; Firestore **rules undeployed**; Bob **0 commits**; no commercial
+coverage or launch claim.
