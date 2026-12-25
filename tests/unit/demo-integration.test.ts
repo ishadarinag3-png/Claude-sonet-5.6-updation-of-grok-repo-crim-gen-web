@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {buildRobots} from '@/lib/seo';
 const read=(p:string)=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 test('academy has an additive safe demonstration entry; no release claim',()=>{
  assert.match(read('app/advanced-practice/page.tsx'),/href="\/demo\/index.html"/);
@@ -14,5 +15,6 @@ test('static demo blocks indexing, integrations and hidden requests',()=>{
  assert.ok(headers.some((h:any)=>h.key==='X-Robots-Tag'&&h.value.includes('noindex')));
  assert.ok(headers.some((h:any)=>h.key==='Content-Security-Policy'&&h.value.includes("connect-src 'none'")));
  assert.ok(headers.some((h:any)=>h.key==='Content-Security-Policy'&&h.value.includes("frame-ancestors 'none'")));
- assert.match(read('app/robots.ts'),/disallow:\s*['"]\/['"]/);
+ assert.match(read('app/robots.ts'),/buildRobots\(process\.env\)/);
+ assert.deepEqual(buildRobots({}),{rules:{userAgent:'*',disallow:'/'}});
 });

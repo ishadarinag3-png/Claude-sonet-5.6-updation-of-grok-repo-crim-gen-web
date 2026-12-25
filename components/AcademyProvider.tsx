@@ -20,6 +20,7 @@ import type {
 } from 'firebase/firestore';
 import type { LanguageMode, ThemeMode } from '@/lib/legal-data';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
+import { parseLangParam } from '@/lib/lang-param';
 import type { AcademyFirebaseClient } from '@/lib/academy-firebase-client';
 
 /**
@@ -303,9 +304,16 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
         if (savedTheme === 'classical' || savedTheme === 'imperial' || savedTheme === 'reading') {
           setThemeState(savedTheme);
         }
+        // Hreflang locale URLs (?lang=pa|hi) win over the stored preference
+        // so an alternate-language landing actually renders that language.
+        const urlLang = parseLangParam(window.location.search);
         const savedLang = localStorage.getItem('clpa_lang') as LanguageMode | null;
-        if (savedLang === 'en' || savedLang === 'pa' || savedLang === 'hi' || savedLang === 'bilingual') {
-          setLanguageState(savedLang);
+        const initialLang = urlLang ?? savedLang;
+        if (initialLang === 'en' || initialLang === 'pa' || initialLang === 'hi' || initialLang === 'bilingual') {
+          setLanguageState(initialLang);
+          if (urlLang) {
+            safeSetLocalStorageItem({ key: 'clpa_lang', value: urlLang, dataKind: 'ui_preference' });
+          }
         }
         const savedWidth = localStorage.getItem('clpa_reading_width') as ReadingWidthMode | null;
         if (savedWidth === 'narrow' || savedWidth === 'standard' || savedWidth === 'wide') {

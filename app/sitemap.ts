@@ -1,3 +1,7 @@
-import type {MetadataRoute} from 'next';
-/** Draft/owner/account URLs must not enter a public sitemap. */
-export default function sitemap():MetadataRoute.Sitemap {return [];}
+import type { MetadataRoute } from 'next';
+import { buildSitemapEntries } from '@/lib/seo';
+
+/** Empty until owner-approved indexing + per-route approval (lib/seo.ts). */
+export default function sitemap(): MetadataRoute.Sitemap {
+  return buildSitemapEntries(process.env);
+}
