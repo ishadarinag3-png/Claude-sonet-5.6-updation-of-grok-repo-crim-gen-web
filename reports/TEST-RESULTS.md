@@ -309,3 +309,7 @@ Combined concurrency 20, 1,000 requests: errors 0, p50 205.29 ms,
 p95 810.19 ms, p99 1,309.78 ms. Shared-VM CPU contention caveat
 applies; no staging/production load, payments/external AI OFF,
 Gate 0 open, Level A 0, rules undeployed, phases 0/65 verified.
+
+## Scorecard refresh 2026-12-25 at c44a264
+
+Verified phases 0/65 = 0%. Infrastructure implemented 71.2/100, subsystem-verified 44.0/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.

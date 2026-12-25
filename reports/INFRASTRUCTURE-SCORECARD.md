@@ -1,7 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `b4019bd` · **Unit:** 985/985 across 149 files, freshly run in this worktree at canonical · **Branch:**
-`monkey/infra-scorecard4` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-25 IST · **Canonical:** `c44a264` · **Unit:** 1040/1040 across 157 files, freshly run in this worktree at canonical · **Branch:**
+`monkey/infra-scorecard5` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -9,8 +9,8 @@
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented: 69.5/100 weighted points = 69.5%.**
-- **Infrastructure verified (subsystem evidence): 42.4/100 = 42.4%.**
+- **Infrastructure implemented: 71.2/100 weighted points = 71.2%.**
+- **Infrastructure verified (subsystem evidence): 44.0/100 = 44.0%.**
   Subsystem evidence is not phase verification and not deployment.
 - **Commercial launch gates closed: 0/12 = 0%** on the frozen list below.
   No partial credit. Launch remains blocked.
@@ -31,26 +31,26 @@ are exact.
 | Subsystem | Weight | Implemented | Verified | Weighted impl. | Weighted ver. | Evidence / remaining gap |
 |---|---:|---:|---:|---:|---:|---|
 | App shell / routes | 10 | 86% | 54% | 8.60 | 5.40 | Owner-gated SEO/hreflang, PWA offline shell (legal content not cached), trilingual error boundaries; indexing OFF, many routes over sample/draft data |
-| Auth / identity | 10 | 78% | 48% | 7.80 | 4.80 | Owner identity, public-secret guard, enforced narrow CSP/frame denial; live UID/MFA/App Check/revocation unproven, full CSP report-only |
-| Entitlements / billing | 12 | 60% | 35% | 7.20 | 4.20 | Firestore-like durable adapter, sandbox lifecycle/seats/migration/webhook ordering; no live provider/invoice/GST/refund, payments OFF |
-| Quota / AI guard | 10 | 80% | 50% | 8.00 | 5.00 | Reserve/commit/release, shared quota boundary, fail-closed upload/SVG/PII gate; no AV/full binary PII scan, no live shared store, AI OFF |
-| Search | 10 | 48% | 24% | 4.80 | 2.40 | Boolean/phrase/NEAR/citation parser + production index adapter interface with in-memory reference, fail-closed; pilot not integrated, no live production index |
+| Auth / identity | 10 | 80% | 50% | 8.00 | 5.00 | Owner identity, public-secret guard, CSP, user-rights consent/export/deletion-request interface fail-closed; live UID/MFA/App Check/revocation unproven |
+| Entitlements / billing | 12 | 62% | 37% | 7.44 | 4.44 | Durable adapter, sandbox lifecycle, plan search-quota enforcement fail-closed; no live provider/invoice/GST/refund, payments OFF |
+| Quota / AI guard | 10 | 84% | 54% | 8.40 | 5.40 | Reserve/commit/release, shared quota, upload gate, general API rate-limit guard on all non-AI routes (inventory 43), deterministic upload refusal; no live shared store, AI OFF |
+| Search | 10 | 54% | 28% | 5.40 | 2.80 | Query parser, index adapter, fail-closed search API route wiring + plan quota; pilot not integrated, no live production index |
 | RAG / AI grounding | 10 | 48% | 26% | 4.80 | 2.60 | Citation grounding/abstention + synthetic 500-question benchmark harness; no real qualified set or frozen-corpus run |
-| Admin | 6 | 68% | 38% | 4.08 | 2.28 | Delegated-admin split, reviewer/audit forgery rules tests, admin code-split 1.46MB→376kB First Load; rules undeployed, green-CI evidence not recorded here |
+| Admin | 6 | 70% | 40% | 4.20 | 2.40 | Delegated-admin split, tamper-evident audit-log hash chain, admin code-split; rules undeployed, green-CI evidence not recorded here |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
 | Accessibility / performance | 8 | 88% | 62% | 7.04 | 4.96 | Axe 0 violations/60 EN-PA-HI combos at 811b6d0, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 92% | 74% | 5.52 | 4.44 | Unit 985/985, dependency checker/Dependabot, route budgets, localhost load harness; online advisory/emulator-green/live load evidence missing |
-| Deployment / ops | 5 | 56% | 30% | 2.80 | 1.50 | Health, staging/kill switches, backup drill, observability interface, localhost-only load harness; no live staging/monitoring/backup/load, indexing owner-gated OFF |
+| Tests / CI | 6 | 93% | 76% | 5.58 | 4.56 | Unit 1040/1040, security 7/7, dependency checker, budgets, recorded localhost load run; online advisory/emulator-green/live load missing |
+| Deployment / ops | 5 | 58% | 32% | 2.90 | 1.60 | Health, staging/kill switches, backup drill, observability, recorded localhost load run (shared-VM caveat); no live staging/monitoring/backup/load |
 | Data pipeline (infra only) | 5 | 52% | 23% | 2.60 | 1.15 | Corpus freeze/reconciliation/quarantine oracle/read-only view synthetic + Gate 0 legal register template; Gate 0 open, Level A 0, not integrated |
-| **Total** | **100** |  |  | **69.48** | **42.41** | Rounded: **69.5% implemented, 42.4% verified** |
+| **Total** | **100** |  |  | **71.20** | **43.99** | Rounded: **71.2% implemented, 44.0% verified** |
 
-Movement since `3c1e676` (66.8% implemented, 40.0% verified) comes only
-from merged slices: bilingual scales fix, full verification, owner decision
-pack, admin code-splitting, full axe pack (0/60), Gate 0 legal register
-template, PA/HI home localisation, performance slice 3, owner-gated
-SEO/hreflang (indexing OFF), PWA offline shell (legal content not cached),
-interactive accessibility keyboard patterns, trilingual error boundaries,
-search index adapter interface and localhost-only load harness.
+Movement since `b4019bd` (69.5% implemented, 42.4% verified) comes only
+from merged slices: tamper-evident audit-log hash chain, user-rights
+consent/export/deletion-request interface, general API rate-limit guard
+migrated to all non-AI API routes (inventory 43), fail-closed search API
+route wiring, search plan-quota enforcement, deterministic upload refusal
+before rate-limit identity, full verification report and recorded
+localhost load run (shared-VM caveat, not staging/production load).
 No launch gate closed: Gate 0, Level A, privacy, live store/quota, rules
 emulator-green, owner live config, live billing, pricing/conduct, qualified
 benchmark, device/Sim sign-off and staging/owner release all remain open.
