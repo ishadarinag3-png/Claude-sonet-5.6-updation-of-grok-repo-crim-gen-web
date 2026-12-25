@@ -814,7 +814,7 @@ const PA_STRINGS: UiStrings = {
     sidebarNavAria: 'ਸਾਈਡਬਾਰ ਮੁੱਖ ਨੇਵੀਗੇਸ਼ਨ',
     exploreGroupsAria: 'ਅਕੈਡਮੀ ਨੇਵੀਗੇਸ਼ਨ ਸਮੂਹ ਵੇਖੋ',
     mobileNavAria: 'ਮੋਬਾਈਲ ਹੇਠਲੀ ਨੇਵੀਗੇਸ਼ਨ',
-    brandHomeAria: 'CLPA ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੁੱਖ ਪੰਨਾ',
+    brandHomeAria: 'CLPA Criminal Law Practice Academy — ਮੁੱਖ ਪੰਨਾ',
   },
   // TODO(Sim review): new PA footer/aria translations, i18n audit 2026-12-24.
   footer: {
@@ -1175,7 +1175,7 @@ const HI_STRINGS: UiStrings = {
     sidebarNavAria: 'साइडबार प्राथमिक नेविगेशन',
     exploreGroupsAria: 'अकादमी नेविगेशन समूह देखें',
     mobileNavAria: 'मोबाइल निचला नेविगेशन',
-    brandHomeAria: 'CLPA आपराधिक विधि अभ्यास अकादमी — मुख्य पृष्ठ',
+    brandHomeAria: 'CLPA Criminal Law Practice Academy — मुख्य पृष्ठ',
   },
   // TODO(Sim review): new HI footer/aria translations, i18n audit 2026-12-24.
   footer: {
