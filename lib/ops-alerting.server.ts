@@ -10,7 +10,8 @@ import type { OpsHealth } from './ops-health.server';
  * Ops alerting interface, wired fail-closed into the health route, the
  * API observability wrapper, the quota-store failure paths
  * (shared-quota / entitlement-quota resolvers, AI-usage
- * reserve/commit/release, file-store and rate-limit acquire, subscription
+ * reserve/commit/release (commit-after-expiry reclassified to
+ * ai_reserve_expired), file-store and rate-limit acquire, subscription
  * lookup), the auth verification boundary (auth-failure spike
  * counting in lib/ai-route-guard.server.ts), the billing webhook
  * failure paths (signature rejection with spike escalation, replay/quarantine, durable
@@ -42,6 +43,7 @@ export type AlertSeverity = 'info' | 'warning' | 'critical';
 
 export type AlertSignalType =
   | 'quota_store_failure'
+  | 'ai_reserve_expired'
   | 'search_index_failure'
   | 'auth_failure_spike'
   | 'webhook_failure'
@@ -108,6 +110,7 @@ export interface AlertDispatcher {
 const SEVERITIES: readonly AlertSeverity[] = ['info', 'warning', 'critical'];
 const SIGNALS: readonly AlertSignalType[] = [
   'quota_store_failure',
+  'ai_reserve_expired',
   'search_index_failure',
   'auth_failure_spike',
   'webhook_failure',
@@ -119,6 +122,7 @@ const SIGNALS: readonly AlertSignalType[] = [
 
 const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   quota_store_failure: 'critical',
+  ai_reserve_expired: 'warning',
   search_index_failure: 'critical',
   auth_failure_spike: 'critical',
   webhook_failure: 'warning',
@@ -727,6 +731,54 @@ export async function alertOnQuotaStoreFailure(
       }),
       dispatcher
     );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * AI usage reservation expired before commit (classified at the
+ * ai-usage commit boundary in lib/commercial/ai-usage.server.ts). This
+ * is not a quota-store failure: the store worked, the reservation TTL
+ * elapsed first, credits were not charged, and provider work may have
+ * run uncharged — a bounded revenue/usage-accounting signal, hence
+ * warning (ops) rather than the critical store-down page. Only the
+ * operation label, the fixed reason and the expired count reach the
+ * alert — never a UID, idempotency key or the ledger message (which
+ * embeds the key). The count is the single reservation whose commit
+ * expired: orphan-expiry reconciliation inside reserveCredits frees
+ * other expired reservations silently and neither ReserveResult nor
+ * UsageSummary exposes that batch count, so surfacing it would widen
+ * the ledger/store contract and is deliberately not done here.
+ */
+export function buildAiReserveExpiredAlert(input: {
+  operation?: string;
+  expiredCount?: number;
+  error?: unknown;
+}): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'ai-usage-commit');
+  const expiredCount =
+    typeof input.expiredCount === 'number' &&
+    Number.isFinite(input.expiredCount) &&
+    input.expiredCount > 0
+      ? Math.floor(input.expiredCount)
+      : 1;
+  return {
+    signal: 'ai_reserve_expired',
+    severity: 'warning',
+    message: `AI usage reservation expired before commit during ${operation}; credits were not charged.`,
+    dedupeKey: `ai-reserve-expired:${operation}`,
+    context: { operation, reason: 'expired_before_commit', expiredCount },
+    error: safeErrorSummary(input.error),
+  };
+}
+
+export async function alertOnAiReserveExpired(
+  input: { operation?: string; expiredCount?: number; error?: unknown },
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(buildAiReserveExpiredAlert(input), dispatcher);
   } catch {
     return null;
   }

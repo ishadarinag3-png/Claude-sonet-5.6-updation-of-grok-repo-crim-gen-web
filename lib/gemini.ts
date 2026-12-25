@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { AiGuardError } from '@/lib/ai-route-guard.server';
+import { EXTERNAL_AI_DISABLED_MESSAGE } from '@/lib/external-ai-disabled';
 import {
   alertOnAiProviderFailure,
   type AiProviderFailureCategory,
@@ -9,7 +10,7 @@ import {
 
 export function assertExternalAiEnabled(): void {
   if (process.env.CLPA_EXTERNAL_AI_ENABLED !== 'true') {
-    throw new AiGuardError('External AI is disabled pending explicit owner authorization.', 503);
+    throw new AiGuardError(EXTERNAL_AI_DISABLED_MESSAGE, 503);
   }
 }
 

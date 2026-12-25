@@ -8,6 +8,7 @@ import {
 import { EntitlementError, type EntitlementCaller, type EntitlementSnapshot } from './entitlements';
 import { UsageLedgerError } from './usage-ledger';
 import {
+  alertOnAiReserveExpired,
   alertOnQuotaStoreFailure,
   type AlertDispatcher,
 } from '../ops-alerting.server';
@@ -134,10 +135,30 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
       try {
         await store.commitUsage(options.caller.uid, period, key, options.now ?? new Date());
       } catch (error) {
-        await alertOnQuotaStoreFailure(
-          { operation: 'ai-usage-commit', error },
-          options.alertDispatcher
-        );
+        // Commit-after-expiry is not a store failure: the ledger worked,
+        // the reservation TTL elapsed first and credits were not
+        // charged. Both ledger spellings count — expiry detected at
+        // commit, and an already-reconciled 'expired' reservation. The
+        // error thrown and reserve/commit/release semantics are
+        // unchanged; only the alert classification differs. Every other
+        // commit failure stays quota_store_failure critical.
+        if (
+          error instanceof UsageLedgerError &&
+          error.code === 'INVALID_TRANSITION' &&
+          /expired before commit|is expired and cannot become committed/.test(
+            error.message
+          )
+        ) {
+          await alertOnAiReserveExpired(
+            { operation: 'ai-usage-commit', expiredCount: 1, error },
+            options.alertDispatcher
+          );
+        } else {
+          await alertOnQuotaStoreFailure(
+            { operation: 'ai-usage-commit', error },
+            options.alertDispatcher
+          );
+        }
         throw error;
       }
       settled = 'committed';

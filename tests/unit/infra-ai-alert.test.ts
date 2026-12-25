@@ -411,8 +411,8 @@ describe('RAG gate rejection alerting', () => {
   });
 });
 
-describe('reserve-without-commit expiry (already alerted; pinned)', () => {
-  it('commit after reservation expiry already alerts at the ai-usage boundary', async () => {
+describe('reserve-without-commit expiry (ai_reserve_expired; pinned)', () => {
+  it('commit after reservation expiry alerts ai_reserve_expired at the ai-usage boundary', async () => {
     const { sink, alertDispatcher } = harness();
     const store = {
       durable: true,
@@ -438,7 +438,8 @@ describe('reserve-without-commit expiry (already alerted; pinned)', () => {
     });
     await assert.rejects(() => handle.commit());
     assert.equal(sink.records.length, 1);
-    assert.equal(sink.records[0].signal, 'quota_store_failure');
+    assert.equal(sink.records[0].signal, 'ai_reserve_expired');
+    assert.equal(sink.records[0].severity, 'warning');
     assert.ok(!JSON.stringify(sink.records[0]).includes('uid-secret-123'));
   });
 });
