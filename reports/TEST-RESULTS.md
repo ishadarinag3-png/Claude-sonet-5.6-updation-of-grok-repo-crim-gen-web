@@ -91,3 +91,37 @@ English residuals. Freshly run at `e451d61`: unit **753 pass / 0 fail
 re-run this run. Caveats unchanged: phases 0/65 verified, Bob baseline
 0 commits, Gate 0 open, Level A 0, pilot not integrated, payments/external
 AI OFF, rules undeployed, no commercial coverage claim.
+
+## Refresh 2026-12-25 ~14:36 IST at canonical `9a79d23` — Monkey Team resume verification (supersedes all pending lines above)
+
+Freshly run this run in worktree `CLPAV4-resume-reports` on branch
+`monkey/resume-reports-9a79`, branched from canonical `9a79d23`
+(`muse/commercial-features-legal-data`, clean). `node_modules` was symlinked
+from the canonical tree after verifying identical `bun.lock` and
+`package.json` SHA-256 hashes; no install was performed and no dependency
+was changed.
+
+- Unit: `bun test tests/unit` — **753 pass / 0 fail, 753 tests across 112
+  files, exit 0**.
+- Security: `bun test tests/security` — **7 pass / 0 fail, exit 0**.
+- Typecheck: `bun run typecheck` (`tsc --noEmit`) — **exit 0**.
+- Lint: `bun run lint` (`eslint .`) — **exit 0**.
+- Production build: **not run this run** (parallel Monkey slices; ~1 GB RAM
+  available at verification time). No build result is claimed for `9a79d23`;
+  earlier build/First Load figures remain tied to their own HEADs.
+
+This supersedes every "pending", "in progress" and "not yet recorded"
+verification line earlier in this file, including the baseline
+dependency-install note and the `060b80c` PENDING section (already superseded
+by its VERIFIED section). Merged since `45022ab`: reports reconciliation
+`0b327f5`, i18n aria residual `380f6ae`, shared chrome `1e0146f`, treatment
+labels `59cf849`, reading-toolbar i18n `25b33e5`, daily-legal i18n `9a3b196`
+(canonical `9a79d23`).
+
+Caveats unchanged and explicit: phases **0/65 verified**; judgment
+source-legality/privacy **Gate 0 open**; **Level A 0** (no official-verified
+badge may be shown); pilot corpus not integrated into the app; **payments and
+external AI OFF**; Firestore **rules undeployed** (green-CI emulator proof
+still required before any deployment decision); IBM **Bob 0 commits**
+(baseline `1bb231a`, headless zero-output — P0 rescue was Monkey work, not
+Bob's); no commercial coverage or launch claim.
