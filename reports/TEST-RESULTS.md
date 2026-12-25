@@ -325,3 +325,102 @@ Evidence `screenshot-pack/axe-2026-12-25-c44a264/`, report
 `reports/AXE-RERUN-2026-12-25-c44a264.md`. Launch gate 11 not
 closed (per-device QA + Sim sign-off open); phases 0/65 verified,
 Gate 0 open, Level A 0, rules undeployed, payments/external AI OFF.
+
+## Build verification — 2026-12-25, canonical `e5e4406` (with middleware)
+
+Report-only slice on branch `monkey/infra-build-verify`, based on
+canonical `e5e4406` (merge: verified uid API rate limit identity;
+unit 1059 per manager handoff, not re-run in this slice).
+`package.json`/`bun.lock` hashes matched canonical; `node_modules`
+symlinked from canonical for the run and removed before commit.
+Toolchain: Bun 1.4.4, Node v24.22.1, Next.js 15.5.29.
+Middleware present at root `middleware.ts` (matcher `/api/:path*`,
+request-ID propagation).
+
+### Lint — PASS
+
+`bun run lint` (`eslint .`): **exit 0**, no warnings or errors output.
+
+### Production build — FAIL (exact failure)
+
+`bun run build` (`next build`): **exit 1**. Webpack compiled
+successfully in 50s, linting skipped by Next, then type validity
+failed:
+
+```
+app/api/health/route.ts
+Type error: Route "app/api/health/route.ts" has an invalid "GET" export:
+  Type "Request | undefined" is not a valid type for the function's first argument.
+    Expected "NextRequest | Request", got "Request | undefined".
+      Expected "NextRequest | Request", got "undefined".
+Next.js build worker exited with code: 1 and signal: null
+```
+
+Root cause: `app/api/health/route.ts` declares
+`export async function GET(request?: Request)` (optional first
+parameter, introduced in `454eaf6` observability wiring so unit
+tests can call `GET()` with no argument). Next.js route-type
+validation requires the first argument to be exactly
+`NextRequest | Request`; `Request | undefined` is rejected. This is
+the only route handler in `app/api/**` with an optional request
+parameter. No code was changed in this report-only slice; the fix
+for the manager/next slice is to make the parameter required
+(`GET(request: Request)`) and update direct unit-test callers to
+pass a `Request`, or split the handler from the exported route
+function.
+
+Consequence: no `.next/BUILD_ID` was produced, so
+`next start -p 3217` fails with "Could not find a production build
+in the '.next' directory" (exit 1). Production integration could
+not be run at this head. Follow-up `bun run typecheck` after the
+failed build also exits 2, solely from the generated
+`.next/types/app/api/health/route.ts` ParamCheck for the same
+`Request | undefined` signature; no other type errors were reported.
+
+### Integration — production BLOCKED; dev-server fallback run recorded
+
+Because the production build failed, `bun test tests/integration`
+could not be run against a production server at `e5e4406`. As
+fallback evidence only, the suite was run against a local dev
+server (`next dev -p 3217 -H 127.0.0.1`,
+`SMOKE_BASE_URL=http://127.0.0.1:3217`):
+
+- Result: **72 pass / 44 fail / 1 error, 116 tests, 29 files,
+  exit 1, 212.74s.** This is **not** a production integration
+  result and must not be quoted as one.
+- Middleware verified live on the dev server: `GET /api/health`
+  returned HTTP 200 with an `x-request-id` response header matching
+  the structured API log line (`api.request.completed`,
+  provider `off`, external sending disabled), body gates payments
+  `off`, external AI `off`, Firestore rules `undeployed`, Gate 0
+  `open`, Level A `0`, `commercialReady:false`,
+  `Cache-Control: no-store`.
+- Failure composition: the dev server was OOM-killed by the OS
+  (shared VM, 2 OOM kills recorded) while compiling
+  `/api/practice-hub`, after which remaining tests failed with
+  `ECONNREFUSED`/`ECONNRESET` (50 `ECONNREFUSED` mentions in the
+  log). Earlier failures were dev-mode first-compile timeouts
+  (18 tests hitting the 5000ms test timeout, plus fetch
+  `TimeoutError`s and the 30s core-routes test) — dev compilation
+  per route exceeds integration timeouts that a production build
+  does not. One pre-OOM failure matches the previously recorded
+  open item: http-smoke "rejects anonymous callers on all 5
+  /api/ai/* routes" (22.5s, fetch timeout in dev mode; the
+  production-mode rate-limit-identity behaviour recorded at
+  `2153ca0` was not re-verified here).
+- No new assertion-level application failure was isolated before
+  the OOM kill; equally, integration at this head is **not**
+  verified. It must be re-run against a production build after
+  the health-route signature fix.
+
+### Not run / caveats
+
+Unit and security suites were not re-run in this slice (manager
+handoff: unit 1059 at `e5e4406`). Firestore emulator/rules proof,
+axe, Lighthouse and route budgets were not run (budgets require a
+successful build). Caveats unchanged: phases **0/65 verified**;
+Gate 0 open; **Level A 0**; pilot corpus not integrated;
+**payments and external AI OFF**; Firestore **rules undeployed**;
+indexing OFF; no deployment, no commercial coverage or launch
+claim. The build failure above blocks any production-readiness
+claim at `e5e4406` until fixed and re-verified.
