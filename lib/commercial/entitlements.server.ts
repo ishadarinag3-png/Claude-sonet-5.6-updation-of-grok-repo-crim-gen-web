@@ -12,6 +12,14 @@ import {
   verifyOwnerIdentity,
 } from '@/lib/owner-identity.server';
 import {
+  checkSessionRevocation,
+  getSessionRevocationStore,
+  makeOwnerRevocationChecker,
+  sessionPolicyFromEnv,
+  type SessionRevocationStore,
+  type SessionRole,
+} from '@/lib/session-revocation.server';
+import {
   requireEntitlement,
   resolveEntitlement,
   type EntitlementCaller,
@@ -45,11 +53,16 @@ export interface EntitlementResolutionOptions {
   store?: EntitlementQuotaStore;
   env?: Record<string, string | undefined>;
   now?: Date;
+  /** Explicit session-revocation store; defaults to the registered store. */
+  sessionRevocationStore?: SessionRevocationStore;
+  /** Session role for freshness policy; defaults to owner-email detection. */
+  sessionRole?: SessionRole;
 }
 
 async function isVerifiedOwner(
   caller: EntitlementCaller,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  sessionStore?: SessionRevocationStore
 ): Promise<boolean> {
   if (
     !caller.emailVerified ||
@@ -63,7 +76,9 @@ async function isVerifiedOwner(
     ownerIdentityConfigFromEnv(env, ACADEMY_IDENTITY.soleOwnerEmail),
     {
       production: env.NODE_ENV === 'production',
-      revocationChecker: getOwnerRevocationChecker(),
+      revocationChecker:
+        getOwnerRevocationChecker() ??
+        (sessionStore ? makeOwnerRevocationChecker(sessionStore) : undefined),
     }
   );
   return result.isOwner;
@@ -86,6 +101,39 @@ function freeFeature(feature: FeatureKey): boolean {
   return FREE_PLAN.features.includes(feature);
 }
 
+/**
+ * Session revocation/freshness gate, run before owner bypass and before
+ * subscription resolution so a revoked session cannot pass any entitlement
+ * path (including free features). Active when a store is injected or
+ * registered, or when CLPA_REQUIRE_SESSION_REVOCATION=true (then a missing
+ * or production non-durable store fails closed 503). Otherwise the
+ * documented preview default applies: unchecked.
+ */
+async function assertSessionNotRevoked(
+  caller: EntitlementCaller,
+  options: EntitlementResolutionOptions
+): Promise<void> {
+  const env = options.env ?? process.env;
+  const policy = sessionPolicyFromEnv(env);
+  const store = options.sessionRevocationStore ?? getSessionRevocationStore();
+  if (!store && !policy.required) return;
+  const role: SessionRole =
+    options.sessionRole ??
+    (caller.email.trim().toLowerCase() ===
+    ACADEMY_IDENTITY.soleOwnerEmail.trim().toLowerCase()
+      ? 'owner'
+      : 'user');
+  await checkSessionRevocation(caller, {
+    store,
+    role,
+    required: policy.required || Boolean(store),
+    production: env.NODE_ENV === 'production',
+    nowSeconds: Math.floor((options.now ?? new Date()).getTime() / 1000),
+    clockSkewSeconds: policy.clockSkewSeconds,
+    maxAuthAgeSeconds: policy.maxAuthAgeSecondsByRole[role],
+  });
+}
+
 export async function resolveEntitlementForCaller(
   caller: EntitlementCaller,
   lookupOrOptions?: SubscriptionLookup | EntitlementResolutionOptions,
@@ -96,9 +144,15 @@ export async function resolveEntitlementForCaller(
       ? { lookup: lookupOrOptions, now }
       : { ...lookupOrOptions, now: lookupOrOptions?.now ?? now };
 
+  await assertSessionNotRevoked(caller, options);
+
   // Owner bypass never depends on subscription state, but always depends
   // on hardened owner identity (production: UID pin or owner claim).
-  const ownerVerified = await isVerifiedOwner(caller, options.env ?? process.env);
+  const ownerVerified = await isVerifiedOwner(
+    caller,
+    options.env ?? process.env,
+    options.sessionRevocationStore ?? getSessionRevocationStore()
+  );
   if (ownerVerified) {
     return resolveEntitlement(caller, {
       ownerEmail: ACADEMY_IDENTITY.soleOwnerEmail,
@@ -152,7 +206,15 @@ export async function requireEntitlementForCaller(
       : (lookupOrOptions ?? {});
 
   const needsDurableStore = quotaCost > 0 || !freeFeature(feature);
-  if (needsDurableStore && !options.lookup && !(await isVerifiedOwner(caller, options.env ?? process.env))) {
+  if (
+    needsDurableStore &&
+    !options.lookup &&
+    !(await isVerifiedOwner(
+      caller,
+      options.env ?? process.env,
+      options.sessionRevocationStore ?? getSessionRevocationStore()
+    ))
+  ) {
     // Throws in production without an injected durable adapter; returns
     // the in-memory store in development/test.
     storeFor(options);

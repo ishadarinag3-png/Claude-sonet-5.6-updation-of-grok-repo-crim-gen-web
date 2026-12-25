@@ -51,6 +51,8 @@ export interface EntitlementCaller {
   email: string;
   emailVerified: boolean;
   authTimeSeconds?: number;
+  /** Token `iat`, epoch seconds. */
+  issuedAtSeconds?: number;
   ownerClaim?: unknown;
   secondFactor?: string;
   signInProvider?: string;

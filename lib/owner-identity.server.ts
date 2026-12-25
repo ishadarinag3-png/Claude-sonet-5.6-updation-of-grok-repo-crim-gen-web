@@ -17,6 +17,8 @@ export interface OwnerIdentityCaller {
   email: string;
   emailVerified: boolean;
   authTimeSeconds?: number;
+  /** Token `iat`, epoch seconds. */
+  issuedAtSeconds?: number;
   /** Raw `clpa_owner` custom claim; only boolean true counts. */
   ownerClaim?: unknown;
   /** firebase.sign_in_second_factor, e.g. 'phone' / 'totp'. */
@@ -119,6 +121,24 @@ export function evaluateOwnerIdentity(
     }
   } else if (config.maxAuthAgeSeconds !== undefined) {
     reasons.push('auth-time-missing');
+  }
+
+  // When iat is presented it must be sane: authentication cannot complete
+  // after the token was issued (beyond clock skew), and a future iat is a
+  // forged/mis-clocked token. Absent iat keeps legacy caller compatibility;
+  // the session-revocation gate requires it when revocation is enabled.
+  if (caller.issuedAtSeconds !== undefined) {
+    if (!Number.isInteger(caller.issuedAtSeconds) || caller.issuedAtSeconds <= 0) {
+      reasons.push('iat-invalid');
+    } else if (caller.issuedAtSeconds > now + 300) {
+      reasons.push('iat-in-future');
+    } else if (
+      typeof caller.authTimeSeconds === 'number' &&
+      Number.isFinite(caller.authTimeSeconds) &&
+      caller.authTimeSeconds > caller.issuedAtSeconds + 300
+    ) {
+      reasons.push('auth-time-after-issue');
+    }
   }
 
   return { isOwner: reasons.length === 0, reasons, evidence };
