@@ -7,6 +7,11 @@ import {
 } from './durable-store.server';
 import { FREE_PLAN } from './plans';
 import {
+  getOwnerRevocationChecker,
+  ownerIdentityConfigFromEnv,
+  verifyOwnerIdentity,
+} from '@/lib/owner-identity.server';
+import {
   requireEntitlement,
   resolveEntitlement,
   type EntitlementCaller,
@@ -42,12 +47,26 @@ export interface EntitlementResolutionOptions {
   now?: Date;
 }
 
-function isVerifiedOwner(caller: EntitlementCaller): boolean {
-  return (
-    caller.emailVerified &&
-    caller.email.trim().toLowerCase() ===
+async function isVerifiedOwner(
+  caller: EntitlementCaller,
+  env: Record<string, string | undefined> = process.env
+): Promise<boolean> {
+  if (
+    !caller.emailVerified ||
+    caller.email.trim().toLowerCase() !==
       ACADEMY_IDENTITY.soleOwnerEmail.trim().toLowerCase()
+  ) {
+    return false;
+  }
+  const result = await verifyOwnerIdentity(
+    caller,
+    ownerIdentityConfigFromEnv(env, ACADEMY_IDENTITY.soleOwnerEmail),
+    {
+      production: env.NODE_ENV === 'production',
+      revocationChecker: getOwnerRevocationChecker(),
+    }
   );
+  return result.isOwner;
 }
 
 function storeFor(options: EntitlementResolutionOptions): EntitlementQuotaStore {
@@ -77,12 +96,15 @@ export async function resolveEntitlementForCaller(
       ? { lookup: lookupOrOptions, now }
       : { ...lookupOrOptions, now: lookupOrOptions?.now ?? now };
 
-  // Owner bypass never depends on subscription state.
-  if (isVerifiedOwner(caller)) {
+  // Owner bypass never depends on subscription state, but always depends
+  // on hardened owner identity (production: UID pin or owner claim).
+  const ownerVerified = await isVerifiedOwner(caller, options.env ?? process.env);
+  if (ownerVerified) {
     return resolveEntitlement(caller, {
       ownerEmail: ACADEMY_IDENTITY.soleOwnerEmail,
       subscription: null,
       now: options.now,
+      ownerIdentityVerified: true,
     });
   }
 
@@ -109,6 +131,7 @@ export async function resolveEntitlementForCaller(
     ownerEmail: ACADEMY_IDENTITY.soleOwnerEmail,
     subscription,
     now: options.now,
+    ownerIdentityVerified: false,
   });
 }
 
@@ -129,7 +152,7 @@ export async function requireEntitlementForCaller(
       : (lookupOrOptions ?? {});
 
   const needsDurableStore = quotaCost > 0 || !freeFeature(feature);
-  if (needsDurableStore && !options.lookup && !isVerifiedOwner(caller)) {
+  if (needsDurableStore && !options.lookup && !(await isVerifiedOwner(caller, options.env ?? process.env))) {
     // Throws in production without an injected durable adapter; returns
     // the in-memory store in development/test.
     storeFor(options);

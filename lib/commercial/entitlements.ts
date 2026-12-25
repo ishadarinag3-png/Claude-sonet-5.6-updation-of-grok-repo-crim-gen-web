@@ -50,6 +50,10 @@ export interface EntitlementCaller {
   uid: string;
   email: string;
   emailVerified: boolean;
+  authTimeSeconds?: number;
+  ownerClaim?: unknown;
+  secondFactor?: string;
+  signInProvider?: string;
 }
 
 export type EntitlementSource = 'owner' | 'subscription' | 'free-default' | 'free-fallback';
@@ -131,6 +135,8 @@ export interface ResolveEntitlementOptions {
   now?: Date;
   /** Preview lifecycle caps; owner policy approval still required for live. */
   lifecyclePolicy?: LifecyclePolicyOverrides;
+  /** False denies owner bypass (identity hardening); undefined = legacy email check. */
+  ownerIdentityVerified?: boolean;
 }
 
 export function resolveEntitlement(
@@ -140,6 +146,7 @@ export function resolveEntitlement(
   const nowMs = (options.now ?? new Date()).getTime();
 
   if (
+    options.ownerIdentityVerified !== false &&
     caller.emailVerified &&
     caller.email.trim().toLowerCase() === options.ownerEmail.trim().toLowerCase()
   ) {
