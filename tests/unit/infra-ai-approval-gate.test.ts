@@ -18,6 +18,10 @@ import { resolveCommercialMode } from '../../lib/commercial/plans';
 const ENV_KEYS = [
   'CLPA_EXTERNAL_AI_ENABLED',
   'CLPA_OWNER_LIVE_APPROVAL',
+  // Cleared (undefined) in every case below so an ambient kill switch
+  // cannot mask the approval gate; kill behaviour itself is locked in
+  // infra-ai-killswitch.test.ts.
+  'CLPA_KILL_EXTERNAL_AI',
   'GEMINI_API_KEY',
 ] as const;
 

@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { AiGuardError } from '@/lib/ai-route-guard.server';
-import { resolveCommercialMode } from '@/lib/commercial/plans';
+import { resolveFeatureFlags } from '@/lib/staging-readiness.server';
 import { EXTERNAL_AI_DISABLED_MESSAGE } from '@/lib/external-ai-disabled';
 import {
   alertOnAiProviderFailure,
@@ -14,14 +14,18 @@ import {
  * client factory below calls this before touching the API key, and no
  * provider client is constructed outside this module (unit-locked).
  * External AI requires BOTH CLPA_EXTERNAL_AI_ENABLED=true AND
- * CLPA_OWNER_LIVE_APPROVAL=true, resolved through
- * resolveCommercialMode() so this gate can never drift from the
- * commercial-mode resolution — the enable flag alone, approval alone,
- * or any non-strict value keeps external AI off with the expected
- * OFF outcome (503, EXTERNAL_AI_DISABLED_MESSAGE).
+ * CLPA_OWNER_LIVE_APPROVAL=true, and CLPA_KILL_EXTERNAL_AI must not
+ * be set: the kill switch overrides both enable flags, and an
+ * invalid kill value also kills (fail-closed). Resolved through
+ * resolveFeatureFlags().externalAi.effective so this gate can never
+ * drift from the staging-readiness flag resolution — the enable flag
+ * alone, approval alone, a set/invalid kill switch, or any
+ * non-strict enable value keeps external AI off with the expected
+ * OFF outcome (503, EXTERNAL_AI_DISABLED_MESSAGE). The kill value
+ * itself is never echoed.
  */
 export function assertExternalAiEnabled(): void {
-  if (!resolveCommercialMode().externalAiEnabled) {
+  if (!resolveFeatureFlags().externalAi.effective) {
     throw new AiGuardError(EXTERNAL_AI_DISABLED_MESSAGE, 503);
   }
 }
