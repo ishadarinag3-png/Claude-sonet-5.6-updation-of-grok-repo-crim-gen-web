@@ -211,3 +211,7 @@ violation nodes 0/60 (EN 0, PA 0, HI 0), incomplete 7, errors 0.
 Detail: `reports/AXE-PACK-2026-12-25-811b6d0.md`; pack in
 `screenshot-pack/spot-2026-12-25-811b6d0/`. Initial DOM only;
 per-device QA and Sim sign-off still open; phases 0/65 verified.
+
+## Scorecard refresh 2026-12-25 at b4019bd
+
+Verified phases 0/65 = 0%. Infrastructure implemented 69.5/100, subsystem-verified 42.4/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
