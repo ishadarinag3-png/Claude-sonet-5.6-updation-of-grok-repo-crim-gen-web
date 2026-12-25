@@ -7,6 +7,12 @@ import {
   type PlanId,
   type PlanQuotas,
 } from './plans';
+import {
+  pastDueGraceCapAt,
+  resolveLifecyclePolicy,
+  trialAccessEndsAt,
+  type LifecyclePolicyOverrides,
+} from './subscription-lifecycle';
 
 /**
  * Server-side entitlement resolution (pure logic).
@@ -123,6 +129,8 @@ export interface ResolveEntitlementOptions {
   /** Plan lookup override (e.g. versioned Firestore plans). Defaults to seeds. */
   getPlan?: (id: string, version?: number) => PlanConfig | undefined;
   now?: Date;
+  /** Preview lifecycle caps; owner policy approval still required for live. */
+  lifecyclePolicy?: LifecyclePolicyOverrides;
 }
 
 export function resolveEntitlement(
@@ -181,8 +189,16 @@ export function resolveEntitlement(
     return freeSnapshot(caller, 'free-fallback');
   }
 
+  const policy = resolveLifecyclePolicy(options.lifecyclePolicy);
   switch (sub.status) {
-    case 'trialing':
+    case 'trialing': {
+      // Trial access is capped from period start; a record claiming a
+      // year-long trial grants only the preview policy window.
+      const trialEndMs = Math.min(periodEndMs, trialAccessEndsAt(periodStartMs, policy));
+      return trialEndMs > nowMs
+        ? snapshotFromPlan(caller, plan, 'subscription', 'trialing', new Date(trialEndMs).toISOString(), sub.orgId ?? null)
+        : freeSnapshot(caller, 'free-fallback');
+    }
     case 'active':
       return periodEndMs > nowMs
         ? snapshotFromPlan(caller, plan, 'subscription', sub.status, sub.currentPeriodEnd, sub.orgId ?? null)
@@ -193,14 +209,17 @@ export function resolveEntitlement(
         ? snapshotFromPlan(caller, plan, 'subscription', 'cancelled', sub.currentPeriodEnd, sub.orgId ?? null)
         : freeSnapshot(caller, 'free-fallback');
     case 'past_due': {
-      const graceEndMs = parseTime(sub.graceEndsAt) ?? periodEndMs;
+      // Grace is capped by preview policy: a record-driven graceEndsAt
+      // years ahead must not grant indefinite paid access.
+      const claimedGraceMs = parseTime(sub.graceEndsAt) ?? periodEndMs;
+      const graceEndMs = Math.min(claimedGraceMs, pastDueGraceCapAt(periodEndMs, policy));
       return graceEndMs > nowMs
         ? snapshotFromPlan(
             caller,
             plan,
             'subscription',
             'past_due',
-            sub.graceEndsAt ?? sub.currentPeriodEnd,
+            new Date(graceEndMs).toISOString(),
             sub.orgId ?? null
           )
         : freeSnapshot(caller, 'free-fallback');
