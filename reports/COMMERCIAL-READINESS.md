@@ -21,3 +21,12 @@ Branch `monkey/security-entitlements`. Implemented but not deployed; payments an
 - `GET /api/me/entitlements` returns caller's snapshot for paywall UI.
 
 Still blocked before live: payment provider/checkout/webhook/invoice/GST/refund lifecycle, durable subscription + usage stores, advocate professional-conduct/BCI review, tax/consumer review, owner-approved pricing, rules emulator tests, deployment approval.
+
+## Refresh 2026-12-25 at canonical `421e3b6`
+
+Commercial launch gates closed: **0/12 = 0%** on frozen list
+`CLPA-LAUNCH-GATES-2026-12-25 v1` in `reports/INFRASTRUCTURE-SCORECARD.md`.
+Sandbox subscription lifecycle, Firestore-like durable adapter, AI
+reserve/commit and shared-quota boundary are implemented progress, not gate
+closure: no live provider/invoice/GST/refund, payments/external AI OFF,
+Gate 0 open, Level A 0, rules undeployed, phases 0/65 verified.

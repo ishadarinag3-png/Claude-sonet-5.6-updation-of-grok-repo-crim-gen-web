@@ -5,3 +5,11 @@
 Status labels used: Implemented and verified / Implemented but not verified / Partially implemented / Not implemented / Blocked / Deferred with justification.
 
 Status: **Blocked / not ready.** No production deployment authorised or performed. Open: P0 security fixes, entitlement, shared quotas, Firestore rules emulator tests, Storage rules, App Check/MFA/live-config verification, staging, CSP/HSTS, backup/restore rehearsal, monitoring/alerts, load test, legal/privacy/commercial clearance, independent acceptance, explicit owner release decision (Phases 35/40/55 remain fail-closed).
+
+## Refresh 2026-12-25 at canonical `421e3b6`
+
+Still **blocked / not ready**: commercial gates **0/12 closed** on frozen
+list `CLPA-LAUNCH-GATES-2026-12-25 v1` (`reports/INFRASTRUCTURE-SCORECARD.md`).
+Ops health/readiness and emulator CI triggers are implemented progress, not
+deployment readiness. Rules undeployed, payments/external AI OFF, Gate 0
+open, Level A 0, phases 0/65 verified.

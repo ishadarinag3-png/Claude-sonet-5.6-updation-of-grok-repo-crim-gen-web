@@ -17,3 +17,12 @@ A heading, directory, placeholder, mock or frontend screen is not counted comple
 
 ## Phase-count reconciliation (Night Manager 4, 2026-12-24)
 Authoritative counts: **0 verified · 2 implemented-unverified (01,02) · 53 partial · 6 placeholder/sample/infrastructure (31,33,34,36,38,39) · 3 blocked (35,40,55) · 1 not implemented (10) = 65.** A second audit's promotion of Phases 06/07/08 to implemented-unverified is not supported (06 watchlist only pending requirement trace; 07 depends on unaccepted 06; 08 rests on stale PROJECT-STATUS) and is superseded. Verified requires requirement trace + acceptance in prod-like environment + legal/language sign-off + security/entitlement evidence + real data + owner sign-off on a dated commit; 0 verified cannot move on code alone while blockers remain open.
+
+## Refresh 2026-12-25 at canonical `421e3b6` — exact denominators
+
+Headline unchanged: **verified phases 0/65 = 0%**. Distribution denominator
+65: implemented-unverified 2/65, partial 53/65, placeholder/sample/
+infrastructure 6/65, blocked 3/65, not implemented 1/65. Infrastructure
+subsystem scores (61.8/100 implemented, 36.2/100 subsystem-verified) and
+commercial gates (0/12 closed) are in `reports/INFRASTRUCTURE-SCORECARD.md`
+and must not be blended into phase verification. Unit 856/856 at `421e3b6`.

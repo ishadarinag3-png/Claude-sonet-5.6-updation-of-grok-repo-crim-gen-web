@@ -125,3 +125,13 @@ external AI OFF**; Firestore **rules undeployed** (green-CI emulator proof
 still required before any deployment decision); IBM **Bob 0 commits**
 (baseline `1bb231a`, headless zero-output — P0 rescue was Monkey work, not
 Bob's); no commercial coverage or launch claim.
+
+## Refresh 2026-12-25 at canonical `421e3b6` — scorecard denominators
+
+Freshly run in worktree `CLPAV4-infra-scorecard2`: unit **856 pass / 0 fail across 126 files** at canonical; branch adds 3
+denominator-lock tests for **859/859 across 127 files**. Scorecard at `reports/INFRASTRUCTURE-SCORECARD.md`:
+implemented 61.8/100, subsystem-verified 36.2/100, verified phases headline
+**0/65**, commercial gates **0/12**, content separate (Level A 0; live pilot
+Level B 10,731 / Level D 216; V2 Level B 10,508 / Level D 439; in-app 25).
+Security/typecheck/lint/build results for this refresh are recorded in the
+branch commit report; no result is claimed here beyond the unit run above.
