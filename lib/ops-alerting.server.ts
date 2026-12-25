@@ -11,11 +11,12 @@ import type { OpsHealth } from './ops-health.server';
  * API observability wrapper, the quota-store failure paths
  * (shared-quota / entitlement-quota resolvers, AI-usage
  * reserve/commit/release, file-store and rate-limit acquire, subscription
- * lookup) and the auth verification boundary (auth-failure spike
- * counting in lib/ai-route-guard.server.ts) and the billing webhook
+ * lookup), the auth verification boundary (auth-failure spike
+ * counting in lib/ai-route-guard.server.ts), the billing webhook
  * failure paths (signature rejection, replay/quarantine, durable
- * ledger store failure). No live provider is wired
- * and none can
+ * ledger store failure) and the search failure paths (adapter
+ * resolution, search route, ingestion planner). No live provider is
+ * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
  * and external sending stays OFF, mirroring observability. The only
@@ -35,6 +36,7 @@ export type AlertSeverity = 'info' | 'warning' | 'critical';
 
 export type AlertSignalType =
   | 'quota_store_failure'
+  | 'search_index_failure'
   | 'auth_failure_spike'
   | 'webhook_failure'
   | 'health_degradation'
@@ -98,6 +100,7 @@ export interface AlertDispatcher {
 const SEVERITIES: readonly AlertSeverity[] = ['info', 'warning', 'critical'];
 const SIGNALS: readonly AlertSignalType[] = [
   'quota_store_failure',
+  'search_index_failure',
   'auth_failure_spike',
   'webhook_failure',
   'health_degradation',
@@ -106,6 +109,7 @@ const SIGNALS: readonly AlertSignalType[] = [
 
 const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   quota_store_failure: 'critical',
+  search_index_failure: 'critical',
   auth_failure_spike: 'critical',
   webhook_failure: 'warning',
   health_degradation: 'warning',
@@ -808,6 +812,18 @@ export async function alertOnWebhookFailure(
   }
 }
 
+/** Dedupe key of the generic API server-error alert for one slot. */
+export function apiServerErrorDedupeKey(input: {
+  method: string;
+  pathname: string;
+  status?: number;
+  threw?: boolean;
+}): string {
+  const method = (input.method || 'GET').toUpperCase().slice(0, 16);
+  const pathname = input.pathname || '/api/unknown';
+  return `api-server-error:${method}:${pathname}:${input.threw ? 'threw' : input.status}`;
+}
+
 export interface ApiServerErrorInput {
   method: string;
   /** Pathname only — callers must never pass a query string. */
@@ -836,7 +852,7 @@ export function buildApiServerErrorAlert(
     message: threw
       ? `API handler threw for ${method} ${pathname}.`
       : `API request completed with server error ${input.status} for ${method} ${pathname}.`,
-    dedupeKey: `api-server-error:${method}:${pathname}:${threw ? 'threw' : input.status}`,
+    dedupeKey: apiServerErrorDedupeKey({ method, pathname, status: input.status, threw }),
     context: threw
       ? { method, pathname, threw: true }
       : { method, pathname, status: input.status },
@@ -850,4 +866,89 @@ export async function alertOnApiServerError(
   const alert = buildApiServerErrorAlert(input);
   if (!alert) return null;
   return dispatchOpsAlert(alert, dispatcher);
+}
+
+/**
+ * Coarse search-failure reasons. Only these allowlisted labels may
+ * reach an alert — never user query text, filters, document content,
+ * UIDs or IPs. Anything else at runtime is bucketed as
+ * `unknown_failure` rather than echoed.
+ */
+export type SearchFailureReason =
+  | 'index_unavailable'
+  | 'search_timeout'
+  | 'unknown_failure'
+  | 'ingestion_plan_failed';
+
+const SEARCH_FAILURE_REASONS: readonly SearchFailureReason[] = [
+  'index_unavailable',
+  'search_timeout',
+  'unknown_failure',
+  'ingestion_plan_failed',
+];
+
+export interface SearchFailureInput {
+  /** Coarse call-site label, e.g. 'adapter-resolve', 'search-route'. */
+  operation: string;
+  reason: SearchFailureReason;
+  error?: unknown;
+  /** Safe counts only (e.g. ingestion batch/manifest sizes). */
+  counts?: { batchSize?: number; manifestSize?: number };
+  /**
+   * When the failure already surfaces as this API 5xx response, claim
+   * the generic api-server-error dedupe slot for that method/path/
+   * status: this reason-coded alert is recorded first (inside the
+   * handler) and the observability wrapper's generic warning for the
+   * same response is cooldown-suppressed, so one failure is never
+   * double-alerted. 5xx responses with no search alert (quota, guard
+   * infra) still get the generic alert as before.
+   */
+  claimApiServerErrorSlot?: { method: string; pathname: string; status: number };
+}
+
+export function buildSearchFailureAlert(input: SearchFailureInput): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'unknown');
+  const reason = SEARCH_FAILURE_REASONS.includes(input.reason)
+    ? input.reason
+    : 'unknown_failure';
+  const counts: Record<string, number> = {};
+  for (const key of ['batchSize', 'manifestSize'] as const) {
+    const value = input.counts?.[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      counts[key] = Math.floor(value);
+    }
+  }
+  return {
+    signal: 'search_index_failure',
+    // A timeout is degraded-but-bounded (warning, like the generic
+    // 5xx it replaces); unavailable/unknown/planner failures mean
+    // search or ingestion is down (critical).
+    severity: reason === 'search_timeout' ? 'warning' : 'critical',
+    message: `Search failure (${reason}) during ${operation}; failing closed.`,
+    dedupeKey: input.claimApiServerErrorSlot
+      ? apiServerErrorDedupeKey(input.claimApiServerErrorSlot)
+      : `search-index:${operation}:${reason}`,
+    context: { operation, reason, ...counts },
+    error: safeErrorSummary(input.error),
+  };
+}
+
+/**
+ * Search failure call sites (adapter resolution, search route,
+ * ingestion planner). Reason/operation/counts plus error name/code
+ * only — query text, filters and document content never reach the
+ * alert. Provider stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped by the dispatcher, and this helper never throws:
+ * callers keep their existing error semantics exactly (an adapter
+ * failure stays an error, never an empty result).
+ */
+export async function alertOnSearchFailure(
+  input: SearchFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(buildSearchFailureAlert(input), dispatcher);
+  } catch {
+    return null;
+  }
 }

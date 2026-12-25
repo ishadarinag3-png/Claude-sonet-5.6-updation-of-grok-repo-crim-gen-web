@@ -3,6 +3,10 @@ import {
   LEVEL_A_COUNT,
   type AuthenticationLevel,
 } from '../judgment-search-contract';
+import {
+  alertOnSearchFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 
 /**
  * Dry-run search index ingestion planner (server-only, pure functions).
@@ -311,4 +315,37 @@ export function planIndexIngestion(
   noops.sort();
 
   return { dryRun: true, upserts, tombstones, rejected, noops };
+}
+
+/**
+ * Alerting seam for planner hard failures. planIndexIngestion itself
+ * stays pure (no I/O); callers that run it as an operational step use
+ * this wrapper so a typed hard failure (duplicate chunkId, malformed
+ * or duplicate manifest) raises one reason-coded, provider-OFF
+ * search_index_failure alert — batch/manifest counts and the error
+ * code only, never chunk/judgment ids or text hashes — and then
+ * rethrows unchanged, so no partial plan is ever produced. A valid
+ * plan is returned exactly as planned and raises no alert.
+ */
+export async function planIndexIngestionWithAlerting(
+  records: readonly IndexIngestionChunkRecord[],
+  manifest: readonly IndexManifestEntry[] = [],
+  options?: { alertDispatcher?: AlertDispatcher }
+): Promise<IndexIngestionPlan> {
+  try {
+    return planIndexIngestion(records, manifest);
+  } catch (error) {
+    if (error instanceof IndexIngestionError) {
+      await alertOnSearchFailure(
+        {
+          operation: 'ingestion-plan',
+          reason: 'ingestion_plan_failed',
+          error,
+          counts: { batchSize: records.length, manifestSize: manifest.length },
+        },
+        options?.alertDispatcher
+      );
+    }
+    throw error;
+  }
 }

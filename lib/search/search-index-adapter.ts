@@ -57,6 +57,10 @@ import {
 } from '../judgment-query';
 import { isFeatureKey, type FeatureKey } from '../commercial/features';
 import {
+  alertOnSearchFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
+import {
   aggregateSearchFacets,
   assertSearchFacetNames,
   compareSearchPosition,
@@ -673,6 +677,13 @@ export interface ResolveSearchIndexOptions {
   env?: Record<string, string | undefined>;
   /** Injected production adapter. Must declare durable: true. */
   adapter?: SearchIndexAdapter;
+  /**
+   * Injectable for tests; defaults to the provider-OFF local
+   * dispatcher. Explicit null suppresses the resolver alert when the
+   * caller owns alerting for the failure (the search route does, so
+   * one failure is never double-alerted).
+   */
+  alertDispatcher?: AlertDispatcher | null;
 }
 
 let sharedInMemoryAdapter: InMemorySearchIndexAdapter | null = null;
@@ -690,16 +701,29 @@ export function resolveSearchIndexAdapter(
   options: ResolveSearchIndexOptions = {}
 ): SearchIndexAdapter {
   const env = options.env ?? process.env;
+  // Fire-and-forget: this resolver is synchronous, the helper never
+  // throws, and the 503 below is unchanged. Cooldown dedupes repeats.
+  // Reason code only — no query, filter or document content exists here.
+  const failUnavailable = (message: string): never => {
+    const error = new SearchIndexUnavailableError(message);
+    if (options.alertDispatcher !== null) {
+      void alertOnSearchFailure(
+        { operation: 'adapter-resolve', reason: 'index_unavailable', error },
+        options.alertDispatcher
+      );
+    }
+    throw error;
+  };
   if (options.adapter) {
     if (!options.adapter.durable) {
-      throw new SearchIndexUnavailableError(
+      failUnavailable(
         'Injected search index adapter is not a durable backend; refusing it.'
       );
     }
     return options.adapter;
   }
   if (env.NODE_ENV === 'production') {
-    throw new SearchIndexUnavailableError(
+    failUnavailable(
       'Production search index is not configured; search fails closed in production. The in-memory reference adapter is development/test only.'
     );
   }
