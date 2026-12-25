@@ -269,7 +269,7 @@ describe('signal builders', () => {
     const healthy = evaluateOpsHealth({ NODE_ENV: 'production' }, T0);
     assert.equal(buildHealthDegradationAlert(healthy), null);
     const degraded = evaluateOpsHealth(
-      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true' },
+      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true', CLPA_OWNER_LIVE_APPROVAL: 'true' },
       T0
     );
     const alert = buildHealthDegradationAlert(degraded);

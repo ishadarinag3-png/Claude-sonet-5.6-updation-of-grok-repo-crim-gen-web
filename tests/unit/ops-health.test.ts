@@ -23,7 +23,11 @@ describe('ops health/readiness', () => {
 
   it('fails closed when production requests live payments or external AI without durable adapter', () => {
     for (const env of [
-      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true' },
+      {
+        NODE_ENV: 'production',
+        CLPA_EXTERNAL_AI_ENABLED: 'true',
+        CLPA_OWNER_LIVE_APPROVAL: 'true',
+      },
       {
         NODE_ENV: 'production',
         CLPA_COMMERCIAL_MODE: 'live',
@@ -37,6 +41,13 @@ describe('ops health/readiness', () => {
       assert.equal(h.commercialReady, false);
       assert.ok(h.reasons.length > 0);
     }
+    // External AI flag without owner live approval resolves off, not requested.
+    const unapproved = evaluateOpsHealth(
+      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true' },
+      NOW,
+    );
+    assert.equal(unapproved.gates.externalAi, 'off');
+    assert.equal(unapproved.servingReady, true);
   });
 
   it('never echoes secret values or public-env secret names', () => {

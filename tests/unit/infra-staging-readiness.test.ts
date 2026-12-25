@@ -16,6 +16,10 @@ const goodStaging = {
   CLPA_TRUST_PROXY_HEADERS: 'false',
   CLPA_OWNER_UID: 'owner-uid-not-echoed',
   CLPA_OBSERVABILITY_PROVIDER: 'off',
+  CLPA_KILL_EXTERNAL_AI: 'false',
+  CLPA_KILL_PAYMENTS: 'false',
+  CLPA_KILL_UPLOADS: 'false',
+  CLPA_KILL_SEARCH: 'false',
 };
 
 describe('staging readiness', () => {

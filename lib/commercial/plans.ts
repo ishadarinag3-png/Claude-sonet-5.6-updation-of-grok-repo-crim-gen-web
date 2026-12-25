@@ -264,7 +264,9 @@ export interface CommercialModeResolution {
  * external AI off. Live payments would require mode=live AND
  * CLPA_PAYMENTS_ENABLED=true AND CLPA_OWNER_LIVE_APPROVAL=true (owner +
  * professional-conduct review); this foundation ships no payment provider,
- * so even then no checkout can occur.
+ * so even then no checkout can occur. External AI likewise requires
+ * CLPA_EXTERNAL_AI_ENABLED=true AND CLPA_OWNER_LIVE_APPROVAL=true — the
+ * enable flag alone never resolves AI on, in any mode (fail-closed).
  */
 export function resolveCommercialMode(
   env: Record<string, string | undefined> = process.env
@@ -272,13 +274,15 @@ export function resolveCommercialMode(
   const raw = (env.CLPA_COMMERCIAL_MODE ?? '').trim().toLowerCase();
   const mode: CommercialMode =
     raw === 'off' || raw === 'sandbox' || raw === 'live' ? raw : 'preview';
+  const ownerLiveApproval = env.CLPA_OWNER_LIVE_APPROVAL === 'true';
   const paymentsEnabled =
     mode === 'live' &&
     env.CLPA_PAYMENTS_ENABLED === 'true' &&
-    env.CLPA_OWNER_LIVE_APPROVAL === 'true';
+    ownerLiveApproval;
   return {
     mode,
     paymentsEnabled,
-    externalAiEnabled: env.CLPA_EXTERNAL_AI_ENABLED === 'true',
+    externalAiEnabled:
+      env.CLPA_EXTERNAL_AI_ENABLED === 'true' && ownerLiveApproval,
   };
 }
