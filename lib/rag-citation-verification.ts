@@ -184,6 +184,61 @@ function parseCitation(v: unknown): AnswerCitation | null {
   return v as unknown as AnswerCitation;
 }
 
+/**
+ * Privacy guard: a generated answer must not copy quarantined/Level D
+ * material while citing a visible chunk. Detects the quarantined
+ * chunk's identifiers/citation, distinctive identifier-like tokens
+ * (>=16 chars), and any 6-word shingle of its text appearing in the
+ * answer — excluding anything also present in a visible chunk, so
+ * shared boilerplate cannot false-positive. Inline markers are
+ * stripped first: citing a quarantined chunk is refused separately
+ * and the marker itself is generator-supplied, not a disclosure.
+ */
+function answerLeaksQuarantinedContent(
+  answerText: string,
+  chunks: RetrievedChunk[],
+): boolean {
+  const isQuarantined = (c: RetrievedChunk) =>
+    c.authenticationLevel === 'D' || c.quarantined === true;
+  const quarantined = chunks.filter(isQuarantined);
+  if (quarantined.length === 0) return false;
+  const visible = chunks.filter((c) => !isQuarantined(c));
+  const visibleText = normalizeQuoteText(
+    visible.map((c) => `${c.text} ${c.canonicalText}`).join(' '),
+  ).toLowerCase();
+  const visibleIdentifiers = new Set(
+    visible.flatMap((c) => [c.chunkId, c.judgmentId, c.citation]),
+  );
+  const answer = normalizeQuoteText(answerText.replace(MARKER_RE, ' ')).toLowerCase();
+  for (const chunk of quarantined) {
+    for (const identifier of [chunk.chunkId, chunk.judgmentId, chunk.citation]) {
+      if (
+        identifier.length >= 8 &&
+        !visibleIdentifiers.has(identifier) &&
+        answer.includes(identifier.toLowerCase())
+      ) {
+        return true;
+      }
+    }
+    const chunkText = normalizeQuoteText(chunk.text).toLowerCase();
+    for (const token of chunkText.match(/[a-z0-9][a-z0-9._-]{15,}/g) ?? []) {
+      if (!visibleText.includes(token) && answer.includes(token)) return true;
+    }
+    const words = chunkText.split(' ').filter(Boolean);
+    for (let i = 0; i + 6 <= words.length; i += 1) {
+      const shingle = words.slice(i, i + 6).join(' ');
+      if (
+        shingle.length >= 30 &&
+        !visibleText.includes(shingle) &&
+        answer.includes(shingle)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function chunkPageRange(chunk: RetrievedChunk): [number, number] | null {
   if (chunk.page !== undefined) return [chunk.page, chunk.page];
   if (chunk.pageStart !== undefined && chunk.pageEnd !== undefined &&
@@ -237,11 +292,25 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
     };
   }
 
+  // Refuse before any other check can echo identifiers: copied
+  // quarantined content is never presented, even under a valid citation.
+  if (answerLeaksQuarantinedContent(input.answerText, chunks)) {
+    return refused(language, [{ code: 'QUARANTINED_CHUNK' }]);
+  }
+
   const errors: CitationError[] = [];
+  // Error surfaces never echo a quarantined chunk id (existence/identity).
+  const quarantinedChunkIds = new Set(
+    chunks
+      .filter((c) => c.authenticationLevel === 'D' || c.quarantined === true)
+      .map((c) => c.chunkId),
+  );
+  const safeChunkId = (id: string) =>
+    quarantinedChunkIds.has(id) ? {} : { chunkId: id };
   const byChunkId = new Map<string, RetrievedChunk>();
   for (const chunk of chunks) {
     if (byChunkId.has(chunk.chunkId)) {
-      errors.push({ code: 'DUPLICATE_CHUNK_ID', chunkId: chunk.chunkId });
+      errors.push({ code: 'DUPLICATE_CHUNK_ID', ...safeChunkId(chunk.chunkId) });
     } else {
       byChunkId.set(chunk.chunkId, chunk);
     }
@@ -253,13 +322,13 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
   if (markerCount !== markerIds.length) errors.push({ code: 'MALFORMED_CITATION_MARKER' });
   const citedIds = new Set(citations.map((c) => c.chunkId));
   for (const id of markerIds) {
-    if (!citedIds.has(id)) errors.push({ code: 'UNRESOLVED_CITATION_MARKER', chunkId: id });
+    if (!citedIds.has(id)) errors.push({ code: 'UNRESOLVED_CITATION_MARKER', ...safeChunkId(id) });
   }
   if (input.requireInlineMarkers !== false) {
     const anchored = new Set(markerIds);
     citations.forEach((c, citationIndex) => {
       if (!anchored.has(c.chunkId)) {
-        errors.push({ code: 'CITATION_NOT_ANCHORED', citationIndex, chunkId: c.chunkId });
+        errors.push({ code: 'CITATION_NOT_ANCHORED', citationIndex, ...safeChunkId(c.chunkId) });
       }
     });
   }
@@ -272,7 +341,9 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
       return;
     }
     if (chunk.authenticationLevel === 'D' || chunk.quarantined === true) {
-      errors.push({ code: 'QUARANTINED_CHUNK', citationIndex, chunkId: chunk.chunkId });
+      // Never echo the quarantined chunk id: the error surface must not
+      // confirm the existence or identity of a quarantined record.
+      errors.push({ code: 'QUARANTINED_CHUNK', citationIndex });
       return;
     }
     if (citation.judgmentId !== chunk.judgmentId) {
