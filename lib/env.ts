@@ -153,6 +153,19 @@ export function validateRuntimeEnvironment(
     if (secret.length > 0 && secret.length < 32) {
       errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production.');
     }
+    const paymentsRequested =
+      (envInput.CLPA_COMMERCIAL_MODE ?? '').trim().toLowerCase() === 'live' &&
+      envInput.CLPA_PAYMENTS_ENABLED === 'true' &&
+      envInput.CLPA_OWNER_LIVE_APPROVAL === 'true';
+    if (externalAiEnabled || paymentsRequested) {
+      // No durable entitlement/quota adapter is wired yet (see
+      // lib/commercial/durable-store.server.ts). Naming a backend in
+      // CLPA_DURABLE_STORE is not an implementation, and in-memory quota
+      // state must never enforce production AI credits or subscriptions.
+      errors.push(
+        'Durable entitlement/quota store adapter is not wired; external AI and live payments must remain disabled in production.'
+      );
+    }
     if (externalAiEnabled) {
       if (secret.length === 0) {
         errors.push('RESEARCH_TOKEN_SECRET must be at least 32 characters in production when external AI is enabled.');

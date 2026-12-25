@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { ACADEMY_IDENTITY } from '@/lib/env';
 import { EntitlementError, type EntitlementSnapshot } from '@/lib/commercial/entitlements';
 import { requireEntitlementForCaller } from '@/lib/commercial/entitlements.server';
+import { DurableStoreUnavailableError } from '@/lib/commercial/durable-store.server';
 import { creditCostForFeature, type FeatureKey } from '@/lib/commercial/features';
 
 const SECURE_TOKEN_CERTS_URL =
@@ -270,10 +271,11 @@ export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> 
 
 /**
  * Server-side entitlement gate for AI routes. Runs after token verification
- * and before quota leasing / any external AI call. Deny by default: in
- * preview mode (no subscription store) non-owner callers resolve to the free
- * plan, which grants no AI features; the verified sole owner bypasses.
- * This never enables payments or external AI by itself.
+ * and before quota leasing / any external AI call. Deny by default: with no
+ * durable subscription store, development/test resolve non-owners to the
+ * free plan (no AI features) and production fails closed with 503 for paid
+ * or credit-costing features; the verified sole owner bypasses. This never
+ * enables payments or external AI by itself.
  */
 export async function requireAiEntitlement(
   caller: VerifiedAiCaller,
@@ -700,6 +702,12 @@ export async function readBoundedRequestBytes(
 }
 
 export function guardErrorToResponse(error: unknown): NextResponse | null {
+  if (error instanceof DurableStoreUnavailableError) {
+    return jsonNoStore(
+      { error: error.message, code: error.code },
+      { status: error.status }
+    );
+  }
   if (error instanceof EntitlementError) {
     return jsonNoStore(
       {

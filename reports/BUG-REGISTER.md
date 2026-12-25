@@ -92,3 +92,5 @@ security **7/7 exit 0**, typecheck **exit 0**, lint **exit 0**; production
 build **not run this run** (resource constraint) and not claimed. Phases
 **0/65 verified**; Gate 0 open; Level A 0; payments/external AI OFF; rules
 undeployed; Bob 0 commits.
+## BUG-001/BUG-002 durable-store boundary — branch `monkey/resume-durable-store` (2026-12-25, not merged, not deployed)
+Monkey work, not Bob's (Bob baseline `1bb231a`, 0 commits). Added tested entitlement/quota store interface + dev/test-only bounded in-memory implementation; production paid/AI-quota paths fail closed 503 without a durable adapter and startup refuses production external AI/live payments until one is wired. BUG-001/BUG-002 remain open/partial: durable transactional adapter, AI-route reserve/commit wiring, shared quota/lease store, subscription store and rules deployment are still required. Payments/external AI OFF; phases 0/65 verified. Verified: targeted 47/47, unit 770/770, security 7/7, typecheck/lint/build pass.
