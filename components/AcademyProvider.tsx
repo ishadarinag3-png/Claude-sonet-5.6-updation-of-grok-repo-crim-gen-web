@@ -41,6 +41,7 @@ import {
   OperationType,
 } from '@/lib/firebase';
 import type { LanguageMode, ThemeMode } from '@/lib/legal-data';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export type ReadingWidthMode = 'narrow' | 'standard' | 'wide';
 export type ReadingFontSizeMode = 'normal' | 'large' | 'xlarge';
@@ -146,6 +147,22 @@ function writeGuestProgressToStorage(map: LessonProgressMap): void {
 
 const AcademyContext = createContext<AcademyContextValue | undefined>(undefined);
 
+// The error boundary wraps AcademyProvider, so the language context is not
+// available inside it. It reads the same stored preference ('clpa_lang')
+// that the provider hydrates from, guarded for SSR/storage failures.
+function readStoredLanguage(): LanguageMode {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const saved = window.localStorage.getItem('clpa_lang');
+    if (saved === 'pa' || saved === 'hi' || saved === 'bilingual' || saved === 'en') {
+      return saved;
+    }
+  } catch {
+    // Ignore unavailable storage; fall back to English chrome.
+  }
+  return 'en';
+}
+
 class AcademyErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { hasError: boolean; message: string }
@@ -161,6 +178,7 @@ class AcademyErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      const boundaryStrings = getUiStrings(readStoredLanguage()).sharedChrome.errorBoundary;
       return (
         <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
           <div className="max-w-lg w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8">
@@ -168,7 +186,7 @@ class AcademyErrorBoundary extends React.Component<
               Criminal Law Practice Academy · Developed by Shergill
             </p>
             <h2 className="font-display text-2xl font-semibold mb-3">
-              Application Notice
+              {boundaryStrings.applicationNotice}
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mb-5 break-words">
               {this.state.message}
@@ -181,7 +199,7 @@ class AcademyErrorBoundary extends React.Component<
               }}
               className="px-4 py-2 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors"
             >
-              Reload Academy
+              {boundaryStrings.reloadAcademy}
             </button>
           </div>
         </div>

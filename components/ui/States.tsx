@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Inbox, AlertTriangle, RefreshCw } from 'lucide-react';
 import { StatusIndicator, type StatusKind } from '@/components/ui/StatusIndicator';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function EmptyState({
   title,
@@ -54,15 +56,17 @@ export function EmptyState({
 }
 
 export function LoadingState({
-  label = 'Loading academy records...',
+  label,
   rows = 3,
 }: {
   label?: string;
   rows?: number;
 }) {
+  const { language } = useAcademy();
+  const text = label ?? getUiStrings(language).sharedChrome.states.loadingRecords;
   return (
     <div aria-busy="true" aria-live="polite" className="space-y-3">
-      <p className="text-xs text-[var(--ink-muted)]">{label}</p>
+      <p className="text-xs text-[var(--ink-muted)]">{text}</p>
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
@@ -74,7 +78,7 @@ export function LoadingState({
 }
 
 export function ErrorState({
-  title = 'Unable to Load Records',
+  title,
   message,
   onRetry,
 }: {
@@ -82,6 +86,9 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const { language } = useAcademy();
+  const stateStrings = getUiStrings(language).sharedChrome.states;
+  const heading = title ?? stateStrings.unableToLoadRecords;
   return (
     <div
       role="alert"
@@ -89,7 +96,7 @@ export function ErrorState({
     >
       <div className="flex items-center gap-2 text-[var(--status-error-fg)]">
         <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
-        <h3 className="font-display text-lg font-semibold">{title}</h3>
+        <h3 className="font-display text-lg font-semibold">{heading}</h3>
       </div>
       <p className="text-sm text-[var(--ink-primary)] leading-relaxed">{message}</p>
       {onRetry && (
@@ -99,7 +106,7 @@ export function ErrorState({
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-11"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Try Again</span>
+          <span>{stateStrings.tryAgain}</span>
         </button>
       )}
     </div>

@@ -12,6 +12,8 @@ import {
   ExternalLink,
   BookOpen,
 } from 'lucide-react';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export type StatusKind =
   | 'verified'
@@ -30,82 +32,69 @@ export type StatusKind =
 
 const STATUS_META: Record<
   StatusKind,
-  { label: string; toneClass: string; icon: typeof CheckCircle2 }
+  { toneClass: string; icon: typeof CheckCircle2 }
 > = {
   verified: {
-    label: 'Verified',
     toneClass:
       'text-[var(--status-verified-fg)] bg-[var(--status-verified-bg)] border-[var(--status-verified-border)]',
     icon: ShieldCheck,
   },
   unverified: {
-    label: 'Awaiting legal review',
     toneClass:
       'text-[var(--status-unverified-fg)] bg-[var(--status-unverified-bg)] border-[var(--status-unverified-border)]',
     icon: AlertTriangle,
   },
   superseded: {
-    label: 'Superseded law',
     toneClass:
       'text-[var(--status-superseded-fg)] bg-[var(--status-superseded-bg)] border-[var(--status-superseded-border)]',
     icon: Archive,
   },
   pending: {
-    label: 'Educational content pending',
     toneClass:
       'text-[var(--status-pending-fg)] bg-[var(--status-pending-bg)] border-[var(--status-pending-border)]',
     icon: Clock,
   },
   available: {
-    label: 'Available',
     toneClass:
       'text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border-[var(--status-success-border)]',
     icon: CheckCircle2,
   },
   'integration-pending': {
-    label: 'Integration pending',
     toneClass:
       'text-[var(--status-info-fg)] bg-[var(--status-info-bg)] border-[var(--status-info-border)]',
     icon: Clock,
   },
   'source-available': {
-    label: 'Official source available',
     toneClass:
       'text-[var(--status-verified-fg)] bg-[var(--status-verified-bg)] border-[var(--status-verified-border)]',
     icon: ExternalLink,
   },
   'source-unavailable': {
-    label: 'Source temporarily unavailable',
     toneClass:
       'text-[var(--status-warning-fg)] bg-[var(--status-warning-bg)] border-[var(--status-warning-border)]',
     icon: AlertTriangle,
   },
   proposed: {
-    label: 'Proposed — Not active',
     toneClass:
       'text-[var(--status-pending-fg)] bg-[var(--status-pending-bg)] border-[var(--status-pending-border)]',
     icon: BookOpen,
   },
   success: {
-    label: 'Completed',
     toneClass:
       'text-[var(--status-success-fg)] bg-[var(--status-success-bg)] border-[var(--status-success-border)]',
     icon: CheckCircle2,
   },
   warning: {
-    label: 'Notice',
     toneClass:
       'text-[var(--status-warning-fg)] bg-[var(--status-warning-bg)] border-[var(--status-warning-border)]',
     icon: AlertTriangle,
   },
   error: {
-    label: 'Error',
     toneClass:
       'text-[var(--status-error-fg)] bg-[var(--status-error-bg)] border-[var(--status-error-border)]',
     icon: XCircle,
   },
   info: {
-    label: 'Information',
     toneClass:
       'text-[var(--status-info-fg)] bg-[var(--status-info-bg)] border-[var(--status-info-border)]',
     icon: Info,
@@ -121,9 +110,27 @@ export function StatusIndicator({
   label?: string;
   className?: string;
 }) {
+  const { language } = useAcademy();
+  const statusStrings = getUiStrings(language).sharedChrome.status;
   const cfg = STATUS_META[kind];
   const Icon = cfg.icon;
-  const text = label || cfg.label;
+  // Default labels are localised; a caller-supplied label is shown unchanged.
+  const defaultLabels: Record<StatusKind, string> = {
+    verified: statusStrings.verified,
+    unverified: statusStrings.unverified,
+    superseded: statusStrings.superseded,
+    pending: statusStrings.pending,
+    available: statusStrings.available,
+    'integration-pending': statusStrings.integrationPending,
+    'source-available': statusStrings.sourceAvailable,
+    'source-unavailable': statusStrings.sourceUnavailable,
+    proposed: statusStrings.proposed,
+    success: statusStrings.success,
+    warning: statusStrings.warning,
+    error: statusStrings.error,
+    info: statusStrings.info,
+  };
+  const text = label || defaultLabels[kind];
 
   return (
     <span
