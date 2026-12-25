@@ -1,0 +1,393 @@
+import { createHash } from 'node:crypto';
+import { redactForLogging } from './observability.server';
+import type { OpsHealth } from './ops-health.server';
+
+/**
+ * Ops alerting interface. No live provider is wired and none can be
+ * enabled from the environment: naming a provider (PagerDuty, Slack,
+ * email, ...) or setting an enable flag is recorded as a blocked request
+ * and sending stays OFF, mirroring observability. The only destination
+ * is a caller-supplied local sink (in-memory in tests, a structured log
+ * line in-process); with no sink the dispatcher is a no-send. Every
+ * payload is redacted with the observability redactor before a sink sees
+ * it, repeats are deduped inside a cooldown window (severity escalation
+ * bypasses it), and a failing sink never throws into request handling.
+ * Wiring a real provider needs owner approval, a retention agreement
+ * and a separate reviewed change; payments/external AI stay OFF, Gate 0
+ * stays open and Level A stays 0 regardless of alerting configuration.
+ */
+
+export type AlertSeverity = 'info' | 'warning' | 'critical';
+
+export type AlertSignalType =
+  | 'quota_store_failure'
+  | 'auth_failure_spike'
+  | 'health_degradation'
+  | 'generic';
+
+export type AlertRoute = 'log_only' | 'ops' | 'owner';
+
+export interface AlertingConfig {
+  provider: 'off';
+  externalSendingEnabled: false;
+  requestedProviderBlocked: boolean;
+}
+
+export interface AlertInput {
+  signal: AlertSignalType;
+  severity?: AlertSeverity;
+  message: string;
+  dedupeKey?: string;
+  context?: unknown;
+  error?: unknown;
+  now?: Date;
+}
+
+export interface AlertRecord {
+  fingerprint: string;
+  timestamp: string;
+  signal: AlertSignalType;
+  severity: AlertSeverity;
+  routes: AlertRoute[];
+  message: string;
+  dedupeKey: string;
+  provider: 'off';
+  externalSendingEnabled: false;
+  suppressedSinceLast: number;
+  context?: unknown;
+  error?: unknown;
+}
+
+export interface AlertSink {
+  send(record: AlertRecord): void | Promise<void>;
+}
+
+export type AlertDispatchStatus =
+  | 'recorded'
+  | 'suppressed_cooldown'
+  | 'no_send_provider_off'
+  | 'rejected_invalid'
+  | 'sink_failed';
+
+export interface AlertDispatchResult {
+  status: AlertDispatchStatus;
+  record: AlertRecord;
+  suppressedCount: number;
+  sinkError?: string;
+}
+
+export interface AlertDispatcher {
+  dispatch(input: AlertInput): Promise<AlertDispatchResult>;
+}
+
+const SEVERITIES: readonly AlertSeverity[] = ['info', 'warning', 'critical'];
+const SIGNALS: readonly AlertSignalType[] = [
+  'quota_store_failure',
+  'auth_failure_spike',
+  'health_degradation',
+  'generic',
+];
+
+const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
+  quota_store_failure: 'critical',
+  auth_failure_spike: 'critical',
+  health_degradation: 'warning',
+  generic: 'info',
+};
+
+const DEFAULT_COOLDOWN_MS = 5 * 60_000;
+const MAX_TRACKED_KEYS = 500;
+
+export function resolveAlertingConfig(
+  env: Record<string, string | undefined> = process.env
+): AlertingConfig {
+  const requested = (env.CLPA_ALERT_PROVIDER ?? env.CLPA_ALERTING_PROVIDER ?? '')
+    .trim()
+    .toLowerCase();
+  return {
+    provider: 'off',
+    externalSendingEnabled: false,
+    requestedProviderBlocked: requested !== '' && requested !== 'off',
+  };
+}
+
+export function routeForSeverity(severity: AlertSeverity): AlertRoute[] {
+  if (severity === 'critical') return ['ops', 'owner'];
+  if (severity === 'warning') return ['ops'];
+  return ['log_only'];
+}
+
+function sanitizeDedupeKey(raw: string | undefined, fallback: string): string {
+  if (!raw) return fallback;
+  const redacted = String(redactForLogging(raw));
+  const cleaned = redacted
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._:-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 120);
+  return cleaned || fallback;
+}
+
+function buildRecord(
+  input: AlertInput,
+  severity: AlertSeverity,
+  suppressedSinceLast: number
+): AlertRecord {
+  const message = String(redactForLogging(input.message.trim()));
+  const fingerprint = createHash('sha256')
+    .update(`${input.signal}\n${severity}\n${message}`)
+    .digest('hex')
+    .slice(0, 16);
+  const record: AlertRecord = {
+    fingerprint,
+    timestamp: (input.now ?? new Date()).toISOString(),
+    signal: input.signal,
+    severity,
+    routes: routeForSeverity(severity),
+    message,
+    dedupeKey: sanitizeDedupeKey(input.dedupeKey, `${input.signal}:${fingerprint}`),
+    provider: 'off',
+    externalSendingEnabled: false,
+    suppressedSinceLast,
+  };
+  if (input.context !== undefined) record.context = redactForLogging(input.context);
+  if (input.error !== undefined && input.error !== null) {
+    record.error = redactForLogging(input.error);
+  }
+  return record;
+}
+
+interface CooldownEntry {
+  lastSentAtMs: number;
+  severityRank: number;
+  suppressed: number;
+}
+
+export function createAlertDispatcher(options?: {
+  env?: Record<string, string | undefined>;
+  sink?: AlertSink;
+  cooldownMs?: number;
+  now?: () => Date;
+}): AlertDispatcher {
+  // Resolved for gate semantics only: a requested provider never enables
+  // external sending, and without an explicit local sink nothing is sent.
+  resolveAlertingConfig(options?.env);
+  const sink = options?.sink;
+  const cooldownMs =
+    options?.cooldownMs !== undefined &&
+    Number.isFinite(options.cooldownMs) &&
+    options.cooldownMs >= 0
+      ? options.cooldownMs
+      : DEFAULT_COOLDOWN_MS;
+  const tracked = new Map<string, CooldownEntry>();
+
+  const prune = (nowMs: number) => {
+    // Expired entries are kept until cap pressure so the next recorded
+    // alert can report how many repeats were suppressed; the cooldown
+    // check itself is time-based, so keeping them cannot over-suppress.
+    if (tracked.size <= MAX_TRACKED_KEYS) return;
+    for (const [key, entry] of tracked) {
+      if (nowMs - entry.lastSentAtMs >= cooldownMs) tracked.delete(key);
+    }
+    while (tracked.size > MAX_TRACKED_KEYS) {
+      const oldest = tracked.keys().next().value;
+      if (oldest === undefined) break;
+      tracked.delete(oldest);
+    }
+  };
+
+  return {
+    async dispatch(input: AlertInput): Promise<AlertDispatchResult> {
+      const valid =
+        input !== null &&
+        typeof input === 'object' &&
+        SIGNALS.includes(input.signal) &&
+        (input.severity === undefined || SEVERITIES.includes(input.severity)) &&
+        typeof input.message === 'string' &&
+        input.message.trim().length > 0;
+      if (!valid) {
+        // Still return a bounded, redacted record shape for logging; the
+        // invalid payload itself is never forwarded to a sink.
+        const record = buildRecord(
+          {
+            signal: 'generic',
+            message: 'invalid alert rejected',
+            now: input?.now,
+          },
+          'info',
+          0
+        );
+        return { status: 'rejected_invalid', record, suppressedCount: 0 };
+      }
+
+      const severity = input.severity ?? DEFAULT_SEVERITY[input.signal];
+      const now = input.now ?? options?.now?.() ?? new Date();
+      const nowMs = now.getTime();
+      prune(nowMs);
+
+      const probe = buildRecord({ ...input, now }, severity, 0);
+      const existing = tracked.get(probe.dedupeKey);
+      const severityRank = SEVERITIES.indexOf(severity);
+      if (
+        existing &&
+        nowMs - existing.lastSentAtMs < cooldownMs &&
+        severityRank <= existing.severityRank
+      ) {
+        existing.suppressed += 1;
+        return {
+          status: 'suppressed_cooldown',
+          record: probe,
+          suppressedCount: existing.suppressed,
+        };
+      }
+
+      const record = buildRecord({ ...input, now }, severity, existing?.suppressed ?? 0);
+
+      if (!sink) {
+        // Provider OFF and no local sink: fail-closed no-send. Cooldown is
+        // still tracked so a later sink does not receive a burst backlog.
+        tracked.set(record.dedupeKey, {
+          lastSentAtMs: nowMs,
+          severityRank,
+          suppressed: 0,
+        });
+        return { status: 'no_send_provider_off', record, suppressedCount: 0 };
+      }
+
+      try {
+        await sink.send(record);
+      } catch (error) {
+        // Never throw into the caller, and do not start the cooldown: a
+        // failed delivery may be retried by the next occurrence.
+        const sinkError = String(
+          redactForLogging(error instanceof Error ? error.message : 'sink failed')
+        );
+        return { status: 'sink_failed', record, suppressedCount: 0, sinkError };
+      }
+
+      tracked.set(record.dedupeKey, {
+        lastSentAtMs: nowMs,
+        severityRank,
+        suppressed: 0,
+      });
+      return { status: 'recorded', record, suppressedCount: 0 };
+    },
+  };
+}
+
+export interface InMemoryAlertSink extends AlertSink {
+  records: AlertRecord[];
+  clear(): void;
+}
+
+export function createInMemoryAlertSink(): InMemoryAlertSink {
+  const records: AlertRecord[] = [];
+  return {
+    records,
+    send(record: AlertRecord) {
+      records.push(record);
+    },
+    clear() {
+      records.length = 0;
+    },
+  };
+}
+
+// --- Signal builders (pure; dispatch through a dispatcher to record) ---
+
+export function buildQuotaStoreFailureAlert(input: {
+  operation: string;
+  error?: unknown;
+}): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'unknown');
+  return {
+    signal: 'quota_store_failure',
+    severity: 'critical',
+    message: `Quota store failure during ${operation}; failing closed.`,
+    dedupeKey: `quota-store:${operation}`,
+    context: { operation },
+    // Redacted here as well as at dispatch, so a built alert is safe to log.
+    error: input.error === undefined ? undefined : redactForLogging(input.error),
+  };
+}
+
+export function buildAuthFailureSpikeAlert(input: {
+  failures: number;
+  windowMs: number;
+  threshold: number;
+}): AlertInput | null {
+  const { failures, windowMs, threshold } = input;
+  if (
+    !Number.isFinite(failures) ||
+    !Number.isFinite(windowMs) ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0 ||
+    failures < threshold
+  ) {
+    return null;
+  }
+  return {
+    signal: 'auth_failure_spike',
+    severity: 'critical',
+    message: `Auth failure spike: ${Math.floor(failures)} failures in ${Math.floor(windowMs)}ms (threshold ${Math.floor(threshold)}).`,
+    dedupeKey: 'auth-failure-spike',
+    context: {
+      failures: Math.floor(failures),
+      windowMs: Math.floor(windowMs),
+      threshold: Math.floor(threshold),
+    },
+  };
+}
+
+export interface AuthFailureSpikeTracker {
+  recordFailure(now?: Date): AlertInput | null;
+}
+
+export function createAuthFailureSpikeTracker(options: {
+  threshold: number;
+  windowMs: number;
+}): AuthFailureSpikeTracker {
+  const threshold =
+    Number.isFinite(options.threshold) && options.threshold > 0
+      ? Math.floor(options.threshold)
+      : Number.POSITIVE_INFINITY;
+  const windowMs =
+    Number.isFinite(options.windowMs) && options.windowMs > 0
+      ? options.windowMs
+      : 60_000;
+  let failuresAtMs: number[] = [];
+  return {
+    recordFailure(now: Date = new Date()): AlertInput | null {
+      const nowMs = now.getTime();
+      failuresAtMs = failuresAtMs.filter((t) => nowMs - t < windowMs);
+      failuresAtMs.push(nowMs);
+      if (failuresAtMs.length < threshold) return null;
+      const alert = buildAuthFailureSpikeAlert({
+        failures: failuresAtMs.length,
+        windowMs,
+        threshold,
+      });
+      // Reset after firing so the next spike must re-earn the threshold;
+      // dispatcher cooldown additionally dedupes repeat alerts.
+      failuresAtMs = [];
+      return alert;
+    },
+  };
+}
+
+export function buildHealthDegradationAlert(health: OpsHealth): AlertInput | null {
+  if (health.servingReady) return null;
+  return {
+    signal: 'health_degradation',
+    severity: 'critical',
+    message: `Ops health degraded: ${health.reasons.join(' ')}`.trim(),
+    dedupeKey: 'health-degradation',
+    context: {
+      servingReady: health.servingReady,
+      commercialReady: health.commercialReady,
+      gates: health.gates,
+      checkedAt: health.checkedAt,
+    },
+  };
+}
