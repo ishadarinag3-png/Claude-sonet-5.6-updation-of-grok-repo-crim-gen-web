@@ -41,7 +41,7 @@ describe('ops alerting wiring (provider OFF, local sink only)', () => {
     assert.equal(sink.records.length, 0);
 
     const degraded = evaluateOpsHealth(
-      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true' },
+      { NODE_ENV: 'production', CLPA_EXTERNAL_AI_ENABLED: 'true', CLPA_OWNER_LIVE_APPROVAL: 'true' },
       NOW
     );
     assert.equal(degraded.servingReady, false);

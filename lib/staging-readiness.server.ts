@@ -34,6 +34,16 @@ function strictBool(env: Record<string, string | undefined>, name: string): bool
   return null; // invalid — fail closed, never echo the value
 }
 
+const KILL_SWITCH_ENVS = [
+  'CLPA_KILL_EXTERNAL_AI', 'CLPA_KILL_PAYMENTS', 'CLPA_KILL_UPLOADS', 'CLPA_KILL_SEARCH',
+] as const;
+
+/** Present means explicitly set to a strict boolean; absent/empty/invalid is not armed. */
+function killSwitchPresent(env: Record<string, string | undefined>, name: string): boolean {
+  const raw = env[name]?.trim().toLowerCase();
+  return raw === 'true' || raw === 'false';
+}
+
 export function resolveFeatureFlags(env: Record<string, string | undefined> = process.env) {
   const commercial = resolveCommercialMode(env);
   const flag = (requested: boolean, killEnv: string): FeatureFlag => {
@@ -93,8 +103,11 @@ export function evaluateStagingReadiness(
     'Live payments must be off (or killed) in staging; sandbox/preview only.');
   add('external-ai-off-in-staging', environment !== 'staging' || !flags.externalAi.effective ? 'pass' : 'fail',
     'External AI must be off (or killed) in staging until durable store + owner approval.');
-  add('kill-switches-armed', 'pass',
-    'CLPA_KILL_EXTERNAL_AI / CLPA_KILL_PAYMENTS / CLPA_KILL_UPLOADS / CLPA_KILL_SEARCH override enable flags; invalid kill values kill.');
+  const unarmedKillSwitches = KILL_SWITCH_ENVS.filter((n) => !killSwitchPresent(env, n));
+  add('kill-switches-armed', unarmedKillSwitches.length ? 'fail' : 'pass',
+    unarmedKillSwitches.length
+      ? `Kill switches must all be present as strict booleans; missing or invalid: ${unarmedKillSwitches.join(', ')} (values not echoed).`
+      : 'CLPA_KILL_EXTERNAL_AI / CLPA_KILL_PAYMENTS / CLPA_KILL_UPLOADS / CLPA_KILL_SEARCH present as strict booleans and override enable flags; invalid kill values kill.');
 
   const ownerConfigured = Boolean(env.CLPA_OWNER_UID?.trim()) || strictBool(env, 'CLPA_OWNER_REQUIRE_CLAIM') === true;
   add('owner-identity-configured', environment === 'development' || ownerConfigured ? 'pass' : 'fail',
