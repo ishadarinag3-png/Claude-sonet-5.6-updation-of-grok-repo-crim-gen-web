@@ -17,6 +17,7 @@ import {
   type EvalThresholdIssue,
 } from './eval-thresholds.server';
 import { OWNER_DECISION_CATALOGUE } from './owner-decisions.server';
+import { validateGate0Register } from './gate0-register.server';
 
 /**
  * Fail-closed release/staging preflight composition (dry-run only).
@@ -71,6 +72,20 @@ import { OWNER_DECISION_CATALOGUE } from './owner-decisions.server';
  * check — `launchGateClosed` stays false, Gate 0 stays open, Level A
  * stays 0 and deployment stays unauthorised. Supplied state is
  * caller-asserted; this module records no owner decision.
+ *
+ * Gate 0 register: callers may optionally supply a Gate 0
+ * source-register record (`options.gate0Register`); it is run through
+ * `validateGate0Register` and surfaced as counts and a status only
+ * (source ids, evidence references, hashes and validator reason
+ * strings are never echoed). When absent the output is byte-identical
+ * to before — no check and no summary field are added. A malformed or
+ * invalid record fails that check closed; a valid record with any
+ * source not claiming `Cleared` blocks as Gate 0 open; and even a
+ * valid all-cleared-claimed record remains `blocked-owner`, because
+ * the validator proves shape/consistency only — `gate0Closed` and
+ * `launchReady` stay false, Gate 0 stays open, Level A stays 0 and
+ * deployment stays unauthorised. Supplied state is caller-asserted;
+ * this module clears no source.
  */
 export type PreflightCheckStatus = 'pass' | 'fail' | 'blocked-owner';
 
@@ -130,6 +145,13 @@ export interface PreflightOptions {
    * including `null` (which fails closed as malformed).
    */
   ownerDecisions?: unknown;
+  /**
+   * Gate 0 source-register record, validated by
+   * `validateGate0Register` before use. Anything other than
+   * `undefined` counts as supplied, including `null` (which fails
+   * closed as malformed).
+   */
+  gate0Register?: unknown;
 }
 
 export type PreflightOwnerDecisionsStatus =
@@ -144,6 +166,32 @@ export interface PreflightOwnerDecisionsSummary {
   status: PreflightOwnerDecisionsStatus;
   /** Counts only — decision/option ids and owner refs never echoed. */
   counts: { total: number; pending: number; decided: number; deferred: number; owed: number };
+  launchGateClosed: false;
+  gate0: 'open';
+  levelACount: 0;
+}
+
+export type PreflightGate0RegisterStatus =
+  | 'malformed'
+  | 'gate0-open'
+  | 'all-cleared-claimed-validator-only';
+
+export interface PreflightGate0RegisterSummary {
+  supplied: true;
+  /** Validator shape/consistency only; never authenticity or clearance. */
+  valid: boolean;
+  status: PreflightGate0RegisterStatus;
+  /** Counts only — source ids, evidence refs and reasons never echoed. */
+  counts: {
+    total: number;
+    clearedClaimed: number;
+    notCleared: number;
+    withCompleteEvidence: number;
+    withCounselSignOff: number;
+    reasons: number;
+  };
+  gate0Closed: false;
+  launchReady: false;
   launchGateClosed: false;
   gate0: 'open';
   levelACount: 0;
@@ -328,6 +376,51 @@ function summarizeOwnerDecisionInput(input: unknown): PreflightOwnerDecisionsSum
   });
 }
 
+/**
+ * Validate supplied Gate 0 register state to counts and a status.
+ * Never throws (hostile getters included) and never echoes input
+ * values or validator reason strings. No verdict closes Gate 0:
+ * even a valid all-cleared-claimed record is validator-only, because
+ * shape/consistency is not authenticity, clearance or launch.
+ */
+function summarizeGate0RegisterInput(input: unknown): PreflightGate0RegisterSummary {
+  let valid = false;
+  let counts = {
+    total: 0, clearedClaimed: 0, notCleared: 0,
+    withCompleteEvidence: 0, withCounselSignOff: 0, reasons: 1,
+  };
+  try {
+    const verdict = validateGate0Register(input);
+    valid = verdict.valid;
+    counts = {
+      total: verdict.summary.total,
+      clearedClaimed: verdict.summary.clearedClaimed,
+      notCleared: verdict.summary.total - verdict.summary.clearedClaimed,
+      withCompleteEvidence: verdict.summary.withCompleteEvidence,
+      withCounselSignOff: verdict.summary.withCounselSignOff,
+      reasons: verdict.reasons.length,
+    };
+  } catch {
+    valid = false;
+  }
+  const status: PreflightGate0RegisterStatus = !valid
+    ? 'malformed'
+    : counts.total > 0 && counts.clearedClaimed === counts.total
+      ? 'all-cleared-claimed-validator-only'
+      : 'gate0-open';
+  return Object.freeze({
+    supplied: true as const,
+    valid,
+    status,
+    counts: Object.freeze(counts),
+    gate0Closed: false as const,
+    launchReady: false as const,
+    launchGateClosed: false as const,
+    gate0: 'open' as const,
+    levelACount: 0 as const,
+  });
+}
+
 interface GateRun {
   passed: boolean;
   checks: { status: 'pass' | 'fail' }[];
@@ -420,24 +513,55 @@ export function evaluateReleasePreflight(
   evaluationInput?: PreflightEvaluationInput,
   options?: PreflightOptions,
 ) {
-  // Owner-decision input is opt-in: absent (no options, or
-  // `ownerDecisions: undefined`) adds no check and no summary field,
-  // leaving existing output byte-identical. Anything else supplied —
-  // including malformed options — is validated and fails closed.
+  // Owner-decision and Gate 0 register inputs are opt-in: absent (no
+  // options, or the input `undefined`) adds no check and no summary
+  // field, leaving existing output byte-identical. Anything else
+  // supplied — including malformed options or unknown option keys —
+  // is validated and fails closed.
   let ownerDecisions: PreflightOwnerDecisionsSummary | null = null;
+  let gate0Register: PreflightGate0RegisterSummary | null = null;
   if (options !== undefined) {
-    let suppliedInput: unknown;
-    let supplied = true;
+    let wellFormed = false;
+    let ownerSupplied = false;
+    let ownerInput: unknown;
+    let gate0Supplied = false;
+    let gate0Input: unknown;
     try {
-      if (isRecord(options) && hasOnlyKeys(options, ['ownerDecisions'])) {
-        suppliedInput = options.ownerDecisions;
-        supplied = suppliedInput !== undefined;
+      wellFormed = isRecord(options) &&
+        hasOnlyKeys(options, ['ownerDecisions', 'gate0Register']);
+      if (isRecord(options)) {
+        // A throwing getter counts as supplied-but-malformed input.
+        try {
+          ownerInput = options.ownerDecisions;
+          ownerSupplied = ownerInput !== undefined;
+        } catch {
+          ownerSupplied = true;
+          ownerInput = undefined;
+        }
+        try {
+          gate0Input = options.gate0Register;
+          gate0Supplied = gate0Input !== undefined;
+        } catch {
+          gate0Supplied = true;
+          gate0Input = undefined;
+        }
       }
     } catch {
-      supplied = true;
-      suppliedInput = undefined;
+      wellFormed = false;
     }
-    if (supplied) ownerDecisions = summarizeOwnerDecisionInput(suppliedInput);
+    if (wellFormed) {
+      if (ownerSupplied) ownerDecisions = summarizeOwnerDecisionInput(ownerInput);
+      if (gate0Supplied) gate0Register = summarizeGate0RegisterInput(gate0Input);
+    } else {
+      // Malformed options / unknown keys fail closed: each supplied
+      // input fails its own check with its value discarded; with
+      // neither supplied this keeps the existing
+      // owner-decisions-malformed behaviour exactly.
+      if (ownerSupplied || !gate0Supplied) {
+        ownerDecisions = summarizeOwnerDecisionInput(undefined);
+      }
+      if (gate0Supplied) gate0Register = summarizeGate0RegisterInput(undefined);
+    }
   }
   const staging = evaluateStagingReadiness(env, now);
   const ops = evaluateOpsHealth(env, now);
@@ -530,6 +654,19 @@ export function evaluateReleasePreflight(
       add('owner-decisions', 'pass', 'owner-decisions-decided');
     } else {
       add('owner-decisions', 'blocked-owner', `owner-decisions-${ownerDecisions.status}`);
+    }
+  }
+
+  // Supplied Gate 0 register record only; absent input adds no check.
+  // Malformed/invalid input fails closed, and a valid record only
+  // ever blocks: not-cleared sources block as Gate 0 open, and an
+  // all-cleared-claimed record is validator-only — this check never
+  // passes and Gate 0 never closes here.
+  if (gate0Register) {
+    if (gate0Register.status === 'malformed') {
+      add('gate0-register', 'fail', 'gate0-register-malformed');
+    } else {
+      add('gate0-register', 'blocked-owner', `gate0-register-${gate0Register.status}`);
     }
   }
 
@@ -644,6 +781,10 @@ export function evaluateReleasePreflight(
     ...(ownerDecisions
       ? { ownerDecisions }
       : ({} as { ownerDecisions?: PreflightOwnerDecisionsSummary })),
+    // Present only when Gate 0 register input was supplied.
+    ...(gate0Register
+      ? { gate0Register }
+      : ({} as { gate0Register?: PreflightGate0RegisterSummary })),
     counts,
     killSwitchPresence,
     ownerApprovalPresence,
