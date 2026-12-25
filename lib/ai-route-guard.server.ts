@@ -19,6 +19,9 @@ import {
   verifyOwnerIdentity,
 } from '@/lib/owner-identity.server';
 import { AiUsageReplayError, reserveAiUsage, type AiUsageHandle } from '@/lib/commercial/ai-usage.server';
+import { extractClientIp } from '@/lib/client-ip.server';
+
+export { extractClientIp };
 
 export type { AiUsageHandle };
 
@@ -234,28 +237,6 @@ export async function verifyFirebaseIdToken(
     secondFactor: payload.firebase?.sign_in_second_factor,
     signInProvider: payload.firebase?.sign_in_provider,
   };
-}
-
-export function extractClientIp(req: Request): string {
-  // Forwarded headers are spoofable unless a trusted proxy sets/appends them.
-  // Only honour them when the deployment explicitly opts in.
-  if (process.env.CLPA_TRUST_PROXY_HEADERS !== 'true') return 'unknown';
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    // Entries left of the trusted proxies are client-supplied and spoofable:
-    // a proxy appends the address it saw on the right. With N trusted hops
-    // (CLPA_TRUSTED_PROXY_HOPS, default 1) the client address is the entry
-    // N places from the right. A chain shorter than the configured hops, or
-    // a non-IP at that position, fails closed to 'unknown' (the per-uid
-    // bucket still applies; no IP bucket is created).
-    const hopsRaw = Number(process.env.CLPA_TRUSTED_PROXY_HOPS ?? '1');
-    const hops = Number.isInteger(hopsRaw) && hopsRaw >= 1 && hopsRaw <= 5 ? hopsRaw : 1;
-    const entries = forwarded.split(',').map((v) => v.trim());
-    const candidate = entries[entries.length - hops] ?? '';
-    return candidate && net.isIP(candidate) ? candidate.slice(0, 64) : 'unknown';
-  }
-  const realIp = req.headers.get('x-real-ip')?.trim() ?? '';
-  return realIp && net.isIP(realIp) ? realIp.slice(0, 64) : 'unknown';
 }
 
 export function assertJsonContentType(req: Request): void {
