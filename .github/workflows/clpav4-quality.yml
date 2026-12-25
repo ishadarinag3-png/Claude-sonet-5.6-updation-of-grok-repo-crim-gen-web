@@ -7,19 +7,29 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: clpav4-quality-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# No secrets, no deployment, no artifact upload in this workflow (locked by
+# tests/unit/infra-ci-hardening.test.ts). Rules stay undeployed; a green run
+# at the exact head is the only emulator/rules proof.
+defaults:
+  run:
+    shell: bash
 jobs:
   baseline:
     # Playwright 1.56.1 supports Ubuntu 24.04; ubuntu-latest moved to 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           persist-credentials: false
+          fetch-depth: 1
       - name: Phase 01 full tracked-source archive restore
-        shell: bash
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           scratch=$(mktemp -d "$RUNNER_TEMP/clpa-restore.XXXXXX")
@@ -58,19 +68,22 @@ jobs:
           printf 'PASS P01.10: %s tracked entries restored at %s\n' "$count" "$(git rev-parse HEAD)"
           echo "P01.10: $count tracked entries restored with content and executable-mode checks. Temporary archive only; no live data or durable backup verified." >> "$GITHUB_STEP_SUMMARY"
       - uses: oven-sh/setup-bun@v2
+        timeout-minutes: 5
         with:
           bun-version: '1.4.0'
       - name: Offline dependency policy check (lockfile integrity, registry-only, licence register)
+        timeout-minutes: 3
         run: node scripts/check-dependencies.mjs
       - name: Frozen dependency install
+        timeout-minutes: 5
         run: bun install --frozen-lockfile
       - name: Phase 01 Firestore synthetic backup and restore
-        shell: bash
         timeout-minutes: 8
         run: |
           set -euo pipefail
           scratch=$(mktemp -d "$RUNNER_TEMP/clpa-firestore.XXXXXX")
           trap 'rm -rf "$scratch"' EXIT
+          test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
@@ -117,25 +130,42 @@ jobs:
           console.log('Synthetic Firestore ' + process.argv[2] + ': 2 documents, IDs, Punjabi text, revision and relationship verified');
           JS
           # Demo project + loopback only. Rules and data are temporary and never deployed.
+          test -n "${JAVA_HOME_21_X64:-}" && test -x "$JAVA_HOME/bin/java"
           firebase_cli="$PWD/node_modules/.bin/firebase"
-          "$firebase_cli" emulators:exec --project demo-clpa-recovery --config "$scratch/firebase.json" --only firestore --export-on-exit="$scratch/export" --non-interactive "node '$scratch/check.mjs' seed"
+          test -x "$firebase_cli"
+          # Fail closed: emulator exit 0 alone is not proof; both markers required.
+          "$firebase_cli" emulators:exec --project demo-clpa-recovery --config "$scratch/firebase.json" --only firestore --export-on-exit="$scratch/export" --non-interactive "node '$scratch/check.mjs' seed" 2>&1 | tee "$scratch/seed.log"
+          grep -Fq 'Synthetic Firestore seed: 2 documents' "$scratch/seed.log"
           test -s "$scratch/export/firebase-export-metadata.json"
-          "$firebase_cli" emulators:exec --project demo-clpa-recovery --config "$scratch/firebase.json" --only firestore --import="$scratch/export" --non-interactive "node '$scratch/check.mjs' restore"
+          "$firebase_cli" emulators:exec --project demo-clpa-recovery --config "$scratch/firebase.json" --only firestore --import="$scratch/export" --non-interactive "node '$scratch/check.mjs' restore" 2>&1 | tee "$scratch/restore.log"
+          grep -Fq 'Synthetic Firestore restore: 2 documents' "$scratch/restore.log"
           echo 'P01.10: synthetic Firestore export/import, document counts, IDs and relationship verified. No real database, production rules, uploaded media or identities tested.' >> "$GITHUB_STEP_SUMMARY"
       - name: Delegated-admin Firestore rules behavioural tests (emulator, demo project)
-        shell: bash
         timeout-minutes: 8
         run: |
           set -euo pipefail
+          test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
+          test -n "${JAVA_HOME_21_X64:-}" && test -x "$JAVA_HOME/bin/java"
+          test -s firestore.rules && test -s tests/firestore-rules/rules.test.mjs
+          test -x "$PWD/node_modules/.bin/firebase"
           (cd tests/firestore-rules && bun install --frozen-lockfile)
           # Demo project + loopback only; production rules are loaded read-only, never deployed.
-          "$PWD/node_modules/.bin/firebase" emulators:exec --project demo-clpa-rules --only firestore --non-interactive "node --test tests/firestore-rules/rules.test.mjs"
+          # Fail closed: a skipped/empty suite must never pass silently. Require a
+          # parsed node --test summary (TAP '# pass' or spec 'pass') with pass>0,
+          # fail=0 and skipped=0; missing summary lines fail the step.
+          rules_log=$(mktemp "$RUNNER_TEMP/clpa-rules.XXXXXX.log")
+          trap 'rm -f "$rules_log"' EXIT
+          "$PWD/node_modules/.bin/firebase" emulators:exec --project demo-clpa-rules --only firestore --non-interactive "node --test tests/firestore-rules/rules.test.mjs" 2>&1 | tee "$rules_log"
+          count_of() { sed -nE "s/^# $1 ([0-9]+).*/\1/p; s/^[^0-9a-zA-Z]*$1 ([0-9]+).*/\1/p" "$rules_log" | tail -n 1; }
+          pass_count=$(count_of pass); fail_count=$(count_of fail); skipped_count=$(count_of skipped)
+          echo "Rules emulator summary: pass=${pass_count:-missing} fail=${fail_count:-missing} skipped=${skipped_count:-missing}"
+          test -n "$pass_count" && test "$pass_count" -gt 0
+          test "$fail_count" = 0 && test "$skipped_count" = 0
           echo 'Delegated-admin rules: private data, corrections, draft-only editorial collections, reviewer forgery, audit forgery/backdating/mutation, commercial server-only docs and default-deny verified on emulator. Rules not deployed.' >> "$GITHUB_STEP_SUMMARY"
       - name: Phase 01 synthetic Authentication recovery
-        shell: bash
         timeout-minutes: 5
         run: |
           set -euo pipefail
@@ -182,34 +212,45 @@ jobs:
           console.log('Synthetic Auth ' + mode + ': stable UID, valid sign-in and wrong-password rejection verified');
           JS
           firebase_cli="$PWD/node_modules/.bin/firebase"
-          "$firebase_cli" emulators:exec --project demo-clpa-auth-recovery --config "$scratch/firebase.json" --only auth --export-on-exit="$scratch/export" --non-interactive "node '$scratch/auth.mjs' seed '$scratch'"
+          test -x "$firebase_cli"
+          "$firebase_cli" emulators:exec --project demo-clpa-auth-recovery --config "$scratch/firebase.json" --only auth --export-on-exit="$scratch/export" --non-interactive "node '$scratch/auth.mjs' seed '$scratch'" 2>&1 | tee "$scratch/seed.log"
+          grep -Fq 'Synthetic Auth seed: stable UID' "$scratch/seed.log"
           test -s "$scratch/export/firebase-export-metadata.json"
-          "$firebase_cli" emulators:exec --project demo-clpa-auth-recovery --config "$scratch/firebase.json" --only auth --import="$scratch/export" --non-interactive "node '$scratch/auth.mjs' restore '$scratch'"
+          "$firebase_cli" emulators:exec --project demo-clpa-auth-recovery --config "$scratch/firebase.json" --only auth --import="$scratch/export" --non-interactive "node '$scratch/auth.mjs' restore '$scratch'" 2>&1 | tee "$scratch/restore.log"
+          grep -Fq 'Synthetic Auth restore: stable UID' "$scratch/restore.log"
           echo 'P01.09/P01.10: synthetic email/password identity export/import; same UID and sign-in verified. No production users, Google OAuth credentials, MFA or sessions tested.' >> "$GITHUB_STEP_SUMMARY"
       - name: Generate Next.js types
+        timeout-minutes: 5
         run: bunx --no-install next typegen
       - name: Type checking
+        timeout-minutes: 5
         run: bun run typecheck
       - name: Lint
+        timeout-minutes: 5
         run: bun run lint
       - name: Firestore rules lint
+        timeout-minutes: 3
         run: bunx --no-install eslint firestore.rules
       - name: Unit tests
+        timeout-minutes: 8
         run: bun run test
       - name: Server security boundary checks
+        timeout-minutes: 5
         run: bun run test:security
       - name: Production compilation (no deploy)
+        timeout-minutes: 10
         run: bun run build
       - name: Guest-route bundle budgets (gzip First Load JS)
+        timeout-minutes: 3
         run: node scripts/check-route-budgets.mjs
       - name: Install isolated browser test runtime
-        shell: bash
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/clpav4-browser" --no-audit --no-fund --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/clpav4-browser/node_modules/.bin/playwright" install chromium
       - name: Local standalone HTTP and private browser integration tests
-        shell: bash
+        timeout-minutes: 10
         env:
           SMOKE_BASE_URL: http://127.0.0.1:3100
           HOSTNAME: 127.0.0.1
@@ -313,5 +354,6 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/clpav4-browser/node_modules/playwright/index.mjs" node tests/browser/phase06-private-mechanics.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/clpav4-browser/node_modules/playwright/index.mjs" node tests/browser/roman-roadmap.mjs
       - name: Record acceptance limitations
+        timeout-minutes: 2
         if: always()
         run: echo 'CI covers compilation, unit tests, source archive recovery, synthetic Firestore/Auth recovery, local HTTP smoke tests and private browser regressions. Actual cloud backup/restore, live Firebase authorization, full browser/device acceptance, legal review and production acceptance remain separate.' >> "$GITHUB_STEP_SUMMARY"
