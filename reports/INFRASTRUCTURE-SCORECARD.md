@@ -1,8 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `421e3b6` · **Unit:** 856/856 across 126 files at canonical, freshly run in this
-worktree; this branch adds 3 denominator-lock tests (859/859, 127 files) · **Branch:**
-`monkey/infra-scorecard-refresh` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-25 IST · **Canonical:** `3c1e676` · **Unit:** 913/913 across 136 files at canonical (manager-run on merged tree) · **Branch:**
+`monkey/infra-scorecard3` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -10,8 +9,8 @@ worktree; this branch adds 3 denominator-lock tests (859/859, 127 files) · **Br
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented: 61.8/100 weighted points = 61.8%.**
-- **Infrastructure verified (subsystem evidence): 36.2/100 = 36.2%.**
+- **Infrastructure implemented: 66.8/100 weighted points = 66.8%.**
+- **Infrastructure verified (subsystem evidence): 40.0/100 = 40.0%.**
   Subsystem evidence is not phase verification and not deployment.
 - **Commercial launch gates closed: 0/12 = 0%** on the frozen list below.
   No partial credit. Launch remains blocked.
@@ -32,25 +31,27 @@ are exact.
 | Subsystem | Weight | Implemented | Verified | Weighted impl. | Weighted ver. | Evidence / remaining gap |
 |---|---:|---:|---:|---:|---:|---|
 | App shell / routes | 10 | 82% | 50% | 8.20 | 5.00 | 38 page routes, 42 API routes, health endpoint; many routes over sample/draft data |
-| Auth / identity | 10 | 75% | 45% | 7.50 | 4.50 | Owner-identity hardening fail-closed, public-secret guard; live UID/MFA/App Check/revocation unproven |
+| Auth / identity | 10 | 78% | 48% | 7.80 | 4.80 | Owner identity, public-secret guard, enforced narrow CSP/frame denial; live UID/MFA/App Check/revocation unproven, full CSP report-only |
 | Entitlements / billing | 12 | 60% | 35% | 7.20 | 4.20 | Firestore-like durable adapter, sandbox lifecycle/seats/migration/webhook ordering; no live provider/invoice/GST/refund, payments OFF |
-| Quota / AI guard | 10 | 75% | 45% | 7.50 | 4.50 | AI reserve/commit/release, shared quota/lease boundary fail-closed; no live shared store proof, external AI OFF |
-| Search | 10 | 35% | 15% | 3.50 | 1.50 | In-app sample search + grouped prototype; pilot FTS5 not integrated, no production index |
-| RAG / AI grounding | 10 | 40% | 20% | 4.00 | 2.00 | Deterministic citation grounding/abstention gate; no judgment RAG or qualified 500-question benchmark |
+| Quota / AI guard | 10 | 80% | 50% | 8.00 | 5.00 | Reserve/commit/release, shared quota boundary, fail-closed upload/SVG/PII gate; no AV/full binary PII scan, no live shared store, AI OFF |
+| Search | 10 | 42% | 20% | 4.20 | 2.00 | Boolean/phrase/NEAR/citation-exact parser synthetic-tested; pilot not integrated, no production index |
+| RAG / AI grounding | 10 | 48% | 26% | 4.80 | 2.60 | Citation grounding/abstention + synthetic 500-question benchmark harness; no real qualified set or frozen-corpus run |
 | Admin | 6 | 65% | 35% | 3.90 | 2.10 | Delegated-admin split, reviewer/audit forgery rules tests, emulator CI triggers; rules undeployed, green-CI evidence not recorded here |
 | i18n EN/PA/HI | 8 | 72% | 42% | 5.76 | 3.36 | Guest chrome parity, residual aria labels; hero/body residuals, Sim naturalness sign-off owed |
-| Accessibility / performance | 8 | 70% | 45% | 5.60 | 3.60 | PA/HI brand aria fix test-locked; same-build PA/HI axe re-run and per-device QA owed |
-| Tests / CI | 6 | 85% | 65% | 5.10 | 3.90 | Unit 856/856, CI workflow incl. emulator jobs; integration/load/live evidence missing |
-| Deployment / ops | 5 | 30% | 15% | 1.50 | 0.75 | Health/readiness gate summary; no staging/prod, monitoring, backup rehearsal or load proof |
-| Data pipeline (infra only) | 5 | 40% | 15% | 2.00 | 0.75 | Pilot pipeline/quarantine/chunking; Gate 0 open, Level A 0, not integrated |
-| **Total** | **100** |  |  | **61.76** | **36.16** | Rounded: **61.8% implemented, 36.2% verified** |
+| Accessibility / performance | 8 | 82% | 55% | 6.56 | 4.40 | Lazy Firebase, six guest routes budget-gated, measured home 379→197kB gzip etc.; full axe/device/Lighthouse owed |
+| Tests / CI | 6 | 90% | 70% | 5.40 | 4.20 | Unit 913/913, dependency checker/Dependabot, route budgets in CI; online advisory/emulator-green/load evidence missing |
+| Deployment / ops | 5 | 50% | 25% | 2.50 | 1.25 | Health, staging checklist/kill switches, backup drill, privacy-safe observability interface; no live staging/monitoring/backup/load |
+| Data pipeline (infra only) | 5 | 50% | 22% | 2.50 | 1.10 | Corpus freeze/reconciliation/quarantine-leak oracle/read-only view synthetic; Gate 0 open, Level A 0, not integrated |
+| **Total** | **100** |  |  | **66.82** | **40.01** | Rounded: **66.8% implemented, 40.0% verified** |
 
-Movement since `7f071b3` (53.5% implemented, 29.2% verified) comes from
-merged audit fixes, RAG grounding, sandbox subscription lifecycle, AI
-reserve/commit, shared-quota boundary, public-secret guard, PA/HI axe fix,
-ops health, Firestore-like durable adapter, owner identity and emulator CI.
-Search and data-pipeline scores did not move: no pilot integration and no
-Level A matching occurred.
+Movement since `421e3b6` (61.8% implemented, 36.2% verified) comes only
+from merged slices: CSP/headers, search query parser, upload security,
+corpus freeze, backup/restore drill, observability, performance x2,
+staging readiness/kill switches, benchmark harness and dependency audit.
+No launch gate closed: Gate 0, Level A, privacy, live store/quota, rules
+emulator-green, owner live config, live billing, pricing/conduct, qualified
+benchmark, device/Sim sign-off and staging/owner release all remain open.
+Content counts unchanged and separate.
 
 ## Phase denominator (65)
 
