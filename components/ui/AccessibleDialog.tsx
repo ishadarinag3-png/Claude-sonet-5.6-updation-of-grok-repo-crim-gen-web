@@ -21,6 +21,8 @@ import {
   STATUTE_TRANSITION_TABLE,
 } from '@/lib/global-search-index';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function AccessibleDialog({
   open,
@@ -37,6 +39,8 @@ export function AccessibleDialog({
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }) {
+  const { language } = useAcademy();
+  const dialogStrings = getUiStrings(language).sharedChrome.dialog;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -75,7 +79,7 @@ export function AccessibleDialog({
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={dialogStrings.closeDialog}
             className="inline-flex items-center justify-center w-11 h-11 border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -103,6 +107,9 @@ export function GlobalSearchDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
+  const dialogStrings = strings.sharedChrome.dialog;
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -388,8 +395,8 @@ export function GlobalSearchDialog({
       open={open}
       onClose={onClose}
       initialFocusRef={inputRef}
-      title="Global Academy Search Foundation"
-      description="Search draft and sample modules, Punjab court terms (English, ਗੁਰਮੁਖੀ, हिन्दी, Roman Punjabi), BNS/BNSS/BSA sections, roadmap stages, or practical questions. Material is for study and still being reviewed — check the official source before relying on it."
+      title={dialogStrings.globalSearchTitle}
+      description={dialogStrings.globalSearchDescription}
     >
       <div className="space-y-4">
         <div className="relative">
@@ -403,14 +410,14 @@ export function GlobalSearchDialog({
             suppressHydrationWarning
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search academy content"
-            placeholder="Try: Ahlmad, ਚਲਾਨ, Excise, Register XIX, 531 BNSS, Superdari, 148 BSA..."
+            aria-label={dialogStrings.searchAcademyContentAria}
+            placeholder={dialogStrings.globalSearchPlaceholder}
             className="w-full pl-10 pr-4 py-3 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:border-[var(--accent-burgundy)]"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-          <span>Quick queries:</span>
+          <span>{strings.practiceHub.quickQueries}</span>
           {['Ahlmad', 'ਚਲਾਨ', 'Excise', 'Register XIX', '531 BNSS', 'Superdari', '148 BSA'].map(
             (preset) => (
               <button
@@ -429,16 +436,16 @@ export function GlobalSearchDialog({
         {query.trim() === '' ? (
           <div className="p-5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-secondary)] leading-relaxed space-y-2">
             <p className="font-medium text-[var(--ink-primary)]">
-              Multilingual Curriculum, Punjab Laws &amp; Statutory Search — draft/sample material under review
+              {dialogStrings.sampleMaterialHeading}
             </p>
             <p>
-              Indexes 11 modules (Modules 00–10), 15 practical chapters, 18 Criminal Case Roadmap stages, 12 transitional law entries, 6 Punjab local laws &amp; High Court rules, 4 Police Station registers (DDR II, FIR I, Malkhana XIX, RC 21), 10 Punjab court vernacular terms, and 14 practice directories in English, Gurmukhi, and Devanagari.
+              {dialogStrings.sampleMaterialSummary}
             </p>
           </div>
         ) : results.length === 0 ? (
           <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-center space-y-2">
             <p className="font-display text-lg text-[var(--ink-primary)]">
-              No Indexed Records Match &ldquo;{query}&rdquo;
+              {dialogStrings.noIndexedMatch.replace('{query}', query)}
             </p>
             <p className="text-xs text-[var(--ink-muted)]">
               Try a broader statute code (BNSS, BSA, NDPS), Roman Punjabi court term (Challan, Malkhana, Ahlmad), or open the AI Research Chamber for grounded study assistance.
@@ -459,7 +466,7 @@ export function GlobalSearchDialog({
                         {hit.category}
                       </span>
                       {hit.status === 'pending' && (
-                        <StatusIndicator kind="pending" label="Content pending" />
+                        <StatusIndicator kind="pending" label={dialogStrings.contentPending} />
                       )}
                     </div>
                     <p className="text-sm font-medium text-[var(--ink-primary)]">{hit.title}</p>

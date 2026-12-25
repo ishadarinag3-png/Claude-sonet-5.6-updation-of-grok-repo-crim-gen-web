@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { navigateAcademyBack } from '@/lib/navigation/back';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import {
   ArrowLeft,
   CornerLeftUp,
@@ -43,6 +45,9 @@ export function Breadcrumbs({
   nextChapter?: ChapterLink | null;
 }) {
   const router = useRouter();
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
+  const breadcrumbStrings = strings.sharedChrome.breadcrumbs;
 
   const handleHistoryBack = () => {
     navigateAcademyBack(router, parentHref, window);
@@ -51,7 +56,7 @@ export function Breadcrumbs({
   return (
     <div className="mb-6 pb-4 border-b border-[var(--border-hairline)] space-y-3">
       {/* Hierarchical Breadcrumb Trail (works reliably from direct shared links) */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs">
+      <nav aria-label={breadcrumbStrings.breadcrumbAria} className="flex flex-wrap items-center gap-1.5 text-xs">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
@@ -91,7 +96,7 @@ export function Breadcrumbs({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Back</span>
+            <span>{strings.actions.back}</span>
           </button>
 
           <Link
@@ -99,7 +104,7 @@ export function Breadcrumbs({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11"
           >
             <CornerLeftUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{`Up to ${parentLabel}`}</span>
+            <span>{breadcrumbStrings.upToParent.replace('{parent}', parentLabel)}</span>
           </Link>
 
           {courseHref && courseLabel && (
@@ -118,7 +123,7 @@ export function Breadcrumbs({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors min-h-11"
             >
               <Map className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Return to Roadmap (00–17)</span>
+              <span>{breadcrumbStrings.returnToRoadmap}</span>
             </Link>
           )}
         </div>

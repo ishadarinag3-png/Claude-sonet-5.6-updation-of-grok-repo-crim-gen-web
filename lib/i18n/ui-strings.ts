@@ -232,6 +232,48 @@ export interface UiStrings {
     scrollableReferenceTable: string;
     filterTerminologyGlossary: string;
   };
+  sharedChrome: {
+    dialog: {
+      closeDialog: string;
+      globalSearchTitle: string;
+      globalSearchDescription: string;
+      searchAcademyContentAria: string;
+      globalSearchPlaceholder: string;
+      sampleMaterialHeading: string;
+      sampleMaterialSummary: string;
+      noIndexedMatch: string;
+      contentPending: string;
+    };
+    breadcrumbs: {
+      breadcrumbAria: string;
+      upToParent: string;
+      returnToRoadmap: string;
+    };
+    status: {
+      verified: string;
+      unverified: string;
+      superseded: string;
+      pending: string;
+      available: string;
+      integrationPending: string;
+      sourceAvailable: string;
+      sourceUnavailable: string;
+      proposed: string;
+      success: string;
+      warning: string;
+      error: string;
+      info: string;
+    };
+    states: {
+      loadingRecords: string;
+      unableToLoadRecords: string;
+      tryAgain: string;
+    };
+    errorBoundary: {
+      applicationNotice: string;
+      reloadAcademy: string;
+    };
+  };
 }
 
 const EN_STRINGS: UiStrings = {
@@ -463,6 +505,52 @@ const EN_STRINGS: UiStrings = {
     filterStatuteComparison: 'Filter statutory comparison table by legal category',
     scrollableReferenceTable: 'Scrollable reference table',
     filterTerminologyGlossary: 'Filter Punjab court terminology glossary',
+  },
+  sharedChrome: {
+    dialog: {
+      closeDialog: 'Close dialog',
+      globalSearchTitle: 'Global Academy Search Foundation',
+      globalSearchDescription:
+        'Search draft and sample modules, Punjab court terms (English, ਗੁਰਮੁਖੀ, हिन्दी, Roman Punjabi), BNS/BNSS/BSA sections, roadmap stages, or practical questions. Material is for study and still being reviewed — check the official source before relying on it.',
+      searchAcademyContentAria: 'Search academy content',
+      globalSearchPlaceholder:
+        'Try: Ahlmad, ਚਲਾਨ, Excise, Register XIX, 531 BNSS, Superdari, 148 BSA...',
+      sampleMaterialHeading:
+        'Multilingual Curriculum, Punjab Laws & Statutory Search — draft/sample material under review',
+      sampleMaterialSummary:
+        'Indexes 11 modules (Modules 00–10), 15 practical chapters, 18 Criminal Case Roadmap stages, 12 transitional law entries, 6 Punjab local laws & High Court rules, 4 Police Station registers (DDR II, FIR I, Malkhana XIX, RC 21), 10 Punjab court vernacular terms, and 14 practice directories in English, Gurmukhi, and Devanagari.',
+      noIndexedMatch: 'No Indexed Records Match “{query}”',
+      contentPending: 'Content pending',
+    },
+    breadcrumbs: {
+      breadcrumbAria: 'Breadcrumb',
+      upToParent: 'Up to {parent}',
+      returnToRoadmap: 'Return to Roadmap (00–17)',
+    },
+    status: {
+      verified: 'Verified',
+      unverified: 'Awaiting legal review',
+      superseded: 'Superseded law',
+      pending: 'Educational content pending',
+      available: 'Available',
+      integrationPending: 'Integration pending',
+      sourceAvailable: 'Official source available',
+      sourceUnavailable: 'Source temporarily unavailable',
+      proposed: 'Proposed — Not active',
+      success: 'Completed',
+      warning: 'Notice',
+      error: 'Error',
+      info: 'Information',
+    },
+    states: {
+      loadingRecords: 'Loading academy records...',
+      unableToLoadRecords: 'Unable to Load Records',
+      tryAgain: 'Try Again',
+    },
+    errorBoundary: {
+      applicationNotice: 'Application Notice',
+      reloadAcademy: 'Reload Academy',
+    },
   },
 };
 
@@ -697,6 +785,52 @@ const PA_STRINGS: UiStrings = {
     filterStatuteComparison: 'ਕਾਨੂੰਨੀ ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਕਾਨੂੰਨੀ ਤੁਲਨਾ ਸਾਰਣੀ ਫਿਲਟਰ ਕਰੋ',
     scrollableReferenceTable: 'ਸਕ੍ਰੌਲ ਕਰਨ ਯੋਗ ਹਵਾਲਾ ਸਾਰਣੀ',
     filterTerminologyGlossary: 'ਪੰਜਾਬ ਅਦਾਲਤੀ ਸ਼ਬਦਾਵਲੀ ਫਿਲਟਰ ਕਰੋ',
+  },  // TODO(Sim review): new PA shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
+  sharedChrome: {
+    dialog: {
+      closeDialog: 'ਡਾਇਲਾਗ ਬੰਦ ਕਰੋ',
+      globalSearchTitle: 'ਸਾਂਝੀ ਅਕੈਡਮੀ ਖੋਜ ਬੁਨਿਆਦ',
+      globalSearchDescription:
+        'ਡਰਾਫ਼ਟ ਅਤੇ ਨਮੂਨਾ ਮਾਡਿਊਲ, ਪੰਜਾਬ ਅਦਾਲਤੀ ਸ਼ਬਦ (ਅੰਗਰੇਜ਼ੀ, ਗੁਰਮੁਖੀ, हिन्दी, ਰੋਮਨ ਪੰਜਾਬੀ), BNS/BNSS/BSA ਧਾਰਾਵਾਂ, ਰੋਡਮੈਪ ਪੜਾਅ ਜਾਂ ਅਮਲੀ ਸਵਾਲ ਖੋਜੋ। ਸਮੱਗਰੀ ਅਧਿਐਨ ਲਈ ਹੈ ਅਤੇ ਅਜੇ ਸਮੀਖਿਆ ਅਧੀਨ ਹੈ — ਇਸ ’ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਅਧਿਕਾਰਤ ਸਰੋਤ ਜਾਂਚੋ।',
+      searchAcademyContentAria: 'ਅਕੈਡਮੀ ਸਮੱਗਰੀ ਖੋਜੋ',
+      globalSearchPlaceholder:
+        'ਕੋਸ਼ਿਸ਼ ਕਰੋ: Ahlmad, ਚਲਾਨ, Excise, Register XIX, 531 BNSS, Superdari, 148 BSA...',
+      sampleMaterialHeading:
+        'ਬਹੁਭਾਸ਼ੀ ਪਾਠਕ੍ਰਮ, ਪੰਜਾਬ ਕਾਨੂੰਨ ਅਤੇ ਕਾਨੂੰਨੀ ਖੋਜ — ਡਰਾਫ਼ਟ/ਨਮੂਨਾ ਸਮੱਗਰੀ ਸਮੀਖਿਆ ਅਧੀਨ',
+      sampleMaterialSummary:
+        'ਅੰਗਰੇਜ਼ੀ, ਗੁਰਮੁਖੀ ਅਤੇ ਦੇਵਨਾਗਰੀ ਵਿੱਚ 11 ਮਾਡਿਊਲ (ਮਾਡਿਊਲ 00–10), 15 ਅਮਲੀ ਅਧਿਆਇ, 18 ਫੌਜਦਾਰੀ ਕੇਸ ਰੋਡਮੈਪ ਪੜਾਅ, 12 ਤਬਦੀਲੀ ਕਾਨੂੰਨ ਇੰਦਰਾਜ਼, 6 ਪੰਜਾਬ ਸਥਾਨਕ ਕਾਨੂੰਨ ਤੇ ਹਾਈ ਕੋਰਟ ਨਿਯਮ, 4 ਪੁਲਿਸ ਸਟੇਸ਼ਨ ਰਜਿਸਟਰ (DDR II, FIR I, Malkhana XIX, RC 21), 10 ਪੰਜਾਬ ਅਦਾਲਤੀ ਸ਼ਬਦ ਅਤੇ 14 ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ।',
+      noIndexedMatch: '“{query}” ਨਾਲ ਕੋਈ ਸੂਚੀਬੱਧ ਰਿਕਾਰਡ ਨਹੀਂ ਮਿਲਿਆ',
+      contentPending: 'ਸਮੱਗਰੀ ਬਾਕੀ ਹੈ',
+    },
+    breadcrumbs: {
+      breadcrumbAria: 'ਬ੍ਰੈੱਡਕ੍ਰੰਬ ਨੇਵੀਗੇਸ਼ਨ',
+      upToParent: '{parent} ਵੱਲ ਉੱਪਰ',
+      returnToRoadmap: 'ਰੋਡਮੈਪ (00–17) ’ਤੇ ਵਾਪਸ ਜਾਓ',
+    },
+    status: {
+      verified: 'ਤਸਦੀਕਸ਼ੁਦਾ',
+      unverified: 'ਕਾਨੂੰਨੀ ਸਮੀਖਿਆ ਦੀ ਉਡੀਕ',
+      superseded: 'ਬਦਲਿਆ ਗਿਆ ਕਾਨੂੰਨ',
+      pending: 'ਵਿਦਿਅਕ ਸਮੱਗਰੀ ਬਾਕੀ ਹੈ',
+      available: 'ਉਪਲਬਧ',
+      integrationPending: 'ਏਕੀਕਰਨ ਬਾਕੀ ਹੈ',
+      sourceAvailable: 'ਅਧਿਕਾਰਤ ਸਰੋਤ ਉਪਲਬਧ',
+      sourceUnavailable: 'ਸਰੋਤ ਅਸਥਾਈ ਤੌਰ ’ਤੇ ਉਪਲਬਧ ਨਹੀਂ',
+      proposed: 'ਪ੍ਰਸਤਾਵਿਤ — ਸਰਗਰਮ ਨਹੀਂ',
+      success: 'ਪੂਰਾ ਹੋਇਆ',
+      warning: 'ਸੂਚਨਾ',
+      error: 'ਗਲਤੀ',
+      info: 'ਜਾਣਕਾਰੀ',
+    },
+    states: {
+      loadingRecords: 'ਅਕੈਡਮੀ ਰਿਕਾਰਡ ਲੋਡ ਹੋ ਰਹੇ ਹਨ...',
+      unableToLoadRecords: 'ਰਿਕਾਰਡ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ',
+      tryAgain: 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+    },
+    errorBoundary: {
+      applicationNotice: 'ਐਪਲੀਕੇਸ਼ਨ ਸੂਚਨਾ',
+      reloadAcademy: 'ਅਕੈਡਮੀ ਮੁੜ ਲੋਡ ਕਰੋ',
+    },
   },
 };
 
@@ -931,6 +1065,52 @@ const HI_STRINGS: UiStrings = {
     filterStatuteComparison: 'विधिक श्रेणी के अनुसार संविधि तुलना तालिका फ़िल्टर करें',
     scrollableReferenceTable: 'स्क्रॉल करने योग्य संदर्भ तालिका',
     filterTerminologyGlossary: 'पंजाब न्यायालय शब्दावली फ़िल्टर करें',
+  },  // TODO(Sim review): new HI shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
+  sharedChrome: {
+    dialog: {
+      closeDialog: 'डायलॉग बंद करें',
+      globalSearchTitle: 'एकीकृत अकादमी खोज आधार',
+      globalSearchDescription:
+        'ड्राफ्ट और नमूना मॉड्यूल, पंजाब न्यायालय शब्द (अंग्रेज़ी, ਗੁਰਮੁਖੀ, हिन्दी, रोमन पंजाबी), BNS/BNSS/BSA धाराएँ, रोडमैप चरण या व्यावहारिक प्रश्न खोजें। सामग्री अध्ययन हेतु है और अभी समीक्षाधीन है — इस पर भरोसा करने से पहले आधिकारिक स्रोत जाँचें।',
+      searchAcademyContentAria: 'अकादमी सामग्री खोजें',
+      globalSearchPlaceholder:
+        'प्रयास करें: Ahlmad, ਚਲਾਨ, Excise, Register XIX, 531 BNSS, Superdari, 148 BSA...',
+      sampleMaterialHeading:
+        'बहुभाषी पाठ्यक्रम, पंजाब क़ानून एवं संविधि खोज — ड्राफ्ट/नमूना सामग्री समीक्षाधीन',
+      sampleMaterialSummary:
+        'अंग्रेज़ी, गुरमुखी और देवनागरी में 11 मॉड्यूल (मॉड्यूल 00–10), 15 व्यावहारिक अध्याय, 18 आपराधिक केस रोडमैप चरण, 12 संक्रमण विधि प्रविष्टियाँ, 6 पंजाब स्थानीय क़ानून व उच्च न्यायालय नियम, 4 पुलिस स्टेशन रजिस्टर (DDR II, FIR I, Malkhana XIX, RC 21), 10 पंजाब न्यायालय शब्द और 14 अभ्यास निर्देशिकाएँ सूचीबद्ध करता है।',
+      noIndexedMatch: '“{query}” से कोई सूचीबद्ध अभिलेख मेल नहीं खाता',
+      contentPending: 'सामग्री लंबित है',
+    },
+    breadcrumbs: {
+      breadcrumbAria: 'ब्रेडक्रम्ब नेविगेशन',
+      upToParent: '{parent} पर ऊपर जाएँ',
+      returnToRoadmap: 'रोडमैप (00–17) पर वापस जाएँ',
+    },
+    status: {
+      verified: 'सत्यापित',
+      unverified: 'विधिक समीक्षा की प्रतीक्षा',
+      superseded: 'प्रतिस्थापित विधि',
+      pending: 'शैक्षणिक सामग्री लंबित है',
+      available: 'उपलब्ध',
+      integrationPending: 'एकीकरण लंबित है',
+      sourceAvailable: 'आधिकारिक स्रोत उपलब्ध',
+      sourceUnavailable: 'स्रोत अस्थायी रूप से उपलब्ध नहीं',
+      proposed: 'प्रस्तावित — सक्रिय नहीं',
+      success: 'पूर्ण',
+      warning: 'सूचना',
+      error: 'त्रुटि',
+      info: 'जानकारी',
+    },
+    states: {
+      loadingRecords: 'अकादमी अभिलेख लोड हो रहे हैं...',
+      unableToLoadRecords: 'अभिलेख लोड नहीं हो सके',
+      tryAgain: 'पुनः प्रयास करें',
+    },
+    errorBoundary: {
+      applicationNotice: 'एप्लिकेशन सूचना',
+      reloadAcademy: 'अकादमी पुनः लोड करें',
+    },
   },
 };
 

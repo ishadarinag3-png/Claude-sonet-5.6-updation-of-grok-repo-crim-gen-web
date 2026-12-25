@@ -157,3 +157,114 @@ describe('Grouped-search + home aria residual (2026-12-25)', () => {
     assert.match(source('components/research/GroupedSearchPrototype.tsx'), /r\.levelDefinition/);
   });
 });
+
+describe('Shared guest chrome residual (monkey/shared-chrome-i18n 2026-12-25)', () => {
+  const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+  const groups = ['dialog', 'breadcrumbs', 'status', 'states', 'errorBoundary'] as const;
+
+  test('sharedChrome keys exist in all 3 languages, PA/HI localised, no English fallback', () => {
+    const en = getUiStrings('en').sharedChrome;
+    for (const group of groups) {
+      for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
+        const localised = getUiStrings(locale).sharedChrome[group];
+        assert.deepEqual(Object.keys(localised).sort(), Object.keys(en[group]).sort(), `${locale}.sharedChrome.${group} key set`);
+        for (const [key, value] of Object.entries(localised)) {
+          assert.ok(value.trim().length > 0, `${locale}.sharedChrome.${group}.${key} empty`);
+          assert.match(value, script, `${locale}.sharedChrome.${group}.${key} lacks target script: ${value}`);
+          assert.notEqual(value, en[group][key as keyof (typeof en)[typeof group]], `${locale}.sharedChrome.${group}.${key} is English fallback`);
+        }
+      }
+    }
+    // 13 status default labels, templates keep their placeholders in every locale.
+    assert.equal(Object.keys(en.status).length, 13);
+    for (const locale of ['en', 'pa', 'hi'] as const) {
+      assert.match(getUiStrings(locale).sharedChrome.breadcrumbs.upToParent, /\{parent\}/);
+      assert.match(getUiStrings(locale).sharedChrome.dialog.noIndexedMatch, /\{query\}/);
+    }
+  });
+
+  test('EN shared-chrome copy is byte-identical to the previous hardcoded strings', () => {
+    const en = getUiStrings('en');
+    assert.equal(en.sharedChrome.dialog.closeDialog, 'Close dialog');
+    assert.equal(en.sharedChrome.dialog.globalSearchTitle, 'Global Academy Search Foundation');
+    assert.equal(
+      en.sharedChrome.dialog.globalSearchDescription,
+      'Search draft and sample modules, Punjab court terms (English, ਗੁਰਮੁਖੀ, हिन्दी, Roman Punjabi), BNS/BNSS/BSA sections, roadmap stages, or practical questions. Material is for study and still being reviewed — check the official source before relying on it.',
+    );
+    assert.equal(en.sharedChrome.dialog.searchAcademyContentAria, 'Search academy content');
+    assert.equal(
+      en.sharedChrome.dialog.globalSearchPlaceholder,
+      'Try: Ahlmad, ਚਲਾਨ, Excise, Register XIX, 531 BNSS, Superdari, 148 BSA...',
+    );
+    assert.equal(
+      en.sharedChrome.dialog.sampleMaterialHeading,
+      'Multilingual Curriculum, Punjab Laws & Statutory Search — draft/sample material under review',
+    );
+    assert.match(en.sharedChrome.dialog.sampleMaterialSummary, /^Indexes 11 modules \(Modules 00–10\)/);
+    assert.equal(en.sharedChrome.dialog.noIndexedMatch, 'No Indexed Records Match “{query}”');
+    assert.equal(en.sharedChrome.dialog.contentPending, 'Content pending');
+    assert.equal(en.sharedChrome.breadcrumbs.breadcrumbAria, 'Breadcrumb');
+    assert.equal(en.sharedChrome.breadcrumbs.upToParent, 'Up to {parent}');
+    assert.equal(en.sharedChrome.breadcrumbs.returnToRoadmap, 'Return to Roadmap (00–17)');
+    assert.equal(en.actions.back, 'Back');
+    assert.equal(en.practiceHub.quickQueries, 'Quick queries:');
+    assert.deepEqual(Object.values(en.sharedChrome.status), [
+      'Verified', 'Awaiting legal review', 'Superseded law', 'Educational content pending',
+      'Available', 'Integration pending', 'Official source available',
+      'Source temporarily unavailable', 'Proposed — Not active', 'Completed', 'Notice',
+      'Error', 'Information',
+    ]);
+    assert.equal(en.sharedChrome.states.loadingRecords, 'Loading academy records...');
+    assert.equal(en.sharedChrome.states.unableToLoadRecords, 'Unable to Load Records');
+    assert.equal(en.sharedChrome.states.tryAgain, 'Try Again');
+    assert.equal(en.sharedChrome.errorBoundary.applicationNotice, 'Application Notice');
+    assert.equal(en.sharedChrome.errorBoundary.reloadAcademy, 'Reload Academy');
+  });
+
+  test('touched components reference ui-strings and keep no hardcoded residual copy', () => {
+    const residual: Record<string, string[]> = {
+      'components/ui/AccessibleDialog.tsx': [
+        'aria-label="Close dialog"', 'Global Academy Search Foundation',
+        'Search draft and sample modules', 'aria-label="Search academy content"',
+        'Try: Ahlmad', '<span>Quick queries:</span>',
+        'Multilingual Curriculum, Punjab Laws', 'Indexes 11 modules',
+        'No Indexed Records Match', 'label="Content pending"',
+      ],
+      'components/ui/Breadcrumbs.tsx': [
+        'aria-label="Breadcrumb"', '<span>Back</span>', 'Up to ${parentLabel}',
+        'Return to Roadmap (00–17)',
+      ],
+      'components/ui/StatusIndicator.tsx': [
+        "'Verified'", "'Awaiting legal review'", "'Superseded law'",
+        "'Educational content pending'", "'Available'", "'Integration pending'",
+        "'Official source available'", "'Source temporarily unavailable'",
+        "'Proposed — Not active'", "'Completed'", "'Notice'", "'Error'", "'Information'",
+      ],
+      'components/ui/States.tsx': [
+        "'Loading academy records...'", "'Unable to Load Records'", '<span>Try Again</span>',
+      ],
+      'components/AcademyProvider.tsx': ['Application Notice', 'Reload Academy'],
+    };
+    for (const [file, strings] of Object.entries(residual)) {
+      const text = source(file);
+      for (const s of strings) assert.ok(!text.includes(s), `${file} still hardcodes: ${s}`);
+      assert.match(text, /getUiStrings\(/, `${file} does not use ui-strings`);
+    }
+    for (const file of [
+      'components/ui/AccessibleDialog.tsx',
+      'components/ui/Breadcrumbs.tsx',
+      'components/ui/StatusIndicator.tsx',
+      'components/ui/States.tsx',
+    ]) {
+      assert.match(source(file), /useAcademy\(\)/, `${file} does not read language from AcademyProvider`);
+      assert.match(source(file), /getUiStrings\(language\)/, `${file} does not resolve strings by language`);
+    }
+    // Caller-supplied status label still wins over the localised default.
+    assert.match(source('components/ui/StatusIndicator.tsx'), /label \|\| defaultLabels\[kind\]/);
+    // Error boundary wraps the provider: it reads the stored 'clpa_lang'
+    // preference (the same source the provider hydrates from), not context.
+    assert.match(source('components/AcademyProvider.tsx'), /readStoredLanguage/);
+    assert.match(source('components/AcademyProvider.tsx'), /localStorage\.getItem\('clpa_lang'\)/);
+    assert.match(source('components/AcademyProvider.tsx'), /getUiStrings\(readStoredLanguage\(\)\)\.sharedChrome\.errorBoundary/);
+  });
+});
