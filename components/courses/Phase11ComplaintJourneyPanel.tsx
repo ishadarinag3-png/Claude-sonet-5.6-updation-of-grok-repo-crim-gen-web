@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
 import {
@@ -337,7 +338,7 @@ export function Phase11ComplaintJourneyPanel() {
       </div>
 
       {/* 6-Stage Timeline Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="tablist" aria-label="Complaint to Police Report 6 Stages">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Complaint to Police Report 6 Stages">
         {COMPLAINT_TO_POLICE_REPORT_STAGES.map((stage) => {
           const isSelected = stage.id === activeStage.id;
           const label =
@@ -352,6 +353,7 @@ export function Phase11ComplaintJourneyPanel() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveStageId(stage.id)}
               className={`text-left p-3.5 border transition-colors min-h-[68px] ${
                 isSelected
