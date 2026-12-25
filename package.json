@@ -12,7 +12,8 @@
     "test:smoke": "bun test tests/integration",
     "clean": "next clean",
     "test:security": "bun test tests/security",
-    "check:deps": "node scripts/check-dependencies.mjs"
+    "check:deps": "node scripts/check-dependencies.mjs",
+    "load:local": "node scripts/load-harness.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
