@@ -309,6 +309,11 @@ export interface UiStrings {
     errorBoundary: {
       applicationNotice: string;
       reloadAcademy: string;
+      heading: string;
+      body: string;
+      retry: string;
+      returnHome: string;
+      referenceLabel: string;
     };
   };
   readingToolbar: {
@@ -687,6 +692,11 @@ const EN_STRINGS: UiStrings = {
     errorBoundary: {
       applicationNotice: 'Application Notice',
       reloadAcademy: 'Reload Academy',
+      heading: 'Something Went Wrong',
+      body: 'This page could not be displayed. Please try again, or return to the Academy home page. If the problem continues, note the reference shown below when seeking help.',
+      retry: 'Try Again',
+      returnHome: 'Return Home',
+      referenceLabel: 'Reference',
     },
   },
   readingToolbar: {
@@ -1075,9 +1085,16 @@ const PA_STRINGS: UiStrings = {
       unableToLoadRecords: 'ਰਿਕਾਰਡ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ',
       tryAgain: 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
     },
+    // TODO(Sim review): PA error-boundary draft translations,
+    // monkey/infra-error-boundary 2026-12-25.
     errorBoundary: {
       applicationNotice: 'ਐਪਲੀਕੇਸ਼ਨ ਸੂਚਨਾ',
       reloadAcademy: 'ਅਕੈਡਮੀ ਮੁੜ ਲੋਡ ਕਰੋ',
+      heading: 'ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ',
+      body: 'ਇਹ ਪੰਨਾ ਦਿਖਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਅਕੈਡਮੀ ਦੇ ਮੁੱਖ ਪੰਨੇ ਵੱਲ ਵਾਪਸ ਜਾਓ। ਜੇ ਸਮੱਸਿਆ ਜਾਰੀ ਰਹੇ, ਤਾਂ ਮਦਦ ਲੈਂਦੇ ਸਮੇਂ ਹੇਠਾਂ ਦਿਖਾਇਆ ਹਵਾਲਾ ਨੋਟ ਕਰੋ।',
+      retry: 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+      returnHome: 'ਮੁੱਖ ਪੰਨੇ ਵੱਲ ਵਾਪਸ',
+      referenceLabel: 'ਹਵਾਲਾ',
     },
   },
   // TODO(Sim review): new PA reading-toolbar translations, monkey/reading-toolbar-i18n 2026-12-25.
@@ -1469,9 +1486,16 @@ const HI_STRINGS: UiStrings = {
       unableToLoadRecords: 'अभिलेख लोड नहीं हो सके',
       tryAgain: 'पुनः प्रयास करें',
     },
+    // TODO(Sim review): HI error-boundary draft translations,
+    // monkey/infra-error-boundary 2026-12-25.
     errorBoundary: {
       applicationNotice: 'एप्लिकेशन सूचना',
       reloadAcademy: 'अकादमी पुनः लोड करें',
+      heading: 'कुछ गलत हो गया',
+      body: 'यह पृष्ठ प्रदर्शित नहीं किया जा सका। कृपया पुनः प्रयास करें, या अकादमी के मुख्य पृष्ठ पर वापस जाएँ। यदि समस्या बनी रहे, तो सहायता लेते समय नीचे दिखाया गया संदर्भ नोट करें।',
+      retry: 'पुनः प्रयास करें',
+      returnHome: 'मुख्य पृष्ठ पर वापस',
+      referenceLabel: 'संदर्भ',
     },
   },
   // TODO(Sim review): new HI reading-toolbar translations, monkey/reading-toolbar-i18n 2026-12-25.

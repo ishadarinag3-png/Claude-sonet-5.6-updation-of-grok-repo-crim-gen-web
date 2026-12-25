@@ -171,15 +171,18 @@ function readStoredLanguage(): LanguageMode {
 
 class AcademyErrorBoundary extends React.Component<
   { children: React.ReactNode },
-  { hasError: boolean; message: string }
+  { hasError: boolean }
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, message: error.message || 'An unexpected error occurred.' };
+  // Deliberately discards the raw error: messages/stacks can carry internal
+  // details or secrets and must never be rendered to guests. The view shows
+  // the localised generic body copy instead (monkey/infra-error-boundary).
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   render() {
@@ -194,16 +197,16 @@ class AcademyErrorBoundary extends React.Component<
             <h2 className="font-display text-2xl font-semibold mb-3">
               {boundaryStrings.applicationNotice}
             </h2>
-            <p className="text-sm text-[var(--ink-secondary)] mb-5 break-words">
-              {this.state.message}
+            <p className="text-sm text-[var(--ink-secondary)] mb-5">
+              {boundaryStrings.body}
             </p>
             <button
               type="button"
               onClick={() => {
-                this.setState({ hasError: false, message: '' });
+                this.setState({ hasError: false });
                 if (typeof window !== 'undefined') window.location.reload();
               }}
-              className="px-4 py-2 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors"
+              className="inline-flex min-h-11 items-center px-4 py-2 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-2"
             >
               {boundaryStrings.reloadAcademy}
             </button>
