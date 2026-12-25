@@ -249,10 +249,17 @@ export class BillingEventStoreCapacityError extends Error {
 
 export const BILLING_EVENT_STORE_MAX_SEEN = 10_000;
 
-interface SeenBillingEvent {
+export interface SeenBillingEvent {
   fingerprint: string;
   outcome: Exclude<BillingEventOutcome, 'duplicate'>;
   state: BillingState;
+}
+
+/** Serializable snapshot of BillingEventStore (see billing-state-persistence). */
+export interface BillingEventStoreState {
+  seen: Array<[string, SeenBillingEvent]>;
+  lastAppliedAt: Array<[string, number]>;
+  quarantineLog: QuarantinedWebhookEvent[];
 }
 
 /**
@@ -343,5 +350,35 @@ export class BillingEventStore {
 
   has(eventId: string): boolean {
     return this.seen.has(eventId);
+  }
+
+  /** Deep-copied snapshot for durable state persistence; no live references. */
+  exportState(): BillingEventStoreState {
+    return {
+      seen: [...this.seen.entries()].map(([id, seen]) => [
+        id,
+        { ...seen, state: { ...seen.state } },
+      ]),
+      lastAppliedAt: [...this.lastAppliedAt.entries()],
+      quarantineLog: this.quarantined(),
+    };
+  }
+
+  /**
+   * Replace contents from a snapshot. Caller must validate the snapshot
+   * first (billing-state-persistence does); this only swaps atomically
+   * in-process so a validated restore cannot half-apply.
+   */
+  restoreState(state: BillingEventStoreState): void {
+    this.seen.clear();
+    for (const [id, seen] of state.seen) {
+      this.seen.set(id, { ...seen, state: { ...seen.state } });
+    }
+    this.lastAppliedAt.clear();
+    for (const [subscriptionId, at] of state.lastAppliedAt) {
+      this.lastAppliedAt.set(subscriptionId, at);
+    }
+    this.quarantineLog.length = 0;
+    this.quarantineLog.push(...state.quarantineLog.map((q) => ({ ...q })));
   }
 }

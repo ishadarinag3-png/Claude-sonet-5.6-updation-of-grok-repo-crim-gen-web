@@ -41,6 +41,19 @@ import {
   type BillingEventOutcome,
   type NormalizedBillingEvent,
 } from './webhook';
+import {
+  BillingStateError,
+  buildBillingStateEnvelope,
+  parseBillingStateEnvelope,
+  type BillingCoordinatorStatePayload,
+  type BillingStateStore,
+} from './billing-state-persistence.server';
+
+export {
+  BillingStateError,
+  type BillingStateErrorCode,
+  type BillingStateStore,
+} from './billing-state-persistence.server';
 
 /**
  * Sandbox billing coordinator (server-only, PREVIEW / DRY-RUN ONLY).
@@ -83,8 +96,10 @@ import {
  *    lists) over injected stores. The default sequence allocator is a
  *    fresh in-memory store outside production and refuses to construct
  *    in production without an injected durable store, mirroring
- *    ./invoice-sequence.server. A live implementation would need the
- *    durable transactional boundary for all of this state.
+ *    ./invoice-sequence.server. saveState/restoreState persist the whole
+ *    coordinator state (including event/invoice/refund idempotency keys)
+ *    through an injected CAS store — see ./billing-state-persistence.server;
+ *    the sequence allocator persists separately through its own store.
  */
 
 export type BillingCoordinatorErrorCode =
@@ -167,6 +182,26 @@ export interface LifecycleCaps extends CoordinatorMarkers {
   policy: LifecyclePolicy;
   trialAccessEndsAt: number;
   pastDueGraceCapAt: number;
+}
+
+export interface SaveBillingStateResult extends CoordinatorMarkers {
+  key: string;
+  /** CAS revision written (1 for the first save). */
+  version: number;
+  checksum: string;
+  savedAt: string;
+  /** Whether the injected store declares itself durable. */
+  durable: boolean;
+}
+
+export interface RestoreBillingStateResult extends CoordinatorMarkers {
+  key: string;
+  /** CAS revision restored. */
+  version: number;
+  checksum: string;
+  savedAt: string;
+  durable: boolean;
+  subscriptionsRestored: number;
 }
 
 export interface BillingSnapshot extends CoordinatorMarkers {
@@ -765,6 +800,160 @@ export class SandboxBillingCoordinator {
       trialAccessEndsAt: trialAccessEndsAt(input.periodStartMs, policy),
       pastDueGraceCapAt: pastDueGraceCapAt(input.periodEndMs, policy),
     };
+  }
+
+  private assertStateStore(store: BillingStateStore): void {
+    if (!store || typeof store.read !== 'function' || typeof store.compareAndSwap !== 'function') {
+      throw new BillingStateError(
+        'STATE_STORE_UNAVAILABLE',
+        'a billing state store must be injected; no local fallback exists',
+      );
+    }
+    if (this.env.NODE_ENV === 'production' && (!store.durable || store.kind !== 'durable')) {
+      throw new BillingStateError(
+        'STATE_STORE_UNAVAILABLE',
+        'Durable billing state store is not configured; sandbox billing state fails closed in production rather than using in-memory persistence.',
+      );
+    }
+  }
+
+  private exportPayload(): BillingCoordinatorStatePayload {
+    return structuredClone({
+      subscriptions: [...this.subscriptions.entries()].map(([subscriptionId, record]) => ({
+        subscriptionId,
+        state: record.state,
+        invoices: record.invoices,
+        invoiceSequenceRefs: [...record.invoiceSequenceRefs.entries()],
+        refunds: record.refunds,
+      })),
+      eventInvoices: [...this.eventInvoices.entries()],
+      issuedByKey: [...this.issuedByKey.entries()],
+      refundRequests: [...this.refundRequests.entries()],
+      nextRefundSequence: this.nextRefundSequence,
+      eventStore: this.eventStore.exportState(),
+      refundLedger: this.refundLedger.exportState(),
+    });
+  }
+
+  /**
+   * Persist the full coordinator state (subscriptions, invoices, refunds
+   * and every idempotency key) as a versioned, checksummed envelope via
+   * CAS on the injected store. `expectedVersion` is the revision the
+   * caller last saw (null before the first save); a mismatch refuses
+   * with STATE_VERSION_CONFLICT and writes nothing. Serialized with all
+   * other operations, so the snapshot is never torn. The sequence
+   * allocator is not included — it persists via its own CAS store.
+   */
+  async saveState(
+    store: BillingStateStore,
+    input: { key: string; expectedVersion: number | null; savedAt: string },
+  ): Promise<SaveBillingStateResult> {
+    return this.enqueue(async () => {
+      this.assertSandbox();
+      this.assertStateStore(store);
+      if (typeof input?.key !== 'string' || input.key.length === 0) {
+        throw new BillingStateError('INVALID_INPUT', 'state key must be a non-empty string');
+      }
+      if (
+        input.expectedVersion !== null &&
+        (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1)
+      ) {
+        throw new BillingStateError(
+          'INVALID_INPUT',
+          'expectedVersion must be null (first save) or a positive integer revision',
+        );
+      }
+      if (typeof input.savedAt !== 'string' || Number.isNaN(Date.parse(input.savedAt))) {
+        throw new BillingStateError('INVALID_INPUT', 'savedAt must be an ISO timestamp');
+      }
+      const envelope = buildBillingStateEnvelope({
+        payload: this.exportPayload(),
+        version: (input.expectedVersion ?? 0) + 1,
+        savedAt: input.savedAt,
+        mode: this.dryRun ? 'dry-run' : 'sandbox',
+      });
+      const written = await store.compareAndSwap(input.key, input.expectedVersion, envelope);
+      if (!written) {
+        throw new BillingStateError(
+          'STATE_VERSION_CONFLICT',
+          `billing state "${input.key}" changed since version ${String(input.expectedVersion)}; refusing to overwrite`,
+        );
+      }
+      return {
+        ...this.markers(),
+        key: input.key,
+        version: envelope.version,
+        checksum: envelope.checksum,
+        savedAt: envelope.savedAt,
+        durable: store.durable,
+      };
+    });
+  }
+
+  /**
+   * Restore coordinator state from the injected store, replacing current
+   * in-memory state atomically. The stored envelope is fully validated
+   * (schema version, sandbox markers, checksum, structure and
+   * cross-references) before anything is touched: corrupt, live-mode or
+   * version-mismatched state fails closed and current state is left
+   * exactly as it was. Idempotency keys (billing events, invoice issue,
+   * refunds) survive, so replays after a restart dedupe as before.
+   * Note: injected eventStore/refundLedger instances are mutated in
+   * place; do not share them with another live coordinator.
+   */
+  async restoreState(
+    store: BillingStateStore,
+    input: { key: string },
+  ): Promise<RestoreBillingStateResult> {
+    return this.enqueue(async () => {
+      this.assertSandbox();
+      this.assertStateStore(store);
+      if (typeof input?.key !== 'string' || input.key.length === 0) {
+        throw new BillingStateError('INVALID_INPUT', 'state key must be a non-empty string');
+      }
+      const raw = await store.read(input.key);
+      if (raw === null) {
+        throw new BillingStateError('STATE_NOT_FOUND', `no billing state stored under "${input.key}"`);
+      }
+      const envelope = parseBillingStateEnvelope(raw);
+      const payload = structuredClone(envelope.payload);
+
+      // Build replacements first; swap only once everything is ready.
+      const subscriptions = new Map<string, SubscriptionRecord>(
+        payload.subscriptions.map((sub) => [
+          sub.subscriptionId,
+          {
+            state: sub.state,
+            invoices: sub.invoices,
+            invoiceSequenceRefs: new Map(sub.invoiceSequenceRefs),
+            refunds: sub.refunds,
+          },
+        ]),
+      );
+      this.subscriptions.clear();
+      for (const [id, record] of subscriptions) this.subscriptions.set(id, record);
+      this.eventInvoices.clear();
+      for (const [eventId, invoiceNumber] of payload.eventInvoices) {
+        this.eventInvoices.set(eventId, invoiceNumber);
+      }
+      this.issuedByKey.clear();
+      for (const [key, issued] of payload.issuedByKey) this.issuedByKey.set(key, issued);
+      this.refundRequests.clear();
+      for (const [key, request] of payload.refundRequests) this.refundRequests.set(key, request);
+      this.nextRefundSequence = payload.nextRefundSequence;
+      this.eventStore.restoreState(payload.eventStore);
+      this.refundLedger.restoreState(payload.refundLedger);
+
+      return {
+        ...this.markers(),
+        key: input.key,
+        version: envelope.version,
+        checksum: envelope.checksum,
+        savedAt: envelope.savedAt,
+        durable: store.durable,
+        subscriptionsRestored: subscriptions.size,
+      };
+    });
   }
 
   snapshot(subscriptionId: string): BillingSnapshot | null {

@@ -560,6 +560,11 @@ export interface SandboxRefundSubmitResult {
  * request returns the recorded refund; same key + different request is a
  * conflict and records nothing.
  */
+/** Serializable snapshot of SandboxRefundLedger (see billing-state-persistence). */
+export interface SandboxRefundLedgerState {
+  refunds: SandboxRefund[];
+}
+
 export class SandboxRefundLedger {
   readonly durable = false as const;
   private readonly byKey = new Map<string, SandboxRefund>();
@@ -599,5 +604,21 @@ export class SandboxRefundLedger {
     const next = transitionSandboxRefund(prior, action, at);
     this.byKey.set(key, next);
     return next;
+  }
+
+  /** Deep-copied snapshot for durable state persistence; no live references. */
+  exportState(): SandboxRefundLedgerState {
+    return { refunds: [...this.byKey.values()].map((r) => structuredClone(r)) };
+  }
+
+  /**
+   * Replace contents from a snapshot, keyed by each refund's idempotency
+   * key. Caller must validate first (billing-state-persistence does).
+   */
+  restoreState(state: SandboxRefundLedgerState): void {
+    this.byKey.clear();
+    for (const refund of state.refunds) {
+      this.byKey.set(refund.idempotencyKey, structuredClone(refund));
+    }
   }
 }
