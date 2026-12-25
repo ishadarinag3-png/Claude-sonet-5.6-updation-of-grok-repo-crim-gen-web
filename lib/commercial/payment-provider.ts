@@ -4,6 +4,7 @@ import {
   type BillingState,
 } from './billing-state-machine';
 import { getSeedPlan, resolveCommercialMode, type PlanId } from './plans';
+import { isKillSwitchActive } from '../staging-readiness.server';
 import {
   parseBillingWebhook,
   verifyWebhookSignature,
@@ -200,11 +201,14 @@ export class SandboxProvider implements PaymentProvider {
 /**
  * Fail-closed selection: sandbox only on explicit CLPA_COMMERCIAL_MODE=
  * sandbox. Live mode still returns DisabledProvider — no real provider is
- * implemented, whatever the flags say.
+ * implemented, whatever the flags say. CLPA_KILL_PAYMENTS overrides even
+ * sandbox (an invalid kill value also kills); a false kill switch never
+ * enables payments by itself.
  */
 export function selectPaymentProvider(
   env: Record<string, string | undefined> = process.env
 ): PaymentProvider {
+  if (isKillSwitchActive('payments', env)) return new DisabledProvider();
   const { mode } = resolveCommercialMode(env);
   if (mode === 'sandbox') return new SandboxProvider(env.CLPA_SANDBOX_WEBHOOK_SECRET);
   return new DisabledProvider();

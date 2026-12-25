@@ -11,6 +11,7 @@ import {
 } from '@/lib/commercial/webhook';
 import { AiGuardError, readBoundedRequestBytes } from '@/lib/ai-route-guard.server';
 import { alertOnWebhookFailure } from '@/lib/ops-alerting.server';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,14 @@ const MAX_SANDBOX_SUBSCRIPTIONS = 10_000;
 
 async function handlePOST(request: Request) {
   const { mode } = resolveCommercialMode();
+  // Kill switch overrides every mode incl. sandbox, before secret,
+  // body or signature work; the kill value itself is never echoed.
+  if (isKillSwitchActive('payments')) {
+    return NextResponse.json(
+      { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled.', mode },
+      { status: 503 }
+    );
+  }
   if (mode !== 'sandbox') {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled.', mode },

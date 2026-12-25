@@ -59,6 +59,24 @@ export function resolveFeatureFlags(env: Record<string, string | undefined> = pr
   };
 }
 
+export type KillSwitchFlag = 'payments' | 'uploads' | 'judgmentSearch';
+
+/**
+ * Call-path kill-switch check: true when the flag's CLPA_KILL_* env is
+ * set to strict "true" or to any invalid value (fail-closed, value
+ * never echoed). Unset/empty/"false" is not killed — but a false kill
+ * switch never enables anything by itself; each call path keeps its
+ * own enable gates (payments/external AI remain OFF). Resolved through
+ * resolveFeatureFlags so call paths can never drift from the
+ * staging-readiness flag resolution.
+ */
+export function isKillSwitchActive(
+  flag: KillSwitchFlag,
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  return resolveFeatureFlags(env)[flag].killed;
+}
+
 export function evaluateStagingReadiness(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date()

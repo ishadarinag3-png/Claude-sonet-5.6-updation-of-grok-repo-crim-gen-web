@@ -8,8 +8,15 @@ import {
   validatePrecedentRelationshipSubmission,
   type PrecedentSubmissionPayload,
 } from '@/lib/precedent-intelligence';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 async function handleGET(request: Request) {
+  if (isKillSwitchActive('judgmentSearch')) {
+    return NextResponse.json(
+      { ok: false, code: 'SEARCH_DISABLED', error: 'Judgment search is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const caseId = searchParams.get('caseId') ?? undefined;
   const relationshipType = searchParams.get('relationshipType') ?? undefined;

@@ -76,6 +76,7 @@ import {
 import { bodyTooLargeResponse, readJsonObject } from '@/lib/request-body.server';
 import { SAMPLE_JUDGMENTS } from '@/lib/sample-judgments';
 import { LEVEL_A_COUNT } from '@/lib/judgment-search-contract';
+import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 import {
   SearchIndexError,
   SearchIndexUnavailableError,
@@ -325,6 +326,15 @@ export async function handleSearchRequest(
   deps: SearchRouteDeps = {}
 ): Promise<Response> {
   const env = deps.env ?? process.env;
+  // Search kill switch first: no body parse, principal, quota or
+  // adapter work while killed (invalid kill value also kills; the
+  // value is never echoed and no results field is served).
+  if (isKillSwitchActive('judgmentSearch', env)) {
+    return jsonNoStore(
+      errorBody('SEARCH_DISABLED', 'Judgment search is temporarily disabled.'),
+      { status: 503 }
+    );
+  }
   const parsed = request.method === 'GET' ? parseGetParams(request) : await parsePostBody(request);
   if (parsed instanceof Response) return parsed;
 
