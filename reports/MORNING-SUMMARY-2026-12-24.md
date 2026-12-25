@@ -186,3 +186,27 @@ OFF; no commercial coverage claim.
 - Verified on canonical at `4b78a30`: unit 731/731 (109 files, +2 new parity/source-scan tests), security 7/7, typecheck/lint pass; build not re-run this run.
 - Residuals: `LEVEL_DEFINITIONS`/`levelDefinition` legal wording and server-supplied grouped-search error text remain English pending legally reviewed translation / API-side change; home theme/language selector aria from §11 not yet addressed.
 - Unchanged: phases 0/65 verified (2 implemented-unverified, 53 partial, 6 placeholder/sample, 3 blocked, 1 not implemented); Bob baseline `1bb231a`, 0 commits, no process; no PHHC expansion process; pilot not integrated, Level A 0; Gate 0 open; payments/external AI OFF; rules undeployed. No deploy/paid/Vaquill/CAPTCHA bypass.
+
+## 13. Shared chrome, treatment labels, reading toolbar at `e93b029` (2026-12-25 10:40 IST run)
+- Merged since §12 (`4b78a30`): shared guest chrome `1e0146f` (merge `7f02643`;
+  dialog/breadcrumbs/status/states/error-boundary EN/PA/HI), plain treatment
+  labels `59cf849` (merge `56b8da7`; Sim review, PA official as ਅਧਿਕਾਰਤ, no
+  good-law/official-verification claim), reading-toolbar i18n `25b33e5`
+  (merge `e93b029`; theme/language selector aria, jurisdiction line, focused-
+  reading controls, settings column-width/font-size aria EN/PA/HI, EN
+  byte-identical, PA/HI `TODO(Sim review)`, accessible name contains visible
+  label asserted). This closes the §11/§12 home theme/language selector aria
+  residual.
+- Verified on canonical at `e93b029`: unit **746/746** (111 files), security
+  **7/7**, typecheck/lint pass; build not re-run this run. Screenshot pack
+  latest `spot-2026-12-25-4eec39a/` predates these merges; re-capture pending.
+- Residuals: rest of settings page and other hardcoded aria (notebook,
+  advanced-practice, course panels) remain English; `LEVEL_DEFINITIONS`
+  legal wording and server grouped-search error text remain English pending
+  reviewed translation/API change; PA/HI drafts await Sim (incl. jurisdiction
+  line spelling out Punjab & Haryana High Court vs "P&H").
+- Unchanged: phases 0/65 verified (2 implemented-unverified, 53 partial,
+  6 placeholder/sample, 3 blocked, 1 not implemented); Bob baseline
+  `1bb231a`, 0 commits, no process; no PHHC expansion process; pilot not
+  integrated, Level A 0; Gate 0 open; payments/external AI OFF; rules
+  undeployed. No deploy/paid/Vaquill/CAPTCHA bypass.

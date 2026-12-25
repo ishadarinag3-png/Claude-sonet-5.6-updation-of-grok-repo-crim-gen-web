@@ -70,3 +70,12 @@ Pack: `screenshot-pack/spot-2026-12-24-060b80c/`. Caveats unchanged above.
 
 ## Refresh 2026-12-25 00:40 IST at canonical `45022ab`
 Merged since `060b80c`: `9d2dbae`, `73696f4`, `ba37849`, `3181e6c`, `06c48ed`, `0fc514b` (merge `45022ab`). Freshly run this run at `45022ab`: unit **729 pass / 0 fail (109 files)**, security **7/7**, typecheck exit 0, lint exit 0. Production build was not re-run this run; earlier build/First Load figures remain tied to their own HEADs and must not be cited for `45022ab`. The `060b80c` residuals (iPhone pill truncation, desktop home overflow) were fixed in code by `9d2dbae`/`3181e6c` and spot-captured at `70984cf` (pre-`3181e6c` pack; no re-capture at `45022ab` yet). Caveats unchanged: phases 0/65 verified, Bob baseline 0 commits, Gate 0 open, Level A 0, pilot not integrated, payments/external AI OFF, rules undeployed, no commercial coverage claim.
+
+## Refresh 2026-12-25 10:40 IST at canonical `e93b029`
+Merged since `40808b1`: i18n aria residual `380f6ae`, shared chrome
+`1e0146f`, treatment labels `59cf849`, reading-toolbar i18n `25b33e5`
+(merge `e93b029`). Freshly run at `e93b029`: unit **746 pass / 0 fail
+(111 files)**, security **7/7**, typecheck exit 0, lint exit 0. Build not
+re-run this run. Caveats unchanged: phases 0/65 verified, Bob baseline
+0 commits, Gate 0 open, Level A 0, pilot not integrated, payments/external
+AI OFF, rules undeployed, no commercial coverage claim.
