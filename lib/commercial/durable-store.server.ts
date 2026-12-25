@@ -1,6 +1,7 @@
 import type { FeatureKey } from './features';
 import type { SubscriptionRecord } from './entitlements';
 import {
+  assertValidAllowance,
   commitCredits,
   createUsageAccount,
   releaseCredits,
@@ -156,6 +157,9 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   }
 
   private getOrCreateAccount(uid: string, period: string, allowance: number | null): UsageAccount {
+    // Validate before mutating an existing account: a NaN allowance would
+    // make every credit comparison false and bypass quota entirely.
+    assertValidAllowance(allowance);
     const key = this.accountKey(uid, period);
     const existing = this.accounts.get(key);
     if (existing) {
@@ -244,6 +248,7 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertUid(uid);
     assertPeriod(period);
+    assertValidAllowance(allowance);
     const account = this.accounts.get(this.accountKey(uid, period));
     if (!account) {
       return { allowance, committed: 0, reserved: 0, available: allowance };
