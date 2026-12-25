@@ -52,11 +52,18 @@ service cloud.firestore {
     }
 
     function isOptionalHttpsUrl(data, key) {
-      return !(key in data) || (
+      return !(key in data) || data[key] == '' || (
         data[key] is string &&
         data[key].size() >= 12 && data[key].size() <= 600 &&
         data[key].matches('^https://[^\\s]+$')
       );
+    }
+
+    // Reviewer identity is self-attribution only: absent, or the caller.
+    // Prevents pre-filling another reviewer's uid at create (forgery),
+    // while preserving the governance panels' reviewerUid == actor flow.
+    function hasNoForgedReviewer(data) {
+      return !('reviewerUid' in data) || data.reviewerUid == request.auth.uid;
     }
 
     // ---------------------------------------------------------
@@ -97,8 +104,8 @@ service cloud.firestore {
         isOptionalString(data, 'headnotePa', 4000) &&
         isOptionalString(data, 'headnoteHi', 4000) &&
         data.fullSummary is string && data.fullSummary.size() >= 10 && data.fullSummary.size() <= 16000 &&
-        isOptionalString(data, 'pdfUrl', 600) &&
-        isOptionalString(data, 'officialSourceUrl', 600) &&
+        isOptionalHttpsUrl(data, 'pdfUrl') &&
+        isOptionalHttpsUrl(data, 'officialSourceUrl') &&
         (!('documentClass' in data) || data.documentClass in ['judgment', 'daily_order', 'circular', 'statutory_amendment', 'commencement_notification']) &&
         isOptionalStringList(data, 'caseNumbers', 10) &&
         isOptionalString(data, 'orderSeries', 80) &&
@@ -485,8 +492,8 @@ service cloud.firestore {
           'overruled_reviewed', 'persuasive_hc', 'sample_preview_unverified'
         ] &&
         data.punjabRelevance is string && data.punjabRelevance.size() >= 3 && data.punjabRelevance.size() <= 1200 &&
-        isOptionalString(data, 'officialUrl', 600) &&
-        isOptionalString(data, 'pdfUrl', 600) &&
+        isOptionalHttpsUrl(data, 'officialUrl') &&
+        isOptionalHttpsUrl(data, 'pdfUrl') &&
         data.unavailableFields is list && data.unavailableFields.size() <= 15 &&
         data.redactedOrConfidential is bool &&
         isOptionalString(data, 'redactionNotice', 600) &&
@@ -988,6 +995,7 @@ service cloud.firestore {
       allow get: if isValidId(precedentId) && (existing().reviewState in ['approved', 'withdrawn'] || isAdmin());
       allow list: if existing().reviewState in ['approved', 'withdrawn'] || isAdmin();
       allow create: if isSignedIn() && isValidId(precedentId) && isValidPrecedentRecord(incoming(), precedentId) &&
+        hasNoForgedReviewer(incoming()) &&
         incoming().authorUid == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
@@ -1016,6 +1024,7 @@ service cloud.firestore {
       allow get: if isValidId(noticeId) && (existing().editorialStatus == 'approved' || isAdmin());
       allow list: if existing().editorialStatus == 'approved' || isAdmin();
       allow create: if isSignedIn() && isValidId(noticeId) && isValidStudyChangeNotice(incoming(), noticeId) &&
+        hasNoForgedReviewer(incoming()) &&
         incoming().authorUid == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
@@ -1067,6 +1076,7 @@ service cloud.firestore {
       allow get: if isValidId(revisionId) && isAdmin();
       allow list: if isAdmin();
       allow create: if isSignedIn() && isValidId(revisionId) && isValidContentRevision(incoming()) &&
+        hasNoForgedReviewer(incoming()) &&
         incoming().authorUid == request.auth.uid &&
         incoming().status in ['draft', 'in_review'] &&
         incoming().createdAt == request.time &&
