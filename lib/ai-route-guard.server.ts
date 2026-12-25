@@ -5,6 +5,13 @@ import { ACADEMY_IDENTITY } from '@/lib/env';
 import { EntitlementError, type EntitlementSnapshot } from '@/lib/commercial/entitlements';
 import { requireEntitlementForCaller } from '@/lib/commercial/entitlements.server';
 import { DurableStoreUnavailableError } from '@/lib/commercial/durable-store.server';
+import {
+  SharedQuotaLimitError,
+  SharedQuotaRequestError,
+  SharedQuotaStoreUnavailableError,
+  resolveSharedQuotaStore,
+  type SharedQuotaStore,
+} from '@/lib/commercial/shared-quota-store.server';
 import { creditCostForFeature, type FeatureKey } from '@/lib/commercial/features';
 import { AiUsageReplayError, reserveAiUsage, type AiUsageHandle } from '@/lib/commercial/ai-usage.server';
 
@@ -440,6 +447,42 @@ export function acquireAiQuotaLease(
   };
 }
 
+/**
+ * Shared-store quota lease acquisition (BUG-002 boundary).
+ *
+ * The synchronous acquireAiQuotaLease above keeps per-instance state and
+ * remains the current route path while external AI is OFF and production
+ * AI startup is refused (lib/env.ts). This async variant delegates to the
+ * shared quota/concurrency lease store: development/test use the bounded
+ * in-memory implementation, production fails closed with 503 until a
+ * durable shared adapter is injected. Routes migrate to this variant when
+ * that adapter lands; the returned handle satisfies the same QuotaLease
+ * contract, so runAiWorkWithTimeout abort/defer semantics are unchanged.
+ */
+export async function acquireAiQuotaLeaseShared(
+  caller: { uid: string; ip: string },
+  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
+  options: { nowMs?: number; signal?: AbortSignal; store?: SharedQuotaStore } = {}
+): Promise<QuotaLease> {
+  const store = options.store ?? resolveSharedQuotaStore();
+  const handle = await store.acquire({
+    routeKey: config.routeKey,
+    uid: caller.uid,
+    ip: caller.ip,
+    maxRequestsPerWindow: config.maxRequestsPerWindow,
+    windowMs: config.windowMs,
+    maxConcurrentPerUser: config.maxConcurrentPerUser,
+    nowMs: options.nowMs,
+    signal: options.signal,
+  });
+  return {
+    // Fire-and-forget with the failure swallowed: release is idempotent
+    // and identity-scoped, and the lease TTL bounds any lost release.
+    release: () => { void handle.release().catch(() => {}); },
+    deferUntilSettled: (work, graceMs) => handle.deferUntilSettled(work, graceMs),
+  };
+}
+
 export function resetAiQuotaStoresForTests(): void { quotaStore.clear(); concurrencyStore.clear(); }
 export function aiQuotaStoreSizesForTests(): { quota: number; concurrency: number } {
   return { quota: quotaStore.size, concurrency: concurrencyStore.size };
@@ -738,6 +781,20 @@ export function guardErrorToResponse(error: unknown): NextResponse | null {
   }
   if (error instanceof AiUsageReplayError) {
     return jsonNoStore({ error: error.message, code: error.code }, { status: error.status });
+  }
+  if (
+    error instanceof SharedQuotaStoreUnavailableError ||
+    error instanceof SharedQuotaLimitError ||
+    error instanceof SharedQuotaRequestError
+  ) {
+    const headers: Record<string, string> = {};
+    if (error instanceof SharedQuotaLimitError && error.retryAfterSeconds) {
+      headers['Retry-After'] = String(error.retryAfterSeconds);
+    }
+    return jsonNoStore(
+      { error: error.message, code: error.code },
+      { status: error.status, headers }
+    );
   }
   if (error instanceof EntitlementError) {
     return jsonNoStore(

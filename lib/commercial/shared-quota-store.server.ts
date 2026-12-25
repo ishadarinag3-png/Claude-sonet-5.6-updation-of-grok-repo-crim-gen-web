@@ -1,0 +1,394 @@
+import crypto from 'node:crypto';
+import net from 'node:net';
+
+/**
+ * Shared quota / concurrency lease store boundary (server-only).
+ *
+ * This is the seam where a durable shared adapter (Firestore transactions,
+ * Redis/Valkey with atomic scripts, or an equivalent shared store) will
+ * plug in to close the per-instance quota multiplication in BUG-002: today
+ * lib/ai-route-guard.server.ts keeps quota buckets and concurrency leases
+ * in per-process Maps, so N instances multiply every limit by N.
+ *
+ * No durable adapter is wired yet: there is no Admin SDK credential, no
+ * live Firebase/Redis access and no rules deployment in this repo, and
+ * payments / external AI remain OFF. Production external AI is already
+ * refused at startup (lib/env.ts) until the durable stores land.
+ *
+ * Fail-closed contract (mirrors ./durable-store.server.ts):
+ * - Production NEVER uses the in-memory store. Resolving a store in
+ *   production without an injected durable adapter throws
+ *   SharedQuotaStoreUnavailableError (503), whatever
+ *   CLPA_SHARED_QUOTA_STORE says — naming a backend in env is not an
+ *   implementation.
+ * - The in-memory implementation exists for development/test only. It is
+ *   per-instance, loses state on restart and must never be presented as
+ *   shared quota enforcement.
+ * - A future adapter must set `durable: true` and apply acquire/release
+ *   atomically (transaction / compare-and-swap / Lua) with the same
+ *   semantics as the in-memory implementation: window buckets for uid and
+ *   IP, per-uid concurrency slots, lease-identity-scoped release, TTL
+ *   expiry, bounded keys with NO eviction of unexpired state (eviction
+ *   would hand an attacker a quota reset by flooding distinct keys).
+ */
+
+export interface SharedQuotaAcquireRequest {
+  routeKey: string;
+  uid: string;
+  /** Trusted client IP, or 'unknown'/omitted for no IP bucket. */
+  ip?: string;
+  maxRequestsPerWindow: number;
+  windowMs: number;
+  maxConcurrentPerUser: number;
+  /** Concurrency lease TTL; default 10 minutes, bounded 1s–30m. */
+  concurrencyTtlMs?: number;
+  nowMs?: number;
+  /** Pre-aborted signals are refused (499) before any state is created. */
+  signal?: AbortSignal;
+}
+
+export interface SharedQuotaLeaseHandle {
+  /** Unique lease identity; release only ever frees this lease's slot. */
+  readonly leaseId: string;
+  readonly expiresAtMs: number;
+  /** Idempotent. A no-op once deferUntilSettled has taken ownership. */
+  release(): Promise<void>;
+  /**
+   * Transfer release ownership to background work: release() becomes a
+   * no-op and the slot is freed only when `work` settles, or after
+   * `graceMs` (default 60s) if it never settles despite an abort signal.
+   */
+  deferUntilSettled(work: Promise<unknown>, graceMs?: number): void;
+}
+
+export interface SharedQuotaStore {
+  readonly kind: 'durable' | 'in-memory';
+  /** True only for a shared, persistent, atomic backend. */
+  readonly durable: boolean;
+  acquire(request: SharedQuotaAcquireRequest): Promise<SharedQuotaLeaseHandle>;
+  /** Identity-scoped release; unknown/expired lease ids are a no-op. */
+  release(leaseId: string): Promise<void>;
+}
+
+export class SharedQuotaStoreUnavailableError extends Error {
+  readonly status = 503;
+  readonly code = 'SHARED_QUOTA_STORE_UNAVAILABLE';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'SharedQuotaStoreUnavailableError';
+  }
+}
+
+export class SharedQuotaLimitError extends Error {
+  readonly status = 429;
+  readonly code = 'SHARED_QUOTA_LIMIT';
+  readonly retryAfterSeconds?: number;
+
+  constructor(message: string, retryAfterSeconds?: number) {
+    super(message);
+    this.name = 'SharedQuotaLimitError';
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export class SharedQuotaRequestError extends Error {
+  readonly status: number;
+  readonly code = 'INVALID_SHARED_QUOTA_REQUEST';
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = 'SharedQuotaRequestError';
+    this.status = status;
+  }
+}
+
+export const SHARED_QUOTA_STORE_MAX_KEYS = 10_000;
+export const SHARED_QUOTA_DEFAULT_CONCURRENCY_TTL_MS = 10 * 60_000;
+
+const ROUTE_KEY_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+const UID_MAX_LENGTH = 128;
+const MIN_TTL_MS = 1_000;
+const MAX_TTL_MS = 30 * 60_000;
+const MAX_WINDOW_MS = 24 * 60 * 60_000;
+const MAX_LIMIT = 100_000;
+
+function assertBoundedInt(value: number, label: string, min: number, max: number): void {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new SharedQuotaRequestError(`${label} must be an integer between ${min} and ${max}.`);
+  }
+}
+
+function validateRequest(request: SharedQuotaAcquireRequest): {
+  ipKey: string | null;
+  concurrencyTtlMs: number;
+  nowMs: number;
+} {
+  if (request.signal?.aborted) {
+    throw new SharedQuotaRequestError('Client disconnected before the AI request started.', 499);
+  }
+  if (!ROUTE_KEY_PATTERN.test(request.routeKey ?? '')) {
+    throw new SharedQuotaRequestError('A bounded routeKey is required.');
+  }
+  if (!request.uid || request.uid.length > UID_MAX_LENGTH) {
+    throw new SharedQuotaRequestError('A bounded uid is required.');
+  }
+  assertBoundedInt(request.maxRequestsPerWindow, 'maxRequestsPerWindow', 1, MAX_LIMIT);
+  assertBoundedInt(request.windowMs, 'windowMs', 1_000, MAX_WINDOW_MS);
+  assertBoundedInt(request.maxConcurrentPerUser, 'maxConcurrentPerUser', 1, MAX_LIMIT);
+  const concurrencyTtlMs =
+    request.concurrencyTtlMs ?? SHARED_QUOTA_DEFAULT_CONCURRENCY_TTL_MS;
+  assertBoundedInt(concurrencyTtlMs, 'concurrencyTtlMs', MIN_TTL_MS, MAX_TTL_MS);
+  const nowMs = request.nowMs ?? Date.now();
+  if (!Number.isFinite(nowMs) || nowMs < 0) {
+    throw new SharedQuotaRequestError('nowMs must be a finite non-negative timestamp.');
+  }
+  let ipKey: string | null = null;
+  if (request.ip && request.ip !== 'unknown') {
+    if (!net.isIP(request.ip)) {
+      throw new SharedQuotaRequestError('ip must be a valid IP address or unknown.');
+    }
+    ipKey = `${request.routeKey}:ip:${request.ip.slice(0, 64)}`;
+  }
+  return { ipKey, concurrencyTtlMs, nowMs };
+}
+
+interface QuotaBucket { timestamps: number[]; expiresAt: number }
+interface ConcurrencyEntry { leaseIds: Set<string>; expiresAt: number }
+
+export interface InMemorySharedQuotaStoreOptions {
+  /** Fail-closed caps: new keys beyond these are refused, never evicted. */
+  maxQuotaKeys?: number;
+  maxConcurrencyKeys?: number;
+}
+
+/**
+ * Development/test store. Same acquire/release semantics a durable adapter
+ * must implement atomically, but per-instance and non-persistent. Refused
+ * in production by resolveSharedQuotaStore.
+ */
+export class InMemorySharedQuotaStore implements SharedQuotaStore {
+  readonly kind = 'in-memory' as const;
+  readonly durable = false;
+
+  private readonly quotaStore = new Map<string, QuotaBucket>();
+  private readonly concurrencyStore = new Map<string, ConcurrencyEntry>();
+  /** leaseId -> concurrency key, so release is identity-scoped. */
+  private readonly leaseIndex = new Map<string, string>();
+  private readonly maxQuotaKeys: number;
+  private readonly maxConcurrencyKeys: number;
+  private lastQuotaSweepMs = 0;
+
+  constructor(options: InMemorySharedQuotaStoreOptions = {}) {
+    this.maxQuotaKeys = options.maxQuotaKeys ?? SHARED_QUOTA_STORE_MAX_KEYS;
+    this.maxConcurrencyKeys = options.maxConcurrencyKeys ?? SHARED_QUOTA_STORE_MAX_KEYS;
+  }
+
+  sizesForTests(): { quota: number; concurrency: number } {
+    return { quota: this.quotaStore.size, concurrency: this.concurrencyStore.size };
+  }
+
+  private sweepExpired<V extends { expiresAt: number }>(
+    store: Map<string, V>,
+    nowMs: number
+  ): void {
+    for (const [key, value] of store) {
+      if (value.expiresAt <= nowMs) store.delete(key);
+    }
+  }
+
+  private ensureCapacity<V extends { expiresAt: number }>(
+    store: Map<string, V>,
+    maxKeys: number,
+    nowMs: number,
+    newKeys = 1
+  ): void {
+    if (store.size + newKeys <= maxKeys) return;
+    this.sweepExpired(store, nowMs);
+    // Fail closed: never evict unexpired quota/concurrency state.
+    if (store.size + newKeys > maxKeys) {
+      throw new SharedQuotaLimitError(
+        'AI request capacity is temporarily full. Please retry shortly.',
+        30
+      );
+    }
+  }
+
+  private checkBucket(
+    key: string,
+    max: number,
+    windowMs: number,
+    nowMs: number
+  ): { allowed: boolean; retryAfterSeconds: number } {
+    const bucket = this.quotaStore.get(key);
+    if (!bucket) return { allowed: true, retryAfterSeconds: 0 };
+    bucket.timestamps = bucket.timestamps.filter((ts) => ts > nowMs - windowMs);
+    if (bucket.timestamps.length === 0) {
+      this.quotaStore.delete(key);
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
+    if (bucket.timestamps.length >= max) {
+      const retryMs = Math.max(1000, (bucket.timestamps[0] ?? nowMs) + windowMs - nowMs);
+      return { allowed: false, retryAfterSeconds: Math.ceil(retryMs / 1000) };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  private commitBucket(key: string, windowMs: number, nowMs: number): void {
+    let bucket = this.quotaStore.get(key);
+    if (bucket) this.quotaStore.delete(key); // refresh position
+    else {
+      this.ensureCapacity(this.quotaStore, this.maxQuotaKeys, nowMs);
+      bucket = { timestamps: [], expiresAt: 0 };
+    }
+    bucket.timestamps.push(nowMs);
+    bucket.expiresAt = nowMs + windowMs;
+    this.quotaStore.set(key, bucket);
+  }
+
+  async acquire(request: SharedQuotaAcquireRequest): Promise<SharedQuotaLeaseHandle> {
+    const { ipKey, concurrencyTtlMs, nowMs } = validateRequest(request);
+    this.sweepExpired(this.concurrencyStore, nowMs);
+    if (nowMs - this.lastQuotaSweepMs >= 60_000) {
+      this.sweepExpired(this.quotaStore, nowMs);
+      this.lastQuotaSweepMs = nowMs;
+    }
+    const concKey = `${request.routeKey}:conc:${request.uid}`;
+    const current = this.concurrencyStore.get(concKey);
+    if ((current?.leaseIds.size ?? 0) >= request.maxConcurrentPerUser) {
+      throw new SharedQuotaLimitError(
+        'You already have an active AI request in progress for this tool. Please wait for it to finish.',
+        5
+      );
+    }
+    const uidKey = `${request.routeKey}:uid:${request.uid}`;
+    const uidCheck = this.checkBucket(
+      uidKey, request.maxRequestsPerWindow, request.windowMs, nowMs
+    );
+    if (!uidCheck.allowed) {
+      throw new SharedQuotaLimitError(
+        `Rate limit reached for this AI tool. Please wait ${uidCheck.retryAfterSeconds}s before retrying.`,
+        uidCheck.retryAfterSeconds
+      );
+    }
+    if (ipKey) {
+      const ipLimit = Math.max(
+        request.maxRequestsPerWindow * 3,
+        request.maxRequestsPerWindow + 5
+      );
+      const ipCheck = this.checkBucket(ipKey, ipLimit, request.windowMs, nowMs);
+      if (!ipCheck.allowed) {
+        throw new SharedQuotaLimitError(
+          `Network rate limit reached for this AI tool. Please wait ${ipCheck.retryAfterSeconds}s.`,
+          ipCheck.retryAfterSeconds
+        );
+      }
+    }
+
+    const newQuotaKeys =
+      (this.quotaStore.has(uidKey) ? 0 : 1) + (ipKey && !this.quotaStore.has(ipKey) ? 1 : 0);
+    this.ensureCapacity(this.quotaStore, this.maxQuotaKeys, nowMs, newQuotaKeys);
+    if (!current) {
+      this.ensureCapacity(this.concurrencyStore, this.maxConcurrencyKeys, nowMs);
+    }
+    this.commitBucket(uidKey, request.windowMs, nowMs);
+    if (ipKey) this.commitBucket(ipKey, request.windowMs, nowMs);
+
+    const leaseId = crypto.randomUUID();
+    const expiresAtMs = nowMs + concurrencyTtlMs;
+    if (current) {
+      current.leaseIds.add(leaseId);
+      current.expiresAt = Math.max(current.expiresAt, expiresAtMs);
+    } else {
+      this.concurrencyStore.set(concKey, {
+        leaseIds: new Set([leaseId]),
+        expiresAt: expiresAtMs,
+      });
+    }
+    this.leaseIndex.set(leaseId, concKey);
+
+    let released = false;
+    let deferred = false;
+    const doRelease = async (): Promise<void> => {
+      if (released) return;
+      released = true;
+      await this.release(leaseId);
+    };
+    return {
+      leaseId,
+      expiresAtMs,
+      release: async () => {
+        if (!deferred) await doRelease();
+      },
+      deferUntilSettled: (work, graceMs = 60_000) => {
+        if (released || deferred) return;
+        deferred = true;
+        const graceTimer = setTimeout(() => void doRelease(), Math.max(0, graceMs));
+        graceTimer.unref?.();
+        const settle = () => {
+          clearTimeout(graceTimer);
+          void doRelease();
+        };
+        work.then(settle, settle);
+      },
+    };
+  }
+
+  async release(leaseId: string): Promise<void> {
+    const concKey = this.leaseIndex.get(leaseId);
+    if (!concKey) return; // unknown or already released: no-op
+    this.leaseIndex.delete(leaseId);
+    const active = this.concurrencyStore.get(concKey);
+    if (!active) return;
+    // Remove only this lease's identity: a stale release after TTL expiry
+    // and re-acquisition must not free a newer lease's slot.
+    active.leaseIds.delete(leaseId);
+    if (active.leaseIds.size === 0) this.concurrencyStore.delete(concKey);
+  }
+}
+
+export interface ResolveSharedQuotaStoreOptions {
+  env?: Record<string, string | undefined>;
+  /** Injected durable adapter. Must declare durable: true. */
+  durableStore?: SharedQuotaStore;
+}
+
+let sharedInMemoryStore: InMemorySharedQuotaStore | null = null;
+
+/**
+ * Resolve the shared quota/lease store for this process.
+ *
+ * Production: only an injected durable adapter is accepted. Without one
+ * this throws SharedQuotaStoreUnavailableError — including when
+ * CLPA_SHARED_QUOTA_STORE names a backend ('redis', 'firestore', ...)
+ * because no adapter is wired yet and env text must not unlock AI paths
+ * with per-instance quota state.
+ * Development/test: a shared in-memory store.
+ */
+export function resolveSharedQuotaStore(
+  options: ResolveSharedQuotaStoreOptions = {}
+): SharedQuotaStore {
+  const env = options.env ?? process.env;
+  if (options.durableStore) {
+    if (!options.durableStore.durable || options.durableStore.kind !== 'durable') {
+      throw new SharedQuotaStoreUnavailableError(
+        'Injected shared quota store is not a durable store; refusing it.'
+      );
+    }
+    return options.durableStore;
+  }
+  if (env.NODE_ENV === 'production') {
+    throw new SharedQuotaStoreUnavailableError(
+      'Durable shared quota/concurrency lease store is not configured; AI quota paths fail closed in production. In-memory quota state is development/test only.'
+    );
+  }
+  if (!sharedInMemoryStore) {
+    sharedInMemoryStore = new InMemorySharedQuotaStore();
+  }
+  return sharedInMemoryStore;
+}
+
+/** Test isolation: drop the shared dev/test in-memory store. */
+export function resetSharedQuotaStoreForTests(): void {
+  sharedInMemoryStore = null;
+}
