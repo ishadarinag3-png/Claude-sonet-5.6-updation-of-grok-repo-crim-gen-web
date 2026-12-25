@@ -1,0 +1,125 @@
+import { ACADEMY_IDENTITY, findPublicEnvSecretViolations } from './env';
+import { resolveCommercialMode } from './commercial/plans';
+
+/**
+ * Staging readiness: config validation, feature flags and kill switches.
+ * No deployment is performed or authorised here — `deploymentAuthorized`
+ * is typed false and the owner decision stays a blocked checklist item.
+ * Staging must never run live payments or external AI; kill switches
+ * override every enable flag. Reports contain check ids and coarse
+ * evidence only, never env values or secrets.
+ */
+export type DeploymentEnv = 'development' | 'staging' | 'production' | 'unknown';
+export type CheckStatus = 'pass' | 'fail' | 'warn' | 'blocked-owner';
+
+export interface StagingCheck { id: string; status: CheckStatus; evidence: string }
+export interface FeatureFlag {
+  requested: boolean;
+  killed: boolean;
+  effective: boolean;
+  killSwitchEnv: string;
+}
+
+const BOOL_ENVS = [
+  'CLPA_EXTERNAL_AI_ENABLED', 'CLPA_PAYMENTS_ENABLED', 'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_HTTPS_PRODUCTION', 'CLPA_TRUST_PROXY_HEADERS', 'CLPA_OWNER_REQUIRE_CLAIM',
+  'CLPA_KILL_EXTERNAL_AI', 'CLPA_KILL_PAYMENTS', 'CLPA_KILL_UPLOADS', 'CLPA_KILL_SEARCH',
+] as const;
+
+function strictBool(env: Record<string, string | undefined>, name: string): boolean | null {
+  const raw = env[name]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return false;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return null; // invalid — fail closed, never echo the value
+}
+
+export function resolveFeatureFlags(env: Record<string, string | undefined> = process.env) {
+  const commercial = resolveCommercialMode(env);
+  const flag = (requested: boolean, killEnv: string): FeatureFlag => {
+    const killValue = strictBool(env, killEnv);
+    const killed = killValue === true || killValue === null; // invalid kill value also kills
+    return { requested, killed, effective: requested && !killed, killSwitchEnv: killEnv };
+  };
+  return {
+    externalAi: flag(commercial.externalAiEnabled, 'CLPA_KILL_EXTERNAL_AI'),
+    payments: flag(commercial.paymentsEnabled, 'CLPA_KILL_PAYMENTS'),
+    uploads: flag(true, 'CLPA_KILL_UPLOADS'),
+    judgmentSearch: flag(true, 'CLPA_KILL_SEARCH'),
+  };
+}
+
+export function evaluateStagingReadiness(
+  env: Record<string, string | undefined> = process.env,
+  now: Date = new Date()
+) {
+  const rawEnv = env.CLPA_DEPLOYMENT_ENV?.trim().toLowerCase();
+  const environment: DeploymentEnv =
+    rawEnv === 'development' || rawEnv === 'staging' || rawEnv === 'production' ? rawEnv : 'unknown';
+  const flags = resolveFeatureFlags(env);
+  const checklist: StagingCheck[] = [];
+  const add = (id: string, status: CheckStatus, evidence: string) => checklist.push({ id, status, evidence });
+
+  add('deployment-env-known', environment === 'unknown' ? 'fail' : 'pass',
+    environment === 'unknown' ? 'CLPA_DEPLOYMENT_ENV missing or not development/staging/production.' : `Environment classified as ${environment}.`);
+  add('node-env-production-for-staging',
+    environment !== 'staging' || env.NODE_ENV === 'production' ? 'pass' : 'fail',
+    'Staging must run a production build (NODE_ENV=production).');
+
+  const invalidBools = BOOL_ENVS.filter((n) => strictBool(env, n) === null);
+  add('boolean-flags-strict', invalidBools.length ? 'fail' : 'pass',
+    invalidBools.length ? `Non-boolean value in: ${invalidBools.join(', ')} (values not echoed).` : 'All boolean flags are true/false or unset.');
+
+  let appUrlOk = false;
+  try {
+    const u = new URL(env.APP_URL?.trim() ?? '');
+    appUrlOk = u.protocol === 'https:' && !['localhost', '127.0.0.1', '::1'].includes(u.hostname)
+      && env.APP_URL?.trim() !== 'MY_APP_URL';
+  } catch { appUrlOk = false; }
+  add('app-url-https', environment === 'development' || appUrlOk ? 'pass' : 'fail',
+    'APP_URL must be a real https URL outside development (value not echoed).');
+
+  add('academy-identity',
+    (env.NEXT_PUBLIC_ACADEMY_ID?.trim() || ACADEMY_IDENTITY.id) === ACADEMY_IDENTITY.id &&
+    (env.NEXT_PUBLIC_ACADEMY_JURISDICTION?.trim() || ACADEMY_IDENTITY.jurisdiction) === ACADEMY_IDENTITY.jurisdiction
+      ? 'pass' : 'fail',
+    'Academy id/jurisdiction must match the canonical CLPA identity.');
+
+  const publicSecrets = findPublicEnvSecretViolations(env);
+  add('public-env-secrets', publicSecrets.length ? 'fail' : 'pass',
+    publicSecrets.length ? 'Secret-shaped NEXT_PUBLIC_* configuration present (names/values withheld here).' : 'No secret-shaped public env configuration.');
+
+  add('payments-off-in-staging', environment !== 'staging' || !flags.payments.effective ? 'pass' : 'fail',
+    'Live payments must be off (or killed) in staging; sandbox/preview only.');
+  add('external-ai-off-in-staging', environment !== 'staging' || !flags.externalAi.effective ? 'pass' : 'fail',
+    'External AI must be off (or killed) in staging until durable store + owner approval.');
+  add('kill-switches-armed', 'pass',
+    'CLPA_KILL_EXTERNAL_AI / CLPA_KILL_PAYMENTS / CLPA_KILL_UPLOADS / CLPA_KILL_SEARCH override enable flags; invalid kill values kill.');
+
+  const ownerConfigured = Boolean(env.CLPA_OWNER_UID?.trim()) || strictBool(env, 'CLPA_OWNER_REQUIRE_CLAIM') === true;
+  add('owner-identity-configured', environment === 'development' || ownerConfigured ? 'pass' : 'fail',
+    'Owner UID pin and/or owner-claim requirement must be configured outside development (value not echoed).');
+  add('https-production-flag', environment === 'development' || strictBool(env, 'CLPA_HTTPS_PRODUCTION') === true ? 'pass' : 'warn',
+    'HSTS/upgrade-insecure-requests stay off until CLPA_HTTPS_PRODUCTION=true on the real HTTPS host.');
+  add('observability-provider-off',
+    !env.CLPA_OBSERVABILITY_PROVIDER || env.CLPA_OBSERVABILITY_PROVIDER.trim().toLowerCase() === 'off' ? 'pass' : 'warn',
+    'External error reporting is not wired; naming a provider does not enable sending.');
+
+  add('firestore-rules-emulator-proof', 'blocked-owner',
+    'Rules undeployed; green CI emulator proof + owner decision required before any rules deployment.');
+  add('gate0-source-legality', 'blocked-owner',
+    'Gate 0 counsel/licence review open; Level A verified judgments = 0; no commercial content claim.');
+  add('owner-deployment-decision', 'blocked-owner',
+    'Production/staging deployment, paid infrastructure and live payments remain owner-retained decisions.');
+
+  const configReady = checklist.every((c) => c.status !== 'fail');
+  return {
+    environment,
+    configReady,
+    deploymentAuthorized: false as const,
+    commercialReady: false as const,
+    checkedAt: now.toISOString(),
+    flags,
+    checklist,
+  };
+}
