@@ -2,6 +2,7 @@ import { ACADEMY_IDENTITY, findPublicEnvSecretViolations } from './env';
 import { resolveCommercialMode } from './commercial/plans';
 import { classifyOwnerUidPin } from './owner-identity.server';
 import { validateCiEvidence, type CiEvidenceExpectations } from './ci-evidence.server';
+import { planIndexSnapshotRestoreDryRun } from './search/index-snapshot-restore.server';
 
 /**
  * Staging readiness: config validation, feature flags and kill switches.
@@ -34,6 +35,18 @@ export interface StagingCiEvidenceInput {
 
 export interface StagingReadinessOptions {
   ciEvidence?: StagingCiEvidenceInput;
+  /**
+   * Optional snapshot-restore dry-run planner input (unknown, exactly
+   * as planIndexSnapshotRestoreDryRun accepts). Absent (undefined)
+   * leaves staging readiness unchanged; any supplied value — including
+   * malformed input — is run through the planner fail-closed and adds
+   * one counts/status-only checklist entry. An authorised dry-run plan
+   * is NOT a restore: the entry stays 'blocked-owner' (never 'pass'),
+   * restorePerformed/indexing stay false/OFF, Gate 0 stays open, and
+   * staging/deployment/commercial readiness are never granted by it.
+   * A refused plan fails that check (and therefore configReady).
+   */
+  snapshotRestorePlan?: unknown;
 }
 
 export interface FeatureFlag {
@@ -145,6 +158,68 @@ function evaluateCiEvidenceCheck(input: unknown): StagingCheck | null {
   };
 }
 
+/**
+ * Evaluate the optional snapshot-restore dry-run planner input.
+ * Returns null when no input was supplied (existing behaviour, no
+ * checklist entry). Any supplied input is planned fail-closed and
+ * never throws; evidence carries counts, status and planner reason
+ * codes only — never hashes, corpus identifiers or caller values
+ * (the planner itself echoes none). An authorised plan is reported
+ * 'blocked-owner', not 'pass' and not 'warn': planning is complete
+ * but performing a restore remains an owner decision behind Gate 0,
+ * so the check must not read as done or as a minor warning.
+ */
+function evaluateSnapshotRestoreCheck(input: unknown): StagingCheck | null {
+  if (input === undefined) return null;
+  const id = 'search-index-snapshot-restore-dry-run';
+  let plan: ReturnType<typeof planIndexSnapshotRestoreDryRun>;
+  try {
+    plan = planIndexSnapshotRestoreDryRun(input);
+  } catch {
+    return {
+      id,
+      status: 'fail',
+      evidence:
+        'Supplied snapshot restore dry-run plan input rejected fail-closed ' +
+        '(reason codes only, values not echoed): snapshot-restore-plan-malformed. ' +
+        'restorePerformed=false; rollbackPerformed=false; indexingEnabled=false ' +
+        '(indexing OFF); gate0=open. This does not mark staging ready.',
+    };
+  }
+  const counts = plan.counts
+    ? `counts: currentRecords=${plan.counts.currentRecords}; ` +
+      `targetRecords=${plan.counts.targetRecords}; ` +
+      `addRecords=${plan.counts.addRecords}; removeRecords=${plan.counts.removeRecords}; ` +
+      `keepRecords=${plan.counts.keepRecords}; ` +
+      `levelChangeRecords=${plan.counts.levelChangeRecords}; ` +
+      `operations=${plan.counts.operations}` +
+      (plan.batch ? `; batchCount=${plan.batch.batchCount}` : '') +
+      '. '
+    : '';
+  const tail =
+    'restorePerformed=false; rollbackPerformed=false; indexingEnabled=false ' +
+    '(indexing OFF); gate0=open. This does not mark staging ready; ' +
+    'deploymentAuthorized and commercialReady remain false.';
+  if (plan.allowed) {
+    return {
+      id,
+      status: 'blocked-owner',
+      evidence:
+        `Authorised dry-run snapshot restore plan only (status=${plan.status}); ${counts}` +
+        `No restore or rollback was performed. ${tail} ` +
+        'Performing any restore remains a blocked owner decision behind Gate 0.',
+    };
+  }
+  const codes = [...new Set(plan.reasons)];
+  return {
+    id,
+    status: 'fail',
+    evidence:
+      `Supplied snapshot restore dry-run plan refused (status=${plan.status}; ` +
+      `reason codes only, values not echoed): ${codes.join(', ')}. ${counts}${tail}`,
+  };
+}
+
 export function evaluateStagingReadiness(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date(),
@@ -217,6 +292,11 @@ export function evaluateStagingReadiness(
     add('firestore-rules-emulator-proof', 'blocked-owner',
       'Rules undeployed; green CI emulator proof + owner decision required before any rules deployment.');
   }
+  // Optional planner input only: absent adds no entry; supplied input
+  // is planned fail-closed and even an authorised dry-run plan stays
+  // blocked-owner (see evaluateSnapshotRestoreCheck).
+  const snapshotRestoreCheck = evaluateSnapshotRestoreCheck(options?.snapshotRestorePlan);
+  if (snapshotRestoreCheck) checklist.push(snapshotRestoreCheck);
   add('gate0-source-legality', 'blocked-owner',
     'Gate 0 counsel/licence review open; Level A verified judgments = 0; no commercial content claim.');
   add('owner-deployment-decision', 'blocked-owner',
