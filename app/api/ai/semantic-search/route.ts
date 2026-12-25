@@ -9,8 +9,10 @@ import {
   jsonNoStore,
   readBoundedRequestBytes,
   requireAiEntitlement,
+  reserveAiRouteUsage,
   requireVerifiedAiCaller,
   runAiWorkWithTimeout,
+  type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
@@ -82,9 +84,10 @@ async function getOrComputeCorpusEmbeddings(): Promise<EmbeddedDoc[]> {
 
 export async function POST(req: NextRequest) {
   let lease: QuotaLease | null = null;
+  let usage: AiUsageHandle | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.semantic_search');
+    const entitlement = await requireAiEntitlement(caller, 'ai.semantic_search');
     lease = acquireAiQuotaLease(caller, SEMANTIC_SEARCH_QUOTA);
 
     assertJsonContentType(req);
@@ -105,10 +108,11 @@ export async function POST(req: NextRequest) {
     }
 
     const { query, topK } = parsed.data;
+    usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.semantic_search');
     const ai = getGeminiClient();
 
     const [corpus, queryEmbedRes] = await runAiWorkWithTimeout(
-      { lease, timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs, label: 'Semantic legal search', clientSignal: req.signal },
+      { lease, timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs, label: 'Semantic legal search', clientSignal: req.signal, usage },
       (signal) => Promise.all([
         getOrComputeCorpusEmbeddings(),
         ai.models.embedContent({
@@ -146,6 +150,7 @@ export async function POST(req: NextRequest) {
       matches: ranked,
     });
   } catch (error: unknown) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
     if (guardResp) return guardResp;
     const formatted = formatGeminiError(error);

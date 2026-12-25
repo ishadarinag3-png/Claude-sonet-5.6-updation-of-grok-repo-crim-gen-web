@@ -9,8 +9,10 @@ import {
   jsonNoStore,
   readBoundedRequestBytes,
   requireAiEntitlement,
+  reserveAiRouteUsage,
   requireVerifiedAiCaller,
   runAiWorkWithTimeout,
+  type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
@@ -31,9 +33,10 @@ const diagramSchema = z.object({
 
 export async function POST(req: NextRequest) {
   let lease: QuotaLease | null = null;
+  let usage: AiUsageHandle | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.diagram');
+    const entitlement = await requireAiEntitlement(caller, 'ai.diagram');
     lease = acquireAiQuotaLease(caller, DIAGRAM_QUOTA);
 
     assertJsonContentType(req);
@@ -54,11 +57,12 @@ export async function POST(req: NextRequest) {
     }
 
     const { prompt, engine } = parsed.data;
+    usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.diagram');
 
     if (engine === 'nano-banana-3') {
       const imageBetaAi = getGeminiBetaImageClient();
       const response = await runAiWorkWithTimeout(
-        { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Nano Banana 3 SVG layering', clientSignal: req.signal },
+        { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Nano Banana 3 SVG layering', clientSignal: req.signal, usage },
         (signal) => imageBetaAi.models.generateContent({
           model: 'gemini-nano-banana-3',
           contents: {
@@ -121,7 +125,7 @@ Strict Structural Requirements for Interactive Layer Editing:
 3. Do NOT include <script>, event handlers, or external image hrefs.`;
 
     const response = await runAiWorkWithTimeout(
-      { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Procedural diagram generation', clientSignal: req.signal },
+      { lease, timeoutMs: DIAGRAM_QUOTA.timeoutMs, label: 'Procedural diagram generation', clientSignal: req.signal, usage },
       (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: svgPrompt,
@@ -144,6 +148,7 @@ Strict Structural Requirements for Interactive Layer Editing:
       engineUsed: 'gemini-4-hydrogen',
     });
   } catch (error: unknown) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
     if (guardResp) return guardResp;
     const formatted = formatGeminiError(error);
