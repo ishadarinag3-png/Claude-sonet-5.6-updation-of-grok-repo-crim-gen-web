@@ -47,37 +47,37 @@ export function SiteFooter() {
           </p>
           <ul className="space-y-2 text-sm">
             <li>
-              <Link href="/#academy" className="hover:text-[var(--link-color)]">
+              <Link href="/#academy" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.practiceModulesLink}
               </Link>
             </li>
             <li>
-              <Link href="/#roadmap" className="hover:text-[var(--link-color)]">
+              <Link href="/#roadmap" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.caseRoadmapLink}
               </Link>
             </li>
             <li>
-              <Link href="/daily-judgments" className="hover:text-[var(--link-color)]">
+              <Link href="/daily-judgments" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.dailyJudgmentsLink}
               </Link>
             </li>
             <li>
-              <Link href="/notebook" className="hover:text-[var(--link-color)]">
+              <Link href="/notebook" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {strings.chrome.savedNotebook}
               </Link>
             </li>
             <li>
-              <Link href="/settings" className="hover:text-[var(--link-color)]">
+              <Link href="/settings" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.displaySettingsLink}
               </Link>
             </li>
             <li>
-              <Link href="/design-system" className="hover:text-[var(--link-color)]">
+              <Link href="/design-system" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.designSystemLink}
               </Link>
             </li>
             <li>
-              <Link href="/legal/notices" className="hover:text-[var(--link-color)]">
+              <Link href="/legal/notices" className="inline-flex items-center py-1.5 hover:text-[var(--link-color)]">
                 {footer.legalNoticesLink}
               </Link>
             </li>
@@ -95,7 +95,7 @@ export function SiteFooter() {
                   href={src.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--ink-primary)] hover:text-[var(--link-color)] font-medium underline decoration-[var(--border-ornamental)] underline-offset-2"
+                  className="inline-flex items-center py-1.5 text-[var(--ink-primary)] hover:text-[var(--link-color)] font-medium underline decoration-[var(--border-ornamental)] underline-offset-2"
                 >
                   {src.name}
                 </a>

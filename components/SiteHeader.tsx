@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -25,6 +25,15 @@ export function SiteHeader() {
   const { user, authReady, isOwner, language, signIn, logOut, setSearchOpen } = useAcademy();
   const [accountOpen, setAccountOpen] = useState(false);
   const strings = getUiStrings(language);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [accountOpen]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
@@ -96,13 +105,15 @@ export function SiteHeader() {
               <button
                 type="button"
                 aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                aria-controls="clpa-account-menu"
                 onClick={() => setAccountOpen((prev) => !prev)}
                 className="px-3.5 py-2 text-xs sm:text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity whitespace-nowrap min-h-11"
               >
                 {isOwner ? strings.chrome.ownerStudio : user.displayName?.split(' ')[0] || strings.chrome.account}
               </button>
               {accountOpen && (
-                <div className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
+                <div id="clpa-account-menu" role="menu" className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
                   <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                     {user.displayName || strings.chrome.advocateLearner}
                   </p>
@@ -112,7 +123,7 @@ export function SiteHeader() {
                   <div className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
                     {isOwner && (
                       <Link
-                        href="/admin"
+                        href="/admin" role="menuitem"
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs font-medium text-[var(--link-color)] hover:bg-[var(--bg-subtle)] transition-colors"
                       >
@@ -121,14 +132,14 @@ export function SiteHeader() {
                       </Link>
                     )}
                     <Link
-                      href="/notebook"
+                      href="/notebook" role="menuitem"
                       onClick={() => setAccountOpen(false)}
                       className="px-2 py-2 min-h-11 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       {strings.chrome.savedNotebook}
                     </Link>
                     <Link
-                      href="/settings"
+                      href="/settings" role="menuitem"
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
@@ -141,6 +152,7 @@ export function SiteHeader() {
                         setAccountOpen(false);
                         void logOut();
                       }}
+                      role="menuitem"
                       className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs text-left text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

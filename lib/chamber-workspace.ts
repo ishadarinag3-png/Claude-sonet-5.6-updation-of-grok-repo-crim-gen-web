@@ -425,9 +425,9 @@ export const DEFAULT_COMMERCIAL_TIERS: CommercialTierConfig[] = [
     id: 'advocate',
     name: { en: 'Advocate', pa: 'ਐਡਵੋਕੇਟ', hi: 'अधिवक्ता' },
     tagline: {
-      en: 'Solo Punjab criminal advocate toolkit: drafting studio, digital diary, and verified precedent research.',
-      pa: 'ਪੰਜਾਬ ਅਪਰਾਧਿਕ ਵਕੀਲ ਟੂਲਕਿੱਟ: ਡ੍ਰਾਫਟਿੰਗ ਸਟੂਡੀਓ, ਡਿਜੀਟਲ ਡਾਇਰੀ ਅਤੇ ਪ੍ਰਮਾਣਿਤ ਨਜ਼ੀਰ ਖੋਜ।',
-      hi: 'पंजाब आपराधिक अधिवक्ता टूलकिट: ड्राफ्टिंग स्टूडियो, डिजिटल डायरी और सत्यापित नज़ीर शोध।',
+      en: 'Solo Punjab criminal advocate toolkit: drafting studio, digital diary, and precedent research with verification status shown.',
+      pa: 'ਪੰਜਾਬ ਅਪਰਾਧਿਕ ਵਕੀਲ ਟੂਲਕਿੱਟ: ਡ੍ਰਾਫਟਿੰਗ ਸਟੂਡੀਓ, ਡਿਜੀਟਲ ਡਾਇਰੀ ਅਤੇ ਤਸਦੀਕ ਸਥਿਤੀ ਸਮੇਤ ਨਜ਼ੀਰ ਖੋਜ।',
+      hi: 'पंजाब आपराधिक अधिवक्ता टूलकिट: ड्राफ्टिंग स्टूडियो, डिजिटल डायरी और सत्यापन स्थिति सहित नज़ीर शोध।',
     },
     monthlyPriceInr: 299,
     draftingTemplatesQuota: 30,
