@@ -1,7 +1,7 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-25 IST · **Canonical:** `c44a264` · **Unit:** 1040/1040 across 157 files, freshly run in this worktree at canonical · **Branch:**
-`monkey/infra-scorecard5` (branch only; not merged, not deployed)
+**Refresh:** 2026-12-25 IST · **Canonical:** `b7134da` · **Unit:** 1066/1066 · **Production integration:** 116/116 · **Branch:**
+`monkey/infra-scorecard6` (branch only; not merged, not deployed)
 
 ## Headline — never blended
 
@@ -9,8 +9,8 @@
   climbing does not move it; phase verification requires requirement trace,
   prod-like acceptance, legal/language sign-off, security/entitlement
   evidence, real data and owner sign-off on a dated commit.
-- **Infrastructure implemented: 71.2/100 weighted points = 71.2%.**
-- **Infrastructure verified (subsystem evidence): 44.0/100 = 44.0%.**
+- **Infrastructure implemented: 72.5/100 weighted points = 72.5%.**
+- **Infrastructure verified (subsystem evidence): 46.1/100 = 46.1%.**
   Subsystem evidence is not phase verification and not deployment.
 - **Commercial launch gates closed: 0/12 = 0%** on the frozen list below.
   No partial credit. Launch remains blocked.
@@ -31,30 +31,31 @@ are exact.
 | Subsystem | Weight | Implemented | Verified | Weighted impl. | Weighted ver. | Evidence / remaining gap |
 |---|---:|---:|---:|---:|---:|---|
 | App shell / routes | 10 | 86% | 54% | 8.60 | 5.40 | Owner-gated SEO/hreflang, PWA offline shell (legal content not cached), trilingual error boundaries; indexing OFF, many routes over sample/draft data |
-| Auth / identity | 10 | 80% | 50% | 8.00 | 5.00 | Owner identity, public-secret guard, CSP, user-rights consent/export/deletion-request interface fail-closed; live UID/MFA/App Check/revocation unproven |
-| Entitlements / billing | 12 | 62% | 37% | 7.44 | 4.44 | Durable adapter, sandbox lifecycle, plan search-quota enforcement fail-closed; no live provider/invoice/GST/refund, payments OFF |
-| Quota / AI guard | 10 | 84% | 54% | 8.40 | 5.40 | Reserve/commit/release, shared quota, upload gate, general API rate-limit guard on all non-AI routes (inventory 43), deterministic upload refusal; no live shared store, AI OFF |
+| Auth / identity | 10 | 82% | 52% | 8.20 | 5.20 | Owner identity, public-secret guard, CSP, user-rights interface, API rate-limit keyed by verified uid; live UID pin/MFA/App Check/revocation unproven |
+| Entitlements / billing | 12 | 64% | 40% | 7.68 | 4.80 | Durable adapter + file durable quota store, sandbox lifecycle, plan search-quota fail-closed; no live provider/invoice/GST/refund, payments OFF |
+| Quota / AI guard | 10 | 88% | 60% | 8.80 | 6.00 | Reserve/commit/release, shared quota, file durable quota store, trusted-proxy production harness, verified-uid rate limit, upload refusal; no live cross-instance store, AI OFF |
 | Search | 10 | 54% | 28% | 5.40 | 2.80 | Query parser, index adapter, fail-closed search API route wiring + plan quota; pilot not integrated, no live production index |
 | RAG / AI grounding | 10 | 48% | 26% | 4.80 | 2.60 | Citation grounding/abstention + synthetic 500-question benchmark harness; no real qualified set or frozen-corpus run |
-| Admin | 6 | 70% | 40% | 4.20 | 2.40 | Delegated-admin split, tamper-evident audit-log hash chain, admin code-split; rules undeployed, green-CI evidence not recorded here |
+| Admin | 6 | 73% | 43% | 4.38 | 2.58 | Delegated-admin split, audit hash chain wired into owner gate/governance, admin code-split; rules undeployed, green-CI evidence not recorded here |
 | i18n EN/PA/HI | 8 | 78% | 46% | 6.24 | 3.68 | Guest chrome, home hero/cards, SEO and error-boundary EN/PA/HI drafts; Sim naturalness sign-off owed, legal body authoritative English |
-| Accessibility / performance | 8 | 88% | 62% | 7.04 | 4.96 | Axe 0 violations/60 EN-PA-HI combos at 811b6d0, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
-| Tests / CI | 6 | 93% | 76% | 5.58 | 4.56 | Unit 1040/1040, security 7/7, dependency checker, budgets, recorded localhost load run; online advisory/emulator-green/live load missing |
-| Deployment / ops | 5 | 58% | 32% | 2.90 | 1.60 | Health, staging/kill switches, backup drill, observability, recorded localhost load run (shared-VM caveat); no live staging/monitoring/backup/load |
+| Accessibility / performance | 8 | 88% | 64% | 7.04 | 5.12 | Axe 0 violations/60 EN-PA-HI combos rerun at c44a264, interactive keyboard patterns, 11 routes budget-gated; per-device/Lighthouse/Sim sign-off owed |
+| Tests / CI | 6 | 95% | 82% | 5.70 | 4.92 | Unit 1066/1066, production integration 116/116 via harness, security 7/7, dependency checker, budgets; online advisory/emulator-green/live load missing |
+| Deployment / ops | 5 | 62% | 36% | 3.10 | 1.80 | Health, staging/kill switches, backup drill, observability wired (request IDs/API logs, provider OFF), trusted-proxy harness; no live staging/monitoring/backup/load |
 | Data pipeline (infra only) | 5 | 52% | 23% | 2.60 | 1.15 | Corpus freeze/reconciliation/quarantine oracle/read-only view synthetic + Gate 0 legal register template; Gate 0 open, Level A 0, not integrated |
-| **Total** | **100** |  |  | **71.20** | **43.99** | Rounded: **71.2% implemented, 44.0% verified** |
+| **Total** | **100** |  |  | **72.54** | **46.05** | Rounded: **72.5% implemented, 46.1% verified** |
 
-Movement since `b4019bd` (69.5% implemented, 42.4% verified) comes only
-from merged slices: tamper-evident audit-log hash chain, user-rights
-consent/export/deletion-request interface, general API rate-limit guard
-migrated to all non-AI API routes (inventory 43), fail-closed search API
-route wiring, search plan-quota enforcement, deterministic upload refusal
-before rate-limit identity, full verification report and recorded
-localhost load run (shared-VM caveat, not staging/production load).
-No launch gate closed: Gate 0, Level A, privacy, live store/quota, rules
-emulator-green, owner live config, live billing, pricing/conduct, qualified
-benchmark, device/Sim sign-off and staging/owner release all remain open.
-Content counts unchanged and separate.
+Movement since `c44a264` (71.2% implemented, 44.0% verified) comes only
+from merged slices: full 60-combination EN/PA/HI axe rerun at `c44a264`
+(0 violations), observability wiring (request IDs/API logs, provider OFF),
+audit hash-chain wiring into owner gate/governance actions, API rate-limit
+keyed by verified uid, health-route build fix, and production integration
+harness with trusted proxy + file durable quota store (production
+integration 116/116, unit 1066/1066). File/local durable quota is not a
+live cross-instance store. No launch gate closed: Gate 0, Level A,
+privacy, live store/quota, rules emulator-green, owner live config, live
+billing, pricing/conduct, qualified benchmark, device/Sim sign-off and
+staging/owner release all remain open. Content counts unchanged and
+separate.
 
 ## Phase denominator (65)
 
