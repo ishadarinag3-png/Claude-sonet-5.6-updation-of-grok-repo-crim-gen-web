@@ -15,11 +15,11 @@ import {
 /**
  * Entitlement + usage-quota store boundary (server-only).
  *
- * This is the seam where a durable adapter (Firestore transactions over
- * server-written subscription/usage records, or an equivalent shared store)
- * will plug in. No durable adapter is wired yet: there is no Admin SDK
- * credential, no live Firebase access and no rules deployment in this repo,
- * and payments / external AI remain OFF.
+ * The Firestore-like transactional adapter lives in
+ * ./firestore-durable-store.server and plugs in here by injection. It is
+ * not wired to live Firebase: there is no Admin SDK credential, no live
+ * access and no rules deployment in this repo, and payments / external AI
+ * remain OFF until the owner-approved server process injects a real client.
  *
  * Fail-closed contract:
  * - Production NEVER uses the in-memory store. Resolving a store in
@@ -95,13 +95,13 @@ export class EntitlementQuotaStoreError extends Error {
 const UID_MAX_LENGTH = 128;
 const PERIOD_PATTERN = /^\d{4}-\d{2}$/;
 
-function assertUid(uid: string): void {
+export function assertStoreUid(uid: string): void {
   if (!uid || uid.length > UID_MAX_LENGTH) {
     throw new EntitlementQuotaStoreError('A bounded uid is required.');
   }
 }
 
-function assertPeriod(period: string): void {
+export function assertStorePeriod(period: string): void {
   if (!PERIOD_PATTERN.test(period)) {
     throw new EntitlementQuotaStoreError('Usage period must be a YYYY-MM label.');
   }
@@ -142,12 +142,12 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
 
   /** Dev/test seeding only; production records are server-written durably. */
   seedSubscription(subscription: SubscriptionRecord): void {
-    assertUid(subscription.uid);
+    assertStoreUid(subscription.uid);
     this.subscriptions.set(subscription.uid, { ...subscription });
   }
 
   async getSubscription(uid: string): Promise<SubscriptionRecord | null> {
-    assertUid(uid);
+    assertStoreUid(uid);
     const record = this.subscriptions.get(uid);
     return record ? { ...record } : null;
   }
@@ -188,8 +188,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   }
 
   async reserveUsage(request: UsageReservationRequest): Promise<UsageReservationResult> {
-    assertUid(request.uid);
-    assertPeriod(request.period);
+    assertStoreUid(request.uid);
+    assertStorePeriod(request.period);
     const account = this.getOrCreateAccount(request.uid, request.period, request.allowance);
     if (
       !account.reservations[request.idempotencyKey] &&
@@ -220,8 +220,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
     idempotencyKey: string,
     now: Date = new Date()
   ): Promise<UsageSummary> {
-    assertUid(uid);
-    assertPeriod(period);
+    assertStoreUid(uid);
+    assertStorePeriod(period);
     const next = commitCredits(this.requireAccount(uid, period), idempotencyKey, now);
     this.accounts.set(this.accountKey(uid, period), next);
     return summarizeUsage(next, now);
@@ -233,8 +233,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
     idempotencyKey: string,
     now: Date = new Date()
   ): Promise<UsageSummary> {
-    assertUid(uid);
-    assertPeriod(period);
+    assertStoreUid(uid);
+    assertStorePeriod(period);
     const next = releaseCredits(this.requireAccount(uid, period), idempotencyKey, now);
     this.accounts.set(this.accountKey(uid, period), next);
     return summarizeUsage(next, now);
@@ -246,8 +246,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
     allowance: number | null,
     now: Date = new Date()
   ): Promise<UsageSummary> {
-    assertUid(uid);
-    assertPeriod(period);
+    assertStoreUid(uid);
+    assertStorePeriod(period);
     assertValidAllowance(allowance);
     const account = this.accounts.get(this.accountKey(uid, period));
     if (!account) {
@@ -271,7 +271,7 @@ let sharedInMemoryStore: InMemoryEntitlementQuotaStore | null = null;
  * Production: only an injected durable adapter is accepted. Without one
  * this throws DurableStoreUnavailableError — including when
  * CLPA_DURABLE_STORE names a backend ('firestore', 'memory', ...) because
- * no adapter is wired yet and env text must not unlock paid/AI paths.
+ * no live client is injected by this repo and env text must not unlock paid/AI paths.
  * Development/test: a shared in-memory store.
  */
 export function resolveEntitlementQuotaStore(

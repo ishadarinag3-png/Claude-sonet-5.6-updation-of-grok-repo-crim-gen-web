@@ -214,8 +214,9 @@ export function validateRuntimeEnvironment(
       envInput.CLPA_PAYMENTS_ENABLED === 'true' &&
       envInput.CLPA_OWNER_LIVE_APPROVAL === 'true';
     if (externalAiEnabled || paymentsRequested) {
-      // No durable entitlement/quota adapter is wired yet (see
-      // lib/commercial/durable-store.server.ts). Naming a backend in
+      // The durable adapter implementation exists but no live transactional
+      // client is injected by this repo (see firestore-durable-store.server).
+      // Naming a backend in
       // CLPA_DURABLE_STORE is not an implementation, and in-memory quota
       // state must never enforce production AI credits or subscriptions.
       errors.push(
