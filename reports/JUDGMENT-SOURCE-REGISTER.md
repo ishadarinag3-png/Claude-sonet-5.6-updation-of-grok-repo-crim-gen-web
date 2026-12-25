@@ -19,3 +19,5 @@ No source is approved for bulk acquisition yet. Before any fetch, record per sou
 Never copy SCC Online/Manupatra/Law Finder headnotes, annotations, citator treatment or databases. Court text, website terms, database rights and DPDP/privacy duties require Indian counsel review before commercial publication. POCSO/juvenile/matrimonial/sealed/anonymisation-ordered matters require screening and withholding/anonymisation.
 
 Gate 0 evidence template: `reports/GATE0-LEGAL-REGISTER-TEMPLATE-2026-12-25.md` (unfilled; Gate 0 remains open, no source cleared by the template).
+
+Per-source evidence pack checklist: `reports/GATE0-PER-SOURCE-EVIDENCE-PACK-2026-12-25.md` (unfilled; statuses unchanged, no source cleared).
