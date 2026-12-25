@@ -309,3 +309,16 @@ Combined concurrency 20, 1,000 requests: errors 0, p50 205.29 ms,
 p95 810.19 ms, p99 1,309.78 ms. Shared-VM CPU contention caveat
 applies; no staging/production load, payments/external AI OFF,
 Gate 0 open, Level A 0, rules undeployed, phases 0/65 verified.
+
+## Axe rerun — 2026-12-25, canonical `c44a264`
+
+Full 60-combination axe rerun (10 guest routes × EN/PA/HI ×
+desktop 1440×900 / iPhone 390×844, @axe-core/playwright 4.14.1,
+initial DOM ~2.5s settle, guest/no-login, local production build
+exit 0 served 127.0.0.1:3227; axe-only, no screenshots): violation
+nodes EN 0/20, PA 0/20, HI 0/20 — total 0 across 60, errors 0,
+incomplete EN 3 / PA 2 / HI 2, all HTTP 200, html lang verified.
+Evidence `screenshot-pack/axe-2026-12-25-c44a264/`, report
+`reports/AXE-RERUN-2026-12-25-c44a264.md`. Launch gate 11 not
+closed (per-device QA + Sim sign-off open); phases 0/65 verified,
+Gate 0 open, Level A 0, rules undeployed, payments/external AI OFF.
