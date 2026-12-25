@@ -51,6 +51,7 @@ export function MobileNavigation() {
       {/* Secondary Explore Drawer for narrow mobile screens (P02.19) */}
       {exploreSheetOpen && (
         <div
+          id="clpa-explore-drawer"
           ref={drawerRef}
           tabIndex={-1}
           className="lg:hidden fixed inset-0 z-50 bg-black/55 flex flex-col justify-end"
@@ -186,6 +187,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setExploreSheetOpen(!exploreSheetOpen)}
             aria-expanded={exploreSheetOpen}
+            aria-controls="clpa-explore-drawer"
             aria-label={`${strings.nav.explore} — ${strings.chrome.toggleExploreDrawer}`}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               exploreSheetOpen

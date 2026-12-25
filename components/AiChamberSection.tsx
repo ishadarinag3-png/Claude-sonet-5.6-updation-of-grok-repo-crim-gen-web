@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Markdown from 'react-markdown';
@@ -361,7 +363,7 @@ export function AiChamberSection() {
           </div>
 
           <div
-            role="tablist"
+            role="tablist" onKeyDown={handleTabListKeyDown}
             aria-label={strings.homeAria.aiChamberTools}
             className="flex flex-wrap gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
@@ -379,6 +381,7 @@ export function AiChamberSection() {
                   suppressHydrationWarning
                   role="tab"
                   aria-selected={activeTab === tab.id}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     activeTab === tab.id

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -24,15 +24,54 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user, authReady, isOwner, language, signIn, logOut, setSearchOpen } = useAcademy();
   const [accountOpen, setAccountOpen] = useState(false);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const closeAccountMenu = (returnFocus: boolean) => {
+    setAccountOpen(false);
+    if (returnFocus) accountButtonRef.current?.focus();
+  };
+
+  const onAccountMenuKeyDown = (e: React.KeyboardEvent) => {
+    const items = Array.from(
+      accountMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    );
+    if (items.length === 0) return;
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const next =
+        e.key === 'Home' ? 0
+        : e.key === 'End' ? items.length - 1
+        : e.key === 'ArrowDown' ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+      items[next].focus();
+    } else if (e.key === 'Tab') {
+      setAccountOpen(false);
+    }
+  };
   const strings = getUiStrings(language);
 
   useEffect(() => {
     if (!accountOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAccountOpen(false);
+      if (e.key === 'Escape') closeAccountMenu(true);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        !accountMenuRef.current?.contains(target) &&
+        !accountButtonRef.current?.contains(target)
+      ) {
+        setAccountOpen(false);
+      }
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [accountOpen]);
 
   return (
@@ -103,17 +142,29 @@ export function SiteHeader() {
           ) : user ? (
             <div className="relative">
               <button
+                ref={accountButtonRef}
                 type="button"
                 aria-expanded={accountOpen}
                 aria-haspopup="menu"
                 aria-controls="clpa-account-menu"
                 onClick={() => setAccountOpen((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' && !accountOpen) {
+                    e.preventDefault();
+                    setAccountOpen(true);
+                    requestAnimationFrame(() => {
+                      accountMenuRef.current
+                        ?.querySelector<HTMLElement>('[role="menuitem"]')
+                        ?.focus();
+                    });
+                  }
+                }}
                 className="px-3.5 py-2 text-xs sm:text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity whitespace-nowrap min-h-11"
               >
                 {isOwner ? strings.chrome.ownerStudio : user.displayName?.split(' ')[0] || strings.chrome.account}
               </button>
               {accountOpen && (
-                <div id="clpa-account-menu" role="menu" className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
+                <div ref={accountMenuRef} id="clpa-account-menu" role="menu" onKeyDown={onAccountMenuKeyDown} className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
                   <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                     {user.displayName || strings.chrome.advocateLearner}
                   </p>
@@ -123,7 +174,7 @@ export function SiteHeader() {
                   <div className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
                     {isOwner && (
                       <Link
-                        href="/admin" role="menuitem"
+                        href="/admin" role="menuitem" tabIndex={-1}
                         onClick={() => setAccountOpen(false)}
                         className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs font-medium text-[var(--link-color)] hover:bg-[var(--bg-subtle)] transition-colors"
                       >
@@ -132,14 +183,14 @@ export function SiteHeader() {
                       </Link>
                     )}
                     <Link
-                      href="/notebook" role="menuitem"
+                      href="/notebook" role="menuitem" tabIndex={-1}
                       onClick={() => setAccountOpen(false)}
                       className="px-2 py-2 min-h-11 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       {strings.chrome.savedNotebook}
                     </Link>
                     <Link
-                      href="/settings" role="menuitem"
+                      href="/settings" role="menuitem" tabIndex={-1}
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
@@ -152,7 +203,7 @@ export function SiteHeader() {
                         setAccountOpen(false);
                         void logOut();
                       }}
-                      role="menuitem"
+                      role="menuitem" tabIndex={-1}
                       className="flex items-center gap-2 px-2 py-2 min-h-11 text-xs text-left text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

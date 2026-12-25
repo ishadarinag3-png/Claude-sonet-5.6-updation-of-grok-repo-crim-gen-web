@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -430,7 +432,7 @@ export function LawComparisonClient() {
 
         {/* Workbench Tabs */}
         <div
-          role="tablist"
+          role="tablist" onKeyDown={handleTabListKeyDown}
           aria-label="Statutory comparison workbenches"
           className="grid grid-cols-1 sm:grid-cols-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
         >
@@ -442,6 +444,7 @@ export function LawComparisonClient() {
                 role="tab"
                 type="button"
                 aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                 onClick={() => {
                   setActiveWorkbench(tab.id);
                   setRelationshipFilter('all');
