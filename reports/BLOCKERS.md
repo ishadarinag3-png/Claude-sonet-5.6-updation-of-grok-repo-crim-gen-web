@@ -18,3 +18,33 @@ Independent safe work continues despite blockers: audits, bounded code hardening
 
 ## Refresh 2026-12-24 01:18 IST
 Dependency install/test baseline blocker is **closed** (canonical `8e8e53d`, unit 620/620, security 7/7). Remaining blockers unchanged: live Firebase/host config, judgment source legality + counsel, BCI conduct + tax/GST, external AI owner authorisation, editorial verification, deployment/live-payment owner approval. IBM Bob headless produced zero output/no changes (30m timeout + smoke); Bob P0 lane was rescued by Manager 6 and merged — do not record Bob as having completed it.
+
+## Refresh 2026-12-25 ~14:36 IST at canonical `9a79d23` — Monkey Team resume (supersedes stale lines above)
+
+Explicitly superseded: the baseline table row "Dependency install/test
+baseline | Running now | Results pending" is **closed and stale** — install
+completed long ago and verification was freshly run this run at `9a79d23`
+(unit 753/753 across 112 files exit 0, security 7/7 exit 0, typecheck exit
+0, lint exit 0; production build not run this run for resource reasons and
+not claimed). Any implication that IBM Bob holds an active assigned lane is
+also superseded: Bob's headless runs timed out with zero output, his branch
+remains baseline `1bb231a` with **0 commits**, and the P0 rescue was Monkey
+work — Bob must not be credited with it, and any future Bob work requires a
+bounded diagnostic and verified output before acceptance.
+
+Current blockers at `9a79d23`:
+
+| Blocker | Needed from | Effect |
+|---|---|---|
+| Judgment source-legality/privacy register + counsel review (**Gate 0**) | Source terms review + Indian counsel | No bulk ingestion, commercial use or paid launch; **Level A remains 0**, so no official-verified badge |
+| Firestore rules undeployed; emulator behavioural proof owed | Green-CI Firebase Emulator Suite run, then owner deployment decision | Delegated-admin/audit-pairing rules are implementation only, not live protection |
+| Live Firebase/host config unknown (deployed rules, Storage rules, Auth/MFA/App Check, admin grants, HSTS/XFF/instances) | Owner console check / authorised staging | Cannot certify P0 security live |
+| Advocate professional-conduct/BCI + tax/GST position | Qualified advice | **Payments remain OFF**; no live subscriptions |
+| External AI enablement | Owner authorisation after entitlement/quota/eval gates | **External AI remains OFF** |
+| Legal + Punjabi/Hindi editorial verification (incl. PA/HI chrome drafts awaiting Sim review; residual English guest strings; PA/HI axe and same-build re-capture open) | Owner/qualified reviewers incl. Sim | Phases remain **0/65 verified** |
+| Production deployment / live payments / paid provisioning / DB migration / data licensing / permanent deletion | Explicit owner approval | Launch blocked; owner-retained decisions do not transfer |
+| Knight King approval conveyance | Correction in Knight King's conversation in Babbu's exact approved scope, verified as landed | Centralised coordination must not be treated as settled with Knight King until it lands as approved |
+
+Independent safe work continues inside these gates: bounded hardening and
+i18n/accessibility slices on separate worktrees, tests, reports and pilot
+design. No merge or deployment is performed by this reports slice.

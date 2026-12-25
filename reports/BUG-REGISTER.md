@@ -51,3 +51,44 @@ BUG-010/F13 was already wired before this run: root `instrumentation.ts` `regist
 
 ## Refresh 2026-12-25 00:40 IST at canonical `45022ab` — supersedes "not merged" headings above
 Merged since `060b80c`: residual4 `9d2dbae` (pill full label, badge wrap), quota-lease `73696f4` (merge `e723065`), i18n `ba37849` (merge `2721534`), a11y pill name `3181e6c`, body-status `06c48ed`, env-failclosed `0fc514b` (merge `45022ab`). BUG-002/003: partially implemented in canonical (trusted-hop XFF, lease identities, abort-bounded AI work, lease held until settle); shared-store durability, provider billing of started work and shared-embedding abort remain — not closed, not deployed, not Bob's work. BUG-005: implemented in canonical, locked by `tests/unit/env-failclosed.test.ts`. BUG-009: implemented in canonical (`06c48ed`, incl. checkout); F12 edge rate limiting still required. BUG-010: implemented in canonical (`instrumentation.ts` `register()`); production env uninspected, not live-closed. BUG-001/004/006/007/008 unchanged open/partial. Verified this run at `45022ab`: unit 729/729, security 7/7, typecheck/lint pass (build not re-run this run). Bob baseline `1bb231a`, 0 commits, no process. Phases 0/65 verified; Gate 0 open; Level A 0; pilot not integrated; payments/external AI OFF; rules undeployed.
+
+## Refresh 2026-12-25 ~14:36 IST at canonical `9a79d23` — Monkey Team resume (supersedes stale baseline-table statuses)
+
+The baseline table at the top of this file is historical. Its "Open" /
+"Assigned to Bob" statuses are **superseded** as follows; no BUG status
+changed on the merges since `45022ab` (i18n aria residual, shared chrome,
+treatment labels, reading-toolbar i18n, daily-legal i18n — canonical
+`9a79d23`):
+
+- BUG-001: partially implemented — preview-mode AI entitlements gate all five
+  AI routes; no subscription store/durable counters wired, payments and
+  external AI OFF. Not live-closed.
+- BUG-002/BUG-003: partially implemented in canonical (bounded quota map,
+  trusted-hop XFF failing closed, lease identities, abort-bounded AI work,
+  lease held until settle). Shared-store durability, provider billing of
+  started work and shared-embedding abort remain. The baseline
+  "bounded part assigned to Bob" label is stale and superseded: Bob produced
+  zero output, remains baseline `1bb231a` with **0 commits**, and this work
+  is Monkey work.
+- BUG-004: open/partial — delegated-admin rules split and audit-pairing are
+  staged in canonical, but Firestore **rules are undeployed** and green-CI
+  emulator proof is required before any deployment decision.
+- BUG-005: implemented in canonical, locked by unit test.
+- BUG-006: partially implemented — reports reconciled repeatedly; older
+  status documents still require annotation where they contradict code.
+- BUG-007/BUG-008: open for the app — in-app corpus remains the small
+  in-memory record set; the judgment pilot (Level A **0**) is not integrated,
+  **Gate 0** (source legality/privacy/counsel) remains open, and no
+  commercial coverage claim is supportable.
+- BUG-009: implemented in canonical (Content-Type 415 incl. sandbox checkout);
+  the baseline "Assigned to Bob" label is stale and superseded (Bob 0
+  commits). Edge rate limiting for unauthenticated validators still required
+  at deployment.
+- BUG-010: implemented in canonical (`instrumentation.ts` `register()`);
+  production env uninspected, not live-closed.
+
+Verified this run at `9a79d23`: unit **753/753 (112 files) exit 0**,
+security **7/7 exit 0**, typecheck **exit 0**, lint **exit 0**; production
+build **not run this run** (resource constraint) and not claimed. Phases
+**0/65 verified**; Gate 0 open; Level A 0; payments/external AI OFF; rules
+undeployed; Bob 0 commits.

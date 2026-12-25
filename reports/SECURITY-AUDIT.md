@@ -34,3 +34,45 @@ F13 was already implemented in canonical (`instrumentation.ts` `register()` → 
 
 ## Refresh 2026-12-25 00:40 IST at canonical `45022ab`
 F2/F3 partially implemented in canonical (`73696f4`, merged `e723065`): bounded quota map, trusted-hop XFF failing closed, abort signal at all seven AI call sites, lease identity held until settle (60s grace); per-instance stores, provider billing and shared-embedding caveats remain — shared store still required, not deployed. F10 implemented in canonical (`0fc514b`, merged `45022ab`): production research-token signing fails closed unconditionally, ≥32-char secret mandatory, no ephemeral fallback; production env uninspected. F12 Content-Type/body-status part implemented (`06c48ed`, incl. checkout); edge rate limiting still required at deployment. F13 implemented (`instrumentation.ts` `register()` → `validateRuntimeEnvironment`); not live-closed. "Bob assigned" labels in the baseline table are stale for F2/F10/F12 — this is Monkey work; Bob remains baseline `1bb231a`, 0 commits. Verified this run: unit 729/729, security 7/7, typecheck/lint pass. Payments/external AI OFF; Gate 0 open; phases 0/65 verified; no deployment.
+
+## Refresh 2026-12-25 ~14:36 IST at canonical `9a79d23` — Monkey Team resume (supersedes stale baseline-table statuses)
+
+The baseline findings table at the top of this file is historical. Its
+"Bob assigned …" labels (F2, F10, F12) and "Not implemented" rows (F1, F3,
+F13) are **stale and superseded** by the refreshes above and by this status
+at canonical `9a79d23`. IBM Bob produced zero output in headless runs,
+remains baseline `1bb231a` with **0 commits**, and must not be credited with
+the P0 rescue or any finding below — this is Monkey work.
+
+Current finding status (implemented in canonical ≠ deployed/live-closed):
+
+- F1: partially implemented — preview-mode entitlements gate all five AI
+  routes; no subscription store/durable counters wired. Payments and
+  external AI OFF.
+- F2/F3: partially implemented — bounded quota map, trusted-hop XFF failing
+  closed, abort signal at AI call sites, lease identity held until settle;
+  per-instance stores remain, shared store still required, not deployed.
+- F4: open/partial — delegated-admin rules split and audit-pairing staged,
+  but Firestore **rules are undeployed**; green-CI emulator proof required
+  before any deployment decision.
+- F5: partially implemented — owner identity hardening incomplete (UID
+  pinning/custom claim/MFA/revocation evidence still owed).
+- F6: partially implemented — upload magic-byte/AV/PII/consent pipeline
+  still owed before external AI enablement.
+- F7: not implemented — App Check and per-user write quotas still owed.
+- F8/F9/F11: partially implemented — URL allowlists, CSP/HSTS/frame
+  protection and server-side SVG sanitisation remain open hardening items.
+- F10: implemented in canonical — production research-token signing fails
+  closed, ≥32-char secret mandatory, no ephemeral fallback; production env
+  uninspected.
+- F12: Content-Type/body-status part implemented (incl. sandbox checkout);
+  edge rate limiting still required at deployment.
+- F13: implemented in canonical (`instrumentation.ts` `register()` →
+  `validateRuntimeEnvironment`); not live-closed.
+
+Verified this run at `9a79d23`: unit **753/753 (112 files) exit 0**,
+security **7/7 exit 0**, typecheck **exit 0**, lint **exit 0**; production
+build **not run this run** (resource constraint) and not claimed. Gates
+unchanged: phases **0/65 verified**; judgment **Gate 0 open**; **Level A
+0**; payments/external AI OFF; rules undeployed; Bob 0 commits; no
+production deployment has occurred.
