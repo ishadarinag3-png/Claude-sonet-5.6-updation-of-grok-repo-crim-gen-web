@@ -240,8 +240,16 @@ describe('entitlement gating against the store boundary', () => {
       now: NOW,
     });
     assert.equal(snap.planId, 'free');
+    // Owner identity hardening: production email alone no longer bypasses;
+    // a pinned owner UID is required evidence.
+    await assert.rejects(
+      requireEntitlementForCaller(owner, 'ai.deep_research', 10, {
+        env: { NODE_ENV: 'production' },
+        now: NOW,
+      })
+    );
     const ownerSnap = await requireEntitlementForCaller(owner, 'ai.deep_research', 10, {
-      env: { NODE_ENV: 'production' },
+      env: { NODE_ENV: 'production', CLPA_OWNER_UID: owner.uid },
       now: NOW,
     });
     assert.equal(ownerSnap.source, 'owner');

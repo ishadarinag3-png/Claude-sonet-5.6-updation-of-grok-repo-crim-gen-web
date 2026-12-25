@@ -13,6 +13,11 @@ import {
   type SharedQuotaStore,
 } from '@/lib/commercial/shared-quota-store.server';
 import { creditCostForFeature, type FeatureKey } from '@/lib/commercial/features';
+import {
+  getOwnerRevocationChecker,
+  ownerIdentityConfigFromEnv,
+  verifyOwnerIdentity,
+} from '@/lib/owner-identity.server';
 import { AiUsageReplayError, reserveAiUsage, type AiUsageHandle } from '@/lib/commercial/ai-usage.server';
 
 export type { AiUsageHandle };
@@ -25,6 +30,10 @@ export interface VerifiedAiCaller {
   email: string;
   emailVerified: boolean;
   ip: string;
+  authTimeSeconds?: number;
+  ownerClaim?: unknown;
+  secondFactor?: string;
+  signInProvider?: string;
 }
 
 export interface RouteQuotaConfig {
@@ -133,6 +142,11 @@ interface FirebaseJwtPayload {
   exp?: number;
   iat?: number;
   auth_time?: number;
+  clpa_owner?: unknown;
+  firebase?: {
+    sign_in_provider?: string;
+    sign_in_second_factor?: string;
+  };
 }
 
 export async function verifyFirebaseIdToken(
@@ -215,6 +229,10 @@ export async function verifyFirebaseIdToken(
     uid: payload.sub,
     email: payload.email.trim().toLowerCase(),
     emailVerified: true,
+    authTimeSeconds: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
+    ownerClaim: payload.clpa_owner,
+    secondFactor: payload.firebase?.sign_in_second_factor,
+    signInProvider: payload.firebase?.sign_in_provider,
   };
 }
 
@@ -273,7 +291,15 @@ export async function requireVerifiedAiCaller(req: Request): Promise<VerifiedAiC
 // Authorization uses a verified Firebase token, never a caller-supplied role or email.
 export async function requireSoleOwner(req: Request): Promise<VerifiedAiCaller> {
   const caller = await requireVerifiedAiCaller(req);
-  if (!caller.emailVerified || caller.email !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase()) {
+  const result = await verifyOwnerIdentity(
+    caller,
+    ownerIdentityConfigFromEnv(process.env, ACADEMY_IDENTITY.soleOwnerEmail),
+    {
+      production: process.env.NODE_ENV === 'production',
+      revocationChecker: getOwnerRevocationChecker(),
+    }
+  );
+  if (!result.isOwner) {
     throw new AiGuardError('Only the verified Sole Owner may perform this operation.', 403);
   }
   return caller;
