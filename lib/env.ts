@@ -98,6 +98,62 @@ export function assertCriminalAcademyIsolation(
   }
 }
 
+/**
+ * Public (`NEXT_PUBLIC_*`) variables are inlined into the browser bundle, so
+ * a secret under that prefix is published, not configured. Only the exact
+ * names below are known-public; adding a new public variable that carries a
+ * secret-shaped name requires a deliberate allowlist entry here after review
+ * (for example a genuinely public web API identifier), never a pattern
+ * exemption. Error messages name the variable only — never its value.
+ */
+export const PUBLIC_ENV_ALLOWLIST: ReadonlySet<string> = new Set([
+  'NEXT_PUBLIC_ACADEMY_ID',
+  'NEXT_PUBLIC_ACADEMY_JURISDICTION',
+]);
+
+const PUBLIC_SECRET_NAME_MARKERS = [
+  'SECRET',
+  'TOKEN',
+  'PASSWORD',
+  'PASSWD',
+  'PRIVATE',
+  'API_KEY',
+  'APIKEY',
+  'ACCESS_KEY',
+  'CREDENTIAL',
+  'SERVICE_ACCOUNT',
+  'WEBHOOK',
+  'SIGNING',
+  'ENCRYPTION_KEY',
+] as const;
+
+const PUBLIC_SECRET_VALUE_PATTERNS: readonly RegExp[] = [
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\bsk-[A-Za-z0-9_-]{20,}\b/,
+  /\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,}\b/,
+];
+
+export function findPublicEnvSecretViolations(
+  envInput: Record<string, string | undefined>
+): string[] {
+  const violations: string[] = [];
+  for (const [name, rawValue] of Object.entries(envInput)) {
+    if (!name.startsWith('NEXT_PUBLIC_')) continue;
+    if (PUBLIC_ENV_ALLOWLIST.has(name)) continue;
+    const value = rawValue?.trim() ?? '';
+    if (!value) continue;
+    const suffix = name.slice('NEXT_PUBLIC_'.length);
+    const nameShaped = PUBLIC_SECRET_NAME_MARKERS.some((marker) => suffix.includes(marker));
+    const valueShaped = PUBLIC_SECRET_VALUE_PATTERNS.some((pattern) => pattern.test(value));
+    if (nameShaped || valueShaped) {
+      violations.push(
+        `Security violation: ${name} must never be defined. NEXT_PUBLIC_* variables are shipped to the browser; keep secrets strictly server-side.`
+      );
+    }
+  }
+  return violations;
+}
+
 export function validateRuntimeEnvironment(
   firebaseCfg: FirebaseBindingConfig,
   envInput: Record<string, string | undefined> = process.env
@@ -176,14 +232,7 @@ export function validateRuntimeEnvironment(
     }
   }
 
-  if (envInput.NEXT_PUBLIC_RESEARCH_TOKEN_SECRET) {
-    errors.push('Security violation: NEXT_PUBLIC_RESEARCH_TOKEN_SECRET must never be defined.');
-  }
-  if (envInput.NEXT_PUBLIC_GEMINI_API_KEY) {
-    errors.push(
-      'Security violation: NEXT_PUBLIC_GEMINI_API_KEY must never be defined. Keep Gemini keys strictly server-side.'
-    );
-  }
+  errors.push(...findPublicEnvSecretViolations(envInput));
 
   const appUrlRaw = envInput.APP_URL?.trim() ?? '';
   const appUrlConfigured = appUrlRaw.length > 0 && appUrlRaw !== 'MY_APP_URL';
