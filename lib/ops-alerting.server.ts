@@ -13,8 +13,9 @@ import type { OpsHealth } from './ops-health.server';
  * reserve/commit/release, file-store and rate-limit acquire, subscription
  * lookup), the auth verification boundary (auth-failure spike
  * counting in lib/ai-route-guard.server.ts), the billing webhook
- * failure paths (signature rejection, replay/quarantine, durable
- * ledger store failure) and the search failure paths (adapter
+ * failure paths (signature rejection with spike escalation,
+ * replay/quarantine, durable ledger store failure) and the search
+ * failure paths (adapter
  * resolution, search route, ingestion planner). No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -785,24 +786,179 @@ export function buildWebhookFailureAlert(input: {
 }
 
 /**
+ * Signature-rejection spike escalation. A single rejected signature is
+ * warning noise (cooldown-deduped below); a burst inside one window is
+ * a possible forgery/credential-probing campaign and escalates to
+ * critical. Counting lives inside `alertOnWebhookFailure` — the one
+ * helper every signature-rejection boundary (webhook route,
+ * SandboxProvider.verifyWebhook, any future provider) already calls —
+ * so each rejection produces exactly one dispatch: the per-occurrence
+ * warning below threshold, REPLACED by the critical spike alert at
+ * the threshold crossing, never both for the same occurrence and never
+ * double-counted by two call sites alerting the same request. Only
+ * the category and counts ever reach the alert — never a payload,
+ * signature, secret or provider id. Mirrors the auth-failure spike
+ * tracker (bounded window, reset after firing, dispatcher cooldown
+ * caps repeat records, counting cannot be disabled by configuration).
+ */
+export function buildWebhookSignatureSpikeAlert(input: {
+  failures: number;
+  windowMs: number;
+  threshold: number;
+}): AlertInput | null {
+  const { failures, windowMs, threshold } = input;
+  if (
+    !Number.isFinite(failures) ||
+    !Number.isFinite(windowMs) ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0 ||
+    failures < threshold
+  ) {
+    return null;
+  }
+  return {
+    signal: 'webhook_failure',
+    severity: 'critical',
+    message: `Billing webhook signature-rejection spike: ${Math.floor(failures)} rejections in ${Math.floor(windowMs)}ms (threshold ${Math.floor(threshold)}); acceptance semantics unchanged, failing closed.`,
+    dedupeKey: 'webhook:signature_rejected:spike',
+    context: {
+      category: 'signature_rejected',
+      failures: Math.floor(failures),
+      windowMs: Math.floor(windowMs),
+      threshold: Math.floor(threshold),
+    },
+  };
+}
+
+/** Hard cap on retained rejection timestamps (bounded memory in a flood). */
+export const WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES = 1_000;
+
+export interface WebhookSignatureSpikeTracker {
+  recordRejection(now?: Date): AlertInput | null;
+}
+
+export function createWebhookSignatureSpikeTracker(options: {
+  threshold: number;
+  windowMs: number;
+}): WebhookSignatureSpikeTracker {
+  const threshold =
+    Number.isFinite(options.threshold) && options.threshold > 0
+      ? Math.min(
+          Math.floor(options.threshold),
+          WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES
+        )
+      : Number.POSITIVE_INFINITY;
+  const windowMs =
+    Number.isFinite(options.windowMs) && options.windowMs > 0
+      ? options.windowMs
+      : 60_000;
+  let rejections: number[] = [];
+  return {
+    recordRejection(now: Date = new Date()): AlertInput | null {
+      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      // A broken clock must not corrupt the window or drop the count.
+      const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
+      rejections = rejections.filter((atMs) => nowMs - atMs < windowMs);
+      rejections.push(nowMs);
+      if (rejections.length < threshold) return null;
+      const alert = buildWebhookSignatureSpikeAlert({
+        failures: rejections.length,
+        windowMs,
+        threshold,
+      });
+      // Reset after firing so the next spike must re-earn the threshold;
+      // dispatcher cooldown additionally dedupes repeat spike records.
+      rejections = [];
+      return alert;
+    },
+  };
+}
+
+export interface WebhookSignatureSpikeConfig {
+  threshold: number;
+  windowMs: number;
+}
+
+export const WEBHOOK_SIGNATURE_SPIKE_DEFAULTS: WebhookSignatureSpikeConfig = {
+  threshold: 10,
+  windowMs: 60_000,
+};
+
+/**
+ * Threshold/window from the environment, clamped to sane bounds.
+ * Invalid or disabling values fall back to the defaults: counting
+ * cannot be switched off by configuration, and no value here can
+ * enable an external alert provider or payments.
+ */
+export function resolveWebhookSignatureSpikeConfig(
+  env: Record<string, string | undefined> = process.env
+): WebhookSignatureSpikeConfig {
+  const thresholdRaw = Number(env.CLPA_WEBHOOK_SIG_SPIKE_THRESHOLD);
+  const windowRaw = Number(env.CLPA_WEBHOOK_SIG_SPIKE_WINDOW_MS);
+  return {
+    threshold:
+      Number.isInteger(thresholdRaw) && thresholdRaw > 0
+        ? Math.min(thresholdRaw, WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES)
+        : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.threshold,
+    windowMs:
+      Number.isInteger(windowRaw) && windowRaw > 0
+        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
+        : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.windowMs,
+  };
+}
+
+let defaultWebhookSignatureTracker: WebhookSignatureSpikeTracker | null =
+  null;
+
+/** Process-wide tracker (one shared window across webhook call sites). */
+export function getDefaultWebhookSignatureSpikeTracker(): WebhookSignatureSpikeTracker {
+  if (!defaultWebhookSignatureTracker) {
+    defaultWebhookSignatureTracker = createWebhookSignatureSpikeTracker(
+      resolveWebhookSignatureSpikeConfig()
+    );
+  }
+  return defaultWebhookSignatureTracker;
+}
+
+/** Test isolation only: drops the cached default tracker's window. */
+export function resetDefaultWebhookSignatureSpikeTrackerForTests(): void {
+  defaultWebhookSignatureTracker = null;
+}
+
+/**
  * Billing webhook failure call sites (webhook route signature /
  * replay / quarantine / capacity paths, durable ledger duplicate /
- * quarantine / store-failure paths). Only the coarse category plus
- * the error's name/code ever reach the alert. Provider stays OFF
- * (local log sink or no-send), repeats are cooldown-deduped per
- * category by the dispatcher, and this helper never throws: callers
- * accept, reject, quarantine or rethrow exactly as they did before
- * alerting existed — alerting must never change webhook acceptance
- * semantics or open a fail-closed path. Payments remain OFF.
+ * quarantine / store-failure paths, SandboxProvider signature
+ * verification). Only the coarse category plus the error's name/code
+ * ever reach the alert. Provider stays OFF (local log sink or
+ * no-send), repeats are cooldown-deduped per category by the
+ * dispatcher, and this helper never throws: callers accept, reject,
+ * quarantine or rethrow exactly as they did before alerting existed —
+ * alerting must never change webhook acceptance semantics or open a
+ * fail-closed path. Payments remain OFF.
+ *
+ * `signature_rejected` additionally feeds the spike tracker above:
+ * below threshold this dispatches the usual warning; at the crossing
+ * it dispatches the critical spike alert INSTEAD of that occurrence's
+ * warning, so total records stay pinned (one warning + one spike per
+ * cooldown window under a sustained flood).
  */
 export async function alertOnWebhookFailure(
   input: { category: WebhookFailureCategory; error?: unknown },
-  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher(),
+  options?: { tracker?: WebhookSignatureSpikeTracker; now?: Date }
 ): Promise<AlertDispatchResult | null> {
   try {
+    const category = sanitizeWebhookFailureCategory(input.category);
+    if (category === 'signature_rejected') {
+      const tracker =
+        options?.tracker ?? getDefaultWebhookSignatureSpikeTracker();
+      const spike = tracker.recordRejection(options?.now ?? new Date());
+      if (spike) return await dispatchOpsAlert(spike, dispatcher);
+    }
     return await dispatchOpsAlert(
       buildWebhookFailureAlert({
-        category: input.category,
+        category,
         error: safeErrorSummary(input.error),
       }),
       dispatcher

@@ -9,6 +9,11 @@ import {
   verifyWebhookSignature,
   type NormalizedBillingEvent,
 } from './webhook';
+import {
+  alertOnWebhookFailure,
+  type AlertDispatcher,
+  type WebhookSignatureSpikeTracker,
+} from '../ops-alerting.server';
 
 /**
  * Payment provider abstraction (preview/sandbox only).
@@ -83,7 +88,15 @@ export class SandboxProvider implements PaymentProvider {
   private counter = 0;
   private readonly subscriptions = new Map<string, ProviderSubscription>();
 
-  constructor(private readonly webhookSecret?: string) {}
+  constructor(
+    private readonly webhookSecret?: string,
+    private readonly alertOptions?: {
+      /** Injectable for tests; defaults to the ops-alerting dispatcher. */
+      alertDispatcher?: AlertDispatcher;
+      /** Injectable for tests; defaults to the shared spike tracker. */
+      signatureSpikeTracker?: WebhookSignatureSpikeTracker;
+    }
+  ) {}
 
   private nextId(prefix: string): string {
     this.counter += 1;
@@ -161,6 +174,21 @@ export class SandboxProvider implements PaymentProvider {
       throw new PaymentDisabledError('Sandbox webhook secret is not configured.');
     }
     if (!verifyWebhookSignature(rawBody, signature, this.webhookSecret)) {
+      // Defence-in-depth: this verifier is a real boundary distinct
+      // from the webhook route (which verifies inline and never calls
+      // this provider), so alerting here cannot double-alert a route
+      // request. It goes through the same single helper that owns
+      // signature-spike counting — category only, provider OFF/no-send,
+      // never payload/signature/secret — and the helper never throws,
+      // so the rejection below is identical with or without alerting.
+      // A missing secret above is a config rejection, not a signature
+      // failure, and deliberately does not alert (mirrors the route's
+      // 503 SANDBOX_NOT_CONFIGURED path).
+      await alertOnWebhookFailure(
+        { category: 'signature_rejected' },
+        this.alertOptions?.alertDispatcher,
+        { tracker: this.alertOptions?.signatureSpikeTracker }
+      );
       throw new PaymentDisabledError('Invalid webhook signature.');
     }
     const parsed = parseBillingWebhook(rawBody);
