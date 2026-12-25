@@ -218,19 +218,19 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
           set -euo pipefail
-          if [ -d public ]; then
-            cp -r public .next/standalone/
-          fi
-          cp -r .next/static .next/standalone/.next/
-          node .next/standalone/server.js > "$RUNNER_TEMP/clpav4-smoke.log" 2>&1 &
+          # Production integration harness: loopback trusted proxy (overwrites
+          # forwarded headers) + file-backed durable quota store in a temp
+          # dir, so the fail-closed rate-limit guard is satisfied exactly as
+          # in a real deployment instead of returning 503 to every API test.
+          node scripts/run-production-integration.mjs --serve --port 3100 > "$RUNNER_TEMP/clpav4-smoke.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           ready=0
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 60); do
             if ! kill -0 "$server_pid" 2>/dev/null; then
               break
             fi
-            if curl --fail --silent --max-time 2 "$SMOKE_BASE_URL/" >/dev/null; then
+            if curl --fail --silent --max-time 2 "$SMOKE_BASE_URL/api/health" >/dev/null; then
               ready=1
               break
             fi
@@ -238,6 +238,7 @@ jobs:
           done
           if [ "$ready" != 1 ]; then
             echo "Local standalone server did not become ready."
+            cat "$RUNNER_TEMP/clpav4-smoke.log" || true
             exit 1
           fi
           bun run test:smoke

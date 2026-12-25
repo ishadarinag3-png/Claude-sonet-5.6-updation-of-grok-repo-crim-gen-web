@@ -31,7 +31,9 @@ import {
  * requires an injected durable adapter — without one every guarded route
  * returns 503, whatever CLPA_SHARED_QUOTA_STORE names, because per-instance
  * counters multiply limits by instance count and env text is not an
- * implementation. No durable adapter is wired yet, payments/external AI
+ * implementation. No commercial durable adapter is wired yet (the
+ * loopback/temp-dir file store exists only for the local production-
+ * integration harness), payments/external AI
  * remain OFF, and this guard enables neither.
  *
  * Identity: `uid` must come from a verified caller (never a header, query
