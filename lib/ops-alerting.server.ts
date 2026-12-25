@@ -7,8 +7,11 @@ import {
 import type { OpsHealth } from './ops-health.server';
 
 /**
- * Ops alerting interface, wired fail-closed into the health route and
- * the API observability wrapper. No live provider is wired and none can
+ * Ops alerting interface, wired fail-closed into the health route, the
+ * API observability wrapper and the quota-store failure paths
+ * (shared-quota / entitlement-quota resolvers, AI-usage
+ * reserve/commit/release, file-store and rate-limit acquire, subscription
+ * lookup). No live provider is wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
  * and external sending stays OFF, mirroring observability. The only
@@ -262,22 +265,31 @@ export function createAlertDispatcher(options?: {
         return { status: 'no_send_provider_off', record, suppressedCount: 0 };
       }
 
+      // Reserve the cooldown slot before awaiting the sink: concurrent
+      // repeats (e.g. fire-and-forget resolver alerts in a burst) must
+      // dedupe against this dispatch, not slip past an unset entry.
+      const reserved: CooldownEntry = {
+        lastSentAtMs: nowMs,
+        severityRank,
+        suppressed: 0,
+      };
+      tracked.set(record.dedupeKey, reserved);
       try {
         await sink.send(record);
       } catch (error) {
         // Never throw into the caller, and do not start the cooldown: a
-        // failed delivery may be retried by the next occurrence.
+        // failed delivery may be retried by the next occurrence. Restore
+        // the prior entry unless a newer dispatch replaced ours.
+        if (tracked.get(record.dedupeKey) === reserved) {
+          if (existing) tracked.set(record.dedupeKey, existing);
+          else tracked.delete(record.dedupeKey);
+        }
         const sinkError = String(
           redactForLogging(error instanceof Error ? error.message : 'sink failed')
         );
         return { status: 'sink_failed', record, suppressedCount: 0, sinkError };
       }
 
-      tracked.set(record.dedupeKey, {
-        lastSentAtMs: nowMs,
-        severityRank,
-        suppressed: 0,
-      });
       return { status: 'recorded', record, suppressedCount: 0 };
     },
   };
@@ -500,6 +512,43 @@ export async function alertOnHealthDegradation(
   const alert = buildHealthDegradationAlert(health);
   if (!alert) return null;
   return dispatchOpsAlert(alert, dispatcher);
+}
+
+const SAFE_ERROR_TOKEN = /^[A-Za-z0-9._:-]{1,80}$/;
+
+/**
+ * Quota-store failure call sites (shared-quota / entitlement-quota
+ * resolvers, AI-usage reserve/commit/release, file-store acquire/release,
+ * API rate-limit acquire, subscription lookup). Only the operation label
+ * plus the error's name/code ever reach the alert — never its message,
+ * which may embed UIDs, emails, IPs or backend detail — and non-Error
+ * payloads are dropped entirely. Provider stays OFF (local log sink or
+ * no-send), repeats are cooldown-deduped per operation by the dispatcher,
+ * and this helper never throws: callers rethrow / fail closed exactly as
+ * they did before alerting existed.
+ */
+export async function alertOnQuotaStoreFailure(
+  input: { operation: string; error?: unknown },
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    let error: { name: string; code?: string } | undefined;
+    if (input.error instanceof Error) {
+      error = {
+        name: SAFE_ERROR_TOKEN.test(input.error.name) ? input.error.name : 'Error',
+      };
+      const code = (input.error as { code?: unknown }).code;
+      if (typeof code === 'string' && SAFE_ERROR_TOKEN.test(code)) {
+        error.code = code;
+      }
+    }
+    return await dispatchOpsAlert(
+      buildQuotaStoreFailureAlert({ operation: input.operation, error }),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
 }
 
 export interface ApiServerErrorInput {

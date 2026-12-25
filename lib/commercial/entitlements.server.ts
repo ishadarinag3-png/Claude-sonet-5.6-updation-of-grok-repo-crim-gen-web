@@ -26,6 +26,10 @@ import {
   type EntitlementSnapshot,
   type SubscriptionRecord,
 } from './entitlements';
+import {
+  alertOnQuotaStoreFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 
 /**
  * Server entitlement resolution.
@@ -51,6 +55,8 @@ export interface EntitlementResolutionOptions {
   lookup?: SubscriptionLookup;
   /** Explicit store override; production requires a durable store. */
   store?: EntitlementQuotaStore;
+  /** Ops-alert dispatcher for quota-store failures (provider OFF). */
+  alertDispatcher?: AlertDispatcher;
   env?: Record<string, string | undefined>;
   now?: Date;
   /** Explicit session-revocation store; defaults to the registered store. */
@@ -88,13 +94,22 @@ function storeFor(options: EntitlementResolutionOptions): EntitlementQuotaStore 
   if (options.store) {
     const env = options.env ?? process.env;
     if (env.NODE_ENV === 'production' && !options.store.durable) {
-      throw new DurableStoreUnavailableError(
+      const error = new DurableStoreUnavailableError(
         'In-memory entitlement/quota store is development/test only; production requires a durable store.'
       );
+      void alertOnQuotaStoreFailure(
+        { operation: 'entitlement-quota-resolve', error },
+        options.alertDispatcher
+      );
+      throw error;
     }
     return options.store;
   }
-  return resolveEntitlementQuotaStore({ env: options.env });
+  // Resolver failures alert inside resolveEntitlementQuotaStore.
+  return resolveEntitlementQuotaStore({
+    env: options.env,
+    alertDispatcher: options.alertDispatcher,
+  });
 }
 
 function freeFeature(feature: FeatureKey): boolean {
@@ -166,19 +181,32 @@ export async function resolveEntitlementForCaller(
   if (options.lookup) {
     subscription = await options.lookup(caller.uid);
   } else {
+    // Production preview without a durable store: a free snapshot grants
+    // no paid feature and no AI credits, so resolving free is
+    // deny-by-default. Paid/quota gating below re-checks and throws the
+    // 503 explicitly instead of a misleading plan denial. Resolver
+    // failures alert inside storeFor/resolveEntitlementQuotaStore; a
+    // lookup failure on a resolved store alerts here, at the swallow
+    // boundary, so neither is silent nor double-counted.
+    let store: EntitlementQuotaStore | null = null;
     try {
-      const store = storeFor(options);
-      subscription = await store.getSubscription(caller.uid);
+      store = storeFor(options);
     } catch (error) {
-      if (error instanceof DurableStoreUnavailableError) {
-        // Production preview without a durable store: a free snapshot
-        // grants no paid feature and no AI credits, so resolving free is
-        // deny-by-default. Paid/quota gating below re-checks and throws
-        // the 503 explicitly instead of a misleading plan denial.
+      if (!(error instanceof DurableStoreUnavailableError)) throw error;
+    }
+    if (store) {
+      try {
+        subscription = await store.getSubscription(caller.uid);
+      } catch (error) {
+        if (!(error instanceof DurableStoreUnavailableError)) throw error;
+        await alertOnQuotaStoreFailure(
+          { operation: 'entitlement-subscription-lookup', error },
+          options.alertDispatcher
+        );
         subscription = null;
-      } else {
-        throw error;
       }
+    } else {
+      subscription = null;
     }
   }
   return resolveEntitlement(caller, {

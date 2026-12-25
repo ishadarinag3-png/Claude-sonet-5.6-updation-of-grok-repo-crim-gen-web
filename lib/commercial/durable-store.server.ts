@@ -1,3 +1,7 @@
+import {
+  alertOnQuotaStoreFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 import type { FeatureKey } from './features';
 import type { SubscriptionRecord } from './entitlements';
 import {
@@ -261,6 +265,8 @@ export interface ResolveStoreOptions {
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: EntitlementQuotaStore;
+  /** Ops-alert dispatcher for store-unavailable failures (provider OFF). */
+  alertDispatcher?: AlertDispatcher;
 }
 
 let sharedInMemoryStore: InMemoryEntitlementQuotaStore | null = null;
@@ -276,6 +282,24 @@ let sharedInMemoryStore: InMemoryEntitlementQuotaStore | null = null;
  */
 export function resolveEntitlementQuotaStore(
   options: ResolveStoreOptions = {}
+): EntitlementQuotaStore {
+  try {
+    return resolveEntitlementQuotaStoreInner(options);
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailableError) {
+      // Fire-and-forget: this resolver is synchronous, the helper never
+      // throws, and the 503 below is unchanged. Cooldown dedupes repeats.
+      void alertOnQuotaStoreFailure(
+        { operation: 'entitlement-quota-resolve', error },
+        options.alertDispatcher
+      );
+    }
+    throw error;
+  }
+}
+
+function resolveEntitlementQuotaStoreInner(
+  options: ResolveStoreOptions
 ): EntitlementQuotaStore {
   const env = options.env ?? process.env;
   if (options.durableStore) {

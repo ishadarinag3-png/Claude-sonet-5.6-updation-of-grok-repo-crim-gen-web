@@ -7,6 +7,10 @@ import {
 } from './durable-store.server';
 import { EntitlementError, type EntitlementCaller, type EntitlementSnapshot } from './entitlements';
 import { UsageLedgerError } from './usage-ledger';
+import {
+  alertOnQuotaStoreFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 
 /**
  * AI usage reservation around provider work (server-only).
@@ -49,6 +53,8 @@ export interface ReserveAiUsageOptions {
   feature: FeatureKey;
   idempotencyKey?: string | null;
   store?: EntitlementQuotaStore;
+  /** Ops-alert dispatcher for quota-store failures (provider OFF). */
+  alertDispatcher?: AlertDispatcher;
   env?: Record<string, string | undefined>;
   now?: Date;
   ttlMs?: number;
@@ -77,11 +83,21 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
   const env = options.env ?? process.env;
   let store = options.store;
   if (store && env.NODE_ENV === 'production' && !store.durable) {
-    throw new DurableStoreUnavailableError(
+    const error = new DurableStoreUnavailableError(
       'In-memory entitlement/quota store is development/test only; production requires a durable store.'
     );
+    await alertOnQuotaStoreFailure(
+      { operation: 'ai-usage-reserve', error },
+      options.alertDispatcher
+    );
+    throw error;
   }
-  store ??= resolveEntitlementQuotaStore({ env: options.env });
+  // Resolver failures alert inside resolveEntitlementQuotaStore; keeping
+  // this outside the reserve try below avoids a duplicate alert.
+  store ??= resolveEntitlementQuotaStore({
+    env: options.env,
+    alertDispatcher: options.alertDispatcher,
+  });
   const now = options.now ?? new Date();
   const period = periodLabel(now);
   let result;
@@ -93,10 +109,16 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
       ttlMs: options.ttlMs, now,
     });
   } catch (error) {
+    // Business denials (insufficient credits, replay) are not store
+    // failures and never alert; unavailable/unexpected store errors do.
     if (error instanceof UsageLedgerError && error.code === 'INSUFFICIENT_CREDITS') {
       throw new EntitlementError('INSUFFICIENT_CREDITS', options.feature, error.message);
     }
     if (error instanceof UsageLedgerError) throw new AiUsageReplayError(error.message);
+    await alertOnQuotaStoreFailure(
+      { operation: 'ai-usage-reserve', error },
+      options.alertDispatcher
+    );
     throw error;
   }
   if (result.replayed) {
@@ -109,12 +131,30 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
     idempotencyKey: key, cost, ownerBypass: false,
     commit: async () => {
       if (settled) return;
-      await store.commitUsage(options.caller.uid, period, key, options.now ?? new Date());
+      try {
+        await store.commitUsage(options.caller.uid, period, key, options.now ?? new Date());
+      } catch (error) {
+        await alertOnQuotaStoreFailure(
+          { operation: 'ai-usage-commit', error },
+          options.alertDispatcher
+        );
+        throw error;
+      }
       settled = 'committed';
     },
     release: async () => {
       if (settled) return;
-      await store.releaseUsage(options.caller.uid, period, key, options.now ?? new Date());
+      try {
+        await store.releaseUsage(options.caller.uid, period, key, options.now ?? new Date());
+      } catch (error) {
+        // Alert here, at the boundary: runWithAiUsageReservation swallows
+        // release failures (TTL reconciles), so this is the only signal.
+        await alertOnQuotaStoreFailure(
+          { operation: 'ai-usage-release', error },
+          options.alertDispatcher
+        );
+        throw error;
+      }
       settled = 'released';
     },
   };

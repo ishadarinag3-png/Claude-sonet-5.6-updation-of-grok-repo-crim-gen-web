@@ -10,6 +10,10 @@ import {
   type SharedQuotaLeaseHandle,
   type SharedQuotaStore,
 } from '@/lib/commercial/shared-quota-store.server';
+import {
+  alertOnQuotaStoreFailure,
+  type AlertDispatcher,
+} from '@/lib/ops-alerting.server';
 
 /**
  * General rate-limit / abuse guard for NON-AI API routes (server-only).
@@ -206,6 +210,8 @@ export interface EnforceApiRateLimitOptions {
   policy?: Partial<ApiRateLimitPolicy>;
   /** Injected shared store; production accepts durable adapters only. */
   store?: SharedQuotaStore;
+  /** Ops-alert dispatcher for quota-store failures (provider OFF). */
+  alertDispatcher?: AlertDispatcher;
   env?: Record<string, string | undefined>;
   nowMs?: number;
   signal?: AbortSignal;
@@ -226,23 +232,34 @@ function resolveStore(
   if (options.store) {
     const store = options.store;
     if (store.durable !== (store.kind === 'durable')) {
-      throw new ApiRateLimitError(
+      const error = new ApiRateLimitError(
         'Shared rate-limit store declaration is inconsistent; refusing it.',
         503,
         'API_RATE_LIMIT_STORE_UNAVAILABLE'
       );
+      void alertOnQuotaStoreFailure(
+        { operation: 'shared-quota-resolve', error },
+        options.alertDispatcher
+      );
+      throw error;
     }
     if (env.NODE_ENV === 'production' && !store.durable) {
-      throw new ApiRateLimitError(
+      const error = new ApiRateLimitError(
         'Durable shared rate-limit store is not configured; guarded API routes fail closed in production.',
         503,
         'API_RATE_LIMIT_STORE_UNAVAILABLE'
       );
+      void alertOnQuotaStoreFailure(
+        { operation: 'shared-quota-resolve', error },
+        options.alertDispatcher
+      );
+      throw error;
     }
     return store;
   }
   try {
-    return resolveSharedQuotaStore({ env });
+    // Resolver failures alert inside resolveSharedQuotaStore.
+    return resolveSharedQuotaStore({ env, alertDispatcher: options.alertDispatcher });
   } catch (error) {
     if (error instanceof SharedQuotaStoreUnavailableError) {
       throw new ApiRateLimitError(
@@ -313,6 +330,12 @@ export async function enforceApiRateLimit(
       );
     }
     if (error instanceof SharedQuotaStoreUnavailableError) {
+      // Same operation/dedupe key the file store uses, so a failure it
+      // already alerted is cooldown-suppressed here, not double-counted.
+      await alertOnQuotaStoreFailure(
+        { operation: 'shared-quota-acquire', error },
+        options.alertDispatcher
+      );
       throw new ApiRateLimitError(
         'Shared rate-limit store is unavailable; guarded API routes fail closed.',
         503,
@@ -329,6 +352,11 @@ export async function enforceApiRateLimit(
     if (error instanceof ApiRateLimitError) throw error;
     // Unknown store failures must not become an unguarded pass, and their
     // messages may contain backend detail that must not reach callers.
+    // Alert name/code only at this swallow boundary, then fail closed.
+    await alertOnQuotaStoreFailure(
+      { operation: 'shared-quota-acquire', error },
+      options.alertDispatcher
+    );
     throw new ApiRateLimitError(
       'Shared rate-limit store is unavailable; guarded API routes fail closed.',
       503,
