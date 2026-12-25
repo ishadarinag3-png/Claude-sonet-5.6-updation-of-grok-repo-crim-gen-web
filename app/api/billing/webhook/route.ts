@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { NextResponse } from 'next/server';
 import { INITIAL_BILLING_STATE, type BillingState } from '@/lib/commercial/billing-state-machine';
 import { resolveCommercialMode } from '@/lib/commercial/plans';
@@ -22,7 +23,7 @@ const sandboxStates = new Map<string, BillingState>();
 const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
 const MAX_SANDBOX_SUBSCRIPTIONS = 10_000;
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const { mode } = resolveCommercialMode();
   if (mode !== 'sandbox') {
     return NextResponse.json(
@@ -80,4 +81,11 @@ export async function POST(request: Request) {
     sandbox: true,
     entitlementGranted: false,
   });
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

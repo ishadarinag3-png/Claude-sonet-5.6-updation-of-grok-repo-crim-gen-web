@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -28,7 +29,7 @@ const EvaluatePayloadSchema = z.object({
   fileData: z.unknown().optional(),
 });
 
-export async function GET() {
+async function handleGET() {
   // Returns ONLY public scenario metadata (never answer keys or unreleased branches)
   return NextResponse.json(
     {
@@ -45,7 +46,7 @@ export async function GET() {
   );
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const contentType = req.headers.get('content-type') || '';
     if (contentType.includes('multipart/form-data')) {
@@ -100,4 +101,15 @@ export async function POST(req: NextRequest) {
       { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET());
+}
+
+export async function POST(req: NextRequest) {
+  return withApiRateLimit(req, {}, () => handlePOST(req));
 }

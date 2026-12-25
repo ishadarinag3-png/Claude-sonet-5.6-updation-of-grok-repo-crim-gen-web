@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -30,7 +31,7 @@ const VALID_RECORD_TYPES: readonly OfflineStorageRecordType[] = [
   'case_file_note',
 ];
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const q = searchParams.get('q') ?? '';
   const rawDomain = searchParams.get('domain') ?? 'all';
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
   );
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
     const parsed = await readJsonObject(request);
@@ -254,4 +255,15 @@ export async function POST(request: NextRequest) {
     },
     { status: 422, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handleGET(request));
+}
+
+export async function POST(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

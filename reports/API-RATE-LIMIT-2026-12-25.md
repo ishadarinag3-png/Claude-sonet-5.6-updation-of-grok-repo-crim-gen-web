@@ -46,3 +46,34 @@ Level A 0, verified phases 0/65.
 - Streaming handlers release the concurrency lease when the handler
   returns; such routes should use `enforceApiRateLimit` +
   `deferUntilSettled` directly.
+
+## Migration completed (infra-ratelimit2, canonical `2153ca0`)
+
+Exact inventory: **42 API routes = 36 guarded + 5 AI + 1 exempt**.
+
+- Guarded (36): the 2 representative routes above plus 34 migrated in this
+  slice — advanced-legal-tutor, advocate-diary, bilingual-audio-parity,
+  billing/checkout (billing policy), billing/webhook (webhook policy, guard
+  before signature/body work), chamber-workspace, court-workflows,
+  courtroom-simulator, daily-judgments/intake (auth), drafting-studio,
+  fir-evidence-analysis, judgment-search (search), legal-digests,
+  legal-verification, me/entitlements (auth), owner-plan (auth),
+  phase11–phase19 subject routes (9), practice/evaluate, practice-hub,
+  practice-tutor, precedent-intelligence, punjab-legal-updates,
+  punjab-practice-bulletin, release-readiness, statutory-comparison,
+  verification-audit. Every exported GET/POST handler is wrapped by
+  `withApiRateLimit` before handler work; GET handlers that took no request
+  now receive it solely for guard classification/identity.
+- AI (5, general guard refused by design): ai/analyze-doc,
+  ai/deep-research, ai/diagram-layers, ai/semantic-search, ai/tutor — these
+  keep the entitlement/credit AI route guard only.
+- Exempt (1): health GET/HEAD liveness probe.
+- Identity remains trusted-proxy IP (hashed) or dev/test anon bucket;
+  verified-uid identity is not yet passed by authenticated routes, so
+  authenticated callers share the IP bucket until that wiring lands.
+- Production consequence, unchanged and deliberate: **all 36 guarded routes
+  fail closed 503 in production** until a durable shared store adapter and
+  trusted-proxy configuration land. No deployment, payments/external AI
+  OFF, rules undeployed, Gate 0 open, Level A 0, phases 0/65 verified.
+- Inventory is locked by `tests/unit/infra-ratelimit2.test.ts`: adding a
+  route without the guard (or guarding an AI/health route) fails tests.

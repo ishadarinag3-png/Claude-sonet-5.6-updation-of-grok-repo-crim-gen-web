@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { NextResponse } from 'next/server';
 import {
   PaymentDisabledError,
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * In explicit sandbox mode it returns a fake session that grants nothing;
  * entitlement could only ever follow a verified webhook.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const { mode } = resolveCommercialMode();
   if (mode !== 'sandbox') {
     return NextResponse.json(
@@ -64,4 +65,11 @@ export async function POST(request: Request) {
     }
     throw error;
   }
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

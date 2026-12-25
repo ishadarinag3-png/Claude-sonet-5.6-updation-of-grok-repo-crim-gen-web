@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { ACADEMY_IDENTITY } from '@/lib/env';
@@ -61,7 +62,7 @@ const IntakeRequestSchema = z.discriminatedUnion('action', [
   }),
 ]);
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const caller = await requireVerifiedAiCaller(req);
     if (caller.email.toLowerCase() !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase()) {
@@ -115,4 +116,11 @@ export async function POST(req: NextRequest) {
     if (guardRes) return guardRes;
     return jsonNoStore({ error: 'Unexpected intake verification error.' }, { status: 500 });
   }
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function POST(req: NextRequest) {
+  return withApiRateLimit(req, {}, () => handlePOST(req));
 }

@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { ownerGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -17,7 +18,7 @@ import {
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const denied = await ownerGate(request); if (denied) return denied;
   let body: Record<string, unknown>;
   try {
@@ -84,4 +85,11 @@ export async function POST(request: NextRequest) {
     { ok: false, errors: ['Unknown verification action.'] },
     { status: 400, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function POST(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

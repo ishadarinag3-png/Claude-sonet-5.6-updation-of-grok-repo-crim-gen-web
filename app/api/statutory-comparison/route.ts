@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { ownerGate } from '@/lib/professional-gate.server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -19,7 +20,7 @@ const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 const VALID_AXES = new Set<StatuteAxis | 'all'>(['all', 'ipc-bns', 'crpc-bnss', 'iea-bsa']);
 const VALID_DIRECTIONS = new Set<LookupDirection>(['both', 'legacy-to-new', 'new-to-legacy']);
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get('q') || '').slice(0, 120);
   const rawAxis = (searchParams.get('axis') || 'all') as StatuteAxis | 'all';
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
   );
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
     body = (await readJsonObject(request)) as Record<string, unknown>;
@@ -118,4 +119,15 @@ export async function POST(request: NextRequest) {
     { ok: true, editorialStage, correspondence },
     { status: 200, headers: NO_STORE_HEADERS }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handleGET(request));
+}
+
+export async function POST(request: NextRequest) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

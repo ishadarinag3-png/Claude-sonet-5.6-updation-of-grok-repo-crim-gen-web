@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { ownerGate } from '@/lib/professional-gate.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextResponse } from 'next/server';
@@ -12,7 +13,7 @@ import type { LanguageMode } from '@/lib/legal-data';
 
 const VALID_LANGUAGES: readonly LanguageMode[] = ['en', 'pa', 'hi', 'bilingual'];
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const { searchParams } = new URL(request.url);
   const compileId = searchParams.get('compile');
 
@@ -80,7 +81,7 @@ interface BulletinPostBody {
   filingReady?: boolean;
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   let body: BulletinPostBody;
   try {
     body = (await readJsonObject(request)) as unknown as BulletinPostBody;
@@ -156,4 +157,15 @@ export async function POST(request: Request) {
     { ok: false, filingReady: false, errors: ['Unsupported action. Use "evaluate_transition" or "compile_brief".'] },
     { status: 422, headers: { 'Cache-Control': 'no-store' } }
   );
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(request: Request) {
+  return withApiRateLimit(request, {}, () => handleGET(request));
+}
+
+export async function POST(request: Request) {
+  return withApiRateLimit(request, {}, () => handlePOST(request));
 }

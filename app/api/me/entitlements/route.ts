@@ -1,3 +1,4 @@
+import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { NextRequest } from 'next/server';
 import {
   guardErrorToResponse,
@@ -11,7 +12,7 @@ import { resolveCommercialMode } from '@/lib/commercial/plans';
  * Returns the caller's own entitlement snapshot for UI paywall rendering.
  * Read-only; grants nothing. In preview mode non-owners resolve to free.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   try {
     const caller = await requireVerifiedAiCaller(req);
     const snapshot = await resolveEntitlementForCaller(caller);
@@ -27,4 +28,11 @@ export async function GET(req: NextRequest) {
     if (guardResponse) return guardResponse;
     return jsonNoStore({ error: 'Unable to resolve entitlements.' }, { status: 503 });
   }
+}
+
+// Rate-limit guard wraps every exported handler before handler work
+// (lib/api-rate-limit.server.ts; production fails closed without a
+// durable shared store / trusted proxy identity).
+export async function GET(req: NextRequest) {
+  return withApiRateLimit(req, {}, () => handleGET(req));
 }
