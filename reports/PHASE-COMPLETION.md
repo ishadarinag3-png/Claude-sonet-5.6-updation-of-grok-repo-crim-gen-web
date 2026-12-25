@@ -26,3 +26,7 @@ infrastructure 6/65, blocked 3/65, not implemented 1/65. Infrastructure
 subsystem scores (61.8/100 implemented, 36.2/100 subsystem-verified) and
 commercial gates (0/12 closed) are in `reports/INFRASTRUCTURE-SCORECARD.md`
 and must not be blended into phase verification. Unit 856/856 at `421e3b6`.
+
+## Scorecard refresh 2026-12-25 at 3c1e676
+
+Verified phases 0/65 = 0%. Infrastructure implemented 66.8/100, subsystem-verified 40.0/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed. See INFRASTRUCTURE-SCORECARD.md.

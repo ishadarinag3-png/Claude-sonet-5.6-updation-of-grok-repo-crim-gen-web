@@ -36,3 +36,7 @@ phases headline 0/65**, commercial launch gates **0/12** on frozen list
 `CLPA-LAUNCH-GATES-2026-12-25 v1`, content counted separately with Level A
 0. Unit 856/856. No deployment, live payment, paid provisioning or public
 legal publication is claimed.
+
+## Scorecard refresh 2026-12-25 at 3c1e676
+
+Verified phases 0/65 = 0%. Infrastructure implemented 66.8/100, subsystem-verified 40.0/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed. See INFRASTRUCTURE-SCORECARD.md.
