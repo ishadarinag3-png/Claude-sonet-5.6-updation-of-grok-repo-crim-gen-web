@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test tests/unit",
     "test:smoke": "bun test tests/integration",
+    "test:integration:production": "node scripts/run-production-integration.mjs",
     "clean": "next clean",
     "test:security": "bun test tests/security",
     "check:deps": "node scripts/check-dependencies.mjs",

@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 
 /**
  * Shared quota / concurrency lease store boundary (server-only).
@@ -10,10 +13,13 @@ import net from 'node:net';
  * lib/ai-route-guard.server.ts keeps quota buckets and concurrency leases
  * in per-process Maps, so N instances multiply every limit by N.
  *
- * No durable adapter is wired yet: there is no Admin SDK credential, no
- * live Firebase/Redis access and no rules deployment in this repo, and
- * payments / external AI remain OFF. Production external AI is already
- * refused at startup (lib/env.ts) until the durable stores land.
+ * No commercial durable adapter is wired yet: there is no Admin SDK
+ * credential, no live Firebase/Redis access and no rules deployment in
+ * this repo, and payments / external AI remain OFF. Production external
+ * AI is already refused at startup (lib/env.ts) until the durable stores
+ * land. The one exception is the single-host file-backed store below,
+ * resolvable only for the local production-integration harness with every
+ * opt-in present (allow flag + temp-dir state file + loopback bind).
  *
  * Fail-closed contract (mirrors ./durable-store.server.ts):
  * - Production NEVER uses the in-memory store. Resolving a store in
@@ -347,6 +353,279 @@ export class InMemorySharedQuotaStore implements SharedQuotaStore {
   }
 }
 
+/**
+ * File-backed durable shared quota store — LOCAL INTEGRATION HARNESS ONLY.
+ *
+ * Why it exists: production integration tests run the real production build,
+ * whose fail-closed guard requires a durable shared store. This store is
+ * genuinely durable on one host (state persisted to a JSON file with
+ * fsync + atomic rename, serialised by an in-process queue and a
+ * cross-process lock directory, quota/lease semantics identical to the
+ * in-memory store, corrupt state fails closed 503 and never resets quota).
+ * It is NOT a commercial production backend: it does not span hosts, so
+ * multi-instance deployment still requires Firestore/Redis. Resolution
+ * therefore demands every integration opt-in at once (see
+ * resolveFileStoreForIntegration): explicit allow flag, state file under
+ * the OS temp dir, and a loopback bind hostname. Missing any one, the
+ * production 503 stands — the guard is not weakened for real deployments.
+ */
+interface FileQuotaState {
+  version: 1;
+  quota: Record<string, { timestamps: number[]; expiresAt: number }>;
+  concurrency: Record<string, { leaseIds: string[]; expiresAt: number }>;
+  leases: Record<string, string>;
+}
+
+const fileStoreQueues = new Map<string, Promise<unknown>>();
+const fileStoreInstances = new Map<string, FileSharedQuotaStore>();
+
+export class FileSharedQuotaStore implements SharedQuotaStore {
+  readonly kind = 'durable' as const;
+  readonly durable = true;
+  private readonly file: string;
+
+  constructor(file: string) {
+    if (!path.isAbsolute(file)) {
+      throw new SharedQuotaStoreUnavailableError(
+        'File shared quota store requires an absolute state file path.'
+      );
+    }
+    this.file = file;
+  }
+
+  private async withLock<T>(work: () => T): Promise<T> {
+    const previous = fileStoreQueues.get(this.file) ?? Promise.resolve();
+    let releaseQueue!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseQueue = resolve; });
+    fileStoreQueues.set(this.file, previous.then(() => gate));
+    await previous.catch(() => {});
+    const lockDir = `${this.file}.lock`;
+    const deadline = Date.now() + 5_000;
+    for (;;) {
+      try {
+        fs.mkdirSync(lockDir);
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw unavailable();
+        try {
+          if (Date.now() - fs.statSync(lockDir).mtimeMs > 30_000) {
+            fs.rmdirSync(lockDir);
+            continue;
+          }
+        } catch { /* lock vanished; retry */ }
+        if (Date.now() > deadline) throw unavailable();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    }
+    try {
+      return work();
+    } finally {
+      try { fs.rmdirSync(lockDir); } catch { /* already gone */ }
+      releaseQueue();
+    }
+  }
+
+  private load(): FileQuotaState {
+    let raw: string;
+    try {
+      raw = fs.readFileSync(this.file, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return { version: 1, quota: {}, concurrency: {}, leases: {} };
+      }
+      throw unavailable();
+    }
+    try {
+      const parsed = JSON.parse(raw) as FileQuotaState;
+      if (
+        parsed.version !== 1 ||
+        typeof parsed.quota !== 'object' || parsed.quota === null ||
+        typeof parsed.concurrency !== 'object' || parsed.concurrency === null ||
+        typeof parsed.leases !== 'object' || parsed.leases === null
+      ) throw new Error('shape');
+      return parsed;
+    } catch {
+      // Corrupt durable state must never silently reset quota.
+      throw unavailable();
+    }
+  }
+
+  private persist(state: FileQuotaState): void {
+    const tmp = `${this.file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+    try {
+      const fd = fs.openSync(tmp, 'w', 0o600);
+      try {
+        fs.writeFileSync(fd, JSON.stringify(state));
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(tmp, this.file);
+      const dirFd = fs.openSync(path.dirname(this.file), 'r');
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    } catch {
+      try { fs.unlinkSync(tmp); } catch { /* absent */ }
+      throw unavailable();
+    }
+  }
+
+  async acquire(request: SharedQuotaAcquireRequest): Promise<SharedQuotaLeaseHandle> {
+    const { ipKey, concurrencyTtlMs, nowMs } = validateRequest(request);
+    return this.withLock(() => {
+      const state = this.load();
+      for (const [key, entry] of Object.entries(state.concurrency)) {
+        if (entry.expiresAt <= nowMs) {
+          for (const id of entry.leaseIds) delete state.leases[id];
+          delete state.concurrency[key];
+        }
+      }
+      const concKey = `${request.routeKey}:conc:${request.uid}`;
+      const current = state.concurrency[concKey];
+      if ((current?.leaseIds.length ?? 0) >= request.maxConcurrentPerUser) {
+        throw new SharedQuotaLimitError(
+          'You already have an active AI request in progress for this tool. Please wait for it to finish.',
+          5
+        );
+      }
+      const check = (key: string, max: number): number => {
+        const bucket = state.quota[key];
+        if (!bucket) return 0;
+        bucket.timestamps = bucket.timestamps.filter((ts) => ts > nowMs - request.windowMs);
+        if (bucket.timestamps.length === 0) { delete state.quota[key]; return 0; }
+        return bucket.timestamps.length >= max
+          ? Math.ceil(Math.max(1000, (bucket.timestamps[0] ?? nowMs) + request.windowMs - nowMs) / 1000)
+          : 0;
+      };
+      const uidKey = `${request.routeKey}:uid:${request.uid}`;
+      const uidRetry = check(uidKey, request.maxRequestsPerWindow);
+      if (uidRetry) {
+        throw new SharedQuotaLimitError(
+          `Rate limit reached for this AI tool. Please wait ${uidRetry}s before retrying.`,
+          uidRetry
+        );
+      }
+      if (ipKey) {
+        const ipLimit = Math.max(request.maxRequestsPerWindow * 3, request.maxRequestsPerWindow + 5);
+        const ipRetry = check(ipKey, ipLimit);
+        if (ipRetry) {
+          throw new SharedQuotaLimitError(
+            `Network rate limit reached for this AI tool. Please wait ${ipRetry}s.`,
+            ipRetry
+          );
+        }
+      }
+      const newQuotaKeys = (state.quota[uidKey] ? 0 : 1) + (ipKey && !state.quota[ipKey] ? 1 : 0);
+      if (Object.keys(state.quota).length + newQuotaKeys > SHARED_QUOTA_STORE_MAX_KEYS ||
+          (!current && Object.keys(state.concurrency).length + 1 > SHARED_QUOTA_STORE_MAX_KEYS)) {
+        throw new SharedQuotaLimitError(
+          'AI request capacity is temporarily full. Please retry shortly.', 30
+        );
+      }
+      const commit = (key: string) => {
+        const bucket = state.quota[key] ?? { timestamps: [], expiresAt: 0 };
+        bucket.timestamps.push(nowMs);
+        bucket.expiresAt = nowMs + request.windowMs;
+        state.quota[key] = bucket;
+      };
+      commit(uidKey);
+      if (ipKey) commit(ipKey);
+      const leaseId = crypto.randomUUID();
+      const expiresAtMs = nowMs + concurrencyTtlMs;
+      if (current) {
+        current.leaseIds.push(leaseId);
+        current.expiresAt = Math.max(current.expiresAt, expiresAtMs);
+      } else {
+        state.concurrency[concKey] = { leaseIds: [leaseId], expiresAt: expiresAtMs };
+      }
+      state.leases[leaseId] = concKey;
+      this.persist(state);
+
+      let released = false;
+      let deferred = false;
+      const doRelease = async (): Promise<void> => {
+        if (released) return;
+        released = true;
+        await this.release(leaseId);
+      };
+      return {
+        leaseId,
+        expiresAtMs,
+        release: async () => { if (!deferred) await doRelease(); },
+        deferUntilSettled: (work, graceMs = 60_000) => {
+          if (released || deferred) return;
+          deferred = true;
+          const timer = setTimeout(() => void doRelease(), Math.max(0, graceMs));
+          timer.unref?.();
+          const settle = () => { clearTimeout(timer); void doRelease(); };
+          work.then(settle, settle);
+        },
+      };
+    });
+  }
+
+  async release(leaseId: string): Promise<void> {
+    await this.withLock(() => {
+      const state = this.load();
+      const concKey = state.leases[leaseId];
+      if (!concKey) return;
+      delete state.leases[leaseId];
+      const active = state.concurrency[concKey];
+      if (active) {
+        active.leaseIds = active.leaseIds.filter((id) => id !== leaseId);
+        if (active.leaseIds.length === 0) delete state.concurrency[concKey];
+      }
+      this.persist(state);
+    });
+  }
+}
+
+function unavailable(): SharedQuotaStoreUnavailableError {
+  return new SharedQuotaStoreUnavailableError(
+    'File shared quota store state is unavailable or corrupt; failing closed.'
+  );
+}
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
+
+/**
+ * Resolve the file store only for the local production-integration harness.
+ * Returns null when CLPA_SHARED_QUOTA_STORE does not name 'file'; throws
+ * 503 when it does but any integration opt-in is missing, so a partial
+ * configuration can never silently fall back to in-memory state.
+ */
+function resolveFileStoreForIntegration(
+  env: Record<string, string | undefined>
+): SharedQuotaStore | null {
+  if (env.CLPA_SHARED_QUOTA_STORE !== 'file') return null;
+  const file = env.CLPA_SHARED_QUOTA_STORE_FILE ?? '';
+  const host = env.CLPA_HOST ?? env.HOSTNAME ?? '';
+  let underTmp = false;
+  if (path.isAbsolute(file)) {
+    try {
+      const tmp = fs.realpathSync(os.tmpdir());
+      const dir = fs.realpathSync(path.dirname(file));
+      underTmp = dir === tmp || dir.startsWith(`${tmp}${path.sep}`);
+    } catch { underTmp = false; }
+  }
+  if (
+    env.CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION !== 'true' ||
+    !underTmp ||
+    !LOOPBACK_HOSTS.has(host)
+  ) {
+    throw new SharedQuotaStoreUnavailableError(
+      'File shared quota store is integration-harness only: it requires ' +
+      'CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION=true, a state file under ' +
+      'the OS temp directory, and a loopback bind hostname. Refusing it.'
+    );
+  }
+  let instance = fileStoreInstances.get(file);
+  if (!instance) {
+    instance = new FileSharedQuotaStore(file);
+    fileStoreInstances.set(file, instance);
+  }
+  return instance;
+}
+
 export interface ResolveSharedQuotaStoreOptions {
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
@@ -377,6 +656,8 @@ export function resolveSharedQuotaStore(
     }
     return options.durableStore;
   }
+  const fileStore = resolveFileStoreForIntegration(env);
+  if (fileStore) return fileStore;
   if (env.NODE_ENV === 'production') {
     throw new SharedQuotaStoreUnavailableError(
       'Durable shared quota/concurrency lease store is not configured; AI quota paths fail closed in production. In-memory quota state is development/test only.'

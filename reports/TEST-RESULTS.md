@@ -501,3 +501,38 @@ indexing OFF; Bob 0 commits; no deployment, commercial coverage or
 launch claim. Production build + route budgets are verified at
 `9aa9028`; production integration is blocked by the fail-closed
 rate-limit identity/store boundary described above.
+
+## Production integration harness — 2026-12-25, branch `monkey/infra-integration-harness`
+
+Fixes the production-integration 503 block recorded above without weakening
+the fail-closed guard. `scripts/run-production-integration.mjs` (also
+`bun run test:integration:production`, and now used by CI) runs the real
+production standalone build on loopback behind a loopback trusted proxy
+that strips client-supplied forwarded headers and overwrites
+`X-Forwarded-For`/`X-Real-IP` with `127.0.0.1`
+(`CLPA_TRUST_PROXY_HEADERS=true`, hops=1), and injects a file-backed
+durable shared quota store (`FileSharedQuotaStore`: fsync + atomic rename,
+cross-process lock, identical quota/lease semantics, corrupt state fails
+closed 503) in a temp directory. Resolution demands every opt-in at once —
+`CLPA_SHARED_QUOTA_STORE=file`,
+`CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION=true`, state file under the OS
+temp dir, loopback bind hostname; missing any one, production still 503s.
+The file store is single-host integration infrastructure only: commercial
+multi-instance production still requires a Firestore/Redis adapter.
+
+| Check | Result | Exit |
+|---|---|---|
+| New harness unit tests (red first: missing module) | 7/7, incl. persistence across instances, identity-scoped release, corrupt-state 503, every missing opt-in 503 | 0 |
+| Full unit | **1066/1066**, 162 files | 0 |
+| Security | **7/7** | 0 |
+| Typecheck / targeted ESLint | pass | 0 |
+| Production build | compiled, 73/73 static pages (first attempt transient `next/font` loader failure, retry pass) | 0 |
+| **Production integration exact** (`node scripts/run-production-integration.mjs --port 3310`) | **116 pass / 0 fail, 29 files** (was 47/69) | 0 |
+| Guard still fail-closed direct | production server without harness config: guarded route 503 `API_RATE_LIMIT_IDENTITY_UNAVAILABLE`, also with spoofed `X-Forwarded-For` | — |
+
+Caveats unchanged: phases **0/65 verified**; launch gates **0/12**;
+Gate 0 open; **Level A 0**; pilot corpus not integrated;
+**payments and external AI OFF**; Firestore **rules undeployed**;
+indexing OFF; Bob 0 commits; no deployment, commercial coverage or
+launch claim. Production integration is now verified through the harness;
+emulator/rules proof, axe and Lighthouse were not run in this slice.
