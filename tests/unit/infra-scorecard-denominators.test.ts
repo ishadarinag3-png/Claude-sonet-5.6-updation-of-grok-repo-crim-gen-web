@@ -22,8 +22,15 @@ describe('infrastructure scorecard exact denominators', () => {
     const rows = [...subsystemSection.matchAll(/^\| [^|]+ \| (\d+) \| \d+% \| \d+% \|/gm)];
     assert.equal(rows.length, 12);
     assert.equal(rows.reduce((sum, row) => sum + Number(row[1]), 0), 100);
-    assert.ok(scorecard.includes('72.5/100'));
-    assert.ok(scorecard.includes('46.1/100'));
+    assert.ok(scorecard.includes('74.3/100'));
+    assert.ok(scorecard.includes('47.4/100'));
+    assert.ok(scorecard.includes('internal estimate'));
+    assert.ok(scorecard.includes('Scorecard method v1'));
+    assert.ok(scorecard.includes('not frozen before first scoring'));
+    assert.ok(scorecard.includes('Never shorten subsystem-verified'));
+    assert.ok(scorecard.includes('Mapping to the 65 phases'));
+    assert.ok(scorecard.includes('1232/1232'));
+    assert.ok(scorecard.includes('116/116 at `b7134da`'));
   });
 
   it('phase distribution denominator is 65 and content stays separate', () => {

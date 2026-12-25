@@ -29,3 +29,7 @@ Verified phases 0/65 = 0%. Infrastructure implemented 71.2/100, subsystem-verifi
 ## Scorecard refresh 2026-12-25 at b7134da
 
 Verified phases 0/65 = 0%. Infrastructure implemented 72.5/100, subsystem-verified 46.1/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Unit 1066/1066, production integration 116/116. Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard method v1 refresh 2026-12-25 at 1adb852
+
+Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 74.3/100, subsystem-verified 47.4/100 — internal estimates under method v1 frozen prospectively in INFRASTRUCTURE-SCORECARD.md; prior 72.5/46.1 at b7134da were internal estimates, weights not frozen before first scoring. Unit 1232/1232 at 1adb852; production integration 116/116 at b7134da via harness, not re-run at 1adb852. Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
