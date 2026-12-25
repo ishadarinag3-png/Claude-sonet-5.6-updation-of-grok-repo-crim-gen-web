@@ -9,7 +9,14 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   // Allow access to remote image placeholder.
+  experimental: {
+    // 79 files import lucide-react; keep icon imports tree-shaken per route.
+    optimizePackageImports: ['lucide-react'],
+  },
   images: {
+    // Modern formats first: Roman artwork JPEGs are ~800-970 kB sources;
+    // AVIF/WebP derivatives cut mobile image bytes materially.
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',

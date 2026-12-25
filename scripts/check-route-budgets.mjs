@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+/**
+ * Guest-route First Load JS budgets (gzip kB), enforced after `next build`.
+ *
+ * Why: every route wraps in the root AcademyProvider/AppShell, so one
+ * static heavy import silently inflates all guest pages on mobile. This
+ * gate reads .next/app-build-manifest.json, sums gzip size of the JS
+ * chunks each route loads initially, and fails if a route exceeds budget.
+ *
+ * Budgets are a ratchet. Baseline at canonical c3de13e (2026-12-25),
+ * gzip kB: home 379, pricing 339, judgments 416, courses 351,
+ * judgment-search 388, daily-judgments 361. After lazy Firebase in the
+ * root provider: home 197, pricing 157, judgment-search 206; judgments
+ * 418, courses 353, daily-judgments 363 (those page components still
+ * static-import Firestore themselves — next slimming target; +2 kB is
+ * the provider loader). Budgets below = measured + ~5% headroom. Lower
+ * them when routes slim down; raising one needs a named reason.
+ */
+import { readFileSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
+
+const BUDGETS_GZIP_KB = {
+  '/page': 210,
+  '/pricing/page': 165,
+  '/judgments/page': 430,
+  '/courses/page': 365,
+  '/judgment-search/page': 215,
+  '/daily-judgments/page': 375,
+};
+
+const nextDir = join(process.cwd(), '.next');
+const manifestPath = join(nextDir, 'app-build-manifest.json');
+if (!existsSync(manifestPath)) {
+  console.error('Route budgets: .next/app-build-manifest.json missing — run `bun run build` first.');
+  process.exit(1);
+}
+
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+let failed = false;
+
+for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
+  const files = (manifest.pages?.[route] ?? []).filter((f) => f.endsWith('.js'));
+  if (files.length === 0) {
+    console.error(`Route budgets: ${route} not found in build manifest`);
+    failed = true;
+    continue;
+  }
+  let gzipBytes = 0;
+  for (const file of files) {
+    gzipBytes += gzipSync(readFileSync(join(nextDir, file))).length;
+  }
+  const gzipKb = Math.round(gzipBytes / 1024);
+  const status = gzipKb <= budgetKb ? 'OK  ' : 'OVER';
+  if (gzipKb > budgetKb) failed = true;
+  console.log(`${status} ${route} gzip ${gzipKb} kB / budget ${budgetKb} kB (${files.length} chunks)`);
+}
+
+if (failed) {
+  console.error('Route budgets exceeded. Code-split the heavy import or justify a budget raise.');
+  process.exit(1);
+}
+console.log('Route budgets: all guest routes within budget.');
