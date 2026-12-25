@@ -1,20 +1,27 @@
 import { createHash } from 'node:crypto';
-import { redactForLogging } from './observability.server';
+import {
+  createObservabilityLogger,
+  redactForLogging,
+  type ObservabilityLogger,
+} from './observability.server';
 import type { OpsHealth } from './ops-health.server';
 
 /**
- * Ops alerting interface. No live provider is wired and none can be
- * enabled from the environment: naming a provider (PagerDuty, Slack,
+ * Ops alerting interface, wired fail-closed into the health route and
+ * the API observability wrapper. No live provider is wired and none can
+ * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
- * and sending stays OFF, mirroring observability. The only destination
- * is a caller-supplied local sink (in-memory in tests, a structured log
- * line in-process); with no sink the dispatcher is a no-send. Every
+ * and external sending stays OFF, mirroring observability. The only
+ * destination is a local sink (in-memory in tests, one structured
+ * `ops.alert` log line in-process by default); with the local log
+ * silenced (CLPA_ALERT_LOG=off) the dispatcher is a no-send. Every
  * payload is redacted with the observability redactor before a sink sees
  * it, repeats are deduped inside a cooldown window (severity escalation
- * bypasses it), and a failing sink never throws into request handling.
- * Wiring a real provider needs owner approval, a retention agreement
- * and a separate reviewed change; payments/external AI stay OFF, Gate 0
- * stays open and Level A stays 0 regardless of alerting configuration.
+ * bypasses it), and a failing sink or dispatcher never throws into
+ * request handling. Wiring a real provider needs owner approval, a
+ * retention agreement and a separate reviewed change; payments/external
+ * AI stay OFF, Gate 0 stays open and Level A stays 0 regardless of
+ * alerting configuration.
  */
 
 export type AlertSeverity = 'info' | 'warning' | 'critical';
@@ -390,4 +397,151 @@ export function buildHealthDegradationAlert(health: OpsHealth): AlertInput | nul
       checkedAt: health.checkedAt,
     },
   };
+}
+
+// --- Wiring: default local dispatcher + call-site helpers ---
+//
+// Call sites (health route, API observability wrapper) go through these
+// helpers so provider-OFF / no-external-send semantics, redaction and
+// cooldown dedupe cannot be bypassed by a direct sink or network call.
+
+/**
+ * Local structured-log sink: one `ops.alert` line via the privacy-safe
+ * observability logger (itself provider-OFF). Severity maps to log
+ * level; context is coarse gate/record metadata plus the already
+ * redacted alert context — never headers, bodies, UIDs or IPs.
+ */
+export function createLogAlertSink(
+  logger: ObservabilityLogger = createObservabilityLogger()
+): AlertSink {
+  return {
+    send(record: AlertRecord) {
+      const context: Record<string, unknown> = {
+        signal: record.signal,
+        severity: record.severity,
+        routes: record.routes,
+        fingerprint: record.fingerprint,
+        dedupeKey: record.dedupeKey,
+        suppressedSinceLast: record.suppressedSinceLast,
+        provider: record.provider,
+        externalSendingEnabled: record.externalSendingEnabled,
+      };
+      if (record.context !== undefined) context.alertContext = record.context;
+      if (record.error !== undefined) context.alertError = record.error;
+      const level =
+        record.severity === 'critical'
+          ? 'error'
+          : record.severity === 'warning'
+            ? 'warn'
+            : 'info';
+      logger[level]('ops.alert', record.message, { context });
+    },
+  };
+}
+
+/**
+ * Default dispatcher for production call sites. Provider stays OFF even
+ * if the environment names one; the only sink is the local structured
+ * log, quiet under NODE_ENV=test / CLPA_OBSERVABILITY_LOG=off, and
+ * removed entirely (fail-closed no-send) under CLPA_ALERT_LOG=off.
+ */
+export function createDefaultAlertDispatcher(
+  env: Record<string, string | undefined> = process.env
+): AlertDispatcher {
+  resolveAlertingConfig(env);
+  if ((env.CLPA_ALERT_LOG ?? '').trim().toLowerCase() === 'off') {
+    return createAlertDispatcher({ env });
+  }
+  const quiet =
+    env.NODE_ENV === 'test' ||
+    (env.CLPA_OBSERVABILITY_LOG ?? '').trim().toLowerCase() === 'off';
+  const logger = createObservabilityLogger(
+    quiet ? { env, sink: () => {} } : { env }
+  );
+  return createAlertDispatcher({ env, sink: createLogAlertSink(logger) });
+}
+
+let defaultDispatcher: AlertDispatcher | null = null;
+
+/** Process-wide default dispatcher (shared cooldown across call sites). */
+export function getDefaultAlertDispatcher(): AlertDispatcher {
+  if (!defaultDispatcher) {
+    defaultDispatcher = createDefaultAlertDispatcher();
+  }
+  return defaultDispatcher;
+}
+
+/** Test isolation only: drops the cached default dispatcher's cooldown. */
+export function resetDefaultAlertDispatcherForTests(): void {
+  defaultDispatcher = null;
+}
+
+/**
+ * Dispatch that can never break the caller: a throwing dispatcher is
+ * swallowed and reported as null, so alerting failure neither changes
+ * a response nor masks the handler error that triggered the alert.
+ */
+export async function dispatchOpsAlert(
+  input: AlertInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatcher.dispatch(input);
+  } catch {
+    return null;
+  }
+}
+
+/** Health-route call site: silent when serving-ready, else critical. */
+export async function alertOnHealthDegradation(
+  health: OpsHealth,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  const alert = buildHealthDegradationAlert(health);
+  if (!alert) return null;
+  return dispatchOpsAlert(alert, dispatcher);
+}
+
+export interface ApiServerErrorInput {
+  method: string;
+  /** Pathname only — callers must never pass a query string. */
+  pathname: string;
+  status?: number;
+  threw?: boolean;
+}
+
+/**
+ * Generic alert for API 5xx responses (warning) and handler throws
+ * (critical). Client errors (4xx) and successes build no alert; auth
+ * spikes have their own signal/tracker and are not inferred here.
+ */
+export function buildApiServerErrorAlert(
+  input: ApiServerErrorInput
+): AlertInput | null {
+  const threw = input.threw === true;
+  if (!threw && (input.status === undefined || input.status < 500)) {
+    return null;
+  }
+  const method = (input.method || 'GET').toUpperCase().slice(0, 16);
+  const pathname = input.pathname || '/api/unknown';
+  return {
+    signal: 'generic',
+    severity: threw ? 'critical' : 'warning',
+    message: threw
+      ? `API handler threw for ${method} ${pathname}.`
+      : `API request completed with server error ${input.status} for ${method} ${pathname}.`,
+    dedupeKey: `api-server-error:${method}:${pathname}:${threw ? 'threw' : input.status}`,
+    context: threw
+      ? { method, pathname, threw: true }
+      : { method, pathname, status: input.status },
+  };
+}
+
+export async function alertOnApiServerError(
+  input: ApiServerErrorInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  const alert = buildApiServerErrorAlert(input);
+  if (!alert) return null;
+  return dispatchOpsAlert(alert, dispatcher);
 }
