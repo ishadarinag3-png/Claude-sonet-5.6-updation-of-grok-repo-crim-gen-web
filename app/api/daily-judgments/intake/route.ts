@@ -1,4 +1,4 @@
-import { withApiRateLimit } from '@/lib/api-rate-limit.server';
+import { withVerifiedUidApiRateLimit } from '@/lib/authenticated-api-rate-limit.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { ACADEMY_IDENTITY } from '@/lib/env';
@@ -7,7 +7,7 @@ import {
   jsonNoStore,
   assertJsonContentType,
   readBoundedRequestBytes,
-  requireVerifiedAiCaller,
+  type VerifiedAiCaller,
 } from '@/lib/ai-route-guard.server';
 import {
   normalizeIntakeEntrySync,
@@ -62,9 +62,8 @@ const IntakeRequestSchema = z.discriminatedUnion('action', [
   }),
 ]);
 
-async function handlePOST(req: NextRequest) {
+async function handlePOST(req: NextRequest, caller: VerifiedAiCaller) {
   try {
-    const caller = await requireVerifiedAiCaller(req);
     if (caller.email.toLowerCase() !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase()) {
       return jsonNoStore(
         { error: 'Only the verified Sole Owner may operate Daily Judgments intake tools.' },
@@ -118,9 +117,8 @@ async function handlePOST(req: NextRequest) {
   }
 }
 
-// Rate-limit guard wraps every exported handler before handler work
-// (lib/api-rate-limit.server.ts; production fails closed without a
-// durable shared store / trusted proxy identity).
+// Verified uid keys the rate limiter; production fails closed without a
+// durable shared store.
 export async function POST(req: NextRequest) {
-  return withApiRateLimit(req, {}, () => handlePOST(req));
+  return withVerifiedUidApiRateLimit(req, {}, (caller) => handlePOST(req, caller));
 }

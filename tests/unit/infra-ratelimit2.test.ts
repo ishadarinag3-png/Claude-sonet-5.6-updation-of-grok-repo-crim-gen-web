@@ -7,7 +7,8 @@ import { classifyApiRateLimit } from '../../lib/api-rate-limit.server';
 /**
  * Exact API route inventory for the rate-limit migration.
  * Every non-AI route except the exempt health probe must run its exported
- * handlers through withApiRateLimit before any handler work. AI routes keep
+ * handlers through withApiRateLimit (or its verified-uid wrapper for
+ * authenticated routes) before any handler work. AI routes keep
  * their own entitlement/credit guard and must NOT use the general guard.
  */
 function routeFiles(dir = 'app/api'): string[] {
@@ -38,21 +39,21 @@ describe('rate-limit migration inventory (infra-ratelimit2)', () => {
     for (const f of [...AI_ROUTES, ...EXEMPT_ROUTES]) assert.ok(all.includes(f), f);
   });
 
-  it('every guarded route imports and invokes withApiRateLimit per exported handler', () => {
+  it('every guarded route imports and invokes a rate-limit guard per exported handler', () => {
     const all = routeFiles();
     const guarded = all.filter((f) => !AI_ROUTES.includes(f) && !EXEMPT_ROUTES.includes(f));
     for (const file of guarded) {
       const src = readFileSync(file, 'utf8');
       assert.match(
         src,
-        /import \{ withApiRateLimit \} from '@\/lib\/api-rate-limit\.server';/,
-        `${file} must import withApiRateLimit`
+        /import \{ with(?:VerifiedUid)?ApiRateLimit \} from '@\/lib\/(?:authenticated-)?api-rate-limit\.server';/,
+        `${file} must import a rate-limit guard`
       );
       const handlers = [...src.matchAll(/^export async function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/gm)].map(
         (m) => m[1]
       );
       assert.ok(handlers.length >= 1, `${file} exports no handler`);
-      const invocations = (src.match(/withApiRateLimit\(/g) ?? []).length;
+      const invocations = (src.match(/with(?:VerifiedUid)?ApiRateLimit\(/g) ?? []).length;
       assert.equal(
         invocations,
         handlers.length,
