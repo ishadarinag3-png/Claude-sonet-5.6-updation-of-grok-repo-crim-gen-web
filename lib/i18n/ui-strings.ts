@@ -274,6 +274,24 @@ export interface UiStrings {
       reloadAcademy: string;
     };
   };
+  readingToolbar: {
+    displayModeSelectorAria: string;
+    themeShortLabels: {
+      classical: string;
+      imperial: string;
+      reading: string;
+    };
+    readingLanguageSelectorAria: string;
+    readingLanguage: string;
+    jurisdictionLine: string;
+    readingControlsLine: string;
+    focusedReadingActive: string;
+    readingColumnWidthAria: string;
+    widthNarrow: string;
+    widthStandard: string;
+    widthWide: string;
+    readingFontSizeAria: string;
+  };
 }
 
 const EN_STRINGS: UiStrings = {
@@ -551,6 +569,26 @@ const EN_STRINGS: UiStrings = {
       applicationNotice: 'Application Notice',
       reloadAcademy: 'Reload Academy',
     },
+  },
+  readingToolbar: {
+    displayModeSelectorAria: 'Display mode selector',
+    themeShortLabels: {
+      classical: 'Light',
+      imperial: 'Dark',
+      reading: 'Reading',
+    },
+    readingLanguageSelectorAria: 'Reading language selector',
+    readingLanguage: 'Reading language',
+    jurisdictionLine:
+      'Jurisdiction: India · Punjab · Sangrur District Courts · Sunam Court Complex · P&H High Court',
+    readingControlsLine: 'Reading Controls · Preferences persist across reloads',
+    focusedReadingActive:
+      'Focused Reading Mode active — reduced ornamentals & adjustable measure',
+    readingColumnWidthAria: 'Reading column width',
+    widthNarrow: 'Narrow',
+    widthStandard: 'Standard',
+    widthWide: 'Wide',
+    readingFontSizeAria: 'Reading font size',
   },
 };
 
@@ -832,6 +870,27 @@ const PA_STRINGS: UiStrings = {
       reloadAcademy: 'ਅਕੈਡਮੀ ਮੁੜ ਲੋਡ ਕਰੋ',
     },
   },
+  // TODO(Sim review): new PA reading-toolbar translations, monkey/reading-toolbar-i18n 2026-12-25.
+  readingToolbar: {
+    displayModeSelectorAria: 'ਡਿਸਪਲੇ ਮੋਡ ਚੋਣਕਰਤਾ',
+    themeShortLabels: {
+      classical: 'ਲਾਈਟ',
+      imperial: 'ਡਾਰਕ',
+      reading: 'ਪੜ੍ਹਨ',
+    },
+    readingLanguageSelectorAria: 'ਪੜ੍ਹਨ ਭਾਸ਼ਾ ਚੋਣਕਰਤਾ',
+    readingLanguage: 'ਪੜ੍ਹਨ ਭਾਸ਼ਾ',
+    jurisdictionLine:
+      'ਅਧਿਕਾਰ ਖੇਤਰ: ਭਾਰਤ · ਪੰਜਾਬ · ਸੰਗਰੂਰ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ · ਸੁਨਾਮ ਕੋਰਟ ਕੰਪਲੈਕਸ · ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ',
+    readingControlsLine: 'ਪੜ੍ਹਨ ਕੰਟਰੋਲ · ਤਰਜੀਹਾਂ ਮੁੜ ਲੋਡ ਤੋਂ ਬਾਅਦ ਵੀ ਬਣੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ',
+    focusedReadingActive:
+      'ਕੇਂਦਰਿਤ ਪੜ੍ਹਨ ਮੋਡ ਸਰਗਰਮ ਹੈ — ਘੱਟ ਸਜਾਵਟ ਅਤੇ ਅਨੁਕੂਲ ਮਾਪ',
+    readingColumnWidthAria: 'ਪੜ੍ਹਨ ਕਾਲਮ ਦੀ ਚੌੜਾਈ',
+    widthNarrow: 'ਤੰਗ',
+    widthStandard: 'ਮਿਆਰੀ',
+    widthWide: 'ਚੌੜਾ',
+    readingFontSizeAria: 'ਪੜ੍ਹਨ ਫੌਂਟ ਦਾ ਆਕਾਰ',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -1111,6 +1170,27 @@ const HI_STRINGS: UiStrings = {
       applicationNotice: 'एप्लिकेशन सूचना',
       reloadAcademy: 'अकादमी पुनः लोड करें',
     },
+  },
+  // TODO(Sim review): new HI reading-toolbar translations, monkey/reading-toolbar-i18n 2026-12-25.
+  readingToolbar: {
+    displayModeSelectorAria: 'डिस्प्ले मोड चयनकर्ता',
+    themeShortLabels: {
+      classical: 'लाइट',
+      imperial: 'डार्क',
+      reading: 'पठन',
+    },
+    readingLanguageSelectorAria: 'पठन भाषा चयनकर्ता',
+    readingLanguage: 'पठन भाषा',
+    jurisdictionLine:
+      'क्षेत्राधिकार: भारत · पंजाब · संगरूर जिला न्यायालय · सुनाम कोर्ट कॉम्प्लेक्स · पंजाब एवं हरियाणा उच्च न्यायालय',
+    readingControlsLine: 'पठन नियंत्रण · प्राथमिकताएँ पुनः लोड के बाद भी बनी रहती हैं',
+    focusedReadingActive:
+      'एकाग्र पठन मोड सक्रिय है — कम अलंकरण एवं समायोज्य माप',
+    readingColumnWidthAria: 'पठन स्तंभ चौड़ाई',
+    widthNarrow: 'संकरा',
+    widthStandard: 'मानक',
+    widthWide: 'चौड़ा',
+    readingFontSizeAria: 'पठन फ़ॉन्ट आकार',
   },
 };
 

@@ -8,21 +8,23 @@ import {
   type ReadingWidthMode,
 } from '@/components/AcademyProvider';
 import type { LanguageMode, ThemeMode } from '@/lib/legal-data';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function ThemeSelector({ compact = false }: { compact?: boolean }) {
-  const { theme, setTheme } = useAcademy();
+  const { theme, setTheme, language } = useAcademy();
+  const strings = getUiStrings(language);
 
   const modes: Array<{ id: ThemeMode; label: string; shortLabel: string; icon: typeof Sun }> = [
-    { id: 'classical', label: 'Classical Light', shortLabel: 'Light', icon: Sun },
-    { id: 'imperial', label: 'Imperial Dark', shortLabel: 'Dark', icon: Moon },
-    { id: 'reading', label: 'Focused Reading', shortLabel: 'Reading', icon: BookOpenText },
+    { id: 'classical', label: strings.themes.classical, shortLabel: strings.readingToolbar.themeShortLabels.classical, icon: Sun },
+    { id: 'imperial', label: strings.themes.imperial, shortLabel: strings.readingToolbar.themeShortLabels.imperial, icon: Moon },
+    { id: 'reading', label: strings.themes.reading, shortLabel: strings.readingToolbar.themeShortLabels.reading, icon: BookOpenText },
   ];
 
   return (
     <div
       className="inline-flex max-w-full items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5"
       role="group"
-      aria-label="Display mode selector"
+      aria-label={strings.readingToolbar.displayModeSelectorAria}
     >
       {modes.map((m) => {
         const Icon = m.icon;
@@ -53,6 +55,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
 
 export function LanguageSelector({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage } = useAcademy();
+  const strings = getUiStrings(language);
 
   const options: Array<{ id: LanguageMode; label: string; shortLabel: string }> = [
     { id: 'en', label: 'English', shortLabel: 'EN' },
@@ -65,9 +68,9 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
     <div
       className="inline-flex max-w-full items-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5"
       role="group"
-      aria-label="Reading language selector"
+      aria-label={strings.readingToolbar.readingLanguageSelectorAria}
     >
-      <span className="sr-only">Reading language</span>
+      <span className="sr-only">{strings.readingToolbar.readingLanguage}</span>
       {!compact && (
         <Globe className="hidden w-3.5 h-3.5 text-[var(--ink-muted)] mx-1.5 shrink-0 sm:inline-block" aria-hidden="true" />
       )}
@@ -104,18 +107,20 @@ export function ReadingToolbar({ showJurisdiction = true }: { showJurisdiction?:
     setReadingWidth,
     readingFontSize,
     setReadingFontSize,
+    language,
   } = useAcademy();
+  const strings = getUiStrings(language);
 
   return (
     <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         {showJurisdiction ? (
           <p className="basis-full min-w-0 leading-[1.65] text-[var(--ink-secondary)] sm:basis-auto">
-            Jurisdiction: India · Punjab · Sangrur District Courts · Sunam Court Complex · P&amp;H High Court
+            {strings.readingToolbar.jurisdictionLine}
           </p>
         ) : (
           <p className="basis-full min-w-0 leading-[1.65] text-[var(--ink-secondary)] font-medium sm:basis-auto">
-            Reading Controls · Preferences persist across reloads
+            {strings.readingToolbar.readingControlsLine}
           </p>
         )}
 
@@ -130,17 +135,17 @@ export function ReadingToolbar({ showJurisdiction = true }: { showJurisdiction?:
         <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="font-medium text-[var(--ink-primary)]">
-              Focused Reading Mode active — reduced ornamentals &amp; adjustable measure
+              {strings.readingToolbar.focusedReadingActive}
             </span>
 
             <div className="flex flex-wrap items-center gap-4">
-              <div className="inline-flex items-center gap-1" role="group" aria-label="Reading column width">
+              <div className="inline-flex items-center gap-1" role="group" aria-label={strings.readingToolbar.readingColumnWidthAria}>
                 <Columns3 className="w-3.5 h-3.5 text-[var(--ink-muted)] mr-1" aria-hidden="true" />
                 {(
                   [
-                    { id: 'narrow', label: 'Narrow' },
-                    { id: 'standard', label: 'Standard' },
-                    { id: 'wide', label: 'Wide' },
+                    { id: 'narrow', label: strings.readingToolbar.widthNarrow },
+                    { id: 'standard', label: strings.readingToolbar.widthStandard },
+                    { id: 'wide', label: strings.readingToolbar.widthWide },
                   ] as Array<{ id: ReadingWidthMode; label: string }>
                 ).map((w) => (
                   <button
@@ -160,7 +165,7 @@ export function ReadingToolbar({ showJurisdiction = true }: { showJurisdiction?:
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-1" role="group" aria-label="Reading font size">
+              <div className="inline-flex items-center gap-1" role="group" aria-label={strings.readingToolbar.readingFontSizeAria}>
                 <Type className="w-3.5 h-3.5 text-[var(--ink-muted)] mr-1" aria-hidden="true" />
                 {(
                   [
