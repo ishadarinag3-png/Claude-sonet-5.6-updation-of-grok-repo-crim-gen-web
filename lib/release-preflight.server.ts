@@ -16,6 +16,7 @@ import {
   validateOwnerEvalThresholdConfig,
   type EvalThresholdIssue,
 } from './eval-thresholds.server';
+import { OWNER_DECISION_CATALOGUE } from './owner-decisions.server';
 
 /**
  * Fail-closed release/staging preflight composition (dry-run only).
@@ -56,6 +57,20 @@ import {
  * never echoed. When no config is supplied the raw Partial threshold
  * path behaves exactly as before. No owner values are chosen here:
  * until the owner supplies an approved config the gates stay closed.
+ *
+ * Owner decisions: callers may optionally supply owner-decision
+ * register state or its summary (`options.ownerDecisions`, as produced
+ * by `createOwnerDecisionRegister` / `summarizeOwnerDecisions`). When
+ * absent the output is byte-identical to before — no check and no
+ * summary field are added. When supplied it is validated strictly
+ * against the owed-decision catalogue and surfaced as counts and a
+ * reason code only (decision ids, option ids, owner references and
+ * dates are never echoed): any pending/deferred owed decision is a
+ * `blocked-owner` check, malformed or inconsistent input fails
+ * closed, and even an all-decided register only passes that one
+ * check — `launchGateClosed` stays false, Gate 0 stays open, Level A
+ * stays 0 and deployment stays unauthorised. Supplied state is
+ * caller-asserted; this module records no owner decision.
  */
 export type PreflightCheckStatus = 'pass' | 'fail' | 'blocked-owner';
 
@@ -106,6 +121,211 @@ export interface PreflightEvaluationGateSummary {
   launchGateClosed: false;
   gate0: 'open';
   levelACount: 0;
+}
+
+export interface PreflightOptions {
+  /**
+   * Owner-decision register state or summary, validated strictly
+   * before use. Anything other than `undefined` counts as supplied,
+   * including `null` (which fails closed as malformed).
+   */
+  ownerDecisions?: unknown;
+}
+
+export type PreflightOwnerDecisionsStatus =
+  | 'pending'
+  | 'deferred'
+  | 'pending-and-deferred'
+  | 'decided'
+  | 'malformed';
+
+export interface PreflightOwnerDecisionsSummary {
+  supplied: true;
+  status: PreflightOwnerDecisionsStatus;
+  /** Counts only — decision/option ids and owner refs never echoed. */
+  counts: { total: number; pending: number; decided: number; deferred: number; owed: number };
+  launchGateClosed: false;
+  gate0: 'open';
+  levelACount: 0;
+}
+
+type OwnerDecisionCounts = { total: number; pending: number; decided: number; deferred: number };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+// Same shapes the owner-decision register itself enforces; duplicated
+// here because that module deliberately exports no validators.
+const OWNER_REFERENCE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/;
+const OWNER_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isRealCalendarDate(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const match = OWNER_DATE_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** Validate a supplied register state against the owed-decision catalogue. */
+function parseOwnerDecisionRegister(input: Record<string, unknown>): OwnerDecisionCounts | null {
+  if (!hasOnlyKeys(input, ['entries', 'launchGateClosed'])) return null;
+  if (input.launchGateClosed !== false) return null;
+  if (!Array.isArray(input.entries)) return null;
+  if (input.entries.length !== OWNER_DECISION_CATALOGUE.length) return null;
+  const counts: OwnerDecisionCounts = {
+    total: OWNER_DECISION_CATALOGUE.length, pending: 0, decided: 0, deferred: 0,
+  };
+  const seen = new Set<string>();
+  for (const entry of input.entries) {
+    if (!isRecord(entry)) return null;
+    if (!hasOnlyKeys(entry, [
+      'decisionId', 'category', 'status', 'blockingRefs', 'record', 'supersededCount',
+    ])) return null;
+    const def = OWNER_DECISION_CATALOGUE.find((d) => d.id === entry.decisionId);
+    if (!def || seen.has(def.id)) return null;
+    seen.add(def.id);
+    if (entry.category !== def.category) return null;
+    if (!Array.isArray(entry.blockingRefs)) return null;
+    if (entry.blockingRefs.length !== def.blockingRefs.length) return null;
+    if (entry.blockingRefs.some((ref, i) => ref !== def.blockingRefs[i])) return null;
+    if (!isCount(entry.supersededCount)) return null;
+    if (entry.status === 'pending') {
+      if (entry.record !== null) return null;
+      counts.pending += 1;
+    } else if (entry.status === 'decided' || entry.status === 'deferred') {
+      const record = entry.record;
+      if (!isRecord(record)) return null;
+      if (!hasOnlyKeys(record, ['optionId', 'ownerReferenceId', 'decidedOn'])) return null;
+      const chosen = def.options.find((o) => o.id === record.optionId);
+      if (!chosen || chosen.disposition !== entry.status) return null;
+      if (typeof record.ownerReferenceId !== 'string' ||
+          !OWNER_REFERENCE_RE.test(record.ownerReferenceId)) return null;
+      if (!isRealCalendarDate(record.decidedOn)) return null;
+      counts[entry.status] += 1;
+    } else {
+      return null;
+    }
+  }
+  return seen.size === OWNER_DECISION_CATALOGUE.length ? counts : null;
+}
+
+/** Validate a supplied register summary; internal sums must reconcile. */
+function parseOwnerDecisionSummary(input: Record<string, unknown>): OwnerDecisionCounts | null {
+  if (!hasOnlyKeys(input, [
+    'total', 'byStatus', 'byCategory', 'gatesBlockedByPending', 'gatesBlockedByDeferred',
+    'launchGateClosed',
+  ])) return null;
+  if (input.launchGateClosed !== false) return null;
+  if (input.total !== OWNER_DECISION_CATALOGUE.length) return null;
+  if (!isRecord(input.byStatus)) return null;
+  if (!hasOnlyKeys(input.byStatus, ['pending', 'decided', 'deferred'])) return null;
+  const { pending, decided, deferred } = input.byStatus;
+  if (!isCount(pending) || !isCount(decided) || !isCount(deferred)) return null;
+  if (pending + decided + deferred !== input.total) return null;
+
+  if (input.byCategory !== undefined) {
+    if (!isRecord(input.byCategory)) return null;
+    const expectedTotals = new Map<string, number>();
+    for (const def of OWNER_DECISION_CATALOGUE) {
+      expectedTotals.set(def.category, (expectedTotals.get(def.category) ?? 0) + 1);
+    }
+    if (Object.keys(input.byCategory).length !== expectedTotals.size) return null;
+    const sums = { pending: 0, decided: 0, deferred: 0 };
+    for (const [category, bucket] of Object.entries(input.byCategory)) {
+      if (!isRecord(bucket)) return null;
+      if (!hasOnlyKeys(bucket, ['total', 'pending', 'decided', 'deferred'])) return null;
+      if (bucket.total !== expectedTotals.get(category)) return null;
+      if (!isCount(bucket.pending) || !isCount(bucket.decided) || !isCount(bucket.deferred)) {
+        return null;
+      }
+      if (bucket.pending + bucket.decided + bucket.deferred !== bucket.total) return null;
+      sums.pending += bucket.pending;
+      sums.decided += bucket.decided;
+      sums.deferred += bucket.deferred;
+    }
+    if (sums.pending !== pending || sums.decided !== decided || sums.deferred !== deferred) {
+      return null;
+    }
+  }
+
+  const gateBlocksValid = (value: unknown, owed: number): boolean => {
+    if (value === undefined) return true;
+    if (!Array.isArray(value)) return false;
+    if (owed === 0 && value.length !== 0) return false;
+    return value.every((block) =>
+      isRecord(block) &&
+      hasOnlyKeys(block, ['gate', 'decisionIds']) &&
+      typeof block.gate === 'string' &&
+      /^launch-gate-\d+$/.test(block.gate) &&
+      Array.isArray(block.decisionIds) &&
+      block.decisionIds.length > 0 &&
+      block.decisionIds.every(
+        (id) => typeof id === 'string' &&
+          OWNER_DECISION_CATALOGUE.some((d) => d.id === id),
+      ));
+  };
+  if (!gateBlocksValid(input.gatesBlockedByPending, pending)) return null;
+  if (!gateBlocksValid(input.gatesBlockedByDeferred, deferred)) return null;
+
+  return { total: input.total, pending, decided, deferred };
+}
+
+/**
+ * Strictly parse supplied owner-decision state/summary to counts.
+ * Returns null for anything malformed or inconsistent; never throws
+ * (hostile getters included) and never echoes input values.
+ */
+function parseOwnerDecisions(input: unknown): OwnerDecisionCounts | null {
+  try {
+    if (!isRecord(input)) return null;
+    const registerShape = 'entries' in input;
+    const summaryShape = 'byStatus' in input || 'total' in input;
+    if (registerShape === summaryShape) return null; // neither, or ambiguous both
+    return registerShape
+      ? parseOwnerDecisionRegister(input)
+      : parseOwnerDecisionSummary(input);
+  } catch {
+    return null;
+  }
+}
+
+function summarizeOwnerDecisionInput(input: unknown): PreflightOwnerDecisionsSummary {
+  const parsed = parseOwnerDecisions(input);
+  const counts = parsed
+    ? { ...parsed, owed: parsed.pending + parsed.deferred }
+    : { total: 0, pending: 0, decided: 0, deferred: 0, owed: 0 };
+  const status: PreflightOwnerDecisionsStatus = !parsed
+    ? 'malformed'
+    : counts.pending > 0 && counts.deferred > 0
+      ? 'pending-and-deferred'
+      : counts.pending > 0
+        ? 'pending'
+        : counts.deferred > 0
+          ? 'deferred'
+          : 'decided';
+  return Object.freeze({
+    supplied: true as const,
+    status,
+    counts: Object.freeze(counts),
+    launchGateClosed: false as const,
+    gate0: 'open' as const,
+    levelACount: 0 as const,
+  });
 }
 
 interface GateRun {
@@ -198,7 +418,27 @@ export function evaluateReleasePreflight(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date(),
   evaluationInput?: PreflightEvaluationInput,
+  options?: PreflightOptions,
 ) {
+  // Owner-decision input is opt-in: absent (no options, or
+  // `ownerDecisions: undefined`) adds no check and no summary field,
+  // leaving existing output byte-identical. Anything else supplied —
+  // including malformed options — is validated and fails closed.
+  let ownerDecisions: PreflightOwnerDecisionsSummary | null = null;
+  if (options !== undefined) {
+    let suppliedInput: unknown;
+    let supplied = true;
+    try {
+      if (isRecord(options) && hasOnlyKeys(options, ['ownerDecisions'])) {
+        suppliedInput = options.ownerDecisions;
+        supplied = suppliedInput !== undefined;
+      }
+    } catch {
+      supplied = true;
+      suppliedInput = undefined;
+    }
+    if (supplied) ownerDecisions = summarizeOwnerDecisionInput(suppliedInput);
+  }
   const staging = evaluateStagingReadiness(env, now);
   const ops = evaluateOpsHealth(env, now);
   const releaseGate = evaluateReleaseReadinessGate();
@@ -279,6 +519,19 @@ export function evaluateReleasePreflight(
   // No env flag can approve deployment; absence (or presence) of live-mode
   // approval flags never substitutes for the owner's deployment decision.
   add('owner-deployment-decision', 'blocked-owner', 'owner-deployment-approval-required');
+
+  // Supplied owner-decision state only; absent input adds no check.
+  // Owed decisions block on the owner, malformed input fails closed,
+  // and all-decided passes this check alone — no gate closes here.
+  if (ownerDecisions) {
+    if (ownerDecisions.status === 'malformed') {
+      add('owner-decisions', 'fail', 'owner-decisions-malformed');
+    } else if (ownerDecisions.status === 'decided') {
+      add('owner-decisions', 'pass', 'owner-decisions-decided');
+    } else {
+      add('owner-decisions', 'blocked-owner', `owner-decisions-${ownerDecisions.status}`);
+    }
+  }
 
   // A supplied owner threshold config is validated first and takes
   // precedence over raw Partial thresholds; absent config leaves the
@@ -387,6 +640,10 @@ export function evaluateReleasePreflight(
       rag: ragEvaluation,
       search: searchEvaluation,
     },
+    // Present only when owner-decision input was supplied.
+    ...(ownerDecisions
+      ? { ownerDecisions }
+      : ({} as { ownerDecisions?: PreflightOwnerDecisionsSummary })),
     counts,
     killSwitchPresence,
     ownerApprovalPresence,
