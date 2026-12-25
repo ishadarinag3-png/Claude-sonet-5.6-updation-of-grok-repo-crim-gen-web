@@ -424,3 +424,80 @@ Gate 0 open; **Level A 0**; pilot corpus not integrated;
 indexing OFF; no deployment, no commercial coverage or launch
 claim. The build failure above blocks any production-readiness
 claim at `e5e4406` until fixed and re-verified.
+
+## Build verification rerun — 2026-12-25, canonical `9aa9028`
+
+Report-only slice on branch `monkey/infra-build-verify2` (worktree
+`CLPAV4-infra-buildverify2`), after the health-route signature fix
+`9aa9028` (`GET(request: Request)`). No code changed. `node_modules`
+was symlinked from canonical (identical `package.json`/`bun.lock`
+SHA-256) and removed before commit; no install, deployment, live
+payments, external AI, rules deployment or paid infrastructure.
+
+| Check | Command | Result | Exit |
+|---|---|---|---|
+| Production build (1st attempt) | `bun run build` (`next build`) | FAIL in `next/font` Google loader: `TypeError: Cannot read properties of null (reading '1')` at `app/layout.tsx`, webpack errors | 1 |
+| Production build (retry, same head/tree) | `bun run build` | **Compiled successfully in 32.4s, 73/73 static pages**, no warning/error lines in final log | 0 |
+| Route budgets | `node scripts/check-route-budgets.mjs` | **all 11 routes within budget** | 0 |
+| Production integration | `SMOKE_BASE_URL=http://127.0.0.1:3297 bun test tests/integration` against local production server (`next start -p 3297 -H 127.0.0.1`) | **47 pass / 69 fail, 116 tests, 29 files, 4.97s** | 1 |
+
+The first build failure was a transient `next/font/google` loader
+failure (font fetch/parse under parallel Monkey load); the identical
+retry at the same head succeeded, so the health-route type failure
+recorded at `e5e4406` is fixed and production build is verified at
+`9aa9028`. Build First Load JS: `/` 205 kB, `/pricing` 165,
+`/judgments` 243, `/courses` 177, `/judgment-search` 215,
+`/daily-judgments` 187, `/admin` (budget gzip 372/390),
+shared 104 kB, middleware 57.1 kB. Route budgets (gzip/budget):
+`/` 200/210, `/pricing` 161/165, `/judgments` 238/245,
+`/courses` 173/177, `/judgment-search` 210/215,
+`/daily-judgments` 183/187, `/admin` 372/390,
+`/courses/[courseSlug]` 170/174,
+`/courses/[courseSlug]/[lessonSlug]` 209/216,
+`/precedents` 195/201, `/practice-lab` 228/236 kB.
+
+### Integration — production FAIL, single dominant cause
+
+Local `/api/health` returned HTTP 200 with `x-request-id`,
+`Cache-Control: no-store`, payments `off`, external AI `off`,
+Firestore rules `undeployed`, Gate 0 `open`, Level A `0`,
+`commercialReady:false` — the exempt health route works in
+production. The 69 integration failures are dominated by one cause:
+guarded `/api/*` routes return **503**
+`API_RATE_LIMIT_IDENTITY_UNAVAILABLE` ("Rate-limit identity is
+unavailable: configure a trusted proxy or pass a verified caller
+uid."), reproduced by direct `curl` on `/api/advocate-diary`.
+Status-mismatch composition in the log: 36× `503 !== 200`,
+13× `503 !== 401`, 16× `503 !== 422`, plus payload-loop 422
+expectations receiving the same 503. Page-render tests pass;
+API-behaviour tests cannot reach their handlers.
+
+This is the fail-closed general API rate-limit guard (merged
+`a7f0e0a`, verified-uid identity `8246731`) operating as designed:
+in production, without a trusted proxy
+(`CLPA_TRUST_PROXY_HEADERS=true` behind a proxy that overwrites
+forwarded headers), a verified caller uid, and an injected durable
+shared-quota adapter, every non-exempt API route returns 503 before
+handler logic. Only `GET/HEAD /api/health`, exact
+`POST /api/practice/upload` and `OPTIONS` are exempt. The
+integration suite's expectations predate this guard scope, so
+production integration is **not verified** at `9aa9028` and must
+not be quoted as passing. Manager/next slice must decide the
+integration configuration (trusted-proxy test harness plus durable
+adapter injection, or explicit expectation changes) — this
+report-only slice changed no code or tests. Server log notes:
+`next start` warns it does not work with `output: standalone`
+(the server still served), and `GEMINI_API_KEY` is not configured
+locally (external AI OFF by design). Server stopped after the run.
+
+### Not run / caveats
+
+Unit, security, typecheck and lint were not re-run in this slice.
+Firestore emulator/rules proof, axe and Lighthouse were not run.
+Caveats unchanged: phases **0/65 verified**; launch gates **0/12**;
+Gate 0 open; **Level A 0**; pilot corpus not integrated;
+**payments and external AI OFF**; Firestore **rules undeployed**;
+indexing OFF; Bob 0 commits; no deployment, commercial coverage or
+launch claim. Production build + route budgets are verified at
+`9aa9028`; production integration is blocked by the fail-closed
+rate-limit identity/store boundary described above.
