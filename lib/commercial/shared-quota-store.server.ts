@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import {
+  alertOnQuotaStoreFailure,
+  type AlertDispatcher,
+} from '../ops-alerting.server';
 
 /**
  * Shared quota / concurrency lease store boundary (server-only).
@@ -383,14 +387,16 @@ export class FileSharedQuotaStore implements SharedQuotaStore {
   readonly kind = 'durable' as const;
   readonly durable = true;
   private readonly file: string;
+  private readonly alertDispatcher?: AlertDispatcher;
 
-  constructor(file: string) {
+  constructor(file: string, options: { alertDispatcher?: AlertDispatcher } = {}) {
     if (!path.isAbsolute(file)) {
       throw new SharedQuotaStoreUnavailableError(
         'File shared quota store requires an absolute state file path.'
       );
     }
     this.file = file;
+    this.alertDispatcher = options.alertDispatcher;
   }
 
   private async withLock<T>(work: () => T): Promise<T> {
@@ -470,6 +476,24 @@ export class FileSharedQuotaStore implements SharedQuotaStore {
   }
 
   async acquire(request: SharedQuotaAcquireRequest): Promise<SharedQuotaLeaseHandle> {
+    try {
+      return await this.acquireInner(request);
+    } catch (error) {
+      // Store-unavailable only: limit (429) and request (400/499) errors
+      // are business/client outcomes, not store failures.
+      if (error instanceof SharedQuotaStoreUnavailableError) {
+        await alertOnQuotaStoreFailure(
+          { operation: 'shared-quota-acquire', error },
+          this.alertDispatcher
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async acquireInner(
+    request: SharedQuotaAcquireRequest
+  ): Promise<SharedQuotaLeaseHandle> {
     const { ipKey, concurrencyTtlMs, nowMs } = validateRequest(request);
     return this.withLock(() => {
       const state = this.load();
@@ -564,6 +588,20 @@ export class FileSharedQuotaStore implements SharedQuotaStore {
   }
 
   async release(leaseId: string): Promise<void> {
+    try {
+      await this.releaseInner(leaseId);
+    } catch (error) {
+      if (error instanceof SharedQuotaStoreUnavailableError) {
+        await alertOnQuotaStoreFailure(
+          { operation: 'shared-quota-release', error },
+          this.alertDispatcher
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async releaseInner(leaseId: string): Promise<void> {
     await this.withLock(() => {
       const state = this.load();
       const concKey = state.leases[leaseId];
@@ -594,7 +632,8 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
  * configuration can never silently fall back to in-memory state.
  */
 function resolveFileStoreForIntegration(
-  env: Record<string, string | undefined>
+  env: Record<string, string | undefined>,
+  alertDispatcher?: AlertDispatcher
 ): SharedQuotaStore | null {
   if (env.CLPA_SHARED_QUOTA_STORE !== 'file') return null;
   const file = env.CLPA_SHARED_QUOTA_STORE_FILE ?? '';
@@ -620,7 +659,7 @@ function resolveFileStoreForIntegration(
   }
   let instance = fileStoreInstances.get(file);
   if (!instance) {
-    instance = new FileSharedQuotaStore(file);
+    instance = new FileSharedQuotaStore(file, { alertDispatcher });
     fileStoreInstances.set(file, instance);
   }
   return instance;
@@ -630,6 +669,8 @@ export interface ResolveSharedQuotaStoreOptions {
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: SharedQuotaStore;
+  /** Ops-alert dispatcher for store-unavailable failures (provider OFF). */
+  alertDispatcher?: AlertDispatcher;
 }
 
 let sharedInMemoryStore: InMemorySharedQuotaStore | null = null;
@@ -647,6 +688,24 @@ let sharedInMemoryStore: InMemorySharedQuotaStore | null = null;
 export function resolveSharedQuotaStore(
   options: ResolveSharedQuotaStoreOptions = {}
 ): SharedQuotaStore {
+  try {
+    return resolveSharedQuotaStoreInner(options);
+  } catch (error) {
+    if (error instanceof SharedQuotaStoreUnavailableError) {
+      // Fire-and-forget: this resolver is synchronous, the helper never
+      // throws, and the 503 below is unchanged. Cooldown dedupes repeats.
+      void alertOnQuotaStoreFailure(
+        { operation: 'shared-quota-resolve', error },
+        options.alertDispatcher
+      );
+    }
+    throw error;
+  }
+}
+
+function resolveSharedQuotaStoreInner(
+  options: ResolveSharedQuotaStoreOptions
+): SharedQuotaStore {
   const env = options.env ?? process.env;
   if (options.durableStore) {
     if (!options.durableStore.durable || options.durableStore.kind !== 'durable') {
@@ -656,7 +715,7 @@ export function resolveSharedQuotaStore(
     }
     return options.durableStore;
   }
-  const fileStore = resolveFileStoreForIntegration(env);
+  const fileStore = resolveFileStoreForIntegration(env, options.alertDispatcher);
   if (fileStore) return fileStore;
   if (env.NODE_ENV === 'production') {
     throw new SharedQuotaStoreUnavailableError(
