@@ -56,6 +56,21 @@ import {
   type JudgmentQueryNode,
 } from '../judgment-query';
 import { isFeatureKey, type FeatureKey } from '../commercial/features';
+import {
+  aggregateSearchFacets,
+  assertSearchFacetNames,
+  compareSearchPosition,
+  decodeSearchCursor,
+  encodeSearchCursor,
+  isAfterCursorPosition,
+  resolveSearchPageSize,
+  searchCursorFingerprint,
+  MIN_CURSOR_SECRET_LENGTH,
+  type SearchFacetName,
+  type SearchFacets,
+} from './search-pagination.server';
+
+export type { SearchFacetName, SearchFacets } from './search-pagination.server';
 
 export type SearchCourt = 'supreme_court' | 'phhc';
 export type SearchVisibility = 'public' | 'authenticated' | 'entitled';
@@ -149,6 +164,55 @@ export interface SearchResponse {
   results: SearchResultItem[];
 }
 
+/** Cursor-paginated request: offset paging is not accepted here. */
+export interface SearchPageRequest extends Omit<SearchRequest, 'offset'> {
+  /** Opaque signed cursor from a previous page; bound to query/filters/principal. */
+  cursor?: string;
+  /** Allowlisted facet names (court/year/level) aggregated over all visible matches. */
+  facets?: readonly SearchFacetName[];
+}
+
+export interface SearchPageResponse {
+  /** Count after visibility/entitlement filtering — never leaks hidden docs. */
+  total: number;
+  limit: number;
+  results: SearchResultItem[];
+  /** Null on the last page. Signed, expiring, query/principal-bound. */
+  nextCursor: string | null;
+  facets: SearchFacets;
+}
+
+export interface SearchPageOptions {
+  /** Server-side HMAC secret (>= 32 chars). Absent/short fails closed (503). */
+  cursorSecret?: string;
+  nowMs?: number;
+  cursorTtlMs?: number;
+}
+
+/**
+ * Fingerprint binding cursors to query + filters + server-constructed
+ * principal, so a cursor cannot be replayed across searches or users.
+ */
+export function searchPageCursorFingerprint(request: SearchPageRequest): string {
+  const principal = normalizePrincipal(request.principal);
+  return searchCursorFingerprint({
+    query: request.query,
+    court: request.court ?? 'all',
+    dateFrom: request.dateFrom ?? null,
+    dateTo: request.dateTo ?? null,
+    levels: [...(request.levels ?? [])].sort(),
+    principal:
+      principal.kind === 'guest'
+        ? { kind: 'guest' }
+        : {
+            kind: 'authenticated',
+            uid: principal.uid,
+            features: [...principal.features].sort(),
+            isOwner: principal.isOwner === true,
+          },
+  });
+}
+
 export interface SearchIndexHealth {
   status: 'ok' | 'unavailable';
   backend: 'in-memory-reference' | 'opensearch';
@@ -165,6 +229,12 @@ export interface SearchIndexAdapter {
   indexMany(documents: readonly SearchDocument[]): Promise<IndexReceipt[]>;
   delete(id: string): Promise<DeleteReceipt>;
   search(request: SearchRequest): Promise<SearchResponse>;
+  /**
+   * Optional cursor pagination + facets. A backend without it must
+   * not be served cursor/facet requests (route fails closed 503);
+   * offset results must never be dressed up as cursor pages.
+   */
+  searchPage?(request: SearchPageRequest, options: SearchPageOptions): Promise<SearchPageResponse>;
   health(): Promise<SearchIndexHealth>;
 }
 
@@ -400,15 +470,6 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
   }
 
   async search(request: SearchRequest): Promise<SearchResponse> {
-    const principal = normalizePrincipal(request.principal);
-
-    let ast: JudgmentQueryNode;
-    try {
-      ast = parseJudgmentQuery(request.query);
-    } catch {
-      throw new SearchIndexError('INVALID_QUERY', 'The search query could not be parsed.');
-    }
-
     const limit = request.limit ?? DEFAULT_SEARCH_LIMIT;
     if (!Number.isInteger(limit) || limit < 1) {
       throw new SearchIndexError('INVALID_QUERY', 'Limit must be a positive integer.');
@@ -418,6 +479,84 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
     if (!Number.isInteger(offset) || offset < 0 || offset > MAX_SEARCH_OFFSET) {
       throw new SearchIndexError('INVALID_QUERY', 'Offset is out of bounds.');
     }
+    const matches = await this.collectMatches(request);
+    return {
+      total: matches.length,
+      limit: boundedLimit,
+      offset,
+      results: matches.slice(offset, offset + boundedLimit),
+    };
+  }
+
+  /**
+   * Cursor pagination + facets over the same visibility-filtered,
+   * Level-D-free match set as search(). Facets aggregate the full
+   * visible set (never one page, never hidden/quarantined docs).
+   * Without a configured signing secret this fails closed (503):
+   * unsigned or guessable cursors are never issued.
+   */
+  async searchPage(
+    request: SearchPageRequest,
+    options: SearchPageOptions
+  ): Promise<SearchPageResponse> {
+    if ((request as SearchRequest).offset !== undefined) {
+      throw new SearchIndexError('INVALID_QUERY', 'Offset is not accepted with cursor pagination.');
+    }
+    if (
+      typeof options?.cursorSecret !== 'string' ||
+      options.cursorSecret.length < MIN_CURSOR_SECRET_LENGTH
+    ) {
+      throw new SearchIndexUnavailableError(
+        'Search cursor signing is not configured; cursor pagination fails closed.'
+      );
+    }
+    const limit = resolveSearchPageSize(request.limit);
+    const facetNames = assertSearchFacetNames(request.facets);
+    const nowMs = options.nowMs ?? this.now();
+    const fingerprint = searchPageCursorFingerprint(request);
+    const after = request.cursor
+      ? decodeSearchCursor(request.cursor, {
+          secret: options.cursorSecret,
+          fingerprint,
+          nowMs,
+        })
+      : null;
+
+    const matches = await this.collectMatches(request);
+    const remaining = after
+      ? matches.filter((item) => isAfterCursorPosition(item, after))
+      : matches;
+    const results = remaining.slice(0, limit);
+    const last = results[results.length - 1];
+    const nextCursor =
+      remaining.length > limit && last
+        ? encodeSearchCursor(last, {
+            secret: options.cursorSecret,
+            fingerprint,
+            nowMs,
+            ttlMs: options.cursorTtlMs,
+          })
+        : null;
+    return {
+      total: matches.length,
+      limit,
+      results,
+      nextCursor,
+      facets: aggregateSearchFacets(matches, facetNames),
+    };
+  }
+
+  /** Visibility/entitlement/Level-D filtering before ranking/counting. */
+  private async collectMatches(request: SearchRequest): Promise<SearchResultItem[]> {
+    const principal = normalizePrincipal(request.principal);
+
+    let ast: JudgmentQueryNode;
+    try {
+      ast = parseJudgmentQuery(request.query);
+    } catch {
+      throw new SearchIndexError('INVALID_QUERY', 'The search query could not be parsed.');
+    }
+
     const timeoutMs = request.timeoutMs ?? DEFAULT_SEARCH_TIMEOUT_MS;
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_SEARCH_TIMEOUT_MS) {
       throw new SearchIndexError('INVALID_QUERY', 'Timeout is out of bounds.');
@@ -498,19 +637,8 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
     }
     checkDeadline();
 
-    matches.sort(
-      (a, b) =>
-        b.score - a.score ||
-        (a.decisionDate < b.decisionDate ? 1 : a.decisionDate > b.decisionDate ? -1 : 0) ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-    );
-
-    return {
-      total: matches.length,
-      limit: boundedLimit,
-      offset,
-      results: matches.slice(offset, offset + boundedLimit),
-    };
+    matches.sort(compareSearchPosition);
+    return matches;
   }
 
   async health(): Promise<SearchIndexHealth> {
