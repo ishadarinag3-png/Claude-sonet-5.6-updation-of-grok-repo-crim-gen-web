@@ -33,6 +33,15 @@ const BUDGETS_GZIP_KB = {
   // every tab panel). After code-split panels + course-metadata/
   // roadmap-data: 376 kB First Load, 368 gzip kB; budget = measured + ~5%.
   '/admin/page': 390,
+  // Lesson/course detail, precedents and practice-lab at 97d63b0:
+  // First Load 398/358/383/417 kB (static Firestore via components and
+  // ReportErrorPanel). After lazy public-firestore-client: lesson 209,
+  // course overview 169, precedents 195, practice-lab 229 kB First Load;
+  // gzip 205/165/191/224. Budgets = measured + ~5% headroom.
+  '/courses/[courseSlug]/page': 174,
+  '/courses/[courseSlug]/[lessonSlug]/page': 216,
+  '/precedents/page': 201,
+  '/practice-lab/page': 236,
 };
 
 const nextDir = join(process.cwd(), '.next');

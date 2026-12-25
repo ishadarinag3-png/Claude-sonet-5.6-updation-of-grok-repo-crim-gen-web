@@ -69,3 +69,22 @@ test('judgments/courses/daily guest components lazy-load Firestore', () => {
   assert.match(client, /from 'firebase\/firestore'/);
   assert.match(client, /readPages/);
 });
+
+test('lesson/precedents/practice-lab components lazy-load Firestore and routes are budgeted', () => {
+  for (const file of [
+    'components/LessonDetailClient.tsx',
+    'components/CourseOverviewClient.tsx',
+    'components/precedents/PrecedentLibraryClient.tsx',
+    'components/practice-lab/usePracticeBranch.ts',
+    'components/phase07/ReportErrorPanel.tsx',
+  ]) {
+    const src = read(file);
+    assert.ok(!/^import \{[^}]*\} from 'firebase\//m.test(src), `${file} static firebase value import`);
+    assert.ok(!/^import \{[^}]*\} from '@\/lib\/firebase'/m.test(src), `${file} static lib/firebase import`);
+    assert.match(src, /import\('@\/lib\/public-firestore-client'\)/, `${file} lazy public firestore client`);
+  }
+  const script = read('scripts/check-route-budgets.mjs');
+  for (const route of ['/courses/[courseSlug]/page', '/courses/[courseSlug]/[lessonSlug]/page', '/precedents/page', '/practice-lab/page']) {
+    assert.ok(script.includes(`'${route}'`), route);
+  }
+});

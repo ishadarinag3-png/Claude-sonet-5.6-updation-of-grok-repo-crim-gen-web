@@ -95,3 +95,26 @@ Measured (production build exit 0): `/admin` First Load
 390 gzip kB (measured + ~5%); all guest budgets unchanged and passing.
 Remaining heavy routes: lesson detail, precedents, practice lab.
 No Lighthouse/Core Web Vitals/device claim from bundle numbers.
+
+
+## Lesson / precedents / practice-lab slimming (2026-12-25, base 97d63b0)
+
+Root cause: `LessonDetailClient`, `CourseOverviewClient`,
+`PrecedentLibraryClient`, `usePracticeBranch` and the shared
+`ReportErrorPanel` statically imported Firestore (+ Auth via
+`lib/firebase`), although every read/write happens in a mount effect or
+a save/submit handler and bundled fallback content renders first. All
+now dynamic-import `lib/public-firestore-client` (which gained `addDoc`)
+inside those effects/handlers; same queries, limits, fallbacks and error
+feedback, and a failed chunk load lands in the same catch paths.
+
+Measured production build (`bun run build` exit 0 before and after):
+
+| Route | First Load before → after | Gzip after | New budget |
+|---|---|---|---|
+| `/courses/[courseSlug]` | 358 → 169 kB | 165 kB | 174 kB |
+| `/courses/[courseSlug]/[lessonSlug]` | 398 → 209 kB | 205 kB | 216 kB |
+| `/precedents` | 383 → 195 kB | 191 kB | 201 kB |
+| `/practice-lab` | 417 → 229 kB | 224 kB | 236 kB |
+
+No Lighthouse/Core Web Vitals/device claim is made from bundle numbers.

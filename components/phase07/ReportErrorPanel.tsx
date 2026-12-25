@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Flag, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 export type CorrectionTargetType =
   | 'judgment'
@@ -91,7 +94,10 @@ export function ReportErrorPanel({
 
     setSubmitting(true);
     setErrorMsg(null);
+    let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
+      firestore = await loadFirestore();
+      const { addDoc, collection, db, serverTimestamp } = firestore;
       const payload: Record<string, unknown> = {
         targetType,
         targetId: targetId.slice(0, 128),
@@ -131,7 +137,7 @@ export function ReportErrorPanel({
     } catch (error) {
       setErrorMsg('Could not submit report. Verify your Google account email is verified.');
       try {
-        handleFirestoreError(error, OperationType.CREATE, 'corrections');
+        if (firestore) firestore.handleFirestoreError(error, firestore.OperationType.CREATE, 'corrections');
       } catch {
         // Logged via handleFirestoreError
       }

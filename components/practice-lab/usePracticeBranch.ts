@@ -1,18 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  getDoc,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import {
   applyBranchOperation,
@@ -21,6 +9,11 @@ import {
   type MatterBranchState,
 } from '@/lib/practice-lab/matter-workflow';
 import type { LocalityFactOverride } from '@/lib/practice-lab/localities';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 interface BranchStoreMap {
   activeBranchId: string;
@@ -112,6 +105,8 @@ export function usePracticeBranch() {
     let cancelled = false;
     const loadOverrides = async () => {
       try {
+        const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+        const { collection, db, getDocs, limit, query } = publicFirestoreClient;
         const snap = await getDocs(query(collection(db, 'localityFacts'), limit(50)));
         if (cancelled) return;
         const nextMap: Record<string, LocalityFactOverride> = {};
@@ -151,9 +146,12 @@ export function usePracticeBranch() {
     async (branch: MatterBranchState) => {
       if (!authReady || !user || !user.emailVerified) return;
       const safeBranchId = branch.branchId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
-      const attemptRef = doc(db, 'users', user.uid, 'practiceAttempts', safeBranchId);
       const path = `users/${user.uid}/practiceAttempts/${safeBranchId}`;
+      let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
       try {
+        firestore = await loadFirestore();
+        const { db, doc, getDoc, serverTimestamp, setDoc, updateDoc } = firestore;
+        const attemptRef = doc(db, 'users', user.uid, 'practiceAttempts', safeBranchId);
         const existingSnap = await getDoc(attemptRef);
         const payload = {
           ownerId: user.uid,
@@ -182,7 +180,8 @@ export function usePracticeBranch() {
         }
       } catch (error) {
         try {
-          handleFirestoreError(error, OperationType.WRITE, path);
+          if (!firestore) throw error;
+          firestore.handleFirestoreError(error, firestore.OperationType.WRITE, path);
         } catch {
           setSaveNotice({
             kind: 'error',

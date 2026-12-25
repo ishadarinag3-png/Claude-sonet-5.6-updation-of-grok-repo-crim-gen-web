@@ -3,7 +3,8 @@
 /**
  * Single lazy entry point for the Firestore reads/writes used by the
  * public guest routes (/judgments, /courses, /daily-judgments via
- * PublicCourtStatusDesk). Those components dynamic-import this module
+ * PublicCourtStatusDesk, lesson/course detail, /precedents,
+ * /practice-lab). Those components dynamic-import this module
  * inside their mount effects / save handler, so Firestore (~200 kB gzip
  * with Auth via lib/firebase) stays out of their First Load JS; the
  * server-rendered shell and bundled fallback content paint first and
@@ -13,6 +14,7 @@
  * tree-shaking, mirroring lib/academy-firebase-client.ts.
  */
 import {
+  addDoc,
   collection,
   doc,
   getDoc,
@@ -45,6 +47,7 @@ async function readPages(base: Query, size: number, maxPages = 20) {
 }
 
 export const publicFirestoreClient = {
+  addDoc,
   collection,
   doc,
   getDoc,
