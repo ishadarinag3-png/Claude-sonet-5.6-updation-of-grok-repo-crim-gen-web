@@ -27,3 +27,12 @@ P0 security/entitlement/data isolation → P1 build/reliability → P2 lawful ju
 
 ## Phase-count reconciliation (Night Manager 4, 2026-12-24)
 Authoritative counts: **0 verified · 2 implemented-unverified (01,02) · 53 partial · 6 placeholder/sample/infrastructure (31,33,34,36,38,39) · 3 blocked (35,40,55) · 1 not implemented (10) = 65.** A second audit's promotion of Phases 06/07/08 to implemented-unverified is not supported (06 watchlist only pending requirement trace; 07 depends on unaccepted 06; 08 rests on stale PROJECT-STATUS) and is superseded. Verified requires requirement trace + acceptance in prod-like environment + legal/language sign-off + security/entitlement evidence + real data + owner sign-off on a dated commit; 0 verified cannot move on code alone while blockers remain open.
+
+## Refresh 2026-12-25 at canonical `421e3b6`
+
+Exact-denominator scorecard added at `reports/INFRASTRUCTURE-SCORECARD.md`:
+implemented subsystems 61.8/100, subsystem-verified 36.2/100, **verified
+phases headline 0/65**, commercial launch gates **0/12** on frozen list
+`CLPA-LAUNCH-GATES-2026-12-25 v1`, content counted separately with Level A
+0. Unit 856/856. No deployment, live payment, paid provisioning or public
+legal publication is claimed.

@@ -48,3 +48,12 @@ Current blockers at `9a79d23`:
 Independent safe work continues inside these gates: bounded hardening and
 i18n/accessibility slices on separate worktrees, tests, reports and pilot
 design. No merge or deployment is performed by this reports slice.
+
+## Refresh 2026-12-25 at canonical `421e3b6`
+
+Blockers are now counted on frozen list `CLPA-LAUNCH-GATES-2026-12-25 v1`:
+**0/12 gates closed**. See `reports/INFRASTRUCTURE-SCORECARD.md` for the
+named 12 gates and closure evidence. Earlier blocker rows remain historical
+context; denominator changes require a new list version with prior fraction
+restated. Payments/external AI OFF, rules undeployed, Gate 0 open, Level A
+0, phases 0/65 verified, Bob 0 commits.
