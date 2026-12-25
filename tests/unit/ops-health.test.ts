@@ -56,7 +56,7 @@ describe('ops health/readiness', () => {
   });
 
   it('health route is no-store JSON with gate summary', async () => {
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/health'));
     assert.equal(res.status, 200);
     assert.match(res.headers.get('cache-control') ?? '', /no-store/);
     const body = await res.json();

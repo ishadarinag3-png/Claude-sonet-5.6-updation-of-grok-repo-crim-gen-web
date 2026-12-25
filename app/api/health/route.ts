@@ -10,9 +10,9 @@ export const dynamic = 'force-dynamic';
  * commercialReady remains false until Gate 0, rules deployment and
  * Level A verification evidence exist.
  */
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   return withApiObservability(
-    request ?? new Request('http://localhost/api/health'),
+    request,
     async () => handleGet()
   );
 }
