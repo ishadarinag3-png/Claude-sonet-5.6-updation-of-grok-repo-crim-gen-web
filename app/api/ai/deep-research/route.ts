@@ -9,9 +9,11 @@ import {
   jsonNoStore,
   readBoundedRequestBytes,
   requireAiEntitlement,
+  reserveAiRouteUsage,
   requireVerifiedAiCaller,
   verifyResearchPollToken,
   runAiWorkWithTimeout,
+  type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
@@ -80,9 +82,10 @@ function extractInteractionProgress(interaction: unknown) {
 
 export async function POST(req: NextRequest) {
   let lease: QuotaLease | null = null;
+  let usage: AiUsageHandle | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.deep_research');
+    const entitlement = await requireAiEntitlement(caller, 'ai.deep_research');
     lease = acquireAiQuotaLease(caller, DEEP_RESEARCH_START_QUOTA);
 
     assertJsonContentType(req);
@@ -103,6 +106,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { topic, mode, jurisdiction } = parsed.data;
+    usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.deep_research');
     const ai = getGeminiClient();
 
     const researchPrompt = `Conduct rigorous Indian criminal law research for an advocate practicing in ${jurisdiction || 'Punjab, Sangrur District Courts, Sunam Court Complex, and the Punjab & Haryana High Court'}.
@@ -123,7 +127,7 @@ Mandatory Requirements:
 
     if (mode === 'deep-research-agent') {
       const interaction = await runAiWorkWithTimeout(
-        { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Deep research initialization', clientSignal: req.signal },
+        { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Deep research initialization', clientSignal: req.signal, usage },
         (signal) => ai.interactions.create({
           agent: 'deep-research-preview-04-2026',
           input: researchPrompt,
@@ -152,7 +156,7 @@ Mandatory Requirements:
     }
 
     const response = await runAiWorkWithTimeout(
-      { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Grounded legal web research', clientSignal: req.signal },
+      { lease, timeoutMs: DEEP_RESEARCH_START_QUOTA.timeoutMs, label: 'Grounded legal web research', clientSignal: req.signal, usage },
       (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: researchPrompt,
@@ -191,6 +195,7 @@ Mandatory Requirements:
       ],
     });
   } catch (error: unknown) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
     if (guardResp) return guardResp;
     const formatted = formatGeminiError(error);

@@ -6,6 +6,9 @@ import { EntitlementError, type EntitlementSnapshot } from '@/lib/commercial/ent
 import { requireEntitlementForCaller } from '@/lib/commercial/entitlements.server';
 import { DurableStoreUnavailableError } from '@/lib/commercial/durable-store.server';
 import { creditCostForFeature, type FeatureKey } from '@/lib/commercial/features';
+import { AiUsageReplayError, reserveAiUsage, type AiUsageHandle } from '@/lib/commercial/ai-usage.server';
+
+export type { AiUsageHandle };
 
 const SECURE_TOKEN_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
@@ -285,6 +288,23 @@ export async function requireAiEntitlement(
   return requireEntitlementForCaller(caller, feature, quotaCost);
 }
 
+/**
+ * Reserve AI credits before provider work. Pass the handle as `usage` to
+ * runAiWorkWithTimeout: commit on provider completion, release on failure,
+ * timeout or client abort. Fail-closed without a durable store in prod.
+ */
+export async function reserveAiRouteUsage(
+  req: Request,
+  caller: VerifiedAiCaller,
+  snapshot: EntitlementSnapshot,
+  feature: FeatureKey
+): Promise<AiUsageHandle> {
+  return reserveAiUsage({
+    caller, snapshot, feature,
+    idempotencyKey: req.headers.get('idempotency-key'),
+  });
+}
+
 // Preserve synthetic validation errors and existing JSON contracts; no data is persisted here.
 export function ownerAuthorizationError(error: unknown) {
   const status = error instanceof AiGuardError ? error.status : 503;
@@ -433,6 +453,8 @@ export interface AiWorkOptions {
   clientSignal?: AbortSignal;
   /** Max time the lease stays held after abort if work never settles. */
   leaseGraceMs?: number;
+  /** Credit reservation settled by outcome: commit success, release failure/timeout/abort. */
+  usage?: AiUsageHandle | null;
 }
 
 /**
@@ -451,8 +473,9 @@ export async function runAiWorkWithTimeout<T>(
   options: AiWorkOptions,
   work: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
-  const { lease, timeoutMs, label, clientSignal, leaseGraceMs } = options;
+  const { lease, timeoutMs, label, clientSignal, leaseGraceMs, usage } = options;
   if (clientSignal?.aborted) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     throw new AiGuardError('Client disconnected before the AI request started.', 499);
   }
   const controller = new AbortController();
@@ -486,7 +509,12 @@ export async function runAiWorkWithTimeout<T>(
   }
   lease?.deferUntilSettled(workPromise, leaseGraceMs);
   try {
-    return await Promise.race([workPromise, boundPromise]);
+    const value = await Promise.race([workPromise, boundPromise]);
+    await usage?.commit();
+    return value;
+  } catch (error) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
+    throw error;
   } finally {
     if (timer) clearTimeout(timer);
     if (clientSignal && onClientAbort) clientSignal.removeEventListener('abort', onClientAbort);
@@ -707,6 +735,9 @@ export function guardErrorToResponse(error: unknown): NextResponse | null {
       { error: error.message, code: error.code },
       { status: error.status }
     );
+  }
+  if (error instanceof AiUsageReplayError) {
+    return jsonNoStore({ error: error.message, code: error.code }, { status: error.status });
   }
   if (error instanceof EntitlementError) {
     return jsonNoStore(

@@ -9,8 +9,10 @@ import {
   jsonNoStore,
   readBoundedRequestBytes,
   requireAiEntitlement,
+  reserveAiRouteUsage,
   requireVerifiedAiCaller,
   runAiWorkWithTimeout,
+  type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
@@ -52,9 +54,10 @@ STRICT LEGAL ACCURACY & INTEGRITY RULES (MANDATORY):
 
 export async function POST(req: NextRequest) {
   let lease: QuotaLease | null = null;
+  let usage: AiUsageHandle | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.tutor');
+    const entitlement = await requireAiEntitlement(caller, 'ai.tutor');
     lease = acquireAiQuotaLease(caller, TUTOR_QUOTA);
 
     assertJsonContentType(req);
@@ -75,6 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { question, language, mode, contextNote } = parsed.data;
+    usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.tutor');
     const ai = getGeminiClient();
 
     const languageLabel =
@@ -113,7 +117,7 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await runAiWorkWithTimeout(
-      { lease, timeoutMs: TUTOR_QUOTA.timeoutMs, label: 'AI legal tutor', clientSignal: req.signal },
+      { lease, timeoutMs: TUTOR_QUOTA.timeoutMs, label: 'AI legal tutor', clientSignal: req.signal, usage },
       (signal) => ai.models.generateContent({
         model,
         contents: prompt,
@@ -127,6 +131,7 @@ export async function POST(req: NextRequest) {
       thinkingEnabled: mode !== 'fast-glossary',
     });
   } catch (error: unknown) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
     if (guardResp) return guardResp;
     const formatted = formatGeminiError(error);

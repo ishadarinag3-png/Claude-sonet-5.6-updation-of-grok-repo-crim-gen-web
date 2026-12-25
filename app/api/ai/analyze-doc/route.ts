@@ -6,8 +6,10 @@ import {
   jsonNoStore,
   readBoundedRequestBytes,
   requireAiEntitlement,
+  reserveAiRouteUsage,
   requireVerifiedAiCaller,
   runAiWorkWithTimeout,
+  type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 
@@ -42,9 +44,10 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   let lease: QuotaLease | null = null;
+  let usage: AiUsageHandle | null = null;
   try {
     const caller = await requireVerifiedAiCaller(req);
-    await requireAiEntitlement(caller, 'ai.analyze_doc');
+    const entitlement = await requireAiEntitlement(caller, 'ai.analyze_doc');
     lease = acquireAiQuotaLease(caller, ANALYZE_DOC_QUOTA);
 
     const contentType = req.headers.get('content-type') || '';
@@ -96,6 +99,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.analyze_doc');
     const arrayBuffer = await file.arrayBuffer();
     const base64Data = Buffer.from(arrayBuffer).toString('base64');
 
@@ -131,7 +135,7 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
 
     const ai = getGeminiClient();
     const response = await runAiWorkWithTimeout(
-      { lease, timeoutMs: ANALYZE_DOC_QUOTA.timeoutMs, label: 'Document analysis', clientSignal: req.signal },
+      { lease, timeoutMs: ANALYZE_DOC_QUOTA.timeoutMs, label: 'Document analysis', clientSignal: req.signal, usage },
       (signal) => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: {
@@ -159,6 +163,7 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
       analysis: response.text ?? 'Unable to extract analysis from this file.',
     });
   } catch (error: unknown) {
+    try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
     if (guardResp) return guardResp;
     const formatted = formatGeminiError(error);
