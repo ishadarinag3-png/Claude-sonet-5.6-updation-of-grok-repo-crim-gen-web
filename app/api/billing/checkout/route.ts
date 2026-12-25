@@ -1,4 +1,4 @@
-import { withApiRateLimit } from '@/lib/api-rate-limit.server';
+import { withVerifiedUidApiRateLimit } from '@/lib/authenticated-api-rate-limit.server';
 import { NextResponse } from 'next/server';
 import {
   PaymentDisabledError,
@@ -6,7 +6,7 @@ import {
 } from '@/lib/commercial/payment-provider';
 import { resolveCommercialMode, type PlanId } from '@/lib/commercial/plans';
 import { readJsonObject, RequestBodyError } from '@/lib/request-body.server';
-import { guardErrorToResponse, requireVerifiedAiCaller } from '@/lib/ai-route-guard.server';
+import type { VerifiedAiCaller } from '@/lib/ai-route-guard.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * In explicit sandbox mode it returns a fake session that grants nothing;
  * entitlement could only ever follow a verified webhook.
  */
-async function handlePOST(request: Request) {
+async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
   const { mode } = resolveCommercialMode();
   if (mode !== 'sandbox') {
     return NextResponse.json(
@@ -39,12 +39,10 @@ async function handlePOST(request: Request) {
   }
   // Even in sandbox, a checkout session is bound to the verified caller:
   // a caller-supplied uid must never create a session for someone else.
-  let caller;
-  try {
-    caller = await requireVerifiedAiCaller(request);
-  } catch (error) {
-    return guardErrorToResponse(error) ??
-      NextResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+  // The wrapper verified any presented token; anonymous reaches here only
+  // for the payments-disabled response above.
+  if (!caller) {
+    return NextResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
   }
   const { uid, planId } = (body ?? {}) as { uid?: unknown; planId?: unknown };
   if (
@@ -67,9 +65,14 @@ async function handlePOST(request: Request) {
   }
 }
 
-// Rate-limit guard wraps every exported handler before handler work
-// (lib/api-rate-limit.server.ts; production fails closed without a
-// durable shared store / trusted proxy identity).
+// Optional mode: a presented token is verified and its uid keys the rate
+// limiter; anonymous keeps the payments-disabled response under IP
+// limiting. Production fails closed without a durable shared store.
 export async function POST(request: Request) {
-  return withApiRateLimit(request, {}, () => handlePOST(request));
+  return withVerifiedUidApiRateLimit(
+    request,
+    {},
+    (caller) => handlePOST(request, caller),
+    { mode: 'optional' }
+  );
 }

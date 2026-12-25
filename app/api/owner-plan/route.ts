@@ -1,12 +1,11 @@
-import { withApiRateLimit } from '@/lib/api-rate-limit.server';
+import { withVerifiedUidApiRateLimit } from '@/lib/authenticated-api-rate-limit.server';
 import type { NextRequest } from 'next/server';
 import { ACADEMY_IDENTITY } from '@/lib/env';
-import { requireVerifiedAiCaller, guardErrorToResponse, jsonNoStore } from '@/lib/ai-route-guard.server';
+import { guardErrorToResponse, jsonNoStore, type VerifiedAiCaller } from '@/lib/ai-route-guard.server';
 import source from './source.json';
 
-async function handleGET(req: NextRequest) {
+async function handleGET(caller: VerifiedAiCaller) {
   try {
-    const caller = await requireVerifiedAiCaller(req);
     if (caller.email.toLowerCase() !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase())
       return jsonNoStore({error:'Owner only'}, {status:403});
     return jsonNoStore(source);
@@ -15,9 +14,8 @@ async function handleGET(req: NextRequest) {
   }
 }
 
-// Rate-limit guard wraps every exported handler before handler work
-// (lib/api-rate-limit.server.ts; production fails closed without a
-// durable shared store / trusted proxy identity).
+// Verified uid keys the rate limiter; production fails closed without a
+// durable shared store.
 export async function GET(req: NextRequest) {
-  return withApiRateLimit(req, {}, () => handleGET(req));
+  return withVerifiedUidApiRateLimit(req, {}, (caller) => handleGET(caller));
 }
