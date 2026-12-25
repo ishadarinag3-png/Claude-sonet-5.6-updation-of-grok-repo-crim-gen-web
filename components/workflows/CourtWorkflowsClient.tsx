@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -341,7 +343,7 @@ export function CourtWorkflowsClient() {
 
         {/* Workflow Selector */}
         <div
-          role="tablist"
+          role="tablist" onKeyDown={handleTabListKeyDown}
           aria-label="Punjab court procedural workflows"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2.5"
         >
@@ -353,6 +355,7 @@ export function CourtWorkflowsClient() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                 onClick={() => {
                   setSelectedWorkflowId(wf.id);
                   setServerCompiled(null);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useMemo, type RefObject } from 'react';
+import React, { useId, useRef, useState, useMemo, type RefObject } from 'react';
 import Link from 'next/link';
 import { X, Search, ArrowRight } from 'lucide-react';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
@@ -41,6 +41,9 @@ export function AccessibleDialog({
 }) {
   const { language } = useAcademy();
   const dialogStrings = getUiStrings(language).sharedChrome.dialog;
+  const uid = useId().replace(/:/g, '');
+  const titleId = `clpa-dialog-title-${uid}`;
+  const descriptionId = `clpa-dialog-description-${uid}`;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -60,7 +63,8 @@ export function AccessibleDialog({
       className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 pt-12 sm:pt-16 bg-black/60"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="clpa-dialog-title"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -68,11 +72,11 @@ export function AccessibleDialog({
       <div className="w-full max-w-2xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-2xl max-h-[82vh] flex flex-col">
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--border-hairline)]">
           <div>
-            <h2 id="clpa-dialog-title" className="font-display text-xl font-semibold">
+            <h2 id={titleId} className="font-display text-xl font-semibold">
               {title}
             </h2>
             {description && (
-              <p className="text-xs text-[var(--ink-muted)] mt-0.5">{description}</p>
+              <p id={descriptionId} className="text-xs text-[var(--ink-muted)] mt-0.5">{description}</p>
             )}
           </div>
           <button
@@ -433,6 +437,9 @@ export function GlobalSearchDialog({
           )}
         </div>
 
+        <p role="status" className="sr-only">
+          {query.trim() === '' ? '' : `${results.length} result${results.length === 1 ? '' : 's'}`}
+        </p>
         {query.trim() === '' ? (
           <div className="p-5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-secondary)] leading-relaxed space-y-2">
             <p className="font-medium text-[var(--ink-primary)]">

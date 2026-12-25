@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -354,11 +356,12 @@ export function ChamberWorkspaceClient() {
       </section>
 
       {/* Primary Workspace Tabs */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Chamber workspace sections">
+      <div className="flex flex-wrap gap-2" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Chamber workspace sections">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'folders'}
+                  tabIndex={activeTab === 'folders' ? 0 : -1}
           onClick={() => setActiveTab('folders')}
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border transition-colors ${
             activeTab === 'folders'
@@ -373,6 +376,7 @@ export function ChamberWorkspaceClient() {
           type="button"
           role="tab"
           aria-selected={activeTab === 'chamber'}
+                  tabIndex={activeTab === 'chamber' ? 0 : -1}
           onClick={() => setActiveTab('chamber')}
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border transition-colors ${
             activeTab === 'chamber'
@@ -387,6 +391,7 @@ export function ChamberWorkspaceClient() {
           type="button"
           role="tab"
           aria-selected={activeTab === 'tiers'}
+                  tabIndex={activeTab === 'tiers' ? 0 : -1}
           onClick={() => setActiveTab('tiers')}
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border transition-colors ${
             activeTab === 'tiers'

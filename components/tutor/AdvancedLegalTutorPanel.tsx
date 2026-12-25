@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -401,7 +403,7 @@ export function AdvancedLegalTutorPanel({
 
       {/* Tab Bar */}
       <div
-        role="tablist"
+        role="tablist" onKeyDown={handleTabListKeyDown}
         aria-label="Phase 63 Advanced Tutor Modules"
         className="flex flex-wrap gap-2 border-b border-[var(--border-hairline)] pb-3"
       >
@@ -421,6 +423,7 @@ export function AdvancedLegalTutorPanel({
               type="button"
               role="tab"
               aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
               data-testid={`phase63-tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border transition-colors min-h-11 ${

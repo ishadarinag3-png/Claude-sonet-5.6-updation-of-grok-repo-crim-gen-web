@@ -1,5 +1,7 @@
 'use client';
 
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+
 import React, { useState, useEffect } from 'react';
 import {
   collection,
@@ -141,7 +143,7 @@ export function CriminalRoadmapSection() {
           </div>
 
           <div
-            role="tablist"
+            role="tablist" onKeyDown={handleTabListKeyDown}
             aria-label={strings.homeAria.filterCaseLifecyclePhases}
             className="flex flex-wrap items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
@@ -152,6 +154,7 @@ export function CriminalRoadmapSection() {
                 suppressHydrationWarning
                 role="tab"
                 aria-selected={selectedPhase === phase}
+                  tabIndex={selectedPhase === phase ? 0 : -1}
                 onClick={() => {
                   setSelectedPhase(phase);
                   const nextFirst =
