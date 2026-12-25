@@ -198,6 +198,8 @@ jobs:
         run: bun run test:security
       - name: Production compilation (no deploy)
         run: bun run build
+      - name: Guest-route bundle budgets (gzip First Load JS)
+        run: node scripts/check-route-budgets.mjs
       - name: Install isolated browser test runtime
         shell: bash
         run: |

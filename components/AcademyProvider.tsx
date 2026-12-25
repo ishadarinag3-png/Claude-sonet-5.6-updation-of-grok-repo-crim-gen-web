@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import {
   createInitialProgressSyncState,
   enqueueProgressRetry,
@@ -12,36 +12,42 @@ import {
   type ProgressSyncState,
 } from '@/lib/progress-sync';
 import { safeSetLocalStorageItem } from '@/lib/storage-privacy-guard';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  collection,
-  query,
-  where,
-  limit,
-  orderBy,
-  documentId,
-  startAfter,
-  getDocs,
-  serverTimestamp,
-  type DocumentData,
-  type Query,
-  type QueryDocumentSnapshot,
-  type QuerySnapshot,
+import type {
+  DocumentData,
+  Query,
+  QueryDocumentSnapshot,
+  QuerySnapshot,
 } from 'firebase/firestore';
-import {
-  auth,
-  db,
-  signInWithGoogle,
-  signOutUser,
-  isSoleOwnerUser,
-  handleFirestoreError,
-  OperationType,
-} from '@/lib/firebase';
 import type { LanguageMode, ThemeMode } from '@/lib/legal-data';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
+import type { AcademyFirebaseClient } from '@/lib/academy-firebase-client';
+
+/**
+ * Firebase Auth + Firestore are loaded lazily, never statically: this
+ * provider wraps every route from the root layout, so a static import put
+ * ~400 kB (raw) of Firebase into the First Load JS of every guest page
+ * (measured 2026-12-25: /pricing 348 kB First Load for a server page).
+ * The auth subscription starts on browser idle (bounded at 2 s) so guest
+ * first paint/hydration does not wait on Firebase; explicit sign-in,
+ * sign-out and progress writes load it on demand through the same cached
+ * promise. Behaviour after load is unchanged.
+ */
+async function loadFirebaseClient(): Promise<AcademyFirebaseClient> {
+  const { academyFirebaseClient } = await import('@/lib/academy-firebase-client');
+  return academyFirebaseClient;
+}
+
+let firebaseClientPromise: Promise<AcademyFirebaseClient> | null = null;
+
+function getFirebaseClient(): Promise<AcademyFirebaseClient> {
+  firebaseClientPromise ??= loadFirebaseClient().catch((error) => {
+    // Allow a later explicit action (e.g. sign-in) to retry a failed chunk load.
+    firebaseClientPromise = null;
+    throw error;
+  });
+  return firebaseClientPromise;
+}
+
 
 export type ReadingWidthMode = 'narrow' | 'standard' | 'wide';
 export type ReadingFontSizeMode = 'normal' | 'large' | 'xlarge';
@@ -369,7 +375,31 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
 
   // Subscribe to Firebase Auth with monotonic generation token to eliminate async cross-user races (Findings #6, #11, #14)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    const startAuthSubscription = () => {
+      void getFirebaseClient()
+        .then((fb) => {
+          if (cancelled) return;
+          const {
+            auth,
+            db,
+            doc,
+            getDoc,
+            setDoc,
+            collection,
+            query,
+            where,
+            limit,
+            orderBy,
+            documentId,
+            startAfter,
+            getDocs,
+            serverTimestamp,
+            isSoleOwnerUser,
+            onAuthStateChanged,
+          } = fb;
+          unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       const generation = ++authGenerationRef.current;
       const nextUid = currentUser?.uid ?? null;
       activeUidRef.current = nextUid;
@@ -544,11 +574,33 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
           setProgressLoading(false);
         }
       }
-    });
+          });
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          // Firebase chunk failed to load: stay a guest with local progress
+          // instead of leaving authReady false (header/admin spinners) forever.
+          console.error('Auth load notice:', err);
+          setUser(null);
+          setIsOwner(false);
+          setAuthReady(true);
+          setProgressMap(readGuestProgressFromStorage());
+          setProgressLoading(false);
+          setProgressComplete(true);
+        });
+    };
+    const idleId =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? window.requestIdleCallback(startAuthSubscription, { timeout: 2000 })
+        : null;
+    const timerId = idleId === null ? setTimeout(startAuthSubscription, 0) : null;
 
     return () => {
+      cancelled = true;
       authGenerationRef.current += 1;
-      unsubscribe();
+      if (idleId !== null) window.cancelIdleCallback(idleId);
+      if (timerId !== null) clearTimeout(timerId);
+      unsubscribe?.();
     };
   }, []);
 
@@ -557,11 +609,15 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
       setLanguageState(nextLang);
       safeSetLocalStorageItem({ key: 'clpa_lang', value: nextLang, dataKind: 'ui_preference' });
       if (user && user.emailVerified) {
-        const userRef = doc(db, 'users', user.uid);
-        updateDoc(userRef, {
-          preferredLanguage: nextLang,
-          updatedAt: serverTimestamp(),
-        }).catch(() => {});
+        const uid = user.uid;
+        void getFirebaseClient()
+          .then(({ doc, db, updateDoc, serverTimestamp }) =>
+            updateDoc(doc(db, 'users', uid), {
+              preferredLanguage: nextLang,
+              updatedAt: serverTimestamp(),
+            })
+          )
+          .catch(() => {});
       }
     },
     [user]
@@ -572,11 +628,15 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
       setThemeState(nextTheme);
       safeSetLocalStorageItem({ key: 'clpa_theme', value: nextTheme, dataKind: 'ui_preference' });
       if (user && user.emailVerified) {
-        const userRef = doc(db, 'users', user.uid);
-        updateDoc(userRef, {
-          themeMode: nextTheme,
-          updatedAt: serverTimestamp(),
-        }).catch(() => {});
+        const uid = user.uid;
+        void getFirebaseClient()
+          .then(({ doc, db, updateDoc, serverTimestamp }) =>
+            updateDoc(doc(db, 'users', uid), {
+              themeMode: nextTheme,
+              updatedAt: serverTimestamp(),
+            })
+          )
+          .catch(() => {});
       }
     },
     [user]
@@ -617,6 +677,7 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async () => {
     setAuthError(null);
     try {
+      const { signInWithGoogle } = await getFirebaseClient();
       await signInWithGoogle();
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Sign-in could not be completed.';
@@ -627,6 +688,7 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
   const logOut = useCallback(async () => {
     setAuthError(null);
     setProgressSync(createInitialProgressSyncState());
+    const { signOutUser } = await getFirebaseClient();
     await signOutUser();
   }, []);
 
@@ -669,20 +731,22 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
       setProgressSync((prev) => ({ ...prev, status: 'saving', lastError: null }));
       setProgressMap((prev) => ({ ...prev, [safeLessonId]: nextEntry }));
 
+      let fb: AcademyFirebaseClient | null = null;
       try {
-        await setDoc(doc(db, 'users', targetUid, 'progress', safeLessonId), {
+        fb = await getFirebaseClient();
+        await fb.setDoc(fb.doc(fb.db, 'users', targetUid, 'progress', safeLessonId), {
           ownerId: targetUid,
           lessonId: safeLessonId,
           courseSlug: nextEntry.courseSlug,
           completed: nextEntry.completed,
           mcqScore: nextEntry.mcqScore,
           mcqTotal: nextEntry.mcqTotal,
-          updatedAt: serverTimestamp(),
+          updatedAt: fb.serverTimestamp(),
         });
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'Unable to save progress to Chamber account.';
-        if (auth.currentUser?.uid === targetUid) {
+        if (fb && fb.auth.currentUser?.uid === targetUid) {
           setProgressMap((prev) => rollbackProgressMapEntry(prev, safeLessonId, previousEntry));
           setProgressSync((prev) =>
             enqueueProgressRetry(
@@ -699,10 +763,10 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
             )
           );
         }
-        handleFirestoreError(error, OperationType.WRITE, path);
+        if (fb) fb.handleFirestoreError(error, fb.OperationType.WRITE, path);
         throw error;
       }
-      if (auth.currentUser?.uid === targetUid) {
+      if (fb && fb.auth.currentUser?.uid === targetUid) {
         setProgressMap((prev) => ({ ...prev, [safeLessonId]: nextEntry }));
         setProgressSync((prev) => markProgressWriteSaved(prev, targetUid, safeLessonId));
       }
@@ -716,19 +780,20 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
     }
     const targetUid = user.uid;
     setProgressSync((prev) => ({ ...prev, status: 'saving', lastError: null }));
+    const fb = await getFirebaseClient();
     const result = await flushProgressRetryQueue(progressSyncRef.current, targetUid, async (payload) => {
-      await setDoc(doc(db, 'users', targetUid, 'progress', payload.lessonId), {
+      await fb.setDoc(fb.doc(fb.db, 'users', targetUid, 'progress', payload.lessonId), {
         ownerId: targetUid,
         lessonId: payload.lessonId,
         courseSlug: payload.courseSlug,
         completed: payload.completed,
         mcqScore: payload.mcqScore,
         mcqTotal: payload.mcqTotal,
-        updatedAt: serverTimestamp(),
+        updatedAt: fb.serverTimestamp(),
       });
     });
 
-    if (auth.currentUser?.uid === targetUid) {
+    if (fb.auth.currentUser?.uid === targetUid) {
       if (result.succeededPayloads.length > 0) {
         setProgressMap((prev) => {
           const next = { ...prev };
