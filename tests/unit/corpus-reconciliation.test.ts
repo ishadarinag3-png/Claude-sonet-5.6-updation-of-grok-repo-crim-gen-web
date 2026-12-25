@@ -62,10 +62,55 @@ describe('corpus reconciliation manifest verifier (synthetic, counts-only)', () 
     assert.equal(r.counts.uniqueLevelCounts.B, 1);
   });
 
-  it('same caseId with different canonical hash is a distinct pair, counted separately', () => {
+  it('same caseId with different canonical hash fails closed as a conflict, not distinct judgments', () => {
     const records = [...base, { id: 'syn-5', caseId: 'CASE-1', disposition: 'extracted' as const, level: 'B' as const, canonicalTextHash: H('9') }];
     const r = verifyCorpusReconciliation(input({ fetchedCount: 5, records }));
-    assert.equal(r.counts.uniqueJudgments, 3);
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.failures, [{ code: 'CONFLICTING_CANONICAL_HASH_FOR_CASE', count: 1 }]);
+    // Ambiguous case contributes no unique judgment and no level count;
+    // CASE-2 remains the only unique judgment. Conflict is not a duplicate.
+    assert.equal(r.counts.uniqueJudgments, 1);
+    assert.equal(r.counts.duplicateCanonicalRecords, 0);
+    assert.deepEqual(r.counts.uniqueLevelCounts, { A: 0, B: 0, C: 1, D: 1 });
+    // Counts-only: no case id or hash leaks into the report.
+    assert.ok(!JSON.stringify(r).includes('CASE-1'));
+    assert.ok(!JSON.stringify(r).includes(H('9')));
+  });
+
+  it('conflict count is excess distinct hashes; same-pair duplicates stay duplicates', () => {
+    const records: CorpusManifestRecord[] = [
+      ...base,
+      { id: 'syn-5', caseId: 'CASE-1', disposition: 'extracted', level: 'B', canonicalTextHash: H('9') },
+      { id: 'syn-6', caseId: 'CASE-1', disposition: 'extracted', level: 'B', canonicalTextHash: H('8') },
+      // exact same caseId+hash as syn-1: duplicate, not a third conflict
+      { id: 'syn-7', caseId: 'CASE-1', disposition: 'extracted', level: 'B', canonicalTextHash: H('a') },
+    ];
+    const r = verifyCorpusReconciliation(input({ fetchedCount: 7, records }));
+    assert.deepEqual(r.failures, [{ code: 'CONFLICTING_CANONICAL_HASH_FOR_CASE', count: 2 }]);
+    assert.equal(r.counts.uniqueJudgments, 1);
+    assert.equal(r.counts.duplicateCanonicalRecords, 1);
+    // Deterministic under reordering.
+    const reversed = verifyCorpusReconciliation(input({ fetchedCount: 7, records: [...records].reverse() }));
+    assert.deepEqual(reversed, r);
+  });
+
+  it('translations/duplicates with same caseId but different hash do not false-positive', () => {
+    const records: CorpusManifestRecord[] = [
+      ...base,
+      { id: 'syn-5', caseId: 'CASE-1', disposition: 'extracted', level: 'B', canonicalTextHash: H('9'), variant: 'translation' },
+      { id: 'syn-6', caseId: 'CASE-1', disposition: 'extracted', level: 'B', canonicalTextHash: H('8'), variant: 'duplicate' },
+      // quarantined/rejected records are outside the extracted-canonical scope
+      { id: 'syn-7', caseId: 'CASE-1', disposition: 'quarantined', level: 'D', canonicalTextHash: H('7') },
+    ];
+    const r = verifyCorpusReconciliation(input({ fetchedCount: 7, records }));
+    assert.equal(r.ok, true);
+    assert.equal(r.counts.uniqueJudgments, 2);
+  });
+
+  it('omitted variant is canonical for conflict detection; differing level does not mask it', () => {
+    const records = [...base, { id: 'syn-5', caseId: 'CASE-1', disposition: 'extracted' as const, level: 'C' as const, canonicalTextHash: H('9') }];
+    const r = verifyCorpusReconciliation(input({ fetchedCount: 5, records }));
+    assert.deepEqual(r.failures, [{ code: 'CONFLICTING_CANONICAL_HASH_FOR_CASE', count: 1 }]);
   });
 
   it('Level A without official-match evidence fails and is not counted as A', () => {
