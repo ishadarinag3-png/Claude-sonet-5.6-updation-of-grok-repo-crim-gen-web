@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { AiGuardError } from '@/lib/ai-route-guard.server';
+import { resolveCommercialMode } from '@/lib/commercial/plans';
 import { EXTERNAL_AI_DISABLED_MESSAGE } from '@/lib/external-ai-disabled';
 import {
   alertOnAiProviderFailure,
@@ -8,8 +9,19 @@ import {
   type AlertDispatchResult,
 } from '@/lib/ops-alerting.server';
 
+/**
+ * Fail-closed gate on the actual provider call path: every Gemini
+ * client factory below calls this before touching the API key, and no
+ * provider client is constructed outside this module (unit-locked).
+ * External AI requires BOTH CLPA_EXTERNAL_AI_ENABLED=true AND
+ * CLPA_OWNER_LIVE_APPROVAL=true, resolved through
+ * resolveCommercialMode() so this gate can never drift from the
+ * commercial-mode resolution — the enable flag alone, approval alone,
+ * or any non-strict value keeps external AI off with the expected
+ * OFF outcome (503, EXTERNAL_AI_DISABLED_MESSAGE).
+ */
 export function assertExternalAiEnabled(): void {
-  if (process.env.CLPA_EXTERNAL_AI_ENABLED !== 'true') {
+  if (!resolveCommercialMode().externalAiEnabled) {
     throw new AiGuardError(EXTERNAL_AI_DISABLED_MESSAGE, 503);
   }
 }
