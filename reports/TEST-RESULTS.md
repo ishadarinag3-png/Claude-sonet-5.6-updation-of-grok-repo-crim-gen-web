@@ -202,3 +202,12 @@ Caveats unchanged and explicit: phases **0/65 verified**; Gate 0 open;
 **Level A 0**; pilot corpus not integrated; **payments and external AI
 OFF**; Firestore **rules undeployed**; Bob **0 commits**; no commercial
 coverage or launch claim.
+
+## Axe/screenshot pack at 811b6d0 (2026-12-25, infra-axe-pack)
+
+Full 60-combination EN/PA/HI axe + screenshot pack, same local
+production build (exit 0): screenshots 120/120 HTTP 200; axe
+violation nodes 0/60 (EN 0, PA 0, HI 0), incomplete 7, errors 0.
+Detail: `reports/AXE-PACK-2026-12-25-811b6d0.md`; pack in
+`screenshot-pack/spot-2026-12-25-811b6d0/`. Initial DOM only;
+per-device QA and Sim sign-off still open; phases 0/65 verified.
