@@ -19,7 +19,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Application baseline; CSP is report-only until tested against Firebase/Auth on the production host.
+  // Application baseline. Enforced CSP is the narrow subset that cannot
+  // break Next/Firebase (framing/base/object/form/manifest); the full
+  // script/style/connect policy stays report-only until violation data
+  // from the production host proves it safe to enforce.
   async headers() {
     return [
       {
@@ -27,15 +30,28 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), autoplay=(), encrypted-media=(), picture-in-picture=(), screen-wake-lock=(), fullscreen=(self)' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-DNS-Prefetch-Control', value: 'off' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
           { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
           { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
-          // Report-only until a full CSP is tested against Firebase/Auth;
-          // narrow directives only, so nothing is blocked by this header.
+          // Enforced: no route frames this app, no plugins/objects, forms
+          // and manifests stay same-origin. upgrade-insecure-requests only
+          // on the explicit HTTPS production host (with HSTS below).
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; manifest-src 'self'" +
+              (process.env.CLPA_HTTPS_PRODUCTION === 'true' ? '; upgrade-insecure-requests' : ''),
+          },
+          // Report-only full policy: gather violations against Firebase
+          // Auth/Firestore, Google Fonts and placeholder images before
+          // enforcing script/style/connect restrictions.
           {
             key: 'Content-Security-Policy-Report-Only',
-            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://picsum.photos https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
           },
           // HSTS only on the real HTTPS production host (explicit opt-in),
           // starting with a short max-age ramp; never preload without owner decision.
