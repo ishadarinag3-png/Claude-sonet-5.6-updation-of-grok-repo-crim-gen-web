@@ -236,6 +236,38 @@ export interface UiStrings {
     aiChamberTools: string;
     studyPathways: string;
   };
+  homeHero: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    statLifecycleLabel: string;
+    statBoundaryLabel: string;
+    statScriptsValue: string;
+    statScriptsLabel: string;
+    statProgressLabel: string;
+  };
+  homeCards: {
+    advancedTitle: string;
+    advancedSub: string;
+    advancedBody: string;
+    advancedAction: string;
+    roadmapTitle: string;
+    roadmapSub: string;
+    roadmapBody: string;
+    roadmapAction: string;
+    figureAlt: string;
+    figureCaption: string;
+    sectionLifecycle: string;
+    sectionDirectories: string;
+    sectionEvidence: string;
+    sectionJudgments: string;
+    sectionTerminology: string;
+    sectionDashboard: string;
+    sectionStatuteTransition: string;
+    sectionAiChamber: string;
+    sectionDiagrams: string;
+    sectionDrafting: string;
+  };
   sharedChrome: {
     dialog: {
       closeDialog: string;
@@ -577,6 +609,38 @@ const EN_STRINGS: UiStrings = {
     compiledDraftPreview: 'Compiled draft preview',
     aiChamberTools: 'AI Chamber Tools',
     studyPathways: 'Study pathways',
+  },
+  homeHero: {
+    eyebrow: 'Criminal Law Practice Academy · Developed by Shergill',
+    title: 'Learn the Law. Understand the Courts. Practise Independently.',
+    body: 'An independent Indian criminal litigation academy built for law students, junior advocates, and judicial aspirants—connecting bare acts (BNS, BNSS, BSA alongside pre-2024 IPC, CrPC, IEA) with how real police stations, Sangrur District Courts, Sunam Court Complex, and the Punjab & Haryana High Court actually function.',
+    statLifecycleLabel: 'Criminal Case Lifecycle Stages from DDR to High Court Remedies',
+    statBoundaryLabel: 'BNS/BNSS/BSA vs IPC/CrPC/IEA Boundary (Section 531 BNSS Savings)',
+    statScriptsValue: '3 Scripts',
+    statScriptsLabel: 'English, Punjabi (Gurmukhi), Hindi (Devanagari) & Bilingual Mode',
+    statProgressLabel: 'Draft Practice Lessons Completed (Session Progress · 0 Verified)',
+  },
+  homeCards: {
+    advancedTitle: 'Advanced Punjab Criminal Practice',
+    advancedSub: 'Punjab court practice workspaces',
+    advancedBody: 'Phases 20–30 · Court offices, vernacular, case files, drafting and cross-examination · Private practice preview',
+    advancedAction: 'Explore advanced workspaces',
+    roadmapTitle: '65-phase development roadmap',
+    roadmapSub: 'The academy in 65 phases',
+    roadmapBody: 'Find academic workspaces, original engineering requirements, legal research tools and fictional professional training. Acceptance remains open.',
+    roadmapAction: 'Open the roadmap and training workbenches',
+    figureAlt: 'Illustrated law-study desk with open book, bound files and bronze scales beneath an imagined Punjab courtyard colonnade.',
+    figureCaption: 'AI-generated fictional court-study illustration · Not a depiction of an actual court or court file.',
+    sectionLifecycle: 'Criminal Case Lifecycle · Stages 00 to 17',
+    sectionDirectories: 'Frequently Used Practice Directories',
+    sectionEvidence: 'Criminal Evidence Academy',
+    sectionJudgments: 'Landmark Judgments & Daily Judgments',
+    sectionTerminology: 'Legal Terminology of the Day',
+    sectionDashboard: 'Learning Dashboard Preview & Professional Practice Tools',
+    sectionStatuteTransition: 'Old Law vs New Law Correspondence & Applicability Guide',
+    sectionAiChamber: 'Virtual Junior Advocate’s Chamber · AI Legal Intelligence',
+    sectionDiagrams: 'Inspect, Reorder & Customize Courtroom Flow Diagrams',
+    sectionDrafting: 'Training Criminal Pleadings & Filing Checklists',
   },
   sharedChrome: {
     dialog: {
@@ -934,6 +998,39 @@ const PA_STRINGS: UiStrings = {
     compiledDraftPreview: 'ਤਿਆਰ ਡਰਾਫ਼ਟ ਝਲਕ',
     aiChamberTools: 'AI ਚੈਂਬਰ ਸੰਦ',
     studyPathways: 'ਅਧਿਐਨ ਮਾਰਗ',
+  },
+  // TODO(Sim review): PA home hero/cards draft translations, infra-i18n-residual 2026-12-25.
+  homeHero: {
+    eyebrow: 'ਕ੍ਰਿਮੀਨਲ ਲਾਅ ਪ੍ਰੈਕਟਿਸ ਅਕੈਡਮੀ · ਸ਼ੇਰਗਿੱਲ ਵੱਲੋਂ ਵਿਕਸਤ',
+    title: 'ਕਾਨੂੰਨ ਸਿੱਖੋ। ਅਦਾਲਤਾਂ ਨੂੰ ਸਮਝੋ। ਸੁਤੰਤਰ ਵਕਾਲਤ ਕਰੋ।',
+    body: 'ਕਾਨੂੰਨ ਦੇ ਵਿਦਿਆਰਥੀਆਂ, ਜੂਨੀਅਰ ਵਕੀਲਾਂ ਅਤੇ ਨਿਆਂਇਕ ਉਮੀਦਵਾਰਾਂ ਲਈ ਬਣੀ ਇੱਕ ਸੁਤੰਤਰ ਭਾਰਤੀ ਫੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਅਕੈਡਮੀ — ਜੋ ਮੂਲ ਕਾਨੂੰਨਾਂ (BNS, BNSS, BSA ਦੇ ਨਾਲ 2024 ਤੋਂ ਪਹਿਲਾਂ ਦੇ IPC, CrPC, IEA) ਨੂੰ ਅਸਲ ਪੁਲਿਸ ਥਾਣਿਆਂ, ਸੰਗਰੂਰ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ, ਸੁਨਾਮ ਅਦਾਲਤੀ ਕੰਪਲੈਕਸ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਦੇ ਅਸਲ ਕੰਮਕਾਜ ਨਾਲ ਜੋੜਦੀ ਹੈ।',
+    statLifecycleLabel: 'DDR ਤੋਂ ਹਾਈ ਕੋਰਟ ਉਪਾਵਾਂ ਤੱਕ ਫੌਜਦਾਰੀ ਕੇਸ ਜੀਵਨ-ਚੱਕਰ ਦੇ ਪੜਾਅ',
+    statBoundaryLabel: 'BNS/BNSS/BSA ਬਨਾਮ IPC/CrPC/IEA ਸੀਮਾ (ਧਾਰਾ 531 BNSS ਬਚਤ)',
+    statScriptsValue: '3 ਲਿਪੀਆਂ',
+    statScriptsLabel: 'ਅੰਗਰੇਜ਼ੀ, ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ), ਹਿੰਦੀ (ਦੇਵਨਾਗਰੀ) ਅਤੇ ਦੋਭਾਸ਼ੀ ਮੋਡ',
+    statProgressLabel: 'ਪੂਰੇ ਕੀਤੇ ਡਰਾਫ਼ਟ ਅਭਿਆਸ ਪਾਠ (ਸੈਸ਼ਨ ਪ੍ਰਗਤੀ · 0 ਤਸਦੀਕਸ਼ੁਦਾ)',
+  },
+  homeCards: {
+    advancedTitle: 'ਉੱਨਤ ਪੰਜਾਬ ਫੌਜਦਾਰੀ ਪ੍ਰੈਕਟਿਸ',
+    advancedSub: 'ਪੰਜਾਬ ਦੀ ਅਦਾਲਤੀ ਪ੍ਰੈਕਟਿਸ',
+    advancedBody: 'ਪੜਾਅ 20–30 · ਅਦਾਲਤੀ ਦਫ਼ਤਰ, ਸਥਾਨਕ ਬੋਲੀ, ਕੇਸ ਫਾਈਲਾਂ, ਡਰਾਫਟਿੰਗ ਅਤੇ ਜਿਰ੍ਹਾ · ਨਿੱਜੀ ਪ੍ਰੈਕਟਿਸ ਝਲਕ',
+    advancedAction: 'ਉੱਨਤ ਵਰਕਸਪੇਸ ਵੇਖੋ',
+    roadmapTitle: '65-ਪੜਾਅ ਵਿਕਾਸ ਰੋਡਮੈਪ',
+    roadmapSub: 'ਅਕੈਡਮੀ ਦੇ 65 ਪੜਾਅ',
+    roadmapBody: 'ਅਕਾਦਮਿਕ ਵਰਕਸਪੇਸ, ਮੂਲ ਇੰਜੀਨੀਅਰਿੰਗ ਲੋੜਾਂ, ਕਾਨੂੰਨੀ ਖੋਜ ਸੰਦ ਅਤੇ ਕਾਲਪਨਿਕ ਪੇਸ਼ੇਵਰ ਸਿਖਲਾਈ ਲੱਭੋ। ਸਵੀਕ੍ਰਿਤੀ ਅਜੇ ਖੁੱਲ੍ਹੀ ਹੈ।',
+    roadmapAction: 'ਰੋਡਮੈਪ ਅਤੇ ਸਿਖਲਾਈ ਵਰਕਬੈਂਚ ਖੋਲ੍ਹੋ',
+    figureAlt: 'ਖੁੱਲ੍ਹੀ ਕਿਤਾਬ, ਬੰਨ੍ਹੀਆਂ ਫਾਈਲਾਂ ਅਤੇ ਕਾਂਸੀ ਦੀ ਤੱਕੜੀ ਵਾਲਾ ਕਾਨੂੰਨ-ਅਧਿਐਨ ਮੇਜ਼, ਕਲਪਿਤ ਪੰਜਾਬੀ ਵਿਹੜੇ ਦੇ ਥੰਮ੍ਹਾਂ ਹੇਠ।',
+    figureCaption: 'AI-ਨਿਰਮਿਤ ਕਾਲਪਨਿਕ ਅਦਾਲਤੀ-ਅਧਿਐਨ ਚਿੱਤਰ · ਕਿਸੇ ਅਸਲ ਅਦਾਲਤ ਜਾਂ ਅਦਾਲਤੀ ਫਾਈਲ ਦਾ ਚਿੱਤਰ ਨਹੀਂ।',
+    sectionLifecycle: 'ਫੌਜਦਾਰੀ ਕੇਸ ਜੀਵਨ-ਚੱਕਰ · ਪੜਾਅ 00 ਤੋਂ 17',
+    sectionDirectories: 'ਅਕਸਰ ਵਰਤੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਅਭਿਆਸ ਡਾਇਰੈਕਟਰੀਆਂ',
+    sectionEvidence: 'ਫੌਜਦਾਰੀ ਸਬੂਤ ਅਕੈਡਮੀ',
+    sectionJudgments: 'ਮਹੱਤਵਪੂਰਨ ਫ਼ੈਸਲੇ ਅਤੇ ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ',
+    sectionTerminology: 'ਅੱਜ ਦੀ ਕਾਨੂੰਨੀ ਸ਼ਬਦਾਵਲੀ',
+    sectionDashboard: 'ਸਿੱਖਣ ਡੈਸ਼ਬੋਰਡ ਝਲਕ ਅਤੇ ਪੇਸ਼ੇਵਰ ਅਭਿਆਸ ਸੰਦ',
+    sectionStatuteTransition: 'ਪੁਰਾਣਾ ਕਾਨੂੰਨ ਬਨਾਮ ਨਵਾਂ ਕਾਨੂੰਨ ਮੇਲ ਅਤੇ ਲਾਗੂਯੋਗਤਾ ਗਾਈਡ',
+    sectionAiChamber: 'ਵਰਚੁਅਲ ਜੂਨੀਅਰ ਵਕੀਲ ਚੈਂਬਰ · AI ਕਾਨੂੰਨੀ ਬੁੱਧੀ',
+    sectionDiagrams: 'ਅਦਾਲਤੀ ਪ੍ਰਵਾਹ ਚਿੱਤਰ ਵੇਖੋ, ਮੁੜ-ਕ੍ਰਮਬੱਧ ਅਤੇ ਅਨੁਕੂਲਿਤ ਕਰੋ',
+    sectionDrafting: 'ਸਿਖਲਾਈ ਫੌਜਦਾਰੀ ਅਰਜ਼ੀਆਂ ਅਤੇ ਫਾਈਲਿੰਗ ਚੈੱਕਲਿਸਟਾਂ',
   },  // TODO(Sim review): new PA shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
@@ -1295,6 +1392,39 @@ const HI_STRINGS: UiStrings = {
     compiledDraftPreview: 'तैयार ड्राफ्ट पूर्वावलोकन',
     aiChamberTools: 'AI चैंबर उपकरण',
     studyPathways: 'अध्ययन मार्ग',
+  },
+  // TODO(Sim review): HI home hero/cards draft translations, infra-i18n-residual 2026-12-25.
+  homeHero: {
+    eyebrow: 'क्रिमिनल लॉ प्रैक्टिस अकादमी · शेरगिल द्वारा विकसित',
+    title: 'कानून सीखें। न्यायालयों को समझें। स्वतंत्र वकालत करें।',
+    body: 'विधि छात्रों, कनिष्ठ अधिवक्ताओं और न्यायिक अभ्यर्थियों के लिए बनी एक स्वतंत्र भारतीय आपराधिक मुकदमा अकादमी — जो मूल अधिनियमों (BNS, BNSS, BSA के साथ 2024 से पहले के IPC, CrPC, IEA) को वास्तविक पुलिस थानों, संगरूर जिला न्यायालयों, सुनाम न्यायालय परिसर और पंजाब व हरियाणा उच्च न्यायालय की वास्तविक कार्यप्रणाली से जोड़ती है।',
+    statLifecycleLabel: 'DDR से उच्च न्यायालय उपचारों तक आपराधिक केस जीवन-चक्र के चरण',
+    statBoundaryLabel: 'BNS/BNSS/BSA बनाम IPC/CrPC/IEA सीमा (धारा 531 BNSS बचत)',
+    statScriptsValue: '3 लिपियाँ',
+    statScriptsLabel: 'अंग्रेज़ी, पंजाबी (गुरमुखी), हिंदी (देवनागरी) और द्विभाषी मोड',
+    statProgressLabel: 'पूर्ण किए गए ड्राफ्ट अभ्यास पाठ (सत्र प्रगति · 0 सत्यापित)',
+  },
+  homeCards: {
+    advancedTitle: 'उन्नत पंजाब आपराधिक प्रैक्टिस',
+    advancedSub: 'पंजाब न्यायालय प्रैक्टिस कार्यस्थान',
+    advancedBody: 'चरण 20–30 · न्यायालय कार्यालय, स्थानीय बोली, केस फ़ाइलें, ड्राफ्टिंग और जिरह · निजी प्रैक्टिस पूर्वावलोकन',
+    advancedAction: 'उन्नत कार्यस्थान देखें',
+    roadmapTitle: '65-चरण विकास रोडमैप',
+    roadmapSub: 'अकादमी के 65 चरण',
+    roadmapBody: 'शैक्षणिक कार्यस्थान, मूल इंजीनियरिंग आवश्यकताएँ, विधिक शोध उपकरण और काल्पनिक पेशेवर प्रशिक्षण खोजें। स्वीकृति अभी खुली है।',
+    roadmapAction: 'रोडमैप और प्रशिक्षण वर्कबेंच खोलें',
+    figureAlt: 'खुली पुस्तक, बँधी फ़ाइलों और कांस्य तराज़ू वाला विधि-अध्ययन मेज़, कल्पित पंजाबी प्रांगण स्तंभों के नीचे।',
+    figureCaption: 'AI-निर्मित काल्पनिक न्यायालय-अध्ययन चित्र · किसी वास्तविक न्यायालय या न्यायालय फ़ाइल का चित्रण नहीं।',
+    sectionLifecycle: 'आपराधिक केस जीवन-चक्र · चरण 00 से 17',
+    sectionDirectories: 'अक्सर उपयोग होने वाली अभ्यास निर्देशिकाएँ',
+    sectionEvidence: 'आपराधिक साक्ष्य अकादमी',
+    sectionJudgments: 'महत्वपूर्ण निर्णय और दैनिक निर्णय',
+    sectionTerminology: 'आज की विधिक शब्दावली',
+    sectionDashboard: 'शिक्षण डैशबोर्ड पूर्वावलोकन और पेशेवर अभ्यास उपकरण',
+    sectionStatuteTransition: 'पुराना क़ानून बनाम नया क़ानून मिलान और लागूता मार्गदर्शिका',
+    sectionAiChamber: 'वर्चुअल कनिष्ठ अधिवक्ता चैंबर · AI विधिक बुद्धिमत्ता',
+    sectionDiagrams: 'न्यायालय प्रवाह चित्र देखें, पुनः क्रमबद्ध और अनुकूलित करें',
+    sectionDrafting: 'प्रशिक्षण आपराधिक याचिकाएँ और फ़ाइलिंग चेकलिस्ट',
   },  // TODO(Sim review): new HI shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
