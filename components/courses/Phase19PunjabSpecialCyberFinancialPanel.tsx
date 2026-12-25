@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import {
   PHASE19_ASSESSMENT_QUESTIONS,
   PHASE19_POLICY_LOCKS,
@@ -289,7 +290,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
       </div>
 
       {/* 7-Stage Timeline Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" aria-label="Phase 19 Punjab Special Statutes Cyber and Financial 7 Stages">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Phase 19 Punjab Special Statutes Cyber and Financial 7 Stages">
         {PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES.map((stage) => {
           const isSelected = stage.id === activeStage.id;
           return (
@@ -298,6 +299,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveStageId(stage.id)}
               className={`text-left p-3.5 border transition-colors ${
                 isSelected

@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
 import {
@@ -292,7 +293,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
       </div>
 
       {/* Track selector */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5" role="tablist" aria-label="Phase 16 tracks">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Phase 16 tracks">
         {PHASE16_TRACKS.map((track) => {
           const isSelected = track.id === activeTrackId;
           return (
@@ -301,6 +302,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               data-testid={`phase16-track-tab-${track.id}`}
               onClick={() => selectTrack(track.id)}
               className={`text-left p-3.5 border transition-colors min-h-[68px] ${
@@ -318,7 +320,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
       </div>
 
       {/* Stage selector within track */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="tablist" aria-label={`${activeTrack.titleEn} stages`}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="tablist" onKeyDown={handleTabListKeyDown} aria-label={`${activeTrack.titleEn} stages`}>
         {trackStages.map((stage) => {
           const isSelected = stage.id === activeStage.id;
           return (
@@ -327,6 +329,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               data-testid={`phase16-stage-tab-${stage.stageNumber}`}
               onClick={() => setActiveStageId(stage.id)}
               className={`text-left p-3 border transition-colors min-h-[60px] ${

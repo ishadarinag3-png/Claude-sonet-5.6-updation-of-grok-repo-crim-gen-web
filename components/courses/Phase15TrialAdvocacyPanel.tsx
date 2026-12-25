@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
 import {
@@ -351,7 +352,7 @@ export function Phase15TrialAdvocacyPanel() {
       </div>
 
       {/* 9-Stage Timeline Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="tablist" aria-label="Trial Advocacy 9 Stages">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Trial Advocacy 9 Stages">
         {TRIAL_ADVOCACY_JOURNEY_STAGES.map((stage) => {
           const isSelected = stage.id === activeStage.id;
           return (
@@ -360,6 +361,7 @@ export function Phase15TrialAdvocacyPanel() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               data-testid={'phase15-stage-tab-' + stage.stageNumber}
               onClick={() => setActiveStageId(stage.id)}
               className={'text-left p-3.5 border transition-colors min-h-[68px] ' + (
