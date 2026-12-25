@@ -1,4 +1,5 @@
-import type { Metadata, Viewport } from 'next';
+import type { Viewport } from 'next';
+import { buildRootMetadata } from '@/lib/seo';
 import {
   Cinzel,
   Source_Serif_4,
@@ -65,32 +66,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Criminal Law Practice Academy — Developed by Shergill',
-    template: '%s | Criminal Law Practice Academy',
-  },
-  description:
-    'Criminal Law Practice Academy (Developed by Shergill) — Learn the Law. Understand the Courts. Practise Independently. Practical Indian criminal litigation education focusing on Punjab, Sangrur District Courts, Sunam Court Complex, and the Punjab & Haryana High Court.',
-  robots: {
-    index: false,
-    follow: false,
-  },
-  openGraph: {
-    title: 'Criminal Law Practice Academy — Developed by Shergill',
-    description:
-      'Learn the Law. Understand the Courts. Practise Independently. Practical Indian criminal litigation academy, BNS/BNSS/BSA transitions, and Daily Judgments Portal.',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Criminal Law Practice Academy — Developed by Shergill',
-    description:
-      'Indian Criminal Law Practice Academy and Daily Judgments Portal focusing on Punjab, Sangrur, Sunam, and the Punjab & Haryana High Court.',
-  },
-};
+export const metadata = buildRootMetadata(process.env);
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('clpa_theme');var r=document.documentElement;if(t==='imperial'){r.classList.add('dark');}else if(t==='reading'){r.classList.add('reading-mode');}var w=localStorage.getItem('clpa_reading_width');if(w){r.dataset.readingWidth=w;}var s=localStorage.getItem('clpa_reading_size');if(s){r.dataset.readingSize=s;}var l=localStorage.getItem('clpa_lang');r.lang=(l==='pa'||l==='hi')?l:'en';}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('clpa_theme');var r=document.documentElement;if(t==='imperial'){r.classList.add('dark');}else if(t==='reading'){r.classList.add('reading-mode');}var w=localStorage.getItem('clpa_reading_width');if(w){r.dataset.readingWidth=w;}var s=localStorage.getItem('clpa_reading_size');if(s){r.dataset.readingSize=s;}var q=new URLSearchParams(location.search).get('lang');var l=(q==='pa'||q==='hi'||q==='en'||q==='bilingual')?q:localStorage.getItem('clpa_lang');r.lang=(l==='pa'||l==='hi')?l:'en';}catch(e){}})();`;
 
 export default function RootLayout({
   children,

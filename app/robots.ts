@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
-/** No reviewed indexable routes have been approved. This is not access control. */
-export default function robots():MetadataRoute.Robots {
-  return {rules:{userAgent:'*',disallow:'/'}};
+import { buildRobots } from '@/lib/seo';
+
+/** Disallow-all until owner-approved indexing (lib/seo.ts). Not access control. */
+export default function robots(): MetadataRoute.Robots {
+  return buildRobots(process.env);
 }
