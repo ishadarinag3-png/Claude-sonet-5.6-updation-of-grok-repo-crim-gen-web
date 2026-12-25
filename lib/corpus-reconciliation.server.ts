@@ -11,6 +11,16 @@
  *  - unique judgments dedupe by (caseId, canonicalTextHash) over extracted
  *    canonical records only; duplicates, translations and chunks never
  *    count as unique judgments or inflate level counts
+ *  - one caseId with two different canonicalTextHash values among extracted
+ *    canonical records (variant 'canonical' or omitted) is a conflict, not
+ *    two judgments: CONFLICTING_CANONICAL_HASH_FOR_CASE, counted as excess
+ *    distinct hashes per case; the ambiguous case contributes no unique
+ *    judgment and no level count. Same caseId+hash repeats are duplicates.
+ *    'translation'/'duplicate' variants, rejected and quarantined records
+ *    are outside this check, so a translation's different hash never
+ *    false-positives. The record model carries no court/date fields; the
+ *    only per-pair metadata is level, checked by
+ *    INCONSISTENT_LEVEL_FOR_JUDGMENT for a repeated (caseId, hash) pair.
  *  - Level A/B/C counted over unique judgments, Level D over unique
  *    quarantined judgments; Level A requires official-match evidence
  *  - quarantined id in the publishable set (or flagged publishable) = leak
@@ -70,6 +80,7 @@ export type CorpusReconciliationFailureCode =
   | 'QUARANTINED_LEVEL_NOT_D'
   | 'LEVEL_A_WITHOUT_OFFICIAL_MATCH_EVIDENCE'
   | 'INCONSISTENT_LEVEL_FOR_JUDGMENT'
+  | 'CONFLICTING_CANONICAL_HASH_FOR_CASE'
   | 'QUARANTINE_LEAK'
   | 'PUBLISHABLE_UNKNOWN_ID'
   | 'PUBLISHABLE_NOT_EXTRACTED'
@@ -135,7 +146,9 @@ export function verifyCorpusReconciliation(
   const seenIds = new Set<string>();
   const byId = new Map<string, CorpusManifestRecord>();
   // Unique judgment key -> level (extracted canonical / quarantined canonical).
-  const uniqueExtracted = new Map<string, { level: AuthenticationLevel; evidenced: boolean }>();
+  const uniqueExtracted = new Map<string, { caseId: string; level: AuthenticationLevel; evidenced: boolean }>();
+  // caseId -> distinct canonical hashes among extracted canonical records.
+  const canonicalHashesByCase = new Map<string, Set<string>>();
   const uniqueQuarantined = new Set<string>();
   let canonicalExtracted = 0;
 
@@ -174,13 +187,18 @@ export function verifyCorpusReconciliation(
     if (variant !== 'canonical' && record.disposition === 'extracted') {
       counts.duplicateOrTranslationRecords += 1;
     }
+    if (variant === 'canonical' && record.disposition === 'extracted') {
+      const hashes = canonicalHashesByCase.get(record.caseId) ?? new Set<string>();
+      hashes.add(record.canonicalTextHash as string);
+      canonicalHashesByCase.set(record.caseId, hashes);
+    }
     if (variant === 'canonical' && record.disposition === 'extracted'
       && record.level !== undefined && record.level !== 'D') {
       canonicalExtracted += 1;
       const key = `${record.caseId}\n${record.canonicalTextHash}`;
       const evidenced = record.level !== 'A' || nonEmpty(record.officialMatchEvidence);
       const prior = uniqueExtracted.get(key);
-      if (prior === undefined) uniqueExtracted.set(key, { level: record.level, evidenced });
+      if (prior === undefined) uniqueExtracted.set(key, { caseId: record.caseId, level: record.level, evidenced });
       else {
         if (prior.level !== record.level) fail('INCONSISTENT_LEVEL_FOR_JUDGMENT');
         prior.evidenced = prior.evidenced && evidenced;
@@ -226,9 +244,19 @@ export function verifyCorpusReconciliation(
     fail('FETCHED_ARITHMETIC_MISMATCH');
   }
 
-  counts.uniqueJudgments = uniqueExtracted.size;
+  const conflictingCases = new Set<string>();
+  for (const [caseId, hashes] of canonicalHashesByCase) {
+    if (hashes.size > 1) {
+      conflictingCases.add(caseId);
+      fail('CONFLICTING_CANONICAL_HASH_FOR_CASE', hashes.size - 1);
+    }
+  }
+  // Conflicting cases are ambiguous: excluded from unique/level counts.
+  // Duplicate = extra record for an already-seen (caseId, hash) pair.
   counts.duplicateCanonicalRecords = canonicalExtracted - uniqueExtracted.size;
-  for (const { level, evidenced } of uniqueExtracted.values()) {
+  for (const { caseId, level, evidenced } of uniqueExtracted.values()) {
+    if (conflictingCases.has(caseId)) continue;
+    counts.uniqueJudgments += 1;
     // Unevidenced Level A already failed above; never count it as A.
     if (level === 'A' && !evidenced) continue;
     counts.uniqueLevelCounts[level] += 1;
