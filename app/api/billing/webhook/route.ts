@@ -10,6 +10,7 @@ import {
   verifyWebhookSignatureWithTimestamp,
 } from '@/lib/commercial/webhook';
 import { AiGuardError, readBoundedRequestBytes } from '@/lib/ai-route-guard.server';
+import { alertOnWebhookFailure } from '@/lib/ops-alerting.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,11 @@ export const dynamic = 'force-dynamic';
  * provider event id. State is in-memory sandbox state only — no Firestore
  * write, no real entitlement grant. Outside sandbox mode: 503.
  * A client redirect never reaches this handler and grants nothing.
+ *
+ * Ops alerting (provider OFF / no-send) fires on signature rejection,
+ * replay/quarantine outcomes and event-store capacity exhaustion —
+ * coarse category only, never payload, signature or provider ids —
+ * and never changes acceptance semantics or response codes.
  */
 const eventStore = new BillingEventStore();
 const sandboxStates = new Map<string, BillingState>();
@@ -57,6 +63,7 @@ async function handlePOST(request: Request) {
       ? verifyWebhookSignatureWithTimestamp(rawBody, signature, secret)
       : verifyWebhookSignature(rawBody, signature, secret);
   if (!signatureOk) {
+    await alertOnWebhookFailure({ category: 'signature_rejected' });
     return NextResponse.json({ code: 'INVALID_SIGNATURE' }, { status: 400 });
   }
   const parsed = parseBillingWebhook(rawBody);
@@ -66,12 +73,21 @@ async function handlePOST(request: Request) {
       // delivery can never apply or grant.
       try {
         const quarantined = eventStore.quarantine(parsed.eventId, parsed.eventType ?? 'unknown');
+        await alertOnWebhookFailure({
+          category:
+            quarantined.outcome === 'duplicate' && quarantined.fingerprintMismatch
+              ? 'fingerprint_mismatch'
+              : quarantined.outcome === 'duplicate'
+                ? 'duplicate_replay'
+                : 'quarantined_unknown_type',
+        });
         return NextResponse.json(
           { code: parsed.code, applied: false, outcome: quarantined.outcome },
           { status: 200 }
         );
       } catch (error) {
         if (error instanceof BillingEventStoreCapacityError) {
+          await alertOnWebhookFailure({ category: 'event_store_capacity', error });
           return NextResponse.json({ code: error.code }, { status: error.status });
         }
         throw error;
@@ -91,6 +107,7 @@ async function handlePOST(request: Request) {
     result = eventStore.process(parsed.event, current);
   } catch (error) {
     if (error instanceof BillingEventStoreCapacityError) {
+      await alertOnWebhookFailure({ category: 'event_store_capacity', error });
       return NextResponse.json({ code: error.code }, { status: error.status });
     }
     throw error;
@@ -99,6 +116,13 @@ async function handlePOST(request: Request) {
   // prior result, which must not overwrite newer state.
   if (result.outcome === 'applied') {
     sandboxStates.set(parsed.event.subscriptionId, result.state);
+  }
+  if (result.outcome === 'duplicate') {
+    await alertOnWebhookFailure({
+      category: result.fingerprintMismatch
+        ? 'fingerprint_mismatch'
+        : 'duplicate_replay',
+    });
   }
   return NextResponse.json({
     outcome: result.outcome,
