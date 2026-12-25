@@ -1,7 +1,12 @@
 import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, formatGeminiError } from '@/lib/gemini';
+import {
+  getGeminiClient,
+  formatGeminiError,
+  alertOnAiRouteProviderFailure,
+  alertOnAiEmptyProviderResponse,
+} from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
   assertJsonContentType,
@@ -141,6 +146,9 @@ Mandatory Requirements:
       );
 
       if (!interaction.id) {
+        await alertOnAiEmptyProviderResponse({
+          operation: 'ai-deep-research', method: req.method, pathname: '/api/ai/deep-research', status: 502,
+        });
         return jsonNoStore(
           { error: 'Unable to initialize background research session.' },
           { status: 502 }
@@ -198,8 +206,16 @@ Mandatory Requirements:
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
-    if (guardResp) return guardResp;
+    if (guardResp) {
+      await alertOnAiRouteProviderFailure(error, {
+        operation: 'ai-deep-research', method: req.method, pathname: '/api/ai/deep-research', status: guardResp.status,
+      });
+      return guardResp;
+    }
     const formatted = formatGeminiError(error);
+    await alertOnAiRouteProviderFailure(error, {
+      operation: 'ai-deep-research', method: req.method, pathname: '/api/ai/deep-research', status: formatted.status,
+    });
     return jsonNoStore({ error: formatted.message }, { status: formatted.status });
   } finally {
     lease?.release();
@@ -227,8 +243,16 @@ async function handleGET(req: NextRequest) {
     return jsonNoStore(extracted);
   } catch (error: unknown) {
     const guardResp = guardErrorToResponse(error);
-    if (guardResp) return guardResp;
+    if (guardResp) {
+      await alertOnAiRouteProviderFailure(error, {
+        operation: 'ai-deep-research-poll', method: req.method, pathname: '/api/ai/deep-research', status: guardResp.status,
+      });
+      return guardResp;
+    }
     const formatted = formatGeminiError(error);
+    await alertOnAiRouteProviderFailure(error, {
+      operation: 'ai-deep-research-poll', method: req.method, pathname: '/api/ai/deep-research', status: formatted.status,
+    });
     return jsonNoStore({ error: formatted.message }, { status: formatted.status });
   } finally {
     lease?.release();

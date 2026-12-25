@@ -2,7 +2,13 @@ import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
 import { ImageTask, ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
-import { getGeminiClient, getGeminiBetaImageClient, formatGeminiError } from '@/lib/gemini';
+import {
+  getGeminiClient,
+  getGeminiBetaImageClient,
+  formatGeminiError,
+  alertOnAiRouteProviderFailure,
+  alertOnAiEmptyProviderResponse,
+} from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
   assertJsonContentType,
@@ -100,6 +106,9 @@ async function handlePOST(req: NextRequest) {
       }
 
       if (!svgMarkup) {
+        await alertOnAiEmptyProviderResponse({
+          operation: 'ai-diagram', method: req.method, pathname: '/api/ai/diagram-layers', status: 502,
+        });
         return jsonNoStore(
           { error: 'Nano Banana 3 did not return an SVG layer payload. Try Standard SVG Layer mode.' },
           { status: 502 }
@@ -142,6 +151,9 @@ Strict Structural Requirements for Interactive Layer Editing:
     const raw = (response.text ?? '').trim();
     const match = raw.match(/<svg[\s\S]*<\/svg>/i);
     if (!match) {
+      await alertOnAiEmptyProviderResponse({
+        operation: 'ai-diagram', method: req.method, pathname: '/api/ai/diagram-layers', status: 502,
+      });
       return jsonNoStore(
         { error: 'Could not extract valid layered SVG markup. Please try rephrasing the diagram request.' },
         { status: 502 }
@@ -160,8 +172,20 @@ Strict Structural Requirements for Interactive Layer Editing:
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
     const guardResp = guardErrorToResponse(error);
-    if (guardResp) return guardResp;
+    if (guardResp) {
+      // Provider time-budget timeouts alert here (claiming the generic
+      // 5xx slot); expected OFF/auth/quota guard outcomes stay silent.
+      await alertOnAiRouteProviderFailure(error, {
+        operation: 'ai-diagram', method: req.method, pathname: '/api/ai/diagram-layers', status: guardResp.status,
+      });
+      return guardResp;
+    }
     const formatted = formatGeminiError(error);
+    // Reason-coded provider alert: the 403/429/404 mappings are
+    // invisible to the generic 5xx alert; 500 claims its slot.
+    await alertOnAiRouteProviderFailure(error, {
+      operation: 'ai-diagram', method: req.method, pathname: '/api/ai/diagram-layers', status: formatted.status,
+    });
     return jsonNoStore({ error: formatted.message }, { status: formatted.status });
   } finally {
     lease?.release();
