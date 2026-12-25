@@ -11,6 +11,7 @@ import {
 import './globals.css';
 import { AcademyProvider } from '@/components/AcademyProvider';
 import { AppShell } from '@/components/AppShell';
+import { PwaRegistrar } from '@/components/PwaRegistrar';
 
 const cinzel = Cinzel({
   subsets: ['latin'],
@@ -66,7 +67,10 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata = buildRootMetadata(process.env);
+export const metadata = {
+  ...buildRootMetadata(process.env),
+  appleWebApp: { capable: true, title: 'CLPA', statusBarStyle: 'default' as const },
+};
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('clpa_theme');var r=document.documentElement;if(t==='imperial'){r.classList.add('dark');}else if(t==='reading'){r.classList.add('reading-mode');}var w=localStorage.getItem('clpa_reading_width');if(w){r.dataset.readingWidth=w;}var s=localStorage.getItem('clpa_reading_size');if(s){r.dataset.readingSize=s;}var q=new URLSearchParams(location.search).get('lang');var l=(q==='pa'||q==='hi'||q==='en'||q==='bilingual')?q:localStorage.getItem('clpa_lang');r.lang=(l==='pa'||l==='hi')?l:'en';}catch(e){}})();`;
 
@@ -86,6 +90,7 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        <PwaRegistrar />
         <AcademyProvider>
           <AppShell>{children}</AppShell>
         </AcademyProvider>
