@@ -248,6 +248,7 @@ export interface UiStrings {
       breadcrumbAria: string;
       upToParent: string;
       returnToRoadmap: string;
+      academyHome: string;
     };
     status: {
       verified: string;
@@ -291,6 +292,51 @@ export interface UiStrings {
     widthStandard: string;
     widthWide: string;
     readingFontSizeAria: string;
+  };
+  dailyJudgments: {
+    breadcrumbCurrent: string;
+    statusLinksToOfficialPortals: string;
+    statusAutoUpdatesOffCheckedByHand: string;
+    heading: string;
+    intro: string;
+    courtDeskNavAria: string;
+    courtDeskTabs: {
+      all: string;
+      sci: string;
+      phhc: string;
+      sangrur: string;
+      statutes: string;
+    };
+    primaryPortalsHeading: string;
+    statusAutoUpdatesOff: string;
+    statusNoReviewedJudgments: string;
+    judgmentDateLabel: string;
+    judgmentDateValue: string;
+    uploadDateLabel: string;
+    uploadDateValue: string;
+    lastSourceCheckLabel: string;
+    openOfficialPortal: string;
+    directOrderSearchFallback: string;
+    connectorHeading: string;
+    connectorIntro: string;
+    reviewedFeedHeading: string;
+    reviewedFeedIntro: string;
+    openSearchableArchive: string;
+    emptyStatusLabel: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    openJudgmentsArchive: string;
+    statutoryHeading: string;
+  };
+  legalNotices: {
+    breadcrumbCurrent: string;
+    statusGovernance: string;
+    heading: string;
+    draftTranslationNotice: string;
+    educationalPurposeHeading: string;
+    privacyHeading: string;
+    termsHeading: string;
+    accessibilityHeading: string;
   };
 }
 
@@ -544,6 +590,7 @@ const EN_STRINGS: UiStrings = {
       breadcrumbAria: 'Breadcrumb',
       upToParent: 'Up to {parent}',
       returnToRoadmap: 'Return to Roadmap (00–17)',
+      academyHome: 'Academy Home',
     },
     status: {
       verified: 'Verified',
@@ -589,6 +636,57 @@ const EN_STRINGS: UiStrings = {
     widthStandard: 'Standard',
     widthWide: 'Wide',
     readingFontSizeAria: 'Reading font size',
+  },
+  dailyJudgments: {
+    breadcrumbCurrent: 'Daily Judgments Entry Portal',
+    statusLinksToOfficialPortals: 'Links to official court portals',
+    statusAutoUpdatesOffCheckedByHand:
+      'Automatic updates not switched on — links checked by hand',
+    heading: 'Daily Judgments & Official Court Sources',
+    intro:
+      'Direct links to official Indian judicial repositories for daily criminal orders, neutral citations, and statutory notifications. Automatic updates are not switched on — links are checked by hand; an empty Academy feed never means courts issued zero orders.',
+    courtDeskNavAria: 'Configured Court Desk Links',
+    courtDeskTabs: {
+      all: 'All Courts',
+      sci: 'Supreme Court (SCI)',
+      phhc: 'Punjab & Haryana HC',
+      sangrur: 'Sangrur / Sunam Courts',
+      statutes: 'Statutes & Gazette',
+    },
+    primaryPortalsHeading: 'Primary Court Portals & Source Status',
+    statusAutoUpdatesOff: 'Automatic updates not switched on',
+    statusNoReviewedJudgments: 'No reviewed judgments available',
+    judgmentDateLabel: 'Judgment Date',
+    judgmentDateValue: 'Per Official Order',
+    uploadDateLabel: 'Upload Date',
+    uploadDateValue: 'Owner Review Required',
+    lastSourceCheckLabel: 'Last Source Check',
+    openOfficialPortal: 'Open Official Portal',
+    directOrderSearchFallback: 'Direct Order Search',
+    connectorHeading: 'Official Court Links & Update Status',
+    connectorIntro:
+      'Shows official date/direct-search portals and update status. An empty list here never means a court issued no orders.',
+    reviewedFeedHeading: 'Academy-Reviewed Daily Digests',
+    reviewedFeedIntro:
+      'Distinguishes court judgment date, source posting date, academy publication date, and statutory commencement dates.',
+    openSearchableArchive: 'Open Searchable Judgments Archive & Example Records',
+    emptyStatusLabel: 'Awaiting Owner-approved official entries',
+    emptyTitle: 'Daily Intake Governance Ready — awaiting owner-approved entries',
+    emptyDescription:
+      'Only editor-reviewed rulings, daily orders, and statutory notifications appear in the Academy feed. Use the official direct order search buttons above or browse structured records in the Judgments Archive.',
+    openJudgmentsArchive: 'Open Judgments Archive',
+    statutoryHeading: 'Statutory & Legal Research Repositories (official links)',
+  },
+  legalNotices: {
+    breadcrumbCurrent: 'Educational Notices, Privacy, Terms & Accessibility',
+    statusGovernance: 'Institutional Governance (P02.18)',
+    heading: 'Educational Notice, Privacy, Terms & Accessibility',
+    draftTranslationNotice:
+      'Draft translation: headings are translated for convenience; the English text below is authoritative pending review.',
+    educationalPurposeHeading: '1. Educational Purpose & Non-Affiliation',
+    privacyHeading: '2. Privacy Overview',
+    termsHeading: '3. Terms of Educational Use',
+    accessibilityHeading: '4. Accessibility Statement (WCAG 2.2 AA Target)',
   },
 };
 
@@ -844,6 +942,8 @@ const PA_STRINGS: UiStrings = {
       breadcrumbAria: 'ਬ੍ਰੈੱਡਕ੍ਰੰਬ ਨੇਵੀਗੇਸ਼ਨ',
       upToParent: '{parent} ਵੱਲ ਉੱਪਰ',
       returnToRoadmap: 'ਰੋਡਮੈਪ (00–17) ’ਤੇ ਵਾਪਸ ਜਾਓ',
+      // TODO(Sim review): PA academy-home label, monkey/daily-legal-i18n 2026-12-25.
+      academyHome: 'ਅਕੈਡਮੀ ਮੁੱਖ ਪੰਨਾ',
     },
     status: {
       verified: 'ਤਸਦੀਕਸ਼ੁਦਾ',
@@ -890,6 +990,59 @@ const PA_STRINGS: UiStrings = {
     widthStandard: 'ਮਿਆਰੀ',
     widthWide: 'ਚੌੜਾ',
     readingFontSizeAria: 'ਪੜ੍ਹਨ ਫੌਂਟ ਦਾ ਆਕਾਰ',
+  },
+  // TODO(Sim review): new PA daily-judgments/legal-notices draft translations,
+  // monkey/daily-legal-i18n 2026-12-25. Legal notice body stays English-authoritative.
+  dailyJudgments: {
+    breadcrumbCurrent: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਐਂਟਰੀ ਪੋਰਟਲ',
+    statusLinksToOfficialPortals: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲਾਂ ਦੇ ਲਿੰਕ',
+    statusAutoUpdatesOffCheckedByHand:
+      'ਆਟੋਮੈਟਿਕ ਅੱਪਡੇਟ ਚਾਲੂ ਨਹੀਂ ਹਨ — ਲਿੰਕ ਹੱਥੀਂ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ',
+    heading: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਅਤੇ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਸਰੋਤ',
+    intro:
+      'ਰੋਜ਼ਾਨਾ ਫ਼ੌਜਦਾਰੀ ਹੁਕਮਾਂ, ਨਿਊਟਰਲ ਹਵਾਲਿਆਂ ਅਤੇ ਕਾਨੂੰਨੀ ਨੋਟੀਫਿਕੇਸ਼ਨਾਂ ਲਈ ਅਧਿਕਾਰਤ ਭਾਰਤੀ ਨਿਆਂਇਕ ਭੰਡਾਰਾਂ ਦੇ ਸਿੱਧੇ ਲਿੰਕ। ਆਟੋਮੈਟਿਕ ਅੱਪਡੇਟ ਚਾਲੂ ਨਹੀਂ ਹਨ — ਲਿੰਕ ਹੱਥੀਂ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ; ਖਾਲੀ ਅਕੈਡਮੀ ਫੀਡ ਦਾ ਮਤਲਬ ਕਦੇ ਇਹ ਨਹੀਂ ਕਿ ਅਦਾਲਤਾਂ ਨੇ ਕੋਈ ਹੁਕਮ ਜਾਰੀ ਨਹੀਂ ਕੀਤਾ।',
+    courtDeskNavAria: 'ਸੰਰਚਿਤ ਅਦਾਲਤੀ ਡੈਸਕ ਲਿੰਕ',
+    courtDeskTabs: {
+      all: 'ਸਾਰੀਆਂ ਅਦਾਲਤਾਂ',
+      sci: 'ਸੁਪਰੀਮ ਕੋਰਟ (SCI)',
+      phhc: 'ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ',
+      sangrur: 'ਸੰਗਰੂਰ / ਸੁਨਾਮ ਅਦਾਲਤਾਂ',
+      statutes: 'ਕਾਨੂੰਨ ਅਤੇ ਗਜ਼ਟ',
+    },
+    primaryPortalsHeading: 'ਮੁੱਖ ਅਦਾਲਤੀ ਪੋਰਟਲ ਅਤੇ ਸਰੋਤ ਸਥਿਤੀ',
+    statusAutoUpdatesOff: 'ਆਟੋਮੈਟਿਕ ਅੱਪਡੇਟ ਚਾਲੂ ਨਹੀਂ ਹਨ',
+    statusNoReviewedJudgments: 'ਕੋਈ ਸਮੀਖਿਆ ਕੀਤੇ ਫ਼ੈਸਲੇ ਉਪਲਬਧ ਨਹੀਂ',
+    judgmentDateLabel: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ',
+    judgmentDateValue: 'ਅਧਿਕਾਰਤ ਹੁਕਮ ਅਨੁਸਾਰ',
+    uploadDateLabel: 'ਅੱਪਲੋਡ ਮਿਤੀ',
+    uploadDateValue: 'ਮਾਲਕ ਦੀ ਸਮੀਖਿਆ ਲੋੜੀਂਦੀ ਹੈ',
+    lastSourceCheckLabel: 'ਆਖਰੀ ਸਰੋਤ ਜਾਂਚ',
+    openOfficialPortal: 'ਅਧਿਕਾਰਤ ਪੋਰਟਲ ਖੋਲ੍ਹੋ',
+    directOrderSearchFallback: 'ਸਿੱਧੀ ਹੁਕਮ ਖੋਜ',
+    connectorHeading: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਲਿੰਕ ਅਤੇ ਅੱਪਡੇਟ ਸਥਿਤੀ',
+    connectorIntro:
+      'ਅਧਿਕਾਰਤ ਮਿਤੀ/ਸਿੱਧੀ-ਖੋਜ ਪੋਰਟਲ ਅਤੇ ਅੱਪਡੇਟ ਸਥਿਤੀ ਦਿਖਾਉਂਦਾ ਹੈ। ਇੱਥੇ ਖਾਲੀ ਸੂਚੀ ਦਾ ਮਤਲਬ ਕਦੇ ਇਹ ਨਹੀਂ ਕਿ ਕਿਸੇ ਅਦਾਲਤ ਨੇ ਕੋਈ ਹੁਕਮ ਜਾਰੀ ਨਹੀਂ ਕੀਤਾ।',
+    reviewedFeedHeading: 'ਅਕੈਡਮੀ-ਸਮੀਖਿਆ ਕੀਤੇ ਰੋਜ਼ਾਨਾ ਸਾਰ',
+    reviewedFeedIntro:
+      'ਅਦਾਲਤੀ ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ, ਸਰੋਤ ਪੋਸਟਿੰਗ ਮਿਤੀ, ਅਕੈਡਮੀ ਪ੍ਰਕਾਸ਼ਨ ਮਿਤੀ ਅਤੇ ਕਾਨੂੰਨੀ ਸ਼ੁਰੂਆਤ ਮਿਤੀਆਂ ਵਿੱਚ ਫ਼ਰਕ ਦਰਸਾਉਂਦਾ ਹੈ।',
+    openSearchableArchive: 'ਖੋਜਯੋਗ ਫ਼ੈਸਲਾ ਅਕਾਈਵ ਅਤੇ ਉਦਾਹਰਨ ਰਿਕਾਰਡ ਖੋਲ੍ਹੋ',
+    emptyStatusLabel: 'ਮਾਲਕ-ਮਨਜ਼ੂਰ ਅਧਿਕਾਰਤ ਐਂਟਰੀਆਂ ਦੀ ਉਡੀਕ ਹੈ',
+    emptyTitle: 'ਰੋਜ਼ਾਨਾ ਇੰਟੇਕ ਪ੍ਰਬੰਧ ਤਿਆਰ ਹੈ — ਮਾਲਕ-ਮਨਜ਼ੂਰ ਐਂਟਰੀਆਂ ਦੀ ਉਡੀਕ ਹੈ',
+    emptyDescription:
+      'ਅਕੈਡਮੀ ਫੀਡ ਵਿੱਚ ਸਿਰਫ਼ ਸੰਪਾਦਕ-ਸਮੀਖਿਆ ਕੀਤੇ ਫ਼ੈਸਲੇ, ਰੋਜ਼ਾਨਾ ਹੁਕਮ ਅਤੇ ਕਾਨੂੰਨੀ ਨੋਟੀਫਿਕੇਸ਼ਨ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ। ਉੱਪਰ ਦਿੱਤੇ ਅਧਿਕਾਰਤ ਸਿੱਧੇ ਹੁਕਮ ਖੋਜ ਬਟਨ ਵਰਤੋ ਜਾਂ ਫ਼ੈਸਲਾ ਅਕਾਈਵ ਵਿੱਚ ਢਾਂਚਾਗਤ ਰਿਕਾਰਡ ਵੇਖੋ।',
+    openJudgmentsArchive: 'ਫ਼ੈਸਲਾ ਅਕਾਈਵ ਖੋਲ੍ਹੋ',
+    statutoryHeading: 'ਵਿਧਾਨਕ ਅਤੇ ਕਾਨੂੰਨੀ ਖੋਜ ਭੰਡਾਰ (ਅਧਿਕਾਰਤ ਲਿੰਕ)',
+  },
+  legalNotices: {
+    breadcrumbCurrent: 'ਵਿੱਦਿਅਕ ਨੋਟਿਸ, ਗੋਪਨੀਯਤਾ, ਸ਼ਰਤਾਂ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ',
+    statusGovernance: 'ਸੰਸਥਾਗਤ ਪ੍ਰਬੰਧ (P02.18)',
+    heading: 'ਵਿੱਦਿਅਕ ਨੋਟਿਸ, ਗੋਪਨੀਯਤਾ, ਸ਼ਰਤਾਂ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ',
+    draftTranslationNotice:
+      'ਡਰਾਫ਼ਟ ਅਨੁਵਾਦ: ਸਿਰਲੇਖ ਸੁਵਿਧਾ ਲਈ ਅਨੁਵਾਦ ਕੀਤੇ ਗਏ ਹਨ; ਹੇਠਾਂ ਦਿੱਤਾ ਅੰਗਰੇਜ਼ੀ ਪਾਠ ਸਮੀਖਿਆ ਤੱਕ ਅਧਿਕਾਰਤ ਹੈ।',
+    educationalPurposeHeading: '1. ਵਿੱਦਿਅਕ ਉਦੇਸ਼ ਅਤੇ ਗੈਰ-ਸੰਬੰਧਤਾ',
+    privacyHeading: '2. ਗੋਪਨੀਯਤਾ ਸੰਖੇਪ ਜਾਣਕਾਰੀ',
+    termsHeading: '3. ਵਿੱਦਿਅਕ ਵਰਤੋਂ ਦੀਆਂ ਸ਼ਰਤਾਂ',
+    accessibilityHeading: '4. ਪਹੁੰਚਯੋਗਤਾ ਬਿਆਨ (WCAG 2.2 AA ਟੀਚਾ)',
   },
 };
 
@@ -1145,6 +1298,8 @@ const HI_STRINGS: UiStrings = {
       breadcrumbAria: 'ब्रेडक्रम्ब नेविगेशन',
       upToParent: '{parent} पर ऊपर जाएँ',
       returnToRoadmap: 'रोडमैप (00–17) पर वापस जाएँ',
+      // TODO(Sim review): HI academy-home label, monkey/daily-legal-i18n 2026-12-25.
+      academyHome: 'अकादमी मुख्य पृष्ठ',
     },
     status: {
       verified: 'सत्यापित',
@@ -1191,6 +1346,59 @@ const HI_STRINGS: UiStrings = {
     widthStandard: 'मानक',
     widthWide: 'चौड़ा',
     readingFontSizeAria: 'पठन फ़ॉन्ट आकार',
+  },
+  // TODO(Sim review): new HI daily-judgments/legal-notices draft translations,
+  // monkey/daily-legal-i18n 2026-12-25. Legal notice body stays English-authoritative.
+  dailyJudgments: {
+    breadcrumbCurrent: 'दैनिक निर्णय एंट्री पोर्टल',
+    statusLinksToOfficialPortals: 'आधिकारिक न्यायालय पोर्टलों के लिंक',
+    statusAutoUpdatesOffCheckedByHand:
+      'स्वचालित अपडेट चालू नहीं हैं — लिंक हाथ से जाँचे जाते हैं',
+    heading: 'दैनिक निर्णय एवं आधिकारिक न्यायालय स्रोत',
+    intro:
+      'दैनिक आपराधिक आदेशों, तटस्थ उद्धरणों और वैधानिक अधिसूचनाओं के लिए आधिकारिक भारतीय न्यायिक भंडारों के सीधे लिंक। स्वचालित अपडेट चालू नहीं हैं — लिंक हाथ से जाँचे जाते हैं; खाली अकादमी फ़ीड का अर्थ कभी यह नहीं कि न्यायालयों ने कोई आदेश जारी नहीं किया।',
+    courtDeskNavAria: 'कॉन्फ़िगर किए गए न्यायालय डेस्क लिंक',
+    courtDeskTabs: {
+      all: 'सभी न्यायालय',
+      sci: 'सर्वोच्च न्यायालय (SCI)',
+      phhc: 'पंजाब एवं हरियाणा उच्च न्यायालय',
+      sangrur: 'संगरूर / सुनाम न्यायालय',
+      statutes: 'विधि एवं राजपत्र',
+    },
+    primaryPortalsHeading: 'प्राथमिक न्यायालय पोर्टल एवं स्रोत स्थिति',
+    statusAutoUpdatesOff: 'स्वचालित अपडेट चालू नहीं हैं',
+    statusNoReviewedJudgments: 'कोई समीक्षित निर्णय उपलब्ध नहीं',
+    judgmentDateLabel: 'निर्णय तिथि',
+    judgmentDateValue: 'आधिकारिक आदेश के अनुसार',
+    uploadDateLabel: 'अपलोड तिथि',
+    uploadDateValue: 'स्वामी समीक्षा आवश्यक है',
+    lastSourceCheckLabel: 'अंतिम स्रोत जाँच',
+    openOfficialPortal: 'आधिकारिक पोर्टल खोलें',
+    directOrderSearchFallback: 'सीधी आदेश खोज',
+    connectorHeading: 'आधिकारिक न्यायालय लिंक एवं अपडेट स्थिति',
+    connectorIntro:
+      'आधिकारिक तिथि/सीधी-खोज पोर्टल और अपडेट स्थिति दिखाता है। यहाँ खाली सूची का अर्थ कभी यह नहीं कि किसी न्यायालय ने कोई आदेश जारी नहीं किया।',
+    reviewedFeedHeading: 'अकादमी-समीक्षित दैनिक सारांश',
+    reviewedFeedIntro:
+      'न्यायालय निर्णय तिथि, स्रोत पोस्टिंग तिथि, अकादमी प्रकाशन तिथि और वैधानिक प्रारंभ तिथियों में अंतर दर्शाता है।',
+    openSearchableArchive: 'खोजयोग्य निर्णय अभिलेखागार एवं उदाहरण रिकॉर्ड खोलें',
+    emptyStatusLabel: 'स्वामी-अनुमोदित आधिकारिक प्रविष्टियों की प्रतीक्षा है',
+    emptyTitle: 'दैनिक इंटेक शासन तैयार है — स्वामी-अनुमोदित प्रविष्टियों की प्रतीक्षा है',
+    emptyDescription:
+      'अकादमी फ़ीड में केवल संपादक-समीक्षित निर्णय, दैनिक आदेश और वैधानिक अधिसूचनाएँ दिखाई देती हैं। ऊपर दिए गए आधिकारिक सीधी आदेश खोज बटन उपयोग करें या निर्णय अभिलेखागार में संरचित रिकॉर्ड देखें।',
+    openJudgmentsArchive: 'निर्णय अभिलेखागार खोलें',
+    statutoryHeading: 'वैधानिक एवं विधिक शोध भंडार (आधिकारिक लिंक)',
+  },
+  legalNotices: {
+    breadcrumbCurrent: 'शैक्षिक सूचनाएँ, गोपनीयता, शर्तें एवं सुगम्यता',
+    statusGovernance: 'संस्थागत शासन (P02.18)',
+    heading: 'शैक्षिक सूचना, गोपनीयता, शर्तें एवं सुगम्यता',
+    draftTranslationNotice:
+      'प्रारूप अनुवाद: शीर्षक सुविधा के लिए अनुवादित हैं; नीचे दिया गया अंग्रेज़ी पाठ समीक्षा तक आधिकारिक है।',
+    educationalPurposeHeading: '1. शैक्षिक उद्देश्य एवं असंबद्धता',
+    privacyHeading: '2. गोपनीयता अवलोकन',
+    termsHeading: '3. शैक्षिक उपयोग की शर्तें',
+    accessibilityHeading: '4. सुगम्यता कथन (WCAG 2.2 AA लक्ष्य)',
   },
 };
 

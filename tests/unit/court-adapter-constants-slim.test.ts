@@ -92,7 +92,7 @@ describe('Court adapter constants slimming (judgment-route payload)', () => {
       'components/JudgmentsPortalClient.tsx',
       'components/PublicCourtStatusDesk.tsx',
       'components/JudgmentDetailClient.tsx',
-      'app/daily-judgments/page.tsx',
+      'components/daily-judgments/DailyJudgmentsClient.tsx',
       'lib/judgments-search.ts',
     ];
     for (const file of files) {

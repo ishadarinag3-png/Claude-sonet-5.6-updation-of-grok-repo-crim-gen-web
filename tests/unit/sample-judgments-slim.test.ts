@@ -57,8 +57,8 @@ describe('Sample judgments slimming (judgment-route payload)', () => {
     const detail = readFileSync(join(root, 'components/JudgmentDetailClient.tsx'), 'utf8');
     assert.match(detail, /ACADEMY_COURSE_METADATA \} from '@\/lib\/course-metadata'/);
     assert.ok(!detail.includes("from '@/lib/legal-data'"), 'JudgmentDetailClient must not import lib/legal-data');
-    const daily = readFileSync(join(root, 'app/daily-judgments/page.tsx'), 'utf8');
+    const daily = readFileSync(join(root, 'components/daily-judgments/DailyJudgmentsClient.tsx'), 'utf8');
     assert.match(daily, /OFFICIAL_AUTHORITATIVE_SOURCES \} from '@\/lib\/official-sources'/);
-    assert.ok(!daily.includes("from '@/lib/legal-data'"), 'daily-judgments page must not import lib/legal-data');
+    assert.ok(!daily.includes("from '@/lib/legal-data'"), 'daily-judgments client must not import lib/legal-data');
   });
 });
