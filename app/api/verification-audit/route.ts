@@ -1,5 +1,10 @@
 import { withApiRateLimit } from '@/lib/api-rate-limit.server';
 import { ownerGate } from '@/lib/professional-gate.server';
+import {
+  GovernanceAuditError,
+  withGovernanceAudit,
+} from '@/lib/audit-wire.server';
+import { AuditLogUnavailableError } from '@/lib/audit-log.server';
 import { readJsonObject, bodyTooLargeResponse } from '@/lib/request-body.server';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -17,6 +22,64 @@ import {
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
 };
+
+function governanceEntityId(body: Record<string, unknown>, fallback: string): string {
+  for (const key of ['itemId', 'revisionId', 'targetId', 'id']) {
+    const value = body[key];
+    if (typeof value === 'string' && value.trim()) {
+      const cleaned = value.trim().replace(/[^A-Za-z0-9._:-]+/g, '-').slice(0, 128);
+      if (cleaned && !cleaned.includes('@')) return cleaned;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * Governance actions run under the audit hash chain (fail-closed
+ * preview): the evaluated result is released only after its chain
+ * entry appends. Actor reference is a constant — ownerGate above
+ * already verified the sole owner and recorded the gate entry with
+ * the hashed uid; no token or email enters the chain here.
+ */
+async function auditedGovernance<T>(
+  action: string,
+  entityId: string,
+  summary: string,
+  work: () => T,
+): Promise<{ result: T } | { denied: NextResponse }> {
+  try {
+    const { result } = await withGovernanceAudit(
+      {
+        actorRef: 'verified-sole-owner',
+        action,
+        entityType: 'contentRevision',
+        entityId,
+        summary,
+      },
+      work,
+    );
+    return { result };
+  } catch (error) {
+    if (
+      error instanceof GovernanceAuditError ||
+      error instanceof AuditLogUnavailableError
+    ) {
+      return {
+        denied: NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Governance audit log unavailable; action refused unaudited (fail-closed preview).',
+            code: 'GOVERNANCE_AUDIT_UNAVAILABLE',
+            approvalGranted: false,
+          },
+          { status: 503, headers: NO_STORE_HEADERS },
+        ),
+      };
+    }
+    throw error;
+  }
+}
 
 async function handleGET(request: NextRequest) {
   const denied = await ownerGate(request); if (denied) return denied;
@@ -70,9 +133,17 @@ async function handlePOST(request: NextRequest) {
   const action = typeof body.action === 'string' ? body.action : '';
 
   if (action === 'evaluate_review') {
-    const result = evaluateEditorialReviewDecision(
-      body as unknown as EditorialReviewDecisionInput
+    const audited = await auditedGovernance(
+      'governance.review.evaluate',
+      governanceEntityId(body, 'editorial-review'),
+      'Evaluated editorial review decision; approval not granted by evaluation',
+      () =>
+        evaluateEditorialReviewDecision(
+          body as unknown as EditorialReviewDecisionInput
+        ),
     );
+    if ('denied' in audited) return audited.denied;
+    const result = audited.result;
     if (!result.ok) {
       return NextResponse.json(result, {
         status: result.status,
@@ -83,9 +154,17 @@ async function handlePOST(request: NextRequest) {
   }
 
   if (action === 'compile_audit_report') {
-    const result = compilePrintableAuditReport(
-      body as unknown as CompileAuditReportInput
+    const audited = await auditedGovernance(
+      'governance.report.compile',
+      governanceEntityId(body, 'audit-report'),
+      'Compiled printable verification audit report',
+      () =>
+        compilePrintableAuditReport(
+          body as unknown as CompileAuditReportInput
+        ),
     );
+    if ('denied' in audited) return audited.denied;
+    const result = audited.result;
     if (!result.ok) {
       return NextResponse.json(result, {
         status: result.status,

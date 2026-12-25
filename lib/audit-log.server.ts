@@ -17,9 +17,10 @@ import { redactForLogging } from './observability.server';
  * published somewhere the store operator cannot rewrite. External
  * anchoring is OFF and no durable store is wired: production
  * resolution fails closed (503) without an injected durable adapter,
- * mirroring the shared-quota/durable-store contract. This module is
- * an interface plus a dev/test in-memory store; it does not replace
- * the existing Firestore auditEvents governance writes, and no
+ * mirroring the shared-quota/durable-store contract. Wired into the
+ * admin/governance server paths via lib/audit-wire.server.ts; it does
+ * not replace the existing Firestore auditEvents governance writes,
+ * and no
  * retention, anchoring cadence or legal-hold policy is owner-approved
  * yet (AUDIT_LOG_POLICY is preview only).
  */
