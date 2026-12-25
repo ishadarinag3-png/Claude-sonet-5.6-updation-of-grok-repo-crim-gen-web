@@ -13,3 +13,5 @@ Current runtime: Next.js, React, Firebase, @google/genai, Zod, DOMPurify, lucide
 - **Reference only:** wshobson/agents, OWASP WSTG, ASVS (target L2), Cheat Sheet Series. Respect CC BY-SA attribution if text reused.
 
 Installing all 47 would duplicate agents/RAG/search/metrics and import AGPL risk — contrary to the directive's own compatibility rule.
+
+Update 2026-12-25: offline dependency audit at canonical `6e1d12b` — see `reports/DEPENDENCY-AUDIT-2026-12-25.md`. Root lockfile 1,211 entries / 1,011 unique names, all integrity-hashed, registry-only; no AGPL/GPL reported in installed tree; MPL/LGPL/unknown licence exceptions registered in `scripts/check-dependencies.mjs` (CI gate before frozen install); Dependabot proposals enabled. No vulnerability-free claim: online advisory scan still open.

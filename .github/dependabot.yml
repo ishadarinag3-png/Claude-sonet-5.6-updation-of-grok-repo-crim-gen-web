@@ -1,0 +1,31 @@
+# Dependency update proposals only. Every PR still needs the quality-gate
+# workflow green plus human review; nothing here merges or deploys itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: npm
+    directory: "/tests/firestore-rules"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+  # Proposes SHA pins / version bumps for workflow actions
+  # (currently mutable tags: actions/checkout@v4, oven-sh/setup-bun@v2).
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

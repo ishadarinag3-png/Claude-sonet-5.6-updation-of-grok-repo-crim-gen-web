@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/**
+ * Offline dependency / supply-chain policy check.
+ *
+ * Reads only package.json, bun.lock files and the CI workflow from disk.
+ * No network, no installs, no advisory database: this gate proves lockfile
+ * integrity shape, registry-only specs, package/lock sync and licence-
+ * exception register discipline. It does NOT prove packages are
+ * vulnerability-free or up to date; that needs an online advisory scan
+ * (Trivy/OSV) in CI, tracked in reports/DEPENDENCY-AUDIT-2026-12-25.md.
+ *
+ * Fail-closed on: missing integrity hash, non-registry dependency spec
+ * (git/file/link/workspace/URL), package.json vs lockfile workspace drift,
+ * direct dependency absent from the lockfile, banned licence in the
+ * exception register. Known hygiene issues are warnings with a register
+ * entry, never silently ignored.
+ */
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+let failed = false;
+const fail = (msg) => { failed = true; console.error(`FAIL ${msg}`); };
+const warn = (msg) => console.log(`WARN ${msg}`);
+
+/** Licence exceptions needing explicit disposition before commercial launch.
+ *  Source: offline installed-tree licence scan, 2026-12-25 (see audit report).
+ *  AGPL/GPL entries are banned outright by this checker. */
+const LICENCE_EXCEPTIONS = [
+  { name: 'axe-core', licence: 'MPL-2.0', disposition: 'dev/test only; file-level copyleft, no modification' },
+  { name: 'lightningcss', licence: 'MPL-2.0', disposition: 'build tool; file-level copyleft, no modification' },
+  { name: 'lightningcss-linux-x64-gnu', licence: 'MPL-2.0', disposition: 'build tool platform binary' },
+  { name: '@img/sharp-libvips-linux-x64', licence: 'LGPL-3.0-or-later', disposition: 'transitive platform package via sharp; dynamic-link review before launch' },
+  { name: 'valid-url', licence: 'Unknown', disposition: 'licence metadata missing in installed tree; verify upstream before launch' },
+];
+for (const e of LICENCE_EXCEPTIONS) {
+  if (/(^|[^L])GPL|AGPL/.test(e.licence) && !e.licence.startsWith('LGPL')) {
+    fail(`banned licence in exception register: ${e.name} ${e.licence}`);
+  }
+}
+
+/** Direct dependencies with no source import found 2026-12-25. Removal needs
+ *  proof (build + tests without them), so they warn until removed. */
+const UNUSED_CANDIDATES = ['@hookform/resolvers', 'class-variance-authority', 'motion', '@tailwindcss/typography'];
+/** Build/type tooling currently in runtime dependencies. Moving them needs a
+ *  lockfile update and production-install proof; warn until done. */
+const MISCLASSIFIED = ['@firebase/eslint-plugin-security-rules', '@types/dompurify', 'autoprefixer', 'postcss'];
+
+/** bun.lock is JSON with trailing commas; strip them string-safely. */
+function parseBunLock(path) {
+  const text = readFileSync(path, 'utf8');
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; out += ch; continue; }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j++;
+      if (text[j] === '}' || text[j] === ']') continue; // trailing comma
+    }
+    out += ch;
+  }
+  return JSON.parse(out);
+}
+
+function checkLockfile(relPath, pkgRelPath) {
+  const lockPath = join(root, relPath);
+  if (!existsSync(lockPath)) { fail(`${relPath} missing`); return; }
+  const lock = parseBunLock(lockPath);
+  const packages = lock.packages ?? {};
+  const versionsByName = new Map();
+  let entries = 0;
+  for (const [key, value] of Object.entries(packages)) {
+    entries++;
+    if (!Array.isArray(value) || typeof value[0] !== 'string') {
+      fail(`${relPath}: malformed entry ${key}`);
+      continue;
+    }
+    const spec = value[0];
+    const match = spec.match(/^(@[^/]+\/[^@]+|[^@]+)@(.+)$/);
+    if (!match) { fail(`${relPath}: unparseable spec ${spec}`); continue; }
+    const [, name, version] = match;
+    if (!versionsByName.has(name)) versionsByName.set(name, new Set());
+    versionsByName.get(name).add(version);
+    const integrity = value[value.length - 1];
+    if (typeof integrity !== 'string' || !integrity.startsWith('sha512-')) {
+      fail(`${relPath}: ${spec} missing sha512- integrity hash`);
+    }
+    const registry = typeof value[1] === 'string' ? value[1] : '';
+    if (registry !== '' || /^(git\+|github:|file:|link:|workspace:)/.test(spec) || spec.includes('://')) {
+      fail(`${relPath}: non-registry spec ${spec} ${registry}`);
+    }
+  }
+  const multi = [...versionsByName.values()].filter((v) => v.size > 1).length;
+  console.log(
+    `OK   ${relPath}: ${entries} entries, ${versionsByName.size} unique names, ` +
+    `${multi} names with multiple versions, all integrity-hashed, registry-only`
+  );
+
+  // package.json <-> lockfile workspace sync (drift = frozen install lies).
+  const pkg = JSON.parse(readFileSync(join(root, pkgRelPath), 'utf8'));
+  const ws = lock.workspaces?.[''] ?? {};
+  for (const section of ['dependencies', 'devDependencies']) {
+    const declared = pkg[section] ?? {};
+    const locked = ws[section] ?? {};
+    for (const [name, range] of Object.entries(declared)) {
+      if (locked[name] !== range) {
+        fail(`${pkgRelPath} ${section}.${name}=${range} but lockfile workspace has ${locked[name] ?? '(absent)'}`);
+      }
+      if (!versionsByName.has(name)) {
+        fail(`${pkgRelPath} direct dependency ${name} absent from ${relPath}`);
+      }
+    }
+    for (const name of Object.keys(locked)) {
+      if (!(name in declared)) fail(`${relPath} workspace ${section}.${name} not declared in ${pkgRelPath}`);
+    }
+  }
+  return { pkg, versionsByName };
+}
+
+const main = checkLockfile('bun.lock', 'package.json');
+checkLockfile('tests/firestore-rules/bun.lock', 'tests/firestore-rules/package.json');
+
+if (main) {
+  const declared = { ...main.pkg.dependencies, ...main.pkg.devDependencies };
+  for (const name of UNUSED_CANDIDATES) {
+    if (name in declared) warn(`unused candidate still declared: ${name} (remove only with build/test proof)`);
+  }
+  for (const name of MISCLASSIFIED) {
+    if (name in (main.pkg.dependencies ?? {})) warn(`build/type tooling in runtime dependencies: ${name}`);
+  }
+  const nextMajor = String(declared.next ?? '').replace(/^\D*/, '').split('.')[0];
+  const eslintNextMajor = String(declared['eslint-config-next'] ?? '').replace(/^\D*/, '').split('.')[0];
+  if (nextMajor && eslintNextMajor && nextMajor !== eslintNextMajor) {
+    warn(`eslint-config-next@${declared['eslint-config-next']} paired with next@${declared.next}: align majors`);
+  }
+}
+
+// CI supply-chain posture: mutable action tags warn until SHA-pinned
+// (Dependabot github-actions proposes the pins; never invent a SHA offline).
+const workflowPath = join(root, '.github/workflows/clpav4-quality.yml');
+if (existsSync(workflowPath)) {
+  const workflow = readFileSync(workflowPath, 'utf8');
+  if (!workflow.includes('persist-credentials: false')) fail('CI checkout must set persist-credentials: false');
+  if (!/permissions:\s*\n\s*contents: read/.test(workflow)) fail('CI must run with contents: read only');
+  if (!workflow.includes('bun install --frozen-lockfile')) fail('CI must install with --frozen-lockfile');
+  for (const m of workflow.matchAll(/uses:\s*([\w.-]+\/[\w.-]+)@([^\s]+)/g)) {
+    if (!/^[0-9a-f]{40}$/.test(m[2])) warn(`GitHub Action not SHA-pinned: ${m[1]}@${m[2]}`);
+  }
+} else {
+  fail('.github/workflows/clpav4-quality.yml missing');
+}
+
+if (!existsSync(join(root, '.github/dependabot.yml'))) {
+  fail('.github/dependabot.yml missing (dependency update proposals)');
+}
+
+console.log(`Licence exceptions registered: ${LICENCE_EXCEPTIONS.length} (MPL/LGPL/unknown; disposition in audit report)`);
+if (failed) {
+  console.error('Dependency check FAILED. Fix the lockfile/policy issue; do not weaken the checker.');
+  process.exit(1);
+}
+console.log('Dependency check: lockfiles integrity-hashed, registry-only, in sync. No vulnerability claim made.');
