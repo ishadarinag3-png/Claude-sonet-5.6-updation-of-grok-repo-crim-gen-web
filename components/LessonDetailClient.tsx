@@ -3,8 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import { CheckCircle2, BookmarkPlus, Check } from 'lucide-react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import type { AcademyCourse, PracticalLesson } from '@/lib/legal-data';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
@@ -33,6 +31,11 @@ const AcademicPhasesCompanionPanel = dynamic(
     ),
   { ssr: false }
 );
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 export function LessonDetailClient({
   course,
@@ -109,7 +112,10 @@ export function LessonDetailClient({
       await signIn();
       return;
     }
+    let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
+      firestore = await loadFirestore();
+      const { addDoc, collection, db, serverTimestamp } = firestore;
       await addDoc(collection(db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
         title: `Lesson Notes: ${lesson.title}`.slice(0, 180),
@@ -125,7 +131,9 @@ export function LessonDetailClient({
       setSavedNote(true);
       setTimeout(() => setSavedNote(false), 3000);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+      if (firestore) {
+        firestore.handleFirestoreError(error, firestore.OperationType.CREATE, `users/${user.uid}/notes`);
+      }
     }
   };
 

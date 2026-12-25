@@ -2,9 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { ArrowRight, BookOpen, CheckCircle2, ClipboardCheck } from 'lucide-react';
-import { db } from '@/lib/firebase';
 import type { AcademyCourse } from '@/lib/legal-data';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import type { FirestoreLessonRow } from '@/lib/governance';
@@ -20,12 +18,16 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
 
   useEffect(() => {
     let cancelled = false;
-    const q = query(
-      collection(db, 'courses', course.id, 'lessons'),
-      where('status', '==', 'published'),
-      limit(20)
-    );
-    getDocs(q)
+    void import('@/lib/public-firestore-client')
+      .then(({ publicFirestoreClient: { collection, db, getDocs, limit, query, where } }) =>
+        getDocs(
+          query(
+            collection(db, 'courses', course.id, 'lessons'),
+            where('status', '==', 'published'),
+            limit(20)
+          )
+        )
+      )
       .then((snap) => {
         if (cancelled || snap.empty) return;
         const rows: FirestoreLessonRow[] = [];

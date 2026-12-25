@@ -3,16 +3,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  where,
-} from 'firebase/firestore';
-import {
   Scale,
   Search,
   ExternalLink,
@@ -25,7 +15,6 @@ import {
   FileWarning,
   Eye,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
@@ -49,6 +38,11 @@ import {
   type StudyChangeNotice,
 } from '@/lib/phase07/precedent-data';
 import { sanitizeFirestoreId } from '@/lib/governance';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 type PrecedentsTab = 'library' | 'compare' | 'sources' | 'changes';
 
@@ -191,6 +185,8 @@ export function PrecedentLibraryClient() {
 
     const loadFirestorePhase07 = async () => {
       try {
+        const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+        const { collection, db, getDocs, limit, query, where } = publicFirestoreClient;
         const [precSnap, srcSnap, noticeSnap] = await Promise.all([
           getDocs(
             query(
@@ -380,7 +376,10 @@ export function PrecedentLibraryClient() {
     );
     const todayIso = new Date().toISOString().slice(0, 10);
 
+    let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
+      firestore = await loadFirestore();
+      const { db, doc, serverTimestamp, setDoc } = firestore;
       await setDoc(doc(db, 'users', user.uid, 'researchCards', cardId), {
         ownerId: user.uid,
         precedentId: activePrecedent.precedentId.slice(0, 128),
@@ -404,7 +403,9 @@ export function PrecedentLibraryClient() {
     } catch (error) {
       setSavedCardMsg('Unable to save card. Verify your Google account email is verified.');
       try {
-        handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/researchCards`);
+        if (firestore) {
+          firestore.handleFirestoreError(error, firestore.OperationType.CREATE, `users/${user.uid}/researchCards`);
+        }
       } catch {
         // Logged
       }
