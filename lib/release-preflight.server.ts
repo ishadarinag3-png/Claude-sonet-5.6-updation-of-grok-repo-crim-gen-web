@@ -4,6 +4,14 @@ import { evaluateReleaseReadinessGate, RELEASE_READINESS_POLICY } from './releas
 import { seoIndexingApproved } from './seo';
 import { evaluateStagingReadiness } from './staging-readiness.server';
 import { resolveCommercialMode } from './commercial/plans';
+import {
+  evaluateRagEvaluationGate,
+  type RagEvaluationGateThresholds,
+} from './rag-evaluation-gate';
+import {
+  evaluateSearchEvaluationGate,
+  type SearchEvaluationGateThresholds,
+} from './search/search-evaluation-gate';
 
 /**
  * Fail-closed release/staging preflight composition (dry-run only).
@@ -20,6 +28,17 @@ import { resolveCommercialMode } from './commercial/plans';
  *
  * Output is counts, check ids, reason codes and env names/presence only —
  * never env values, hostnames, uids or secret-shaped names.
+ *
+ * Evaluation composition: callers may optionally supply synthetic RAG /
+ * search evaluation reports plus owner thresholds; they are run through
+ * the existing evaluation gates and surfaced as counts and failure codes
+ * only (report contents/ids and threshold values are never echoed).
+ * Absent report => that gate is `not-run`; report without owner
+ * thresholds => `not-set`; neither can claim an evaluation pass. Even
+ * when both synthetic gates pass, `qualifiedBenchmark`,
+ * `launchGateClosed` and `launchReady` stay false, Gate 0 stays open
+ * and Level A stays 0 — a synthetic pass closes no launch gate and
+ * authorises no deployment. No default thresholds are invented here.
  */
 export type PreflightCheckStatus = 'pass' | 'fail' | 'blocked-owner';
 
@@ -27,6 +46,82 @@ export interface PreflightCheck {
   id: string;
   status: PreflightCheckStatus;
   reasonCode: string;
+}
+
+export type PreflightEvaluationGateStatus = 'not-run' | 'not-set' | 'pass' | 'fail';
+
+export interface PreflightEvaluationInput {
+  rag?: {
+    report?: unknown;
+    thresholds?: Partial<RagEvaluationGateThresholds> | null;
+  };
+  search?: {
+    report?: unknown;
+    thresholds?: Partial<SearchEvaluationGateThresholds> | null;
+  };
+}
+
+export interface PreflightEvaluationGateSummary {
+  status: PreflightEvaluationGateStatus;
+  reportSupplied: boolean;
+  thresholdsSource: 'owner-supplied' | 'not-set';
+  counts: { checks: number; pass: number; fail: number };
+  failureCodes: string[];
+  synthetic: true;
+  qualifiedBenchmark: false;
+  launchGateClosed: false;
+  gate0: 'open';
+  levelACount: 0;
+}
+
+interface GateRun {
+  passed: boolean;
+  checks: { status: 'pass' | 'fail' }[];
+  failureCodes: string[];
+  thresholdsSource: 'owner-supplied' | 'not-set';
+}
+
+function summarizeEvaluationGate(
+  input: { report?: unknown; thresholds?: unknown } | undefined,
+  run: (report: unknown, thresholds: never) => GateRun,
+): PreflightEvaluationGateSummary {
+  const base = {
+    synthetic: true as const,
+    qualifiedBenchmark: false as const,
+    launchGateClosed: false as const,
+    gate0: 'open' as const,
+    levelACount: 0 as const,
+  };
+  if (!input || input.report === undefined || input.report === null) {
+    return {
+      ...base,
+      status: 'not-run',
+      reportSupplied: false,
+      thresholdsSource:
+        input?.thresholds && typeof input.thresholds === 'object' &&
+        Object.keys(input.thresholds).length > 0
+          ? 'owner-supplied' : 'not-set',
+      counts: { checks: 0, pass: 0, fail: 0 },
+      failureCodes: [],
+    };
+  }
+  const gate = run(input.report, input.thresholds as never);
+  const onlyThresholdsMissing =
+    gate.thresholdsSource === 'not-set' &&
+    gate.failureCodes.length === 1 &&
+    gate.failureCodes[0] === 'thresholds-not-set';
+  return {
+    ...base,
+    status: gate.passed ? 'pass' : onlyThresholdsMissing ? 'not-set' : 'fail',
+    reportSupplied: true,
+    thresholdsSource: gate.thresholdsSource,
+    counts: {
+      checks: gate.checks.length,
+      pass: gate.checks.filter((c) => c.status === 'pass').length,
+      fail: gate.checks.filter((c) => c.status === 'fail').length,
+    },
+    failureCodes: [...gate.failureCodes],
+  };
 }
 
 const KILL_SWITCH_ENVS = [
@@ -49,6 +144,7 @@ function strictBool(env: Record<string, string | undefined>, name: string): bool
 export function evaluateReleasePreflight(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date(),
+  evaluationInput?: PreflightEvaluationInput,
 ) {
   const staging = evaluateStagingReadiness(env, now);
   const ops = evaluateOpsHealth(env, now);
@@ -131,6 +227,31 @@ export function evaluateReleasePreflight(
   // approval flags never substitutes for the owner's deployment decision.
   add('owner-deployment-decision', 'blocked-owner', 'owner-deployment-approval-required');
 
+  const ragEvaluation = summarizeEvaluationGate(
+    evaluationInput?.rag,
+    (report, thresholds) => evaluateRagEvaluationGate(report, thresholds),
+  );
+  const searchEvaluation = summarizeEvaluationGate(
+    evaluationInput?.search,
+    (report, thresholds) => evaluateSearchEvaluationGate(report, thresholds),
+  );
+  const addEvaluationCheck = (
+    id: string, label: string, summary: PreflightEvaluationGateSummary,
+  ) => {
+    if (summary.status === 'pass') add(id, 'pass', `${label}-evaluation-synthetic-pass`);
+    else if (summary.status === 'not-run') add(id, 'blocked-owner', `${label}-evaluation-not-run`);
+    else if (summary.status === 'not-set') {
+      add(id, 'blocked-owner', `${label}-evaluation-thresholds-not-set`);
+    } else add(id, 'fail', `${label}-evaluation-gate-failed`);
+  };
+  addEvaluationCheck('rag-evaluation-gate', 'rag', ragEvaluation);
+  addEvaluationCheck('search-evaluation-gate', 'search', searchEvaluation);
+  const evaluationStatus: PreflightEvaluationGateStatus =
+    ragEvaluation.status === 'pass' && searchEvaluation.status === 'pass' ? 'pass'
+    : ragEvaluation.status === 'fail' || searchEvaluation.status === 'fail' ? 'fail'
+    : ragEvaluation.status === 'not-run' || searchEvaluation.status === 'not-run' ? 'not-run'
+    : 'not-set';
+
   const counts = {
     total: checks.length,
     pass: checks.filter((c) => c.status === 'pass').length,
@@ -162,6 +283,17 @@ export function evaluateReleasePreflight(
       firestoreRules: ops.gates.firestoreRules,
       gate0SourceLegality: ops.gates.gate0SourceLegality,
       levelAVerifiedJudgments: ops.gates.levelAVerifiedJudgments,
+      ragEvaluation: ragEvaluation.status,
+      searchEvaluation: searchEvaluation.status,
+    },
+    evaluation: {
+      status: evaluationStatus,
+      syntheticEvaluationPass: evaluationStatus === 'pass',
+      qualifiedBenchmark: false as const,
+      launchGateClosed: false as const,
+      launchReady: false as const,
+      rag: ragEvaluation,
+      search: searchEvaluation,
     },
     counts,
     killSwitchPresence,
