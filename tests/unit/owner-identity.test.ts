@@ -23,7 +23,7 @@ describe('owner identity hardening', () => {
   test('production email alone is not owner evidence (fail closed)', () => {
     const r = evaluateOwnerIdentity(owner, { ownerEmail: owner.email }, { production: true, nowSeconds: now });
     assert.equal(r.isOwner, false);
-    assert.ok(r.reasons.includes('production-requires-uid-pin-or-owner-claim-config'));
+    assert.ok(r.reasons.includes('owner-uid-pin-absent'));
   });
 
   test('UID pin mismatch denies even with owner email and claim (bypass audit)', () => {

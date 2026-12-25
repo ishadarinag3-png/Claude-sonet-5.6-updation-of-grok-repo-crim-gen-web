@@ -1,5 +1,6 @@
 import { ACADEMY_IDENTITY, findPublicEnvSecretViolations } from './env';
 import { resolveCommercialMode } from './commercial/plans';
+import { classifyOwnerUidPin } from './owner-identity.server';
 
 /**
  * Staging readiness: config validation, feature flags and kill switches.
@@ -127,9 +128,11 @@ export function evaluateStagingReadiness(
       ? `Kill switches must all be present as strict booleans; missing or invalid: ${unarmedKillSwitches.join(', ')} (values not echoed).`
       : 'CLPA_KILL_EXTERNAL_AI / CLPA_KILL_PAYMENTS / CLPA_KILL_UPLOADS / CLPA_KILL_SEARCH present as strict booleans and override enable flags; invalid kill values kill.');
 
-  const ownerConfigured = Boolean(env.CLPA_OWNER_UID?.trim()) || strictBool(env, 'CLPA_OWNER_REQUIRE_CLAIM') === true;
-  add('owner-identity-configured', environment === 'development' || ownerConfigured ? 'pass' : 'fail',
-    'Owner UID pin and/or owner-claim requirement must be configured outside development (value not echoed).');
+  // A well-formed pinned owner UID is required outside development;
+  // email/claim-only matching and placeholder pins do not count.
+  const ownerPin = classifyOwnerUidPin(env.CLPA_OWNER_UID);
+  add('owner-identity-configured', environment === 'development' || ownerPin.status === 'configured' ? 'pass' : 'fail',
+    `Well-formed pinned owner UID required outside development; pin status: ${ownerPin.status} (value not echoed).`);
   add('https-production-flag', environment === 'development' || strictBool(env, 'CLPA_HTTPS_PRODUCTION') === true ? 'pass' : 'warn',
     'HSTS/upgrade-insecure-requests stay off until CLPA_HTTPS_PRODUCTION=true on the real HTTPS host.');
   add('observability-provider-off',
