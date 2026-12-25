@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '@/lib/firebase';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import {
   buildAuditEventFields,
   generateAuditEventId,
@@ -97,7 +97,7 @@ export async function ensureParentCourseDoc(
   const existingSnap = await getDoc(courseRef);
   if (existingSnap.exists()) return;
 
-  const canonical = ACADEMY_COURSES.find((c) => c.id === courseId);
+  const canonical = ACADEMY_COURSE_METADATA.find((c) => c.id === courseId);
   if (!canonical) {
     throw new Error(`Parent course ${courseId} does not exist in Firestore.`);
   }

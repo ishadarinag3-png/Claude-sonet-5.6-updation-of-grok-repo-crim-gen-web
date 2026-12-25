@@ -72,3 +72,26 @@ Remaining: other routes (lesson detail, precedents, practice lab,
 admin) still static-import Firestore — not guest-budgeted routes.
 No Lighthouse/Core Web Vitals, device or load-test claim is made from
 bundle numbers alone.
+
+## Admin route slimming (canonical 811b6d0, 2026-12-25)
+
+`/admin` was the heaviest route: 1.46 MB First Load JS. Root causes:
+the page statically imported `ACADEMY_COURSES` + `CRIMINAL_CASE_ROADMAP`
+from the ~1 MB `lib/legal-data.ts`, every tab panel was statically
+imported, and `lib/admin-firestore.ts` also imported `ACADEMY_COURSES`
+for parent-course bootstrap fields that already exist in the slim
+`lib/course-metadata.ts` projection.
+
+Fix: tab panels (lessons, revisions, daily intake, precedents, sources,
+locality, audit) plus OwnerPlan/AdvancedReview are `next/dynamic`
+code-split and load on tab selection; admin and LessonAuthoringPanel
+use `ACADEMY_COURSE_METADATA`; roadmap stages moved to standalone
+`lib/roadmap-data.ts` (re-exported from `lib/legal-data`, existing
+importers unchanged); `lib/admin-firestore.ts` uses course metadata.
+Owner admin behaviour/design/content/languages preserved.
+
+Measured (production build exit 0): `/admin` First Load
+1.46 MB -> 376 kB, gzip 368 kB. Admin added to route-budget gate at
+390 gzip kB (measured + ~5%); all guest budgets unchanged and passing.
+Remaining heavy routes: lesson detail, precedents, practice lab.
+No Lighthouse/Core Web Vitals/device claim from bundle numbers.

@@ -12,7 +12,7 @@ import {
 import type { User } from 'firebase/auth';
 import { BookPlus, CheckCircle2, Edit3, Trash2 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
-import { ACADEMY_COURSES } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import {
   sanitizeFirestoreId,
   validateLessonInput,
@@ -39,12 +39,12 @@ export function LessonAuthoringPanel({
   onAuditRecorded,
 }: LessonAuthoringPanelProps) {
   const courseOptions: CourseOption[] = [
-    ...ACADEMY_COURSES.map((c) => ({
+    ...ACADEMY_COURSE_METADATA.map((c) => ({
       id: c.id,
       label: `Mod ${String(c.moduleNumber).padStart(2, '0')}: ${c.title} (Canonical)`,
     })),
     ...customCourses
-      .filter((cc) => !ACADEMY_COURSES.some((ac) => ac.id === cc.id))
+      .filter((cc) => !ACADEMY_COURSE_METADATA.some((ac) => ac.id === cc.id))
       .map((cc) => ({
         id: cc.id,
         label: `Mod ${String(cc.moduleNumber).padStart(2, '0')}: ${cc.title} (Supplemental)`,

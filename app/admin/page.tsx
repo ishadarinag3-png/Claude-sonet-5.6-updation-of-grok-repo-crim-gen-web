@@ -1,6 +1,5 @@
 'use client';
-import {OwnerPlan} from '@/components/admin/OwnerPlan';
-import {AdvancedReview} from '@/components/admin/AdvancedReview';
+import dynamic from 'next/dynamic';
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -20,7 +19,8 @@ import {
   OperationType,
 } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES, CRIMINAL_CASE_ROADMAP } from '@/lib/legal-data';
+import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
+import { CRIMINAL_CASE_ROADMAP } from '@/lib/roadmap-data';
 import {
   type AuditAction,
   type AuditEntityType,
@@ -30,16 +30,53 @@ import {
   type RevisionTargetType,
 } from '@/lib/governance';
 import { commitAtomicAdminWrite, formatFirestoreTimestamp } from '@/lib/admin-firestore';
-import { LessonAuthoringPanel } from '@/components/admin/LessonAuthoringPanel';
-import { RevisionGovernancePanel } from '@/components/admin/RevisionGovernancePanel';
-import { AuditLogPanel } from '@/components/admin/AuditLogPanel';
-import { LocalityGovernancePanel } from '@/components/admin/LocalityGovernancePanel';
-import { SourceRegistryPanel } from '@/components/admin/SourceRegistryPanel';
-import {
-  PrecedentGovernancePanel,
-  type PrefillNoticeFromCorrection,
-} from '@/components/admin/PrecedentGovernancePanel';
-import { DailyIntakePanel } from '@/components/admin/DailyIntakePanel';
+import type { PrefillNoticeFromCorrection } from '@/components/admin/PrecedentGovernancePanel';
+
+// Tab panels are code-split: only the active tab's panel chunk loads, so
+// /admin First Load no longer ships every governance panel (and, via
+// LessonAuthoringPanel, the full lesson corpus) up front. Owner admin
+// behaviour/design unchanged; panels mount on tab selection as before.
+const panelLoading = () => (
+  <div className="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--ink-muted)]">
+    Loading panel…
+  </div>
+);
+const OwnerPlan = dynamic(
+  () => import('@/components/admin/OwnerPlan').then((m) => m.OwnerPlan),
+  { ssr: false },
+);
+const AdvancedReview = dynamic(
+  () => import('@/components/admin/AdvancedReview').then((m) => m.AdvancedReview),
+  { ssr: false },
+);
+const LessonAuthoringPanel = dynamic(
+  () => import('@/components/admin/LessonAuthoringPanel').then((m) => m.LessonAuthoringPanel),
+  { ssr: false, loading: panelLoading },
+);
+const RevisionGovernancePanel = dynamic(
+  () => import('@/components/admin/RevisionGovernancePanel').then((m) => m.RevisionGovernancePanel),
+  { ssr: false, loading: panelLoading },
+);
+const AuditLogPanel = dynamic(
+  () => import('@/components/admin/AuditLogPanel').then((m) => m.AuditLogPanel),
+  { ssr: false, loading: panelLoading },
+);
+const LocalityGovernancePanel = dynamic(
+  () => import('@/components/admin/LocalityGovernancePanel').then((m) => m.LocalityGovernancePanel),
+  { ssr: false, loading: panelLoading },
+);
+const SourceRegistryPanel = dynamic(
+  () => import('@/components/admin/SourceRegistryPanel').then((m) => m.SourceRegistryPanel),
+  { ssr: false, loading: panelLoading },
+);
+const PrecedentGovernancePanel = dynamic(
+  () => import('@/components/admin/PrecedentGovernancePanel').then((m) => m.PrecedentGovernancePanel),
+  { ssr: false, loading: panelLoading },
+);
+const DailyIntakePanel = dynamic(
+  () => import('@/components/admin/DailyIntakePanel').then((m) => m.DailyIntakePanel),
+  { ssr: false, loading: panelLoading },
+);
 
 type AdminTab =
   | 'judgments'
@@ -825,7 +862,7 @@ export default function OwnerAdminPage() {
               { id: 'precedents', label: 'Precedents (P07)' },
               { id: 'sources', label: 'Source Registry' },
               { id: 'roadmap', label: 'Roadmap (00–17)' },
-              { id: 'curriculum', label: `Curriculum (${ACADEMY_COURSES.length}+${customCourses.length})` },
+              { id: 'curriculum', label: `Curriculum (${ACADEMY_COURSE_METADATA.length}+${customCourses.length})` },
               { id: 'lessons', label: 'Lessons' },
               { id: 'revisions', label: `Revisions (${revisions.length})` },
               { id: 'corrections', label: `Corrections (${corrections.length})` },
@@ -1449,10 +1486,10 @@ export default function OwnerAdminPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
               <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)] mb-3">
-                Active Canonical Modules ({ACADEMY_COURSES.length})
+                Active Canonical Modules ({ACADEMY_COURSE_METADATA.length})
               </h2>
               <ul className="divide-y divide-[var(--border-hairline)] text-xs">
-                {ACADEMY_COURSES.map((c) => (
+                {ACADEMY_COURSE_METADATA.map((c) => (
                   <li key={c.id} className="py-2.5 flex items-center justify-between gap-3">
                     <span className="text-[var(--ink-primary)] font-medium truncate">
                       Mod {String(c.moduleNumber).padStart(2, '0')}: {c.title}

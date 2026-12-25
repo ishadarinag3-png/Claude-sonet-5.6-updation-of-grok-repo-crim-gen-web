@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Guest-route First Load JS budgets (gzip kB), enforced after `next build`.
+ * Route First Load JS budgets (gzip kB), enforced after `next build`.
  *
  * Why: every route wraps in the root AcademyProvider/AppShell, so one
  * static heavy import silently inflates all guest pages on mobile. This
@@ -29,6 +29,10 @@ const BUDGETS_GZIP_KB = {
   '/courses/page': 177,
   '/judgment-search/page': 215,
   '/daily-judgments/page': 187,
+  // Owner-only, but 1.46 MB First Load at 811b6d0 (static legal-data +
+  // every tab panel). After code-split panels + course-metadata/
+  // roadmap-data: 376 kB First Load, 368 gzip kB; budget = measured + ~5%.
+  '/admin/page': 390,
 };
 
 const nextDir = join(process.cwd(), '.next');
@@ -62,4 +66,4 @@ if (failed) {
   console.error('Route budgets exceeded. Code-split the heavy import or justify a budget raise.');
   process.exit(1);
 }
-console.log('Route budgets: all guest routes within budget.');
+console.log('Route budgets: all routes within budget.');
