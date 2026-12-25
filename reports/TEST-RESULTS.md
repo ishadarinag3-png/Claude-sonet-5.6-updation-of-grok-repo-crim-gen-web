@@ -215,3 +215,83 @@ per-device QA and Sim sign-off still open; phases 0/65 verified.
 ## Scorecard refresh 2026-12-25 at b4019bd
 
 Verified phases 0/65 = 0%. Infrastructure implemented 69.5/100, subsystem-verified 42.4/100. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
+
+## Full verification 2026-12-25 17:15 IST at canonical `2153ca0`
+
+Freshly run in worktree `CLPAV4-infra-fullverify2` on branch
+`monkey/infra-full-verify2`, branched from canonical `2153ca0`
+(`muse/commercial-features-legal-data`, clean before verification).
+`node_modules` was symlinked from the canonical tree after verifying
+identical `package.json` and `bun.lock` SHA-256 hashes; no install was
+performed, no dependency was changed, and the symlink was removed
+before commit. Bun 1.4.4, Node v24.22.1, Next.js 15.5.29.
+
+| Check | Command | Result | Exit |
+|---|---|---|---|
+| Unit | `bun test tests/unit` | **1012 pass / 0 fail, 152 files** | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail, 1 file** | 0 |
+| Typecheck | `bun run typecheck` (`tsc --noEmit`) | no errors | 0 |
+| Lint | `bun run lint` (`eslint .`) | no errors/warnings output | 0 |
+| Dependency checker | `node scripts/check-dependencies.mjs` | pass with warnings below | 0 |
+| Production build | `bun run build` (`next build`) | compiled in 82s, **73/73 static pages** | 0 |
+| Route budgets | `node scripts/check-route-budgets.mjs` | **all 11 routes within budget** | 0 |
+| Integration | `SMOKE_BASE_URL=http://127.0.0.1:3227 bun test tests/integration` against local production server (`next start -p 3227`) | **115 pass / 1 fail, 116 tests, 29 files** | 1 |
+
+The single integration failure is new since the `3c1e676` full
+verification (whose sole failure, the homepage Punjabi scales term,
+is now fixed and passes):
+`tests/integration/http-smoke.test.ts:190` expects
+`POST /api/practice/upload` to return **403**
+`REAL_CLIENT_UPLOADS_PROHIBITED`, but the production server returned
+**503** `API_RATE_LIMIT_IDENTITY_UNAVAILABLE`
+("Rate-limit identity is unavailable: configure a trusted proxy or
+pass a verified caller uid."). Reproduced by direct `curl` against
+the same server. This is the general non-AI API rate-limit guard
+merged at canonical head `2153ca0` (`a7f0e0a`) failing closed before
+the upload-prohibition response when no trusted proxy / verified uid
+is configured. It was not fixed in this verification slice
+(report-only scope); manager/next slice should decide whether the
+upload prohibition (or other deterministic refusal routes) must
+answer before rate-limit identity resolution, or the integration
+expectation/config must change. Local `/api/health` returned 200
+with payments off, external AI off, rules undeployed, Gate 0 open,
+Level A 0, `commercialReady:false`. Server log notes: `next start`
+warns it does not work with `output: standalone` configuration (the
+server still served the suite), and `GEMINI_API_KEY` is not
+configured locally (external AI OFF by design).
+
+Route budgets (gzip First Load / budget): `/` 200/210 kB,
+`/pricing` 161/165 kB, `/judgments` 238/245 kB, `/courses`
+173/177 kB, `/judgment-search` 210/215 kB, `/daily-judgments`
+183/187 kB, `/admin` 372/390 kB, `/courses/[courseSlug]`
+170/174 kB, `/courses/[courseSlug]/[lessonSlug]` 209/216 kB,
+`/precedents` 195/201 kB, `/practice-lab` 228/236 kB.
+Build First Load JS: `/` 205 kB, `/pricing` 165 kB, `/judgments`
+243 kB, `/courses` 177 kB, `/judgment-search` 215 kB,
+`/daily-judgments` 187 kB, `/admin` 380 kB; shared by all 104 kB.
+Heaviest routes in the same build (observation):
+`/advanced-practice/[phase]/[chapter]` 439 kB, `/judgments/[slug]`
+413 kB, `/notebook` 384 kB, `/admin` 380 kB, `/release-readiness`
+324 kB, `/verification-audit` 316 kB, `/practice-hub` 303 kB.
+
+Dependency checker warnings (exit 0, unchanged from the dependency
+audit): unused candidates `@hookform/resolvers`,
+`class-variance-authority`, `motion`, `@tailwindcss/typography`;
+build/type tooling in runtime dependencies
+(`@firebase/eslint-plugin-security-rules`, `@types/dompurify`,
+`autoprefixer`, `postcss`); `eslint-config-next@16.0.8` paired with
+Next `^15.4.9`; GitHub Actions `actions/checkout@v4` and
+`oven-sh/setup-bun@v2` not SHA-pinned. Lockfiles: root 1,211 entries /
+1,011 unique names / 85 multi-version, rules 114 / 113 / 1, all
+integrity-hashed and registry-only; 5 licence exceptions registered
+(MPL/LGPL/unknown). No vulnerability-free claim is made (no online
+advisory scan run).
+
+Not run in this verification: Firestore emulator/rules behavioural
+proof, axe/screenshot pack, Lighthouse. No result is claimed for
+those at `2153ca0`.
+
+Caveats unchanged and explicit: phases **0/65 verified**; Gate 0 open;
+**Level A 0**; pilot corpus not integrated; **payments and external AI
+OFF**; Firestore **rules undeployed**; Bob **0 commits**; indexing OFF;
+no commercial coverage or launch claim.
