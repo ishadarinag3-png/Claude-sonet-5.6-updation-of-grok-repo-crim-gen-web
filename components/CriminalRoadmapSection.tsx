@@ -13,6 +13,7 @@ import {
 import { BookmarkPlus, Check } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { CRIMINAL_CASE_ROADMAP, type RoadmapStageItem } from '@/lib/legal-data';
 
 const PHASE_FILTERS = [
@@ -25,6 +26,7 @@ const PHASE_FILTERS = [
 
 export function CriminalRoadmapSection() {
   const { language, user, signIn } = useAcademy();
+  const strings = getUiStrings(language);
   const [stages, setStages] = useState<RoadmapStageItem[]>(CRIMINAL_CASE_ROADMAP);
   const [selectedPhase, setSelectedPhase] = useState<(typeof PHASE_FILTERS)[number]>('All Stages (00–17)');
   const [activeId, setActiveId] = useState<string>(CRIMINAL_CASE_ROADMAP[0].id);
@@ -140,7 +142,7 @@ export function CriminalRoadmapSection() {
 
           <div
             role="tablist"
-            aria-label="Filter case lifecycle phases"
+            aria-label={strings.homeAria.filterCaseLifecyclePhases}
             className="flex flex-wrap items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             {PHASE_FILTERS.map((phase) => (

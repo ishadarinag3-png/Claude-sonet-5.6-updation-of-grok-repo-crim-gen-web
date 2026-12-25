@@ -16,6 +16,7 @@ import {
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 type ChamberTab = 'tutor' | 'research' | 'documents' | 'semantic';
 
@@ -31,6 +32,7 @@ interface SearchMatch {
 
 export function AiChamberSection() {
   const { language, user, signIn } = useAcademy();
+  const strings = getUiStrings(language);
   const [activeTab, setActiveTab] = useState<ChamberTab>('tutor');
 
   // Tutor state
@@ -353,7 +355,7 @@ export function AiChamberSection() {
 
           <div
             role="tablist"
-            aria-label="AI Chamber Tools"
+            aria-label={strings.homeAria.aiChamberTools}
             className="flex flex-wrap gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             {[
