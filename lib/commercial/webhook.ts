@@ -4,6 +4,7 @@ import {
   IllegalBillingTransitionError,
   type BillingEventType,
   type BillingState,
+  billingStatusGrantsAccess,
 } from './billing-state-machine';
 
 /**
@@ -109,7 +110,7 @@ export function parseBillingWebhook(rawBody: string): ParseWebhookResult {
 }
 
 export interface ProcessBillingEventResult {
-  outcome: 'applied' | 'duplicate' | 'rejected';
+  outcome: 'applied' | 'duplicate' | 'rejected' | 'stale';
   state: BillingState;
   /** True only on first successful application — the sole grant point. */
   grantsEntitlement: boolean;
@@ -133,6 +134,7 @@ export const BILLING_EVENT_STORE_MAX_SEEN = 10_000;
 
 export class BillingEventStore {
   private readonly seen = new Map<string, string>();
+  private readonly lastAppliedAt = new Map<string, number>();
   private readonly maxSeen: number;
 
   constructor(maxSeen: number = BILLING_EVENT_STORE_MAX_SEEN) {
@@ -151,10 +153,24 @@ export class BillingEventStore {
       // event apply (and grant) a second time.
       throw new BillingEventStoreCapacityError();
     }
+    // Out-of-order guard: once a timestamped event has applied for this
+    // subscription, an older (or undated/malformed-dated) event is stale
+    // and must not resurrect or cancel newer state.
+    const createdMs = event.createdAt ? Date.parse(event.createdAt) : NaN;
+    const lastApplied = this.lastAppliedAt.get(event.subscriptionId);
+    if (lastApplied !== undefined && !(Number.isFinite(createdMs) && createdMs >= lastApplied)) {
+      this.seen.set(event.id, fingerprint);
+      return { outcome: 'stale', state, grantsEntitlement: false };
+    }
     this.seen.set(event.id, fingerprint);
     try {
       const next = applyBillingEvent(state, event.type);
-      return { outcome: 'applied', state: next, grantsEntitlement: true };
+      if (Number.isFinite(createdMs)) this.lastAppliedAt.set(event.subscriptionId, createdMs);
+      return {
+        outcome: 'applied',
+        state: next,
+        grantsEntitlement: billingStatusGrantsAccess(next.status),
+      };
     } catch (error) {
       if (error instanceof IllegalBillingTransitionError) {
         return { outcome: 'rejected', state, grantsEntitlement: false };
