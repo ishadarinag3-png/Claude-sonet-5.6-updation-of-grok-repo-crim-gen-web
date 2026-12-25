@@ -33,6 +33,13 @@
  *   fail closed (503); zero quota denies (429). A search attempt that
  *   passes validation consumes one unit even if the adapter then
  *   fails; invalid requests consume nothing.
+ * - Cursor pagination + facets (cursor/facets fields): opaque signed
+ *   expiring cursors bound to query/filters/principal, allowlisted
+ *   court/year/level facets over the visibility-filtered set only
+ *   (Level D/hidden never counted). Requires CLPA_SEARCH_CURSOR_SECRET
+ *   server env and an adapter implementing searchPage; otherwise 503
+ *   fail-closed. Tampered/expired/replayed cursors are 400 and
+ *   consume no daily quota (validated before quota acquisition).
  * Payments and external AI are untouched and remain OFF.
  */
 import { z } from 'zod';
@@ -59,10 +66,17 @@ import {
   SearchIndexError,
   SearchIndexUnavailableError,
   resolveSearchIndexAdapter,
+  searchPageCursorFingerprint,
   type SearchDocument,
   type SearchIndexAdapter,
+  type SearchPageRequest,
   type SearchPrincipal,
 } from './search-index-adapter';
+import {
+  SearchCursorError,
+  decodeSearchCursor,
+  MIN_CURSOR_SECRET_LENGTH,
+} from './search-pagination.server';
 
 export const SEARCH_ROUTE_BODY_MAX_BYTES = 16 * 1024;
 export const SEARCH_ROUTE_QUERY_MAX_LENGTH = 500;
@@ -80,6 +94,11 @@ const SearchBodySchema = z
     levels: z.array(z.enum(['A', 'B', 'C'])).max(3).optional(),
     limit: z.number().int().min(1).max(50).optional(),
     offset: z.number().int().min(0).max(1_000).optional(),
+    // Opaque signed cursor from a previous page (see
+    // search-pagination.server). Presence switches to cursor mode;
+    // offset + cursor together are refused below.
+    cursor: z.string().min(1).max(512).optional(),
+    facets: z.array(z.enum(['court', 'year', 'level'])).max(3).optional(),
   })
   .strict();
 
@@ -122,6 +141,12 @@ export interface SearchRouteDeps {
   quotaStore?: SharedQuotaStore;
   /** Clock override (tests). */
   nowMs?: number;
+  /**
+   * Cursor HMAC secret override (tests). Default: server env
+   * CLPA_SEARCH_CURSOR_SECRET. Absent/short fails cursor/facet
+   * requests closed (503); no default secret exists.
+   */
+  cursorSecret?: string;
 }
 
 /**
@@ -229,7 +254,7 @@ async function parsePostBody(request: Request): Promise<SearchBody | Response> {
   return parsed.data;
 }
 
-const GET_PARAMS = new Set(['q', 'court', 'dateFrom', 'dateTo', 'levels', 'limit', 'offset']);
+const GET_PARAMS = new Set(['q', 'court', 'dateFrom', 'dateTo', 'levels', 'limit', 'offset', 'cursor', 'facets']);
 
 function parseGetParams(request: Request): SearchBody | Response {
   const params = new URL(request.url).searchParams;
@@ -254,6 +279,7 @@ function parseGetParams(request: Request): SearchBody | Response {
     });
   }
   const levelsRaw = params.get('levels');
+  const facetsRaw = params.get('facets');
   const candidate: Record<string, unknown> = {
     query: params.get('q') ?? '',
     ...(params.get('court') ? { court: params.get('court') } : {}),
@@ -262,6 +288,8 @@ function parseGetParams(request: Request): SearchBody | Response {
     ...(levelsRaw ? { levels: levelsRaw.split(',').map((v) => v.trim()) } : {}),
     ...(limit !== undefined ? { limit } : {}),
     ...(offset !== undefined ? { offset } : {}),
+    ...(params.get('cursor') ? { cursor: params.get('cursor') } : {}),
+    ...(facetsRaw ? { facets: facetsRaw.split(',').map((v) => v.trim()) } : {}),
   };
   const parsed = SearchBodySchema.safeParse(candidate);
   if (!parsed.success) {
@@ -320,6 +348,51 @@ export async function handleSearchRequest(
       await seedSamplesOnce(adapter);
     }
 
+    // Cursor/facet mode: validate before quota so a tampered/expired
+    // cursor or unconfigured signing consumes no daily quota and
+    // never reaches the adapter. Offset+cursor together is refused.
+    const paged = parsed.cursor !== undefined || parsed.facets !== undefined;
+    const cursorSecret = deps.cursorSecret ?? env.CLPA_SEARCH_CURSOR_SECRET;
+    let pageRequest: SearchPageRequest | null = null;
+    if (paged) {
+      if (parsed.offset !== undefined) {
+        return jsonNoStore(
+          errorBody('INVALID_QUERY', 'offset cannot be combined with cursor pagination.'),
+          { status: 400 }
+        );
+      }
+      if (typeof cursorSecret !== 'string' || cursorSecret.length < MIN_CURSOR_SECRET_LENGTH) {
+        throw new SearchIndexUnavailableError(
+          'Search cursor signing is not configured; cursor pagination fails closed.'
+        );
+      }
+      if (!adapter.searchPage) {
+        throw new SearchIndexUnavailableError(
+          'Search backend does not support cursor pagination; refusing to approximate it.'
+        );
+      }
+      pageRequest = {
+        query: parsed.query,
+        principal,
+        court: parsed.court,
+        dateFrom: parsed.dateFrom,
+        dateTo: parsed.dateTo,
+        levels: parsed.levels,
+        limit: parsed.limit,
+        cursor: parsed.cursor,
+        facets: parsed.facets,
+        signal: request.signal,
+      };
+      if (parsed.cursor) {
+        // Throws SearchCursorError (400) on tamper/expiry/replay.
+        decodeSearchCursor(parsed.cursor, {
+          secret: cursorSecret,
+          fingerprint: searchPageCursorFingerprint(pageRequest),
+          nowMs: deps.nowMs ?? Date.now(),
+        });
+      }
+    }
+
     // Plan daily quota via the shared/durable boundary, after adapter
     // availability is proven (unavailable index consumes nothing) and
     // before search executes. Owner (null limit) bypasses the store.
@@ -351,6 +424,35 @@ export async function handleSearchRequest(
     }
 
 
+    const corpus = {
+      kind: corpusKind,
+      label:
+        corpusKind === 'sample'
+          ? SEARCH_SAMPLE_CORPUS_LABEL
+          : 'Durable search index. No coverage claim; Level A count is 0.',
+      levelACount: LEVEL_A_COUNT,
+      officialVerified: false,
+    };
+    if (pageRequest) {
+      const page = await adapter.searchPage!(pageRequest, {
+        cursorSecret,
+        nowMs: deps.nowMs,
+      });
+      return jsonNoStore({
+        ok: true,
+        corpus,
+        total: page.total,
+        limit: page.limit,
+        nextCursor: page.nextCursor,
+        facets: page.facets,
+        results: page.results,
+      }, {
+        headers: {
+          'X-Judgment-Search-Limit': dailyLimit === null ? 'unlimited' : String(dailyLimit),
+        },
+      });
+    }
+
     const result = await adapter.search({
       query: parsed.query,
       principal,
@@ -365,15 +467,7 @@ export async function handleSearchRequest(
 
     return jsonNoStore({
       ok: true,
-      corpus: {
-        kind: corpusKind,
-        label:
-          corpusKind === 'sample'
-            ? SEARCH_SAMPLE_CORPUS_LABEL
-            : 'Durable search index. No coverage claim; Level A count is 0.',
-        levelACount: LEVEL_A_COUNT,
-        officialVerified: false,
-      },
+      corpus,
       total: result.total,
       limit: result.limit,
       offset: result.offset,
@@ -391,6 +485,9 @@ export async function handleSearchRequest(
           ? { headers: { 'Retry-After': String(error.retryAfterSeconds) } }
           : {}),
       });
+    }
+    if (error instanceof SearchCursorError) {
+      return jsonNoStore(errorBody(error.code, error.message), { status: error.status });
     }
     if (error instanceof SearchIndexUnavailableError) {
       return jsonNoStore(errorBody(error.code, error.message), { status: error.status });
