@@ -1286,8 +1286,28 @@ service cloud.firestore {
       allow delete: if isBootstrappedOwner() && isValidId(configId);
     }
 
+    function isOptionalAlertLabel(data) {
+      return !('label' in data) || (
+        data.label is map &&
+        data.label.keys().hasOnly(['en', 'pa', 'hi']) &&
+        isOptionalString(data.label, 'en', 240) &&
+        isOptionalString(data.label, 'pa', 240) &&
+        isOptionalString(data.label, 'hi', 240)
+      );
+    }
+
     function isValidCitationAlertRule(data, ruleId) {
-      return data.id == ruleId &&
+      return data.keys().hasOnly([
+          'id', 'ownerUid', 'label', 'targetType', 'watchQuery', 'courtFilter', 'cadence',
+          'treatmentStatus', 'recordType', 'containsConfidentialClientData',
+          'containsConfidentialClientNotes', 'isEncrypted', 'paidAiEnabled', 'filingReady'
+        ]) &&
+        data.id == ruleId &&
+        isOptionalAlertLabel(data) &&
+        isOptionalString(data, 'courtFilter', 64) &&
+        isOptionalString(data, 'recordType', 64) &&
+        (!('containsConfidentialClientData' in data) || data.containsConfidentialClientData == false) &&
+        (!('isEncrypted' in data) || data.isEncrypted is bool) &&
         data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
         data.targetType in ['statute', 'precedent', 'court_update'] &&
         data.watchQuery is string && data.watchQuery.size() >= 2 && data.watchQuery.size() <= 160 &&
@@ -1301,8 +1321,12 @@ service cloud.firestore {
     match /citationAlertRules/{ruleId} {
       allow get: if isValidId(ruleId) && (isBootstrappedOwner() || (isSignedIn() && existing().ownerUid == request.auth.uid));
       allow list: if isBootstrappedOwner() || (isSignedIn() && existing().ownerUid == request.auth.uid);
-      allow create, update: if isValidId(ruleId) &&
-        (isBootstrappedOwner() || (isSignedIn() && incoming().ownerUid == request.auth.uid)) &&
+      allow create: if isVerifiedUser() && isValidId(ruleId) &&
+        (isBootstrappedOwner() || incoming().ownerUid == request.auth.uid) &&
+        isValidCitationAlertRule(incoming(), ruleId);
+      allow update: if isVerifiedUser() && isValidId(ruleId) &&
+        (isBootstrappedOwner() || existing().ownerUid == request.auth.uid) &&
+        incoming().ownerUid == existing().ownerUid &&
         isValidCitationAlertRule(incoming(), ruleId);
       allow delete: if isValidId(ruleId) && (isBootstrappedOwner() || (isSignedIn() && existing().ownerUid == request.auth.uid));
     }
