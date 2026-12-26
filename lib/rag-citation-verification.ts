@@ -1,5 +1,6 @@
 import {
   RAG_ABSTENTION_MESSAGES,
+  hasVerifiedOverclaim,
   validateGroundedAnswer,
   type AuthenticationLevel,
   type GroundedPassage,
@@ -122,17 +123,6 @@ const MAX_CANONICAL_CHARS = 200_000;
 const MAX_ID_CHARS = 256;
 const MAX_CITATION_CHARS = 1_024;
 const MARKER_RE = /\[\[cite:([A-Za-z0-9._:-]+)\]\]/g;
-/**
- * Answer text claiming verified/good law. Real Level A is 0 and
- * Gate 0 is open, so no declared authentication level — including a
- * synthetic or caller-declared 'A' — can make such a claim
- * verifiable here; it is refused outright (see the grounding
- * TREATMENT_OVERCLAIM gate, whose Level A exemption must not be
- * reachable through a mere declaration).
- */
-const OVERCLAIM_TEXT =
-  /\b(?:official(?:ly)?\s+verified|verified\s+precedent|good\s+law|still\s+good\s+law)\b/i;
-
 /**
  * Normalise a quote for exact containment: NFC, NBSP variants to space,
  * smart quotes to straight, en/em dashes to hyphen, zero-width space /
@@ -309,19 +299,26 @@ function answerLeaksQuarantinedContent(
   const quarantined = chunks.filter(isQuarantined);
   if (quarantined.length === 0) return false;
   const visible = chunks.filter((c) => !isQuarantined(c));
-  const visibleText = normalizeQuoteText(
+  // Punctuation-insensitive word sequence: inserting commas/periods
+  // between copied words must not defeat the shingle comparison.
+  const wordSequence = (value: string) =>
+    normalizeQuoteText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const visibleText = wordSequence(
     visible.map((c) => `${c.text} ${c.canonicalText}`).join(' '),
-  ).toLowerCase();
+  );
   const visibleIdentifiers = new Set(
     visible.flatMap((c) => [c.chunkId, c.judgmentId, c.citation]),
   );
-  const answer = normalizeQuoteText(answerText.replace(MARKER_RE, ' ')).toLowerCase();
+  const answer = wordSequence(answerText.replace(MARKER_RE, ' '));
+  const rawAnswer = normalizeQuoteText(answerText.replace(MARKER_RE, ' ')).toLowerCase();
   for (const chunk of quarantined) {
     for (const identifier of [chunk.chunkId, chunk.judgmentId, chunk.citation]) {
       if (
         identifier.length >= 8 &&
         !visibleIdentifiers.has(identifier) &&
-        answer.includes(identifier.toLowerCase())
+        (rawAnswer.includes(identifier.toLowerCase()) ||
+          (wordSequence(identifier).length >= 8 &&
+            answer.includes(wordSequence(identifier))))
       ) {
         return true;
       }
@@ -330,7 +327,7 @@ function answerLeaksQuarantinedContent(
     // passage copied whole, or any distinctive 4-word run of it, is a
     // leak even when it is too short for a 6-word shingle.
     for (const rawText of [chunk.text, chunk.canonicalText]) {
-      const chunkText = normalizeQuoteText(rawText).toLowerCase();
+      const chunkText = wordSequence(rawText);
       if (
         chunkText.length >= 12 &&
         !visibleText.includes(chunkText) &&
@@ -338,18 +335,22 @@ function answerLeaksQuarantinedContent(
       ) {
         return true;
       }
-      for (const token of chunkText.match(/[a-z0-9][a-z0-9._-]{15,}/g) ?? []) {
+      for (const token of chunkText.match(/[\p{L}\p{N}][\p{L}\p{N}._-]{15,}/gu) ?? []) {
         if (!visibleText.includes(token) && answer.includes(token)) return true;
       }
       const words = chunkText.split(' ').filter(Boolean);
-      for (let i = 0; i + 4 <= words.length; i += 1) {
-        const shingle = words.slice(i, i + 4).join(' ');
-        if (
-          shingle.length >= 24 &&
-          !visibleText.includes(shingle) &&
-          answer.includes(shingle)
-        ) {
-          return true;
+      // 4-word shingles, plus distinctive 3-word copies (>=18 chars:
+      // a short copied name/phrase is still quarantined content).
+      for (const [size, minChars] of [[4, 24], [3, 18]] as const) {
+        for (let i = 0; i + size <= words.length; i += 1) {
+          const shingle = words.slice(i, i + size).join(' ');
+          if (
+            shingle.length >= minChars &&
+            !visibleText.includes(shingle) &&
+            answer.includes(shingle)
+          ) {
+            return true;
+          }
         }
       }
     }
@@ -445,8 +446,8 @@ function verifyAnswerCitationsSnapshot(
   }
 
   // No verified/good-law claim can pass while real Level A is 0,
-  // whatever level a chunk declares (see OVERCLAIM_TEXT).
-  if (OVERCLAIM_TEXT.test(answerText)) {
+  // whatever level a chunk declares (see hasVerifiedOverclaim).
+  if (hasVerifiedOverclaim(answerText)) {
     return refused(language, [{
       code: 'GROUNDING_REJECTED', groundingCode: 'TREATMENT_OVERCLAIM',
     }]);

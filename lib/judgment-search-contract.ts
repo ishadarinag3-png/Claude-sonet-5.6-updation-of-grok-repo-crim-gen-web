@@ -9,12 +9,12 @@
 
 export type AuthenticationLevel = 'A' | 'B' | 'C' | 'D';
 
-export const LEVEL_DEFINITIONS: Record<AuthenticationLevel, string> = {
+export const LEVEL_DEFINITIONS: Readonly<Record<AuthenticationLevel, string>> = Object.freeze({
   A: 'Level A — matched against an official judicial source. Only Level A may carry an official-source-verified badge.',
   B: 'Level B — from a reputable bulk dataset with documented official-source provenance, not yet matched record-by-record against an official court source. Not official-verified.',
   C: 'Level C — secondary dataset, not independently matched.',
   D: 'Level D — unverified, incomplete, conflicting or privacy-flagged. Quarantined; never shown in search.',
-};
+});
 
 /** While Level A count is 0, no result may show an official-verified badge. */
 export const LEVEL_A_COUNT = 0;
@@ -156,9 +156,12 @@ export function formatPassageLocator(locator: PassageLocator): string {
     (page === null) !== (pageEnd === null) ||
     (page !== null && pageEnd !== null && pageEnd < page) ||
     typeof charStart !== 'number' || !Number.isSafeInteger(charStart) || charStart < 0 ||
-    typeof charEnd !== 'number' || !Number.isSafeInteger(charEnd) || charEnd < charStart ||
+    typeof charEnd !== 'number' || !Number.isSafeInteger(charEnd) || charEnd <= charStart ||
     (heading !== null &&
-      (typeof heading !== 'string' || heading.trim().length === 0 || heading.length > 256)) ||
+      (typeof heading !== 'string' || heading.trim().length === 0 || heading.length > 256 ||
+        // Control/bidi characters in a detected heading could forge
+        // extra locator lines or verified wording in the UI.
+        /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/.test(heading))) ||
     typeof mid !== 'boolean'
   ) {
     return unavailable;

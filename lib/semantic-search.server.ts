@@ -111,10 +111,23 @@ export interface SemanticSearchRequest {
 }
 
 const DEFAULT_TOP_K = 8;
+const MAX_RANK_CORPUS_DOCS = 20_000;
+const MAX_RANK_DOC_FIELD_CHARS = 2_048;
 const MAX_TOP_K = 15;
 // C0/C1 controls and DEL: a search query is one line of text; embedded
 // controls are malformed declarations, not search terms.
-const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/;
+// C0/C1, DEL, bidi embedding/override/isolate controls (display
+// spoofing in PA/HI/EN mixed text) and lone surrogates (corrupt
+// encoding) are malformed declarations, not search terms. ZWJ/ZWNJ
+// stay allowed: they are significant in Gurmukhi/Devanagari.
+const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/;
+function hasLoneSurrogate(value: string): boolean {
+  for (const ch of value) {
+    const cp = ch.codePointAt(0)!;
+    if (cp >= 0xd800 && cp <= 0xdfff) return true;
+  }
+  return false;
+}
 
 /**
  * Strict request parsing. Only { query, topK? } is accepted — bogus
@@ -135,7 +148,7 @@ export function parseSemanticSearchRequest(body: unknown): SemanticSearchRequest
     if (Object.getOwnPropertySymbols(record).length > 0) return null;
     const rawQuery: unknown = record.query;
     const rawTopK: unknown = record.topK;
-    if (typeof rawQuery !== 'string' || CONTROL_CHARS.test(rawQuery)) return null;
+    if (typeof rawQuery !== 'string' || CONTROL_CHARS.test(rawQuery) || hasLoneSurrogate(rawQuery)) return null;
     const query = rawQuery.trim();
     if (query.length < 2 || query.length > 500) return null;
     if (rawTopK === undefined) return { query, topK: DEFAULT_TOP_K };
@@ -295,7 +308,8 @@ export function rankSemanticMatches(
       !Number.isSafeInteger(topK) ||
       topK < 1 ||
       topK > MAX_TOP_K ||
-      !Array.isArray(corpus)
+      !Array.isArray(corpus) ||
+      corpus.length > MAX_RANK_CORPUS_DOCS
     ) {
       return null;
     }
@@ -312,7 +326,9 @@ export function rankSemanticMatches(
         subtitle: doc.subtitle,
         href: doc.href,
       };
-      if (Object.values(snapshot).some((value) => typeof value !== 'string')) return null;
+      if (Object.values(snapshot).some(
+        (value) => typeof value !== 'string' || value.length > MAX_RANK_DOC_FIELD_CHARS,
+      )) return null;
       const vector = validatedVector(doc.vector, query.length);
       if (!vector) return null;
       matches.push({
@@ -320,7 +336,12 @@ export function rankSemanticMatches(
         score: Number(cosineSimilarity(query, vector).toFixed(4)),
       });
     }
-    return matches.sort((a, b) => b.score - a.score).slice(0, topK);
+    // Weak/no evidence is not a match: zero (incl. zero vectors) and
+    // negative similarity must not be presented as retrieved results.
+    return matches
+      .filter((match) => match.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
   } catch {
     return null;
   }
