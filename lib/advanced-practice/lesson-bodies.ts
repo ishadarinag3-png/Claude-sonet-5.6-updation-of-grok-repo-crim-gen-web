@@ -16,9 +16,15 @@ import { WAVE3_PUNJABI_ENGLISH_LAW_BODIES } from './lesson-bodies/wave3-punjabi-
 import { WAVE3_DRAFTING_PROCESSES_BODIES } from './lesson-bodies/wave3-drafting-processes';
 import { WAVE3_BAIL_EVIDENCE_TRIAL_BODIES } from './lesson-bodies/wave3-bail-evidence-trial';
 
+import type { AdvancedHindiDraftMeta } from './hindi-draft';
+
 export interface AdvancedLessonBody {
   contentEn: string;
   contentPa: string;
+  /** Hindi draft staging (QP-ADV units); absent = honest English fallback. */
+  titleHi?: string;
+  bodyHi?: string;
+  hindiDraft?: AdvancedHindiDraftMeta;
   editorialStage: 'draft';
 }
 
