@@ -141,8 +141,10 @@ test('next17: images, links, tabIndex, role misuse stay clean', () => {
   const bad: string[] = [];
   for (const t of tags) {
     if (t.name === 'img' && !/\balt\s*=/.test(t.text)) bad.push(`${at(t)} missing alt`);
-    if (t.name === 'Image' && !/\balt\s*=\s*(\{[^}]+\}|"[^"]+"|'[^']+')/.test(t.text)) {
-      bad.push(`${at(t)} missing/empty alt`);
+    // next20: alt="" is the correct decorative marker (course-card
+    // artwork duplicating its heading); only a missing alt fails.
+    if (t.name === 'Image' && !/\balt\s*=\s*(\{[^}]+\}|"[^"]*"|'[^']*')/.test(t.text)) {
+      bad.push(`${at(t)} missing alt`);
     }
     if ((t.name === 'a' || t.name === 'Link')) {
       if (!/\bhref\s*=/.test(t.text)) bad.push(`${at(t)} missing href`);

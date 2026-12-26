@@ -184,7 +184,7 @@ export function PracticeDirectoriesSection() {
                     <div className="relative h-40 w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
                       <Image
                         src={imgAsset}
-                        alt={course.title}
+                        alt=""
                         fill
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         referrerPolicy="no-referrer"

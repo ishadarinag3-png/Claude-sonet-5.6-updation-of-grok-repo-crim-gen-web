@@ -49,7 +49,8 @@ export function RevenuePreview({ records }: { records: PracticeRecord[] }) {
           <span>{record.title} · {record.id}</span>
         </label>)}
       </fieldset>
-      <div className="space-y-2" aria-live="polite">
+      <div className="space-y-2">
+        <p className="sr-only" aria-live="polite">{pack ? `Compilation index updated: ${pack.entries.length} record${pack.entries.length === 1 ? '' : 's'}.` : ids.length ? 'Compilation unavailable. Reset the selection.' : 'Choose at least one fictional record to create the index.'}</p>
         {pack ? <><h5 className="font-medium">Compilation index</h5>
           <ol className="space-y-2">{pack.entries.map((entry, index) => <li key={entry.id} className="flex flex-wrap items-center gap-2 justify-between border border-[var(--border-hairline)] p-2">
             <span className="text-sm">{entry.number}. {entry.title}</span>

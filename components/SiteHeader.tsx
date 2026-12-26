@@ -164,14 +164,14 @@ export function SiteHeader() {
                 {isOwner ? strings.chrome.ownerStudio : user.displayName?.split(' ')[0] || strings.chrome.account}
               </button>
               {accountOpen && (
-                <div ref={accountMenuRef} id="clpa-account-menu" role="menu" onKeyDown={onAccountMenuKeyDown} className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
+                <div ref={accountMenuRef} id="clpa-account-menu" onKeyDown={onAccountMenuKeyDown} className="absolute right-0 mt-2 w-[min(16rem,calc(100vw-2rem))] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md p-3 z-50">
                   <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                     {user.displayName || strings.chrome.advocateLearner}
                   </p>
                   <p className="text-xs text-[var(--ink-muted)] truncate mb-3">
                     {user.email}
                   </p>
-                  <div className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
+                  <div role="menu" className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
                     {isOwner && (
                       <Link
                         href="/admin" role="menuitem" tabIndex={-1}
