@@ -9,10 +9,10 @@ import {
   HINDI_PARTIAL_FALLBACK_LABEL,
 } from '@/lib/academic-phases/section-language';
 
-const STAGED = ['ndps', 'corruption', 'pocso', 'sc-st-atrocities', 'ni-act', 'it-act', 'juvenile-justice', 'domestic-violence', 'motor-vehicles', 'pmla', 'uapa', 'electricity', 'essential-commodities', 'drugs-cosmetics', 'punjab-excise', 'prison-law', 'temporary-release'];
+const STAGED = ['ndps', 'corruption', 'pocso', 'sc-st-atrocities', 'ni-act', 'it-act', 'juvenile-justice', 'domestic-violence', 'motor-vehicles', 'pmla', 'uapa', 'electricity', 'essential-commodities', 'drugs-cosmetics', 'punjab-excise', 'prison-law', 'temporary-release', 'arms'];
 
 describe('statute Hindi draft staging (QP-STATUTE)', () => {
-  it('stages 17/18 Hindi title/body drafts, unverified, filingReady false', () => {
+  it('stages 18/18 Hindi title/body drafts, unverified, filingReady false', () => {
     for (const slug of STAGED) {
       const lesson = SPECIAL_STATUTE_LESSONS[slug];
       assert.ok(lesson, slug);
@@ -37,9 +37,9 @@ describe('statute Hindi draft staging (QP-STATUTE)', () => {
     }
   });
 
-  it('leaves arms (extraction pending)  without Hindi, honest fallback label', () => {
+  it('stages all 18 statutes, none left on Hindi fallback', () => {
     const staged = Object.values(SPECIAL_STATUTE_LESSONS).filter((l) => l.hindiDraft);
-    assert.equal(staged.length, 17);
+    assert.equal(staged.length, 18);
     for (const lesson of Object.values(SPECIAL_STATUTE_LESSONS)) {
       if (STAGED.includes(lesson.slug)) continue;
       assert.equal(lesson.titleHi, undefined, lesson.slug);
