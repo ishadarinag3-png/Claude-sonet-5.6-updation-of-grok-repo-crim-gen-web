@@ -3,6 +3,7 @@ import type { IndexIngestionPlan } from './index-ingestion.server';
 import {
   decodeIndexApplyCheckpoint,
   IndexApplyError,
+  snapshotIndexIngestionPlan,
   type IndexApplyCheckpoint,
   type IndexApplyResult,
   type IndexIngestWriter,
@@ -16,6 +17,7 @@ import {
 } from './index-apply-ledger.server';
 import {
   INDEX_SNAPSHOT_SCHEMA_VERSION,
+  snapshotIndexSnapshotManifest,
   verifyIndexSnapshotManifest,
   type IndexSnapshotManifest,
   type IndexSnapshotReason,
@@ -103,6 +105,7 @@ export type IndexPipelineStatus =
   | 'refused';
 
 export type IndexPipelineRefusalReason =
+  | 'invalid_input'
   | 'live_mode_refused'
   | 'missing_ledger_store'
   | 'missing_simulated_writer'
@@ -305,10 +308,28 @@ export function decideIndexPipelineResume(input: {
   totalBatches: number;
   batchSize: number;
 }): IndexPipelineResumeDecision {
-  const summary = input.ledgerSummary;
+  // Snapshot and strictly validate every count/declaration: NaN or
+  // string counts must refuse, never compare false and fall through
+  // to fresh/resume. Flipping getters judge one snapshot.
+  const summary = input?.ledgerSummary;
+  const declaredAppliedCount = summary?.appliedCount;
+  const declaredCheckpoint = summary?.checkpoint ?? null;
+  const stored = declaredCheckpoint
+    ? {
+        planFingerprint: declaredCheckpoint.planFingerprint,
+        batchSize: declaredCheckpoint.batchSize,
+        nextBatchIndex: declaredCheckpoint.nextBatchIndex,
+        totalBatches: declaredCheckpoint.totalBatches,
+      }
+    : null;
+  const planFingerprint = input?.planFingerprint;
+  const totalOperations = input?.totalOperations;
+  const totalBatches = input?.totalBatches;
+  const batchSize = input?.batchSize;
+  const checkpointToken = input?.checkpointToken;
   const ledgerAppliedCount =
-    Number.isInteger(summary?.appliedCount) && summary.appliedCount > 0
-      ? summary.appliedCount
+    Number.isInteger(declaredAppliedCount) && (declaredAppliedCount as number) > 0
+      ? (declaredAppliedCount as number)
       : 0;
   const refuse = (
     reasons: IndexPipelineRefusalReason[],
@@ -319,28 +340,55 @@ export function decideIndexPipelineResume(input: {
     ledgerAppliedCount,
     reasons,
   });
-
-  if (ledgerAppliedCount > input.totalOperations) {
+  if (
+    !summary ||
+    typeof summary !== 'object' ||
+    !Number.isInteger(declaredAppliedCount) ||
+    (declaredAppliedCount as number) < 0 ||
+    typeof planFingerprint !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(planFingerprint) ||
+    !Number.isInteger(totalOperations) ||
+    (totalOperations as number) < 0 ||
+    !Number.isInteger(totalBatches) ||
+    (totalBatches as number) < 0 ||
+    !Number.isInteger(batchSize) ||
+    (batchSize as number) < 1 ||
+    (checkpointToken !== null &&
+      checkpointToken !== undefined &&
+      (typeof checkpointToken !== 'string' || checkpointToken.length === 0)) ||
+    (stored !== null &&
+      (typeof stored.planFingerprint !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(stored.planFingerprint) ||
+        !Number.isInteger(stored.batchSize) ||
+        stored.batchSize < 1 ||
+        !Number.isInteger(stored.nextBatchIndex) ||
+        stored.nextBatchIndex < 0 ||
+        !Number.isInteger(stored.totalBatches) ||
+        stored.totalBatches < 0 ||
+        stored.nextBatchIndex > stored.totalBatches))
+  ) {
+    return refuse(['ledger_inconsistent']);
+  }
+  if (ledgerAppliedCount > (totalOperations as number)) {
     return refuse(['ledger_inconsistent']);
   }
 
   let token: IndexApplyCheckpoint | null = null;
-  if (input.checkpointToken !== null && input.checkpointToken !== undefined) {
+  if (checkpointToken !== null && checkpointToken !== undefined) {
     try {
-      token = decodeIndexApplyCheckpoint(input.checkpointToken);
+      token = decodeIndexApplyCheckpoint(checkpointToken as string);
     } catch {
       return refuse(['checkpoint_invalid']);
     }
     if (
-      token.planFingerprint !== input.planFingerprint ||
-      token.totalBatches !== input.totalBatches ||
-      token.batchSize !== input.batchSize
+      token.planFingerprint !== planFingerprint ||
+      token.totalBatches !== totalBatches ||
+      token.batchSize !== batchSize
     ) {
       return refuse(['checkpoint_ledger_mismatch'], token.nextBatchIndex);
     }
   }
 
-  const stored = summary?.checkpoint ?? null;
   if (!stored) {
     if (token) return refuse(['checkpoint_not_in_ledger'], token.nextBatchIndex);
     if (ledgerAppliedCount > 0) {
@@ -356,13 +404,13 @@ export function decideIndexPipelineResume(input: {
   }
 
   if (
-    stored.planFingerprint !== input.planFingerprint ||
-    stored.totalBatches !== input.totalBatches ||
-    stored.batchSize !== input.batchSize
+    stored.planFingerprint !== planFingerprint ||
+    stored.totalBatches !== totalBatches ||
+    stored.batchSize !== batchSize
   ) {
     return refuse(['checkpoint_ledger_mismatch'], stored.nextBatchIndex);
   }
-  if (stored.nextBatchIndex >= input.totalBatches) {
+  if (stored.nextBatchIndex >= (totalBatches as number)) {
     // A token, if supplied, must agree the plan is complete.
     if (token && token.nextBatchIndex !== stored.nextBatchIndex) {
       return refuse(['checkpoint_ledger_mismatch'], stored.nextBatchIndex);
@@ -428,48 +476,115 @@ export async function runIndexPipelineDryRun(
   input: IndexPipelineInput,
   deps: IndexPipelineDeps = {},
 ): Promise<IndexPipelineResult> {
-  const simulate = input?.simulateApply === true;
+  // Snapshot input and deps exactly once: every gate and stage
+  // below judges the same declarations (flipping getters).
+  const declaredMode = input?.mode;
+  const declaredSimulateApply = input?.simulateApply;
+  const simulate = declaredSimulateApply === true;
 
   // 1. Mode gate first: live mode never reaches a store or writer.
-  if (!input || input.mode !== 'dry_run') {
+  if (!input || declaredMode !== 'dry_run') {
     return refused(['live_mode_refused'], { simulated: simulate });
   }
-
-  // 2. Injected-store gates.
-  const store = deps?.ledgerStore;
+  const plan = snapshotIndexIngestionPlan(input.plan);
+  const declaredManifest = input.sourceSnapshotManifest;
+  const expectedCorpusVersion = input.expectedCorpusVersion;
+  const declaredBatchSize = input.batchSize;
+  const declaredMaxBatches = input.maxBatches;
+  const declaredCheckpointToken = input.checkpointToken;
+  const declaredOperation = input.operation;
   if (
-    !store ||
-    typeof store.read !== 'function' ||
-    typeof store.compareAndSwap !== 'function'
+    (declaredSimulateApply !== undefined &&
+      typeof declaredSimulateApply !== 'boolean') ||
+    (declaredOperation !== undefined && typeof declaredOperation !== 'string') ||
+    (declaredCheckpointToken !== undefined &&
+      (typeof declaredCheckpointToken !== 'string' ||
+        declaredCheckpointToken.length === 0)) ||
+    typeof expectedCorpusVersion !== 'string' ||
+    expectedCorpusVersion.length === 0
+  ) {
+    return refused(['invalid_input'], { simulated: simulate });
+  }
+  const declaredWriter = deps?.writer;
+  const declaredStore = deps?.ledgerStore;
+  const alertDispatcher = deps?.alertDispatcher;
+  const alertTracker = deps?.alertTracker;
+  const now = deps?.now;
+  const declaredEnv = deps?.env;
+  const env =
+    declaredEnv && typeof declaredEnv === 'object'
+      ? { ...declaredEnv }
+      : declaredEnv;
+
+  // 2. Injected-store gates, on snapshotted declarations.
+  const storeRead =
+    declaredStore && typeof declaredStore === 'object'
+      ? declaredStore.read
+      : undefined;
+  const storeCas =
+    declaredStore && typeof declaredStore === 'object'
+      ? declaredStore.compareAndSwap
+      : undefined;
+  if (
+    !declaredStore ||
+    typeof storeRead !== 'function' ||
+    typeof storeCas !== 'function'
   ) {
     return refused(['missing_ledger_store'], { simulated: simulate });
   }
+  const storeKind = declaredStore.kind;
+  const storeDurable = declaredStore.durable;
+  const store: IndexApplyLedgerStore = {
+    kind: storeKind,
+    durable: storeDurable,
+    read: (key) => storeRead.call(declaredStore, key),
+    compareAndSwap: (key, expectedVersion, next) =>
+      storeCas.call(declaredStore, key, expectedVersion, next),
+  };
+  let writer: SimulatedIndexWriter | undefined;
   if (simulate) {
-    if (!deps.writer || typeof deps.writer.applyBatch !== 'function') {
+    const applyBatch =
+      declaredWriter && typeof declaredWriter === 'object'
+        ? declaredWriter.applyBatch
+        : undefined;
+    if (!declaredWriter || typeof applyBatch !== 'function') {
       return refused(['missing_simulated_writer'], { simulated: true });
     }
-    if (deps.writer.kind !== 'simulated' || deps.writer.live !== false) {
+    if (declaredWriter.kind !== 'simulated' || declaredWriter.live !== false) {
       return refused(['writer_not_simulated'], { simulated: true });
     }
-    if (store.kind !== 'in-memory' || store.durable !== false) {
+    if (storeKind !== 'in-memory' || storeDurable !== false) {
       return refused(['ledger_store_not_simulation_safe'], {
         simulated: true,
       });
     }
+    writer = {
+      kind: 'simulated',
+      live: false,
+      applyBatch: (batch) => applyBatch.call(declaredWriter, batch),
+    };
   }
 
   // 3. Snapshot integrity + policy (snapshot module owns integrity).
-  const manifest = input.sourceSnapshotManifest;
-  if (!manifest || typeof manifest !== 'object') {
+  if (!declaredManifest || typeof declaredManifest !== 'object') {
     return refused(['snapshot_missing'], { simulated: simulate });
   }
+  let manifest: IndexSnapshotManifest;
+  try {
+    manifest = snapshotIndexSnapshotManifest(declaredManifest);
+  } catch {
+    return refused(['snapshot_invalid'], { simulated: simulate });
+  }
   const verification = verifyIndexSnapshotManifest(manifest);
+  const safeCount = (value: unknown): number =>
+    Number.isInteger(value) && (value as number) >= 0 ? (value as number) : 0;
   const snapshotEcho = {
-    corpusVersion: String(manifest.corpusVersion ?? ''),
-    schemaVersion: Number(manifest.schemaVersion ?? 0),
-    totalRecords: Number(manifest.totalRecords ?? 0),
-    totalChunks: Number(manifest.totalChunks ?? 0),
-    searchableChunks: Number(manifest.searchableChunks ?? 0),
+    corpusVersion:
+      typeof manifest.corpusVersion === 'string' ? manifest.corpusVersion : '',
+    schemaVersion: safeCount(manifest.schemaVersion),
+    totalRecords: safeCount(manifest.totalRecords),
+    totalChunks: safeCount(manifest.totalChunks),
+    searchableChunks: safeCount(manifest.searchableChunks),
   };
   if (!verification.ok) {
     return refused(['snapshot_invalid'], {
@@ -479,7 +594,7 @@ export async function runIndexPipelineDryRun(
     });
   }
   if (
-    manifest.corpusVersion !== input.expectedCorpusVersion ||
+    manifest.corpusVersion !== expectedCorpusVersion ||
     manifest.schemaVersion !== INDEX_SNAPSHOT_SCHEMA_VERSION
   ) {
     return refused(['snapshot_mismatch'], {
@@ -496,7 +611,7 @@ export async function runIndexPipelineDryRun(
       snapshot: snapshotEcho,
     });
   }
-  if (manifest.officialVerifiedClaim) {
+  if (manifest.officialVerifiedClaim !== false) {
     return refused(['official_verified_claim_refused'], {
       simulated: simulate,
       snapshot: snapshotEcho,
@@ -504,7 +619,7 @@ export async function runIndexPipelineDryRun(
   }
 
   // 4. Plan shape, Level D scan, plan/snapshot count consistency.
-  const counts = planCounts(input.plan);
+  const counts = planCounts(plan);
   if (!counts) {
     return refused(['plan_invalid'], {
       simulated: simulate,
@@ -512,8 +627,15 @@ export async function runIndexPipelineDryRun(
     });
   }
   const baseCounts = { ...emptyCounts(), ...counts };
+  if (plan.dryRun !== true) {
+    return refused(['plan_invalid'], {
+      simulated: simulate,
+      snapshot: snapshotEcho,
+      counts: baseCounts,
+    });
+  }
   if (
-    input.plan.upserts.some(
+    plan.upserts.some(
       (upsert) =>
         !upsert ||
         typeof upsert !== 'object' ||
@@ -528,8 +650,19 @@ export async function runIndexPipelineDryRun(
     });
   }
   const upsertsByLevel: Record<string, number> = { A: 0, B: 0, C: 0 };
-  for (const upsert of input.plan.upserts) {
+  for (const upsert of plan.upserts) {
     if (upsert.level in upsertsByLevel) upsertsByLevel[upsert.level] += 1;
+  }
+  if (
+    plan.upserts.some(
+      (upsert) => !['A', 'B', 'C'].includes(upsert.level as string),
+    )
+  ) {
+    return refused(['plan_invalid'], {
+      simulated: simulate,
+      snapshot: snapshotEcho,
+      counts: baseCounts,
+    });
   }
   const consistent =
     SEARCHABLE_LEVELS.every(
@@ -547,10 +680,10 @@ export async function runIndexPipelineDryRun(
   }
 
   const alerting = {
-    operation: input.operation ?? 'index-pipeline-dry-run',
-    alertDispatcher: deps.alertDispatcher,
-    tracker: deps.alertTracker,
-    now: deps.now,
+    operation: declaredOperation ?? 'index-pipeline-dry-run',
+    alertDispatcher,
+    tracker: alertTracker,
+    now,
   };
 
   // 5. Applier dry-run preflight: whole-plan validation, checkpoint
@@ -559,13 +692,13 @@ export async function runIndexPipelineDryRun(
   let preflight: IndexApplyResult;
   try {
     preflight = await applyIndexIngestionPlanWithAlerting(
-      input.plan,
+      plan,
       NEVER_CALLED_WRITER,
       {
         dryRun: true,
-        batchSize: input.batchSize,
-        maxBatches: input.maxBatches,
-        checkpoint: input.checkpointToken,
+        batchSize: declaredBatchSize,
+        maxBatches: declaredMaxBatches,
+        checkpoint: declaredCheckpointToken,
       },
       alerting,
     );
@@ -593,7 +726,7 @@ export async function runIndexPipelineDryRun(
   let ledger: DurableIndexApplyLedger;
   let summary: IndexApplyLedgerSummary;
   try {
-    ledger = createDurableIndexApplyLedger(store, { env: deps.env });
+    ledger = createDurableIndexApplyLedger(store, { env });
     summary = await ledger.summary(planFingerprint);
   } catch (error) {
     return refused(['ledger_unavailable'], {
@@ -608,7 +741,7 @@ export async function runIndexPipelineDryRun(
 
   const resumeDecision = decideIndexPipelineResume({
     ledgerSummary: summary,
-    checkpointToken: input.checkpointToken ?? null,
+    checkpointToken: declaredCheckpointToken ?? null,
     planFingerprint,
     totalOperations: preflight.totalOperations,
     totalBatches: preflight.totalBatches,
@@ -652,23 +785,22 @@ export async function runIndexPipelineDryRun(
   //    one ledger CAS after the writer ack (partial failure alerts
   //    counts-only exactly once, inside the orchestration's alerting
   //    seam). No post-hoc checkpoint persist follows.
-  const writer = deps.writer as SimulatedIndexWriter;
   const orchestration = await runIndexApplyOrchestration(
     {
       mode: 'simulate',
-      plan: input.plan,
+      plan,
       batchSize: preflight.batchSize,
-      maxBatches: input.maxBatches,
-      checkpointToken: input.checkpointToken ?? null,
+      maxBatches: declaredMaxBatches,
+      checkpointToken: declaredCheckpointToken ?? null,
       operation: alerting.operation,
     },
     {
-      writer,
+      writer: writer as SimulatedIndexWriter,
       ledgerStore: store,
-      alertDispatcher: deps.alertDispatcher,
-      alertTracker: deps.alertTracker,
-      now: deps.now,
-      env: deps.env,
+      alertDispatcher,
+      alertTracker,
+      now,
+      env,
     },
   );
 

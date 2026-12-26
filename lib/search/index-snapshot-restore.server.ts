@@ -5,6 +5,7 @@ import {
 import {
   buildIndexSnapshotManifest,
   decideIndexSnapshotRollback,
+  snapshotIndexSnapshotManifest,
   verifyIndexSnapshotManifest,
   IndexSnapshotError,
   MAX_INDEX_SNAPSHOT_ENTRIES,
@@ -202,9 +203,18 @@ function parseEntries(value: unknown): IndexSnapshotEntryInput[] | null {
     return null;
   }
   const entries: IndexSnapshotEntryInput[] = [];
-  for (const raw of value) {
-    if (!isPlainObject(raw)) return null;
-    if (Object.keys(raw).some((key) => !ENTRY_KEYS.has(key))) return null;
+  for (const declared of value) {
+    if (!isPlainObject(declared)) return null;
+    if (Object.keys(declared).some((key) => !ENTRY_KEYS.has(key))) return null;
+    // Read each field exactly once, then validate the snapshot.
+    const raw: Record<string, unknown> = {
+      level: declared.level,
+      chunkCount: declared.chunkCount,
+      contentHash: declared.contentHash,
+      indexed: declared.indexed,
+      quarantine: declared.quarantine,
+      privacyHoldout: declared.privacyHoldout,
+    };
     if (!LEVELS.includes(raw.level as AuthenticationLevel)) return null;
     if (
       !Number.isInteger(raw.chunkCount) ||
@@ -217,7 +227,16 @@ function parseEntries(value: unknown): IndexSnapshotEntryInput[] | null {
     if (typeof raw.indexed !== 'boolean') return null;
     if (raw.quarantine !== undefined && typeof raw.quarantine !== 'boolean') return null;
     if (raw.privacyHoldout !== undefined && typeof raw.privacyHoldout !== 'boolean') return null;
-    entries.push(raw as unknown as IndexSnapshotEntryInput);
+    // Plain copy: manifest reproduction, policy and diff must judge
+    // the same values, not a flipping getter's later answers.
+    entries.push({
+      level: raw.level as AuthenticationLevel,
+      chunkCount: raw.chunkCount as number,
+      contentHash: raw.contentHash as string,
+      indexed: raw.indexed as boolean,
+      quarantine: raw.quarantine as boolean | undefined,
+      privacyHoldout: raw.privacyHoldout as boolean | undefined,
+    });
   }
   return entries;
 }
@@ -297,10 +316,13 @@ export function planIndexSnapshotRestoreDryRun(
     reasons.add('invalid_input');
     return finish();
   }
-  if (input.mode !== 'dry_run') {
-    reasons.add(input.mode === undefined ? 'invalid_input' : 'live_mode_refused');
+  const declaredMode = input.mode;
+  if (declaredMode !== 'dry_run') {
+    reasons.add(declaredMode === undefined ? 'invalid_input' : 'live_mode_refused');
     return finish();
   }
+  const declaredCurrent = input.current;
+  const declaredTarget = input.target;
   if (Object.keys(input).some((key) => !INPUT_KEYS.has(key))) {
     reasons.add('unexpected_fields');
   }
@@ -361,14 +383,24 @@ export function planIndexSnapshotRestoreDryRun(
     if (Object.keys(raw).some((key) => !SIDE_KEYS.has(key))) {
       reasons.add('unexpected_fields');
     }
-    const manifest = isPlainObject(raw.manifest)
-      ? (raw.manifest as unknown as IndexSnapshotManifest)
-      : null;
+    const declaredManifest = raw.manifest;
+    const declaredEntries = raw.entries;
+    let manifest: IndexSnapshotManifest | null = null;
+    if (isPlainObject(declaredManifest)) {
+      try {
+        manifest = snapshotIndexSnapshotManifest(
+          declaredManifest as unknown as IndexSnapshotManifest,
+        );
+      } catch {
+        manifest = null;
+        reasons.add(manifestReason);
+      }
+    }
     const verification = verifyIndexSnapshotManifest(
       manifest as IndexSnapshotManifest,
     );
     if (!verification.ok) reasons.add(manifestReason);
-    const entries = parseEntries(raw.entries);
+    const entries = parseEntries(declaredEntries);
     if (!entries) reasons.add(entriesReason);
     if (manifest && verification.ok && entries) {
       try {
@@ -394,8 +426,8 @@ export function planIndexSnapshotRestoreDryRun(
     return { manifest, entries, snapshotReasons: verification.reasons };
   };
 
-  const current = parseSide(input.current, 'current');
-  const target = parseSide(input.target, 'target');
+  const current = parseSide(declaredCurrent, 'current');
+  const target = parseSide(declaredTarget, 'target');
   currentSnapshotReasons = current.snapshotReasons;
   targetSnapshotReasons = target.snapshotReasons;
 
