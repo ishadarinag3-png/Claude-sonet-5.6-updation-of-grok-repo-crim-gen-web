@@ -3,6 +3,14 @@
  * Covers P02.09, P02.12, P02.13, P02.14, and P02.15.
  */
 
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export type AssetClassification = 'informative' | 'decorative';
 export type AssetProvenanceType =
   | 'ai-generated-original'
@@ -32,7 +40,7 @@ export interface MediaAssetEntry {
   disclaimerNote?: string;
 }
 
-export const MEDIA_ASSET_REGISTRY: MediaAssetEntry[] = [
+export const MEDIA_ASSET_REGISTRY: MediaAssetEntry[] = deepFreeze([
   {
     assetId: 'CLPA-ART-001',
     title: 'Lady Justice in Roman Colonnade (Black Judicial Robe & Bronze Scales)',
@@ -163,8 +171,9 @@ export const MEDIA_ASSET_REGISTRY: MediaAssetEntry[] = [
     classification: 'informative',
     optimisedVariants: 'Next.js responsive <Image> optimization',
   },
-];
+]);
 
 export function getMediaAssetById(assetId: string): MediaAssetEntry | undefined {
+  if (typeof assetId !== 'string' || assetId.length === 0 || assetId.length > 64) return undefined;
   return MEDIA_ASSET_REGISTRY.find((entry) => entry.assetId === assetId);
 }

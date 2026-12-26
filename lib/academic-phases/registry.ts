@@ -43,7 +43,16 @@ import { AC33_STUDY_PHASE } from './ac33-phase33';
 
 export type { AcademicPhaseLessonLink, AcademicPhaseSection, AcademicStudyPhase } from './types';
 
-export const ACADEMIC_STUDY_PHASES: AcademicStudyPhase[] = [
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+
+export const ACADEMIC_STUDY_PHASES: AcademicStudyPhase[] = deepFreeze([
   AC02_STUDY_PHASE,
   AC03_STUDY_PHASE,
   AC04_STUDY_PHASE,
@@ -77,30 +86,76 @@ export const ACADEMIC_STUDY_PHASES: AcademicStudyPhase[] = [
   AC32_STUDY_PHASE,
   AC33_STUDY_PHASE,
   ...OPERATIONAL_STUDY_PHASES,
-];
+]);
 
 export function getAcademicStudyPhases(): AcademicStudyPhase[] {
   return ACADEMIC_STUDY_PHASES;
 }
 
+const MAX_LOOKUP_LENGTH = 128;
+
+function lookupKey(value: string): string | undefined {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_LOOKUP_LENGTH
+    ? value
+    : undefined;
+}
+
 export function getAcademicStudyPhase(academicPhase: string): AcademicStudyPhase | undefined {
-  return ACADEMIC_STUDY_PHASES.find((p) => p.academicPhase === academicPhase);
+  const key = lookupKey(academicPhase);
+  if (key === undefined) return undefined;
+  return ACADEMIC_STUDY_PHASES.find((p) => p.academicPhase === key);
 }
 
 export function getAcademicStudyPhasesForLesson(
   courseSlug: string,
   lessonSlug: string
 ): AcademicStudyPhase[] {
+  const course = lookupKey(courseSlug);
+  const lesson = lookupKey(lessonSlug);
+  if (course === undefined || lesson === undefined) return [];
   return ACADEMIC_STUDY_PHASES.filter((p) =>
-    p.lessonLinks.some((l) => l.courseSlug === courseSlug && l.lessonSlug === lessonSlug)
+    p.lessonLinks.some((l) => l.courseSlug === course && l.lessonSlug === lesson)
   );
 }
 
+const MAX_COUNT_SECTIONS = 256;
+const MAX_COUNT_FIELD_LENGTH = 200_000;
+
 export function countAcademicPhaseWords(phase: AcademicStudyPhase): number {
+  // Snapshot once and fail closed (0) on malformed or unbounded input rather
+  // than throwing or splitting unbounded text.
+  let sections: unknown;
+  try {
+    sections = phase?.sections;
+  } catch {
+    return 0;
+  }
+  if (!Array.isArray(sections)) return 0;
+  let snapshot: unknown[];
+  try {
+    snapshot = [...sections];
+  } catch {
+    return 0;
+  }
+  if (snapshot.length > MAX_COUNT_SECTIONS) return 0;
   let total = 0;
-  for (const s of phase.sections) {
-    total += s.title.split(/\s+/).filter(Boolean).length;
-    total += s.content.split(/\s+/).filter(Boolean).length;
+  for (const section of snapshot) {
+    let title: unknown;
+    let content: unknown;
+    try {
+      title = (section as { title?: unknown } | null)?.title;
+      content = (section as { content?: unknown } | null)?.content;
+    } catch {
+      return 0;
+    }
+    if (
+      typeof title !== 'string' || typeof content !== 'string' ||
+      title.length > MAX_COUNT_FIELD_LENGTH || content.length > MAX_COUNT_FIELD_LENGTH
+    ) {
+      return 0;
+    }
+    total += title.split(/\s+/).filter(Boolean).length;
+    total += content.split(/\s+/).filter(Boolean).length;
   }
   return total;
 }

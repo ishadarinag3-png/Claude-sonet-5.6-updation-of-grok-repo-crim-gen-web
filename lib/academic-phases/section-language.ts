@@ -28,26 +28,53 @@ export interface HindiAcademicSectionDisplay {
   label: string;
 }
 
-function present(value: string | undefined): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+const MAX_SECTION_FIELD_LENGTH = 200_000;
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+function present(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= MAX_SECTION_FIELD_LENGTH &&
+    value.trim().length > 0
+  );
+}
+
+/** Hindi is claimed only for bounded text actually containing Devanagari. */
+function hindi(value: unknown): string | undefined {
+  return present(value) && DEVANAGARI.test(value) ? value : undefined;
+}
+
+function snapshot(section: AcademicPhaseSection, key: keyof AcademicPhaseSection): unknown {
+  try {
+    return section?.[key];
+  } catch {
+    return undefined;
+  }
 }
 
 export function resolveHindiAcademicSection(
   section: AcademicPhaseSection,
 ): HindiAcademicSectionDisplay {
-  const titleHi = present(section.titleHi) ? section.titleHi : undefined;
-  const contentHi = present(section.contentHi) ? section.contentHi : undefined;
+  // Snapshot every field exactly once: flipping/throwing getters must not
+  // change the language decision or break rendering.
+  const titleHi = hindi(snapshot(section, 'titleHi'));
+  const contentHi = hindi(snapshot(section, 'contentHi'));
+  const titleEn = snapshot(section, 'title');
+  const contentEn = snapshot(section, 'contentEn');
+  const content = snapshot(section, 'content');
   const usesHindiTitle = titleHi !== undefined;
   const usesHindiContent = contentHi !== undefined;
   const isFallback = !usesHindiTitle || !usesHindiContent;
 
   return {
-    title: titleHi ?? section.title,
+    title: titleHi ?? (present(titleEn) ? titleEn : ''),
     content: contentHi !== undefined
       ? contentHi
-      : present(section.contentEn)
-        ? section.contentEn
-        : section.content,
+      : present(contentEn)
+        ? contentEn
+        : present(content)
+          ? content
+          : '',
     titleLanguage: usesHindiTitle ? 'hi' : 'en',
     contentLanguage: usesHindiContent ? 'hi' : 'en',
     usesHindiTitle,

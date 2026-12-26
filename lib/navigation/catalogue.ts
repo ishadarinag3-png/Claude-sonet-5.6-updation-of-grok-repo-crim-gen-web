@@ -4,6 +4,14 @@
  * Preserves all Phase 01–02 canonical IDs and maps active Phase 03 directories directly to Modules 00–10.
  */
 
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export type FeatureAvailability =
   | 'available'
   | 'educational-content-pending'
@@ -681,6 +689,11 @@ export const DAILY_JUDGMENT_PORTALS: DailyCourtPortalEntry[] = [
   },
 ];
 
+for (const catalogue of [
+  PRACTICAL_QUESTIONS, PRACTICE_DIRECTORIES, EVIDENCE_SPOTLIGHT_TOPICS,
+  PRACTICE_TOOLS, COMMERCIAL_TIERS_PROPOSED, DAILY_JUDGMENT_PORTALS,
+]) deepFreeze(catalogue);
+
 export interface ExploreTopicLookup {
   slug: string;
   title: string;
@@ -697,9 +710,10 @@ export interface ExploreTopicLookup {
 }
 
 export function getExploreTopicBySlug(slug: string): ExploreTopicLookup | null {
+  if (typeof slug !== 'string' || slug.length === 0 || slug.length > 128) return null;
   const dir = PRACTICE_DIRECTORIES.find((d) => d.slug === slug);
   if (dir) {
-    return {
+    return deepFreeze({
       slug: dir.slug,
       title: dir.title,
       punjabiTitle: dir.punjabiTitle,
@@ -714,12 +728,12 @@ export function getExploreTopicBySlug(slug: string): ExploreTopicLookup | null {
         ? 'Open Canonical Curriculum Module'
         : 'Browse Canonical Modules (00–10)',
       linkedCourseSlug: dir.linkedCourseSlug,
-    };
+    });
   }
 
   const ev = EVIDENCE_SPOTLIGHT_TOPICS.find((t) => t.slug === slug);
   if (ev) {
-    return {
+    return deepFreeze({
       slug: ev.slug,
       title: ev.title,
       category: `Criminal Evidence Academy · ${ev.statuteAxis}`,
@@ -731,12 +745,12 @@ export function getExploreTopicBySlug(slug: string): ExploreTopicLookup | null {
       relatedHref: ev.href,
       relatedLabel: 'Open Active Evidence Chapter',
       linkedCourseSlug: ev.linkedCourseSlug,
-    };
+    });
   }
 
   const tool = PRACTICE_TOOLS.find((t) => t.slug === slug);
   if (tool) {
-    return {
+    return deepFreeze({
       slug: tool.slug,
       title: tool.title,
       category: 'Professional Practice Tool',
@@ -747,7 +761,7 @@ export function getExploreTopicBySlug(slug: string): ExploreTopicLookup | null {
       targetPhase: tool.targetPhase,
       relatedHref: tool.href,
       relatedLabel: `Open ${tool.title}`,
-    };
+    });
   }
 
   return null;

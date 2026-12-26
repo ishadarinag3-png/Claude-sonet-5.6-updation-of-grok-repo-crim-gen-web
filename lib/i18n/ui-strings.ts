@@ -6,6 +6,14 @@
 
 import type { LanguageMode } from '@/lib/legal-data';
 
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export interface UiStrings {
   brandTitle: string;
   tagline: string;
@@ -3473,6 +3481,10 @@ const HI_STRINGS: UiStrings = {
       'केवल अध्ययन · सभी जुड़े परिदृश्य ड्राफ्ट हैं; व्यावहारिक भरोसे से पहले समीक्षित आधिकारिक स्रोत उपयोग करें।',
   },
 };
+
+deepFreeze(EN_STRINGS);
+deepFreeze(PA_STRINGS);
+deepFreeze(HI_STRINGS);
 
 export function getUiStrings(mode: LanguageMode): UiStrings {
   if (mode === 'pa') return PA_STRINGS;
