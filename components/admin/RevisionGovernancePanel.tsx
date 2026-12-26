@@ -226,10 +226,10 @@ export function RevisionGovernancePanel({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-target-domain" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Target Domain *
             </label>
-            <select
+            <select id="revision-gov-target-domain"
               value={targetType}
               onChange={(e) => setTargetType(e.target.value as RevisionTargetType)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -243,10 +243,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-target-record-id" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Target Record ID *
             </label>
-            <input
+            <input id="revision-gov-target-record-id"
               type="text"
               required
               maxLength={128}
@@ -258,10 +258,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-version-label" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Version Label *
             </label>
-            <input
+            <input id="revision-gov-version-label"
               type="text"
               required
               maxLength={32}
@@ -273,10 +273,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-initial-workflow-stage" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Initial Workflow Stage
             </label>
-            <select
+            <select id="revision-gov-initial-workflow-stage"
               value={initialStatus}
               onChange={(e) => setInitialStatus(e.target.value as 'draft' | 'in_review')}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -287,10 +287,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-revision-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Revision Title *
             </label>
-            <input
+            <input id="revision-gov-revision-title"
               type="text"
               required
               maxLength={220}
@@ -302,10 +302,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-legal-change-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Legal Change Summary *
             </label>
-            <textarea
+            <textarea id="revision-gov-legal-change-summary"
               rows={3}
               required
               maxLength={3000}
@@ -317,10 +317,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-authoritative-source-url-india-code-high-court-gazette" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Authoritative Source URL (India Code / High Court / Gazette)
             </label>
-            <input
+            <input id="revision-gov-authoritative-source-url-india-code-high-court-gazette"
               type="url"
               maxLength={600}
               value={authoritativeSourceUrl}
@@ -330,10 +330,10 @@ export function RevisionGovernancePanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="revision-gov-editorial-reviewer-notes-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Editorial / Reviewer Notes (Optional)
             </label>
-            <textarea
+            <textarea id="revision-gov-editorial-reviewer-notes-optional"
               rows={2}
               maxLength={2000}
               value={reviewNotes}
@@ -430,6 +430,7 @@ export function RevisionGovernancePanel({
                   {allowedNext.length > 0 && (
                     <div className="pt-1 space-y-2">
                       <input
+                        aria-label={`Decision / verification note for ${rev.title}`}
                         type="text"
                         maxLength={400}
                         value={decisionNoteById[rev.id] ?? ''}

@@ -873,8 +873,8 @@ export function DailyIntakePanel({
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className="block text-[var(--ink-muted)] mb-1">Execution Mode</label>
-                    <select
+                    <label htmlFor={`daily-intake-execution-mode-${adapter.adapterId}`} className="block text-[var(--ink-muted)] mb-1">Execution Mode</label>
+                    <select id={`daily-intake-execution-mode-${adapter.adapterId}`}
                       aria-label={`Execution mode for ${adapter.shortLabel}`}
                       value={adapter.mode}
                       onChange={(e) => {
@@ -894,8 +894,8 @@ export function DailyIntakePanel({
                   </div>
 
                   <div>
-                    <label className="block text-[var(--ink-muted)] mb-1">Health / Circuit</label>
-                    <select
+                    <label htmlFor={`daily-intake-health-circuit-${adapter.adapterId}`} className="block text-[var(--ink-muted)] mb-1">Health / Circuit</label>
+                    <select id={`daily-intake-health-circuit-${adapter.adapterId}`}
                       aria-label={`Health state for ${adapter.shortLabel}`}
                       value={`${adapter.healthStatus}|${adapter.circuitState}`}
                       onChange={(e) => {
@@ -998,8 +998,8 @@ export function DailyIntakePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Source Connector *</label>
-              <select
+              <label htmlFor="daily-intake-source-connector" className="block text-[var(--ink-muted)] mb-1">Source Connector *</label>
+              <select id="daily-intake-source-connector"
                 value={stageAdapterId}
                 onChange={(e) => {
                   const id = e.target.value;
@@ -1018,8 +1018,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Document Class *</label>
-              <select
+              <label htmlFor="daily-intake-document-class" className="block text-[var(--ink-muted)] mb-1">Document Class *</label>
+              <select id="daily-intake-document-class"
                 value={stageDocClass}
                 onChange={(e) => setStageDocClass(e.target.value as JudgmentDocumentClass)}
                 className="w-full px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -1033,8 +1033,8 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[var(--ink-muted)] mb-1">Case Title / Notice Title *</label>
-              <input
+              <label htmlFor="daily-intake-case-title-notice-title" className="block text-[var(--ink-muted)] mb-1">Case Title / Notice Title *</label>
+              <input id="daily-intake-case-title-notice-title"
                 type="text"
                 required
                 value={stageTitle}
@@ -1045,8 +1045,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Neutral / Gazette Ref *</label>
-              <input
+              <label htmlFor="daily-intake-neutral-gazette-ref" className="block text-[var(--ink-muted)] mb-1">Neutral / Gazette Ref *</label>
+              <input id="daily-intake-neutral-gazette-ref"
                 type="text"
                 required
                 value={stageCitation}
@@ -1057,8 +1057,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Case Numbers (comma-sep)</label>
-              <input
+              <label htmlFor="daily-intake-case-numbers-comma-sep" className="block text-[var(--ink-muted)] mb-1">Case Numbers (comma-sep)</label>
+              <input id="daily-intake-case-numbers-comma-sep"
                 type="text"
                 value={stageCaseNumbers}
                 onChange={(e) => setStageCaseNumbers(e.target.value)}
@@ -1068,8 +1068,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Bench / Issuing Authority *</label>
-              <input
+              <label htmlFor="daily-intake-bench-issuing-authority" className="block text-[var(--ink-muted)] mb-1">Bench / Issuing Authority *</label>
+              <input id="daily-intake-bench-issuing-authority"
                 type="text"
                 required
                 value={stageBench}
@@ -1080,8 +1080,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Decision Date (YYYY-MM-DD) *</label>
-              <input
+              <label htmlFor="daily-intake-decision-date-yyyy-mm-dd" className="block text-[var(--ink-muted)] mb-1">Decision Date (YYYY-MM-DD) *</label>
+              <input id="daily-intake-decision-date-yyyy-mm-dd"
                 type="date"
                 required
                 value={stageDecisionDate}
@@ -1091,8 +1091,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Source Posting Date</label>
-              <input
+              <label htmlFor="daily-intake-source-posting-date" className="block text-[var(--ink-muted)] mb-1">Source Posting Date</label>
+              <input id="daily-intake-source-posting-date"
                 type="date"
                 value={stagePostingDate}
                 onChange={(e) => setStagePostingDate(e.target.value)}
@@ -1101,8 +1101,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Gazette Date (if Statute)</label>
-              <input
+              <label htmlFor="daily-intake-gazette-date-if-statute" className="block text-[var(--ink-muted)] mb-1">Gazette Date (if Statute)</label>
+              <input id="daily-intake-gazette-date-if-statute"
                 type="date"
                 value={stageGazetteDate}
                 onChange={(e) => setStageGazetteDate(e.target.value)}
@@ -1111,8 +1111,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Commencement Date (if Statute)</label>
-              <input
+              <label htmlFor="daily-intake-commencement-date-if-statute" className="block text-[var(--ink-muted)] mb-1">Commencement Date (if Statute)</label>
+              <input id="daily-intake-commencement-date-if-statute"
                 type="date"
                 value={stageCommencementDate}
                 onChange={(e) => setStageCommencementDate(e.target.value)}
@@ -1121,8 +1121,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Order Series (Optional)</label>
-              <input
+              <label htmlFor="daily-intake-order-series-optional" className="block text-[var(--ink-muted)] mb-1">Order Series (Optional)</label>
+              <input id="daily-intake-order-series-optional"
                 type="text"
                 value={stageOrderSeries}
                 onChange={(e) => setStageOrderSeries(e.target.value)}
@@ -1132,8 +1132,8 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[var(--ink-muted)] mb-1">Statutes &amp; Sections *</label>
-              <input
+              <label htmlFor="daily-intake-statutes-sections" className="block text-[var(--ink-muted)] mb-1">Statutes &amp; Sections *</label>
+              <input id="daily-intake-statutes-sections"
                 type="text"
                 required
                 value={stageStatutes}
@@ -1143,8 +1143,8 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[var(--ink-muted)] mb-1">Headnote / Ratio (English) *</label>
-              <textarea
+              <label htmlFor="daily-intake-headnote-ratio-english" className="block text-[var(--ink-muted)] mb-1">Headnote / Ratio (English) *</label>
+              <textarea id="daily-intake-headnote-ratio-english"
                 rows={2}
                 required
                 value={stageHeadnote}
@@ -1154,8 +1154,8 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[var(--ink-muted)] mb-1">Punjabi Headnote (Optional)</label>
-              <textarea
+              <label htmlFor="daily-intake-punjabi-headnote-optional" className="block text-[var(--ink-muted)] mb-1">Punjabi Headnote (Optional)</label>
+              <textarea id="daily-intake-punjabi-headnote-optional"
                 rows={2}
                 value={stageHeadnotePa}
                 onChange={(e) => setStageHeadnotePa(e.target.value)}
@@ -1164,8 +1164,8 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[var(--ink-muted)] mb-1">Full Summary *</label>
-              <textarea
+              <label htmlFor="daily-intake-full-summary" className="block text-[var(--ink-muted)] mb-1">Full Summary *</label>
+              <textarea id="daily-intake-full-summary"
                 rows={3}
                 required
                 value={stageFullSummary}
@@ -1175,8 +1175,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Official Source URL (Allowlisted HTTPS) *</label>
-              <input
+              <label htmlFor="daily-intake-official-source-url-allowlisted-https" className="block text-[var(--ink-muted)] mb-1">Official Source URL (Allowlisted HTTPS) *</label>
+              <input id="daily-intake-official-source-url-allowlisted-https"
                 type="url"
                 required
                 value={stageOfficialUrl}
@@ -1186,8 +1186,8 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label className="block text-[var(--ink-muted)] mb-1">Official PDF URL (Optional)</label>
-              <input
+              <label htmlFor="daily-intake-official-pdf-url-optional" className="block text-[var(--ink-muted)] mb-1">Official PDF URL (Optional)</label>
+              <input id="daily-intake-official-pdf-url-optional"
                 type="url"
                 value={stagePdfUrl}
                 onChange={(e) => setStagePdfUrl(e.target.value)}
