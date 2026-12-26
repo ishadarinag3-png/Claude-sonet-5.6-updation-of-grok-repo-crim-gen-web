@@ -34,7 +34,10 @@ import type { OpsHealth } from './ops-health.server';
  * site yet, so its builder below is the integration point) and the
  * session-revocation service failures
  * (lib/session-revocation-service.server.ts; likewise no route call
- * site yet, so its builder below is the integration point).
+ * site yet, so its builder below is the integration point) and the
+ * consent service blocked/failed outcomes
+ * (lib/consent-service.server.ts; likewise no route call site yet,
+ * so its builder below is the integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -66,6 +69,7 @@ export type AlertSignalType =
   | 'privacy_disposition_failure'
   | 'owner_decisions_failure'
   | 'session_revocation_failure'
+  | 'consent_service_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -137,6 +141,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'privacy_disposition_failure',
   'owner_decisions_failure',
   'session_revocation_failure',
+  'consent_service_failure',
   'health_degradation',
   'generic',
 ];
@@ -153,6 +158,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   privacy_disposition_failure: 'warning',
   owner_decisions_failure: 'warning',
   session_revocation_failure: 'warning',
+  consent_service_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -2416,6 +2422,146 @@ export async function alertOnSessionRevocationFailure(
   try {
     return await dispatchOpsAlert(
       buildSessionRevocationFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Consent service failure reason codes: the vocabulary-mapping block
+ * reasons lib/consent-vocabulary.server.ts returns (surfaced unchanged
+ * by lib/consent-service.server.ts `reasons`), the mapped-eligibility
+ * block code, the retention-eligibility invalid-input codes, and the
+ * store error code it throws (lib/consent-retention.server.ts
+ * ConsentRetentionUnavailableError, also raised for an invalid
+ * mapping table or ambiguous/missing backend configuration). Only
+ * these allowlisted codes and their counts may reach an alert — never
+ * a uid, purpose string, eventId or hash. Unknown runtime codes
+ * bucket as UNCLASSIFIED and are never echoed; success/normal-outcome
+ * reasons (exact_mapping, narrower_mapping_approved, eligible,
+ * retention_not_expired, legal_hold, ...) are deliberately not
+ * allowlisted, so they can never be echoed as failures. A store that
+ * cannot be trusted is critical: consent cannot be recorded or
+ * evaluated until an operator acts. A mapping/eligibility block is
+ * the fail-closed design working (broader/unmapped/unknown/pending
+ * purposes record nothing) and is warning, cooldown-deduped.
+ * Alerting records no consent and grants none: Gate 0 stays open,
+ * Level A stays 0 and deletion is never performed.
+ */
+export type ConsentServiceFailureReasonCode =
+  | 'CONSENT_RETENTION_STORE_UNAVAILABLE'
+  | 'broader_mapping_fails_closed'
+  | 'unmapped_purpose'
+  | 'unknown_source_purpose'
+  | 'pending_owner_decision'
+  | 'narrower_mapping_not_for_eligibility'
+  | 'mapping_not_usable_for_eligibility'
+  | 'unknown_category'
+  | 'invalid_input'
+  | 'UNCLASSIFIED';
+
+const CONSENT_SERVICE_REASON_CODES: readonly ConsentServiceFailureReasonCode[] = [
+  'CONSENT_RETENTION_STORE_UNAVAILABLE',
+  'broader_mapping_fails_closed',
+  'unmapped_purpose',
+  'unknown_source_purpose',
+  'pending_owner_decision',
+  'narrower_mapping_not_for_eligibility',
+  'mapping_not_usable_for_eligibility',
+  'unknown_category',
+  'invalid_input',
+  'UNCLASSIFIED',
+];
+
+const CONSENT_SERVICE_CRITICAL_CODES: ReadonlySet<ConsentServiceFailureReasonCode> =
+  new Set(['CONSENT_RETENTION_STORE_UNAVAILABLE']);
+
+export interface ConsentServiceFailureInput {
+  /** Coarse call-site label, e.g. 'consent-record'. */
+  operation?: string;
+  /** Service block reason codes only; uids/purposes/ids must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure, if any: only allowlisted `reasons` or an
+   * allowlisted `code` is extracted — never its message, which may
+   * embed backend detail. Reasons outrank the wrapper code so one
+   * failure is never double-counted.
+   */
+  error?: unknown;
+}
+
+export function buildConsentServiceFailureAlert(
+  input: ConsentServiceFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'consent-service');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const reasons = (input.error as { reasons?: unknown }).reasons;
+    if (Array.isArray(reasons) && reasons.length > 0) {
+      rawCodes.push(...reasons);
+    } else {
+      const code = (input.error as { code?: unknown }).code;
+      // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+      rawCodes.push(
+        typeof code === 'string' &&
+          (CONSENT_SERVICE_REASON_CODES as readonly string[]).includes(code)
+          ? code
+          : 'UNCLASSIFIED'
+      );
+    }
+  }
+  const reasonCounts: Partial<Record<ConsentServiceFailureReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (CONSENT_SERVICE_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as ConsentServiceFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (CONSENT_SERVICE_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the service.
+  const primary =
+    CONSENT_SERVICE_REASON_CODES.find(
+      (code) => CONSENT_SERVICE_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    CONSENT_SERVICE_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'consent_service_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Consent service failure (${primary}) during ${operation}: ${totalRejections} reason(s); consent semantics unchanged, nothing recorded or granted by alerting, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `consent-service:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Consent service failure call site (future route/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the service
+ * result the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never record, grant or withdraw consent.
+ */
+export async function alertOnConsentServiceFailure(
+  input: ConsentServiceFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildConsentServiceFailureAlert(input),
       dispatcher
     );
   } catch {
