@@ -1,3 +1,4 @@
+import net from 'node:net';
 import {
   guardErrorToResponse,
   jsonNoStore,
@@ -53,7 +54,12 @@ function identityUnavailable(): Response {
  * emailVerified, non-string email/ip, NaN timestamps) or flipping
  * getters must never reach the handler, share a bucket with other
  * malformed principals, or key the limiter by one uid while the handler
- * acts on another. Returns a plain snapshot, or null to fail closed.
+ * acts on another. Email must be address-shaped, ip must be 'unknown'
+ * or a plain IP (no comma lists/brackets/zone ids), factor/provider
+ * must be plain tokens, timestamps whole seconds with auth not after
+ * issue (+skew), and ownerClaim is normalised to a plain boolean so a
+ * truthy declaration can never act as an owner signal. Returns a plain
+ * snapshot, or null to fail closed.
  */
 function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
   if (!isRecord(raw)) return null;
@@ -89,24 +95,48 @@ function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
     !email.trim() ||
     email.length > 320 ||
     /[\s\u0000-\u001f\u007f]/.test(email) ||
+    // A verified principal's email must at least be address-shaped:
+    // exactly one @, non-empty local/domain, no empty domain labels.
+    !/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/.test(
+      email
+    ) ||
+    email.includes('..') ||
+    email.startsWith('.') ||
+    email.includes('.@') ||
     emailVerified !== true ||
     typeof ip !== 'string' ||
     !ip ||
     ip.length > 64 ||
-    /[\s\u0000-\u001f\u007f]/.test(ip)
+    /[\s\u0000-\u001f\u007f%]/.test(ip) ||
+    // The verifier produces 'unknown' or a canonical plain IP; a
+    // comma list, bracketed or zone-scoped value is a forged shape.
+    (ip !== 'unknown' && net.isIP(ip) === 0)
   ) {
     return null;
   }
   for (const stamp of [authTimeSeconds, issuedAtSeconds]) {
     if (
       stamp !== undefined &&
-      (typeof stamp !== 'number' || !Number.isFinite(stamp) || stamp < 0)
+      (typeof stamp !== 'number' || !Number.isInteger(stamp) || stamp < 0)
     ) {
       return null;
     }
   }
+  if (
+    typeof authTimeSeconds === 'number' &&
+    typeof issuedAtSeconds === 'number' &&
+    authTimeSeconds > issuedAtSeconds + 300
+  ) {
+    return null;
+  }
   for (const field of [secondFactor, signInProvider]) {
-    if (field !== undefined && (typeof field !== 'string' || field.length > 128)) {
+    if (
+      field !== undefined &&
+      (typeof field !== 'string' ||
+        field.length < 1 ||
+        field.length > 128 ||
+        !/^[A-Za-z0-9._\-+/:=]+$/.test(field))
+    ) {
       return null;
     }
   }
@@ -117,7 +147,9 @@ function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
     ip,
     authTimeSeconds: authTimeSeconds as number | undefined,
     issuedAtSeconds: issuedAtSeconds as number | undefined,
-    ownerClaim,
+    // Normalise to a plain boolean: a truthy string/object claim must
+    // never reach the handler as a flipping/truthy owner signal.
+    ownerClaim: ownerClaim === true,
     secondFactor: secondFactor as string | undefined,
     signInProvider: signInProvider as string | undefined,
   };

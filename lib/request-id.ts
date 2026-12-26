@@ -12,7 +12,10 @@
  * crypto.randomUUID (which could otherwise mint an invalid or shared
  * constant ID for every request) all fall back to a freshly generated
  * bounded ID instead of throwing into middleware/observability or
- * masking the request outcome.
+ * masking the request outcome. Repeated-character/punctuation-only
+ * incoming IDs are shared constants and are replaced; an immediate
+ * repeat of the last minted ID is refused; a throwing/NaN clock
+ * cannot break fallback minting.
  */
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
@@ -20,7 +23,12 @@ const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
 export function sanitizeRequestId(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
-  return REQUEST_ID_PATTERN.test(trimmed) ? trimmed : null;
+  if (!REQUEST_ID_PATTERN.test(trimmed)) return null;
+  // A repeated-character or punctuation-only ID is a shared constant,
+  // not a correlation identifier: replace it like any unsafe value.
+  const core = trimmed.replace(/[-_.]/g, '');
+  if (!/[A-Za-z0-9]/.test(core) || /^(.)\1+$/.test(core)) return null;
+  return trimmed;
 }
 
 let fallbackCounter = 0;
@@ -45,9 +53,38 @@ function fallbackRequestId(): string {
         : (fallbackCounter + i) % 16;
     random += '0123456789abcdef'[index];
   }
-  const stamp = Date.now().toString(36);
+  // A throwing/NaN/non-number clock must not throw or mint an invalid
+  // ID: the counter + random suffix still keep fallback IDs unique.
+  let now = 0;
+  try {
+    const value: unknown = Date.now();
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      now = Math.floor(value);
+    }
+  } catch {
+    now = 0;
+  }
+  const stamp = now.toString(36);
   const counter = fallbackCounter.toString(36).padStart(4, '0');
   return `req_${stamp}${counter}${random}`.slice(0, 128);
+}
+
+let lastMintedRequestId: string | null = null;
+
+/**
+ * A bogus crypto polyfill returning one constant valid ID would make
+ * every request share a correlation ID. Remember the last minted ID
+ * and refuse an immediate repeat, falling through to the next source.
+ */
+function rememberMinted(id: string): string {
+  lastMintedRequestId = id;
+  return id;
+}
+
+function freshFallbackRequestId(): string {
+  let id = fallbackRequestId();
+  if (id === lastMintedRequestId) id = fallbackRequestId();
+  return rememberMinted(id);
 }
 
 export function generateRequestId(): string {
@@ -65,9 +102,9 @@ export function generateRequestId(): string {
       if (typeof randomUUID === 'function') {
         const minted: unknown = (randomUUID as () => unknown).call(cryptoGlobal);
         const valid = sanitizeRequestId(minted);
-        // A minted ID must also not be a trivially shared constant shape
-        // (all one repeated character) from a bogus polyfill.
-        if (valid && !/^(.)\1+$/.test(valid.replace(/[-_.]/g, ''))) return valid;
+        // sanitizeRequestId already rejects repeated-character shared
+        // constants; also refuse an immediate repeat of the last mint.
+        if (valid && valid !== lastMintedRequestId) return rememberMinted(valid);
       }
       const getRandomValues: unknown = (
         cryptoGlobal as { getRandomValues?: unknown }
@@ -77,13 +114,16 @@ export function generateRequestId(): string {
         (getRandomValues as (array: Uint8Array) => unknown).call(cryptoGlobal, bytes);
         let hex = '';
         for (const byte of bytes) hex += byte.toString(16).padStart(2, '0');
-        if (!/^(.)\1+$/.test(hex)) return `req_${hex}`;
+        const candidate = `req_${hex}`;
+        if (!/^(.)\1+$/.test(hex) && candidate !== lastMintedRequestId) {
+          return rememberMinted(candidate);
+        }
       }
     }
   } catch {
     // Fall through to the bounded fallback; minting must never throw.
   }
-  return fallbackRequestId();
+  return freshFallbackRequestId();
 }
 
 export function getOrCreateRequestId(headers?: Headers | null): string {
