@@ -21,9 +21,15 @@ import {
 
 export function AcademicPhase01CompanionPanel({
   compactHeader = false,
+  headingLevel = 2,
 }: {
   compactHeader?: boolean;
+  // 2 on lesson pages (sibling section under the lesson <h1>); the
+  // /courses LazyPanelShell passes 3 so the panel nests under its <h2>.
+  headingLevel?: 2 | 3;
 }) {
+  const TitleHeading = headingLevel === 3 ? 'h3' : 'h2';
+  const ChapterHeading = headingLevel === 3 ? 'h4' : 'h3';
   const stats = useMemo(() => getAc01Stats(), []);
   const [panelOpen, setPanelOpen] = useState(false);
   const [selectedChapterId, setSelectedChapterId] = useState<string>(
@@ -85,7 +91,7 @@ export function AcademicPhase01CompanionPanel({
               </span>
             </div>
 
-            <h2
+            <TitleHeading
               className={
                 compactHeader
                   ? 'font-display text-xl font-semibold text-[var(--ink-primary)]'
@@ -93,7 +99,7 @@ export function AcademicPhase01CompanionPanel({
               }
             >
               {AC01_PHASE_META.titleEn}
-            </h2>
+            </TitleHeading>
             <p
               lang="pa"
               className="font-gurmukhi text-sm text-[var(--link-color)]"
@@ -272,9 +278,9 @@ export function AcademicPhase01CompanionPanel({
                     {activeChapter.status} · Tags:{' '}
                     {activeChapter.relatedSubjectTags.join(', ')}
                   </p>
-                  <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+                  <ChapterHeading className="font-display text-lg font-semibold text-[var(--ink-primary)]">
                     {activeChapter.titleEn}
-                  </h3>
+                  </ChapterHeading>
                   <p
                     lang="pa"
                     className="font-gurmukhi text-sm text-[var(--ink-secondary)]"

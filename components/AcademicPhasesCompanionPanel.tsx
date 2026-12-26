@@ -25,9 +25,12 @@ import { useAcademy } from '@/components/AcademyProvider';
  */
 export function AcademicPhasesCompanionPanel({
   compactHeader = false,
+  headingLevel = 2,
   onlyPhaseIds,
 }: {
   compactHeader?: boolean;
+  // 2 on lesson pages; the /courses LazyPanelShell passes 3.
+  headingLevel?: 2 | 3;
   onlyPhaseIds?: string[];
 }) {
   const phases = useMemo(
@@ -47,6 +50,7 @@ export function AcademicPhasesCompanionPanel({
           key={phase.academicPhase}
           phase={phase}
           compactHeader={compactHeader}
+          headingLevel={headingLevel}
         />
       ))}
     </>
@@ -56,10 +60,13 @@ export function AcademicPhasesCompanionPanel({
 function AcademicStudyPhaseBlock({
   phase,
   compactHeader,
+  headingLevel,
 }: {
   phase: AcademicStudyPhase;
   compactHeader: boolean;
+  headingLevel: 2 | 3;
 }) {
+  const TitleHeading = headingLevel === 3 ? 'h3' : 'h2';
   const { language } = useAcademy();
   const words = useMemo(() => countAcademicPhaseWords(phase), [phase]);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -108,7 +115,7 @@ function AcademicStudyPhaseBlock({
               </span>
             </div>
 
-            <h2
+            <TitleHeading
               className={
                 compactHeader
                   ? 'font-display text-xl font-semibold text-[var(--ink-primary)]'
@@ -116,7 +123,7 @@ function AcademicStudyPhaseBlock({
               }
             >
               Academic Content Phase {phase.academicPhase.slice(2)} ({phase.academicPhase}) — {phase.titleEn}
-            </h2>
+            </TitleHeading>
             <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
               {phase.titlePa}
             </p>

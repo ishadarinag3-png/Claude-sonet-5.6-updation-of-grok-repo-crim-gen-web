@@ -709,12 +709,12 @@ export function AiChamberSection() {
 
                   {researchSources.length > 0 && (
                     <div className="pt-5 border-t border-[var(--border-hairline)]">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
                         {strings.deepResearch.webSourcesHeading.replace(
                           '{count}',
                           String(researchSources.length)
                         )}
-                      </h4>
+                      </h3>
                       <ul className="space-y-2">
                         {researchSources.map((src, i) => (
                           <li key={i} className="text-xs">

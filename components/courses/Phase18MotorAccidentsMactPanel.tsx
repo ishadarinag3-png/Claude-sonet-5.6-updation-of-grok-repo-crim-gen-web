@@ -227,12 +227,12 @@ export function Phase18MotorAccidentsMactPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 18 Subject Module · Motor Accidents &amp; MACT Coordination (Sunam · Sangrur · P&amp;H HC)
             </p>
-            <h2 id="phase18-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase18-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Motor Accidents, Rash & Negligent Driving & MACT Coordination',
                 'ਸੜਕ ਹਾਦਸੇ, ਲਾਪਰਵਾਹੀ ਨਾਲ ਡਰਾਈਵਿੰਗ ਅਤੇ ਐਮ.ਏ.ਸੀ.ਟੀ. ਤਾਲਮੇਲ'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਸੜਕ ਹਾਦਸੇ, ਲਾਪਰਵਾਹੀ ਨਾਲ ਡਰਾਈਵਿੰਗ ਅਤੇ ਐਮ.ਏ.ਸੀ.ਟੀ. (MACT) ਮੁਆਵਜ਼ਾ ਤਾਲਮੇਲ — ਪੰਜਾਬ ਅਭਿਆਸ
@@ -281,9 +281,9 @@ export function Phase18MotorAccidentsMactPanel() {
 
       {/* Synthetic Records */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3" data-testid="phase18-synthetic-records">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
           Synthetic Training Records (Fictional · Sunam &amp; Sangrur)
-        </h3>
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {PHASE18_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
@@ -338,9 +338,9 @@ export function Phase18MotorAccidentsMactPanel() {
             <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
               STAGE {activeStage.stageNumber} OF {MOTOR_ACCIDENT_MACT_JOURNEY_STAGES.length} · {activeStage.editorialStage.toUpperCase()} · PRECEDENT: {activeStage.precedentTreatmentStatus.toUpperCase()}
             </p>
-            <h3 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {stageTitle(activeStage).text}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
                 {activeStage.titlePa}
@@ -385,10 +385,10 @@ export function Phase18MotorAccidentsMactPanel() {
         {/* Memory-Only Interactive Checklist */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-            <h4 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+            <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Stage Checklist (Memory-Only)
-            </h4>
+            </h5>
             <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
               {stageChecklist.map((item, idx) => {
                 const key = `${activeStage.id}-${idx}`;
@@ -412,10 +412,10 @@ export function Phase18MotorAccidentsMactPanel() {
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 {pick(activeStage.syntheticFileExcerpt.documentTitleEn, activeStage.syntheticFileExcerpt.documentTitlePa)}
-              </h4>
+              </h5>
             </div>
             <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
               {activeStage.syntheticFileExcerpt.syntheticMarker}
@@ -444,10 +444,10 @@ export function Phase18MotorAccidentsMactPanel() {
       {/* Dual-Track Comparator */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Parallel Tracks — Criminal Prosecution vs MACT Compensation
-          </h3>
+          </h4>
           <div className="flex flex-wrap gap-1.5">
             {PHASE18_PRACTICE_TRACKS.map((track) => (
               <button
@@ -491,9 +491,9 @@ export function Phase18MotorAccidentsMactPanel() {
 
       {/* Statutory Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
           Statutory Crosswalk (BNS / BNSS / MV Act · 4 Correspondence Categories)
-        </h3>
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           {PHASE18_STATUTORY_CROSSWALK.map((row) => (
             <div key={row.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
@@ -514,10 +514,10 @@ export function Phase18MotorAccidentsMactPanel() {
       {/* 5-Question Assessment & Study Brief Compiler */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Phase 18 Bilingual Assessment (5 Questions)
-          </h3>
+          </h4>
           <div className="space-y-4">
             {PHASE18_ASSESSMENT_QUESTIONS.map((q, idx) => (
               <fieldset key={q.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-2 text-xs">
@@ -559,10 +559,10 @@ export function Phase18MotorAccidentsMactPanel() {
         </div>
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Printer className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Study Brief Compiler &amp; Policy Lock Self-Test
-          </h3>
+          </h4>
           <div className="space-y-2 text-xs">
             <p className="text-[var(--ink-secondary)]">Select stages to include in a non-filing educational study brief:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

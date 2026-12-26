@@ -243,13 +243,13 @@ export function Phase16VigilanceNdpsArmsPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 16 Subject Module · Vigilance, NDPS &amp; Arms Act (Sunam · Sangrur)
             </p>
-            <h2 id="phase16-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase16-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Vigilance, NDPS & Arms Act — Three-Track Bilingual File Journey',
                 'ਵਿਜੀਲੈਂਸ, NDPS ਅਤੇ ਆਰਮਜ਼ ਐਕਟ — ਤਿੰਨ-ਟਰੈਕ ਦੋਭਾਸ਼ੀ ਫ਼ਾਈਲ ਯਾਤਰਾ',
                 'सतर्कता, NDPS एवं आर्म्स एक्ट — तीन-ट्रैक द्विभाषी फाइल यात्रा'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਵਿਜੀਲੈਂਸ, NDPS ਅਤੇ ਆਰਮਜ਼ ਐਕਟ — ਪੰਜਾਬ ਵਿਸ਼ੇਸ਼ ਕਾਨੂੰਨ ਅਭਿਆਸ
@@ -369,9 +369,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
                 </span>
               )}
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {pick(activeStage.titleEn, activeStage.titlePa, activeStage.titleHi)}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
@@ -389,10 +389,10 @@ export function Phase16VigilanceNdpsArmsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Special-Statute Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
                 {pick(activeStage.practicalRecordEn, activeStage.practicalRecordPa, activeStage.practicalRecordHi)}
               </p>
@@ -404,13 +404,13 @@ export function Phase16VigilanceNdpsArmsPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {pick(
                   activeStage.syntheticFileExcerpt.documentTitleEn,
                   activeStage.syntheticFileExcerpt.documentTitlePa,
                   activeStage.syntheticFileExcerpt.documentTitleHi
                 )}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {pick(
                   activeStage.syntheticFileExcerpt.excerptEn,
@@ -424,9 +424,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Advocate Inspection Checklist (memory-only)
-              </h4>
+              </h5>
               <ul className="space-y-1.5">
                 {stageChecklist.map((item, idx) => {
                   const key = `${activeStage.id}-${idx}`;
@@ -478,9 +478,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* NDPS quantity classifier */}
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             NDPS Quantity Band (described in words)
-          </h3>
+          </h4>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="NDPS quantity band">
             {QUANTITY_BANDS.map((b) => (
               <button
@@ -521,9 +521,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
 
         {/* Module memory-only checklist */}
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 16 File-Inspection Checklist (memory-only)
-          </h3>
+          </h4>
           <p className="text-xs text-[var(--ink-muted)]">
             Ticks are kept in memory only and are cleared on reload; nothing is saved to browser storage.
           </p>
@@ -553,9 +553,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
       {/* Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="phase16-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 id="phase16-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 16 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
@@ -597,10 +597,10 @@ export function Phase16VigilanceNdpsArmsPanel() {
       {/* Assessment & Study Brief */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Phase 16 Assessment ({PHASE16_ASSESSMENT_QUESTIONS.length} Questions)
-          </h3>
+          </h4>
           <ol className="space-y-4">
             {PHASE16_ASSESSMENT_QUESTIONS.map((q, qi) => (
               <li key={q.id} className="space-y-1.5">
@@ -654,7 +654,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
 
         <div className="space-y-6">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">Study Brief Compiler (Never Filing-Ready)</h3>
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">Study Brief Compiler (Never Filing-Ready)</h4>
             <div className="flex flex-wrap gap-3">
               {PHASE16_TRACKS.map((t) => (
                 <label key={t.id} className="flex items-center gap-1.5 text-xs text-[var(--ink-secondary)] cursor-pointer">
@@ -735,10 +735,10 @@ export function Phase16VigilanceNdpsArmsPanel() {
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-              </h3>
+              </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}

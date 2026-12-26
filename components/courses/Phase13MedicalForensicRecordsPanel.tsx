@@ -277,13 +277,13 @@ export function Phase13MedicalForensicRecordsPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 13 Subject Module · Medical &amp; Forensic Records (Sunam · Sangrur)
             </p>
-            <h2 id="phase13-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase13-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Medical & Forensic Records — Bilingual File Journey',
                 'ਡਾਕਟਰੀ ਅਤੇ ਫੋਰੈਂਸਿਕ ਰਿਕਾਰਡ — ਦੋਭਾਸ਼ੀ ਫ਼ਾਈਲ ਯਾਤਰਾ',
                 'चिकित्सकीय एवं फोरेंसिक रिकॉर्ड — द्विभाषी फाइल यात्रा'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਡਾਕਟਰੀ ਅਤੇ ਫੋਰੈਂਸਿਕ ਰਿਕਾਰਡ — ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤੀ ਅਭਿਆਸ
@@ -375,9 +375,9 @@ export function Phase13MedicalForensicRecordsPanel() {
                 Legal review: pending
               </span>
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {pick(activeStage.titleEn, activeStage.titlePa, activeStage.titleHi)}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
@@ -395,10 +395,10 @@ export function Phase13MedicalForensicRecordsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Medical &amp; Forensic Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
                 {pick(activeStage.practicalRecordEn, activeStage.practicalRecordPa, activeStage.practicalRecordHi)}
               </p>
@@ -418,13 +418,13 @@ export function Phase13MedicalForensicRecordsPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {pick(
                   activeStage.syntheticFileExcerpt.documentTitleEn,
                   activeStage.syntheticFileExcerpt.documentTitlePa,
                   activeStage.syntheticFileExcerpt.documentTitleHi
                 )}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {pick(
                   activeStage.syntheticFileExcerpt.excerptEn,
@@ -442,9 +442,9 @@ export function Phase13MedicalForensicRecordsPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Advocate Inspection Checklist (memory-only)
-              </h4>
+              </h5>
               <ul className="space-y-1.5">
                 {stageChecklist.map((item, idx) => {
                   const key = `${activeStage.id}-${idx}`;
@@ -497,14 +497,14 @@ export function Phase13MedicalForensicRecordsPanel() {
       {/* Chain-of-Custody Inspector */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <FlaskConical className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             {pick(
               'Synthetic FSL Exhibit Chain-of-Custody Inspector',
               'ਕਾਲਪਨਿਕ FSL ਨਮੂਨਾ ਹਿਰਾਸਤ-ਲੜੀ ਜਾਂਚਕ',
               'काल्पनिक FSL प्रदर्श अभिरक्षा-श्रृंखला निरीक्षक'
             )}
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Synthetic exhibit IDs only (SYNTH-P13-…) · study aid</span>
         </div>
         <div className="max-w-sm">
@@ -581,14 +581,14 @@ export function Phase13MedicalForensicRecordsPanel() {
 
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-        <h3 id="phase13-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+        <h4 id="phase13-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
           <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
           {pick(
             '4-Way Statutory Correspondence Crosswalk (Medical & Forensic)',
             '4-ਤਰਫ਼ਾ ਕਾਨੂੰਨੀ ਪੱਤਰ-ਵਿਹਾਰ ਤੁਲਨਾ (ਡਾਕਟਰੀ ਅਤੇ ਫੋਰੈਂਸਿਕ)',
             '4-तरफ़ा कानूनी पत्राचार तुलना (चिकित्सकीय एवं फोरेंसिक)'
           )}
-        </h3>
+        </h4>
         <div className="overflow-x-auto">
           <table className="w-full text-xs border-collapse" data-testid="phase13-crosswalk" aria-labelledby="phase13-crosswalk-heading">
             <thead>
@@ -639,14 +639,14 @@ export function Phase13MedicalForensicRecordsPanel() {
 
       {/* Assessment */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
           <ClipboardCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
           {pick(
             'Medical & Forensic Records — 5-Question Study Assessment',
             'ਡਾਕਟਰੀ ਅਤੇ ਫੋਰੈਂਸਿਕ ਰਿਕਾਰਡ — 5-ਸਵਾਲ ਅਧਿਐਨ ਮੁਲਾਂਕਣ',
             'चिकित्सकीय एवं फोरेंसिक रिकॉर्ड — 5-प्रश्न अध्ययन मूल्यांकन'
           )}
-        </h3>
+        </h4>
         <ol className="space-y-4">
           {PHASE13_ASSESSMENT_QUESTIONS.map((q, qi) => {
             const fb = assessmentResult?.feedback.find((f) => f.questionId === q.id);
@@ -702,10 +702,10 @@ export function Phase13MedicalForensicRecordsPanel() {
       {/* Study Brief + Self Test */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-          <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+          <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
             <Printer className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Study Brief Compiler (never filing-ready)
-          </h3>
+          </h4>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {MEDICAL_FORENSIC_JOURNEY_STAGES.map((s) => (
               <li key={s.id}>
@@ -778,10 +778,10 @@ export function Phase13MedicalForensicRecordsPanel() {
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+            <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-            </h3>
+            </h4>
             <button
               type="button"
               disabled={selfTestBusy}
