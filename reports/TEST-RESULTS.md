@@ -874,3 +874,47 @@ Caveats, unchanged by this run:
   counts remain separate (Level A 0, pilot separate/unintegrated),
   payments/external AI/indexing OFF, Bob baseline `1bb231a`,
   0 commits. No commercial coverage or launch claim.
+
+## Refresh 2026-12-26 night at canonical `9b6430e`
+
+This section supersedes the stale current-head implication of the
+`9db83f9` full-verification section above. Canonical `9b6430e`
+(26 commits since `567de2b`). Slices merged since `567de2b`:
+Phase 11–19 tabpanels `cb34ffd`, phase/AI/remaining API routes
+fail-closed `599427a`, a11y next10 disclosure controls/labels
+`8588920`, a11y admin label association `81e2c0b` (78 labels),
+test mock isolation `ee2eec7`, a11y next11 `d73ed19` (33
+label/name fixes: 31 owner-admin labels, notebook editor name,
+precedent source link name), storage-rules emulator suite + CI
+`24498a1`, full-verification record at `9db83f9` `79a425a` (docs
+only), a11y next12 `c18a194` (`scope=col` on all 62 unscoped
+table headers), a11y next13 `5436c80` (accessible name on all 14
+unnamed tables; 2 reused English-only section labels flagged for
+Sim PA/HI), integration 401-before-validation contract `f3e87a8`,
+a11y next14 `db16ece` (heading structure — lazy panels nest
+under shell h2, h1->h3 and h2->h4 skips fixed).
+
+Manager-verified at `9b6430e`: unit **3450/3450 across 354
+files**, security **7/7**, typecheck (`tsc`) exit 0. Build, lint
+and integration are **NOT claimed for `9b6430e`** and were not run
+in this reports refresh; earlier results remain tied to their own
+named heads: the worker full verification at `9db83f9` (unit
+3435/3435, security 7/7, `tsc` exit 0, lint exit 0, build exit 0,
+integration **114/116, exit 1** — see the section above), then the
+integration fix `f3e87a8` (build exit 0, production integration
+**116/116, exit 0**, worker-run on its base `c8936f7`). The last
+lint remains the `9db83f9` run. Storage-rules emulator suite + CI
+`24498a1` has **no local emulator proof** (no Java on this host);
+firestore and storage rules remain **undeployed** and a green CI
+run at a named head is still owed — no green CI or emulator/rules
+proof is claimed. Verified phases **0/65**, commercial launch
+gates **0/12** (CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0 open,
+Level A 0, content separate (live pilot Level B 10,731 / Level D
+216, in-app sample/draft 25, pilot separate and unintegrated),
+payments/external AI/indexing OFF, Bob baseline `1bb231a`, 0
+commits. Infrastructure implemented 85.9/100 and
+subsystem-verified 56.4/100 are **held** internal estimates under
+frozen method v1 (never shorten subsystem-verified to
+"verified"); point-by-point scoring for the 195 commits since
+`b00f094` is still owed. No commercial coverage or launch claim.
+See INFRASTRUCTURE-SCORECARD.md.
