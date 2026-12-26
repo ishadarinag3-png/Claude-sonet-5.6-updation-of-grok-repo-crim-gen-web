@@ -22,6 +22,7 @@ import {
   type AiUsageHandle,
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
+import { extractGroundingSources, groundingSourcesStep } from '@/lib/grounding-sources';
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
 
@@ -47,11 +48,8 @@ const startResearchSchema = z.object({
   jurisdiction: z.string().max(200).optional(),
 });
 
-interface GroundingSource {
-  title: string;
-  url: string;
-}
-
+// Poll path returns no sources and makes no verification claim; the
+// grounded-search path sanitises provider chunks via extractGroundingSources.
 function extractInteractionProgress(interaction: unknown) {
   const data = interaction as {
     status?: string;
@@ -123,7 +121,7 @@ ${topic}
 Mandatory Requirements:
 1. Prioritize official primary Indian sources: India Code (indiacode.nic.in), Supreme Court of India (sci.gov.in), Punjab & Haryana High Court (highcourtchd.gov.in), eCourts, and Gazette of India.
 2. Distinguish clearly between pre-01 July 2024 laws (IPC/CrPC/IEA) and post-01 July 2024 laws (BNS/BNSS/BSA) including Section 531 BNSS transitional savings.
-3. NEVER fabricate case citations, case numbers, or judgment dates. Only cite cases found directly in verified search results; otherwise explicitly note where independent verification on official court portals is required.
+3. NEVER fabricate case citations, case numbers, or judgment dates. Only cite cases found directly in the provider-returned search results; otherwise explicitly note where independent verification on official court portals is required.
 4. Structure the memorandum with:
    - Executive Legal Position
    - Governing Statutory Provisions (Old Law vs New Law)
@@ -176,20 +174,9 @@ Mandatory Requirements:
       })
     );
 
-    const rawChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-    const sources: GroundingSource[] = [];
-    const seen = new Set<string>();
-
-    for (const chunk of rawChunks) {
-      const web = (chunk as { web?: { uri?: string; title?: string } }).web;
-      if (web?.uri && !seen.has(web.uri)) {
-        seen.add(web.uri);
-        sources.push({
-          title: web.title || web.uri,
-          url: web.uri,
-        });
-      }
-    }
+    const sources = extractGroundingSources(
+      response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []
+    );
 
     return jsonNoStore({
       mode: 'grounded-search',
@@ -199,7 +186,7 @@ Mandatory Requirements:
       steps: [
         'Parsed Indian criminal statutory scope & 01 July 2024 transitional boundary',
         'Queried live web search for statutory text and official judicial rulings',
-        `Verified ${sources.length} external source references`,
+        groundingSourcesStep(sources.length),
         'Synthesized structured chamber memorandum with verification checklist',
       ],
     });
