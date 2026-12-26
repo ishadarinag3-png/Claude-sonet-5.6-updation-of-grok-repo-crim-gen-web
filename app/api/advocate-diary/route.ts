@@ -42,15 +42,19 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
-  // Strictly block any attempt to persist confidential client notes to unencrypted localStorage
+  // Strictly block any attempt to persist confidential client notes to
+  // unencrypted localStorage. Flags pass through raw: the lib treats
+  // anything other than strict false as a confidential/persist
+  // declaration and anything other than strict true as non-synthetic,
+  // so truthy strings ('yes'/'false') fail closed instead of being
+  // dropped by `=== true` coercion in this route.
   const persistenceCheck = validateDiaryPersistenceRequest({
-    containsConfidentialClientData: body.containsConfidentialClientData === true,
-    persistToUnencryptedLocalStorage: body.persistToUnencryptedLocalStorage === true,
-    syntheticPracticeRecord: body.syntheticPracticeRecord === false ? false : true,
-    recordType:
-      body.recordType === 'client_note' || body.recordType === 'case_file_note'
-        ? body.recordType
-        : 'case_file_note',
+    containsConfidentialClientData: body.containsConfidentialClientData as boolean | undefined,
+    persistToUnencryptedLocalStorage: body.persistToUnencryptedLocalStorage as
+      | boolean
+      | undefined,
+    syntheticPracticeRecord: body.syntheticPracticeRecord as boolean | undefined,
+    recordType: body.recordType as 'client_note' | undefined,
   });
   if (!persistenceCheck.ok) {
     return NextResponse.json(
@@ -59,7 +63,14 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
-  const action = typeof body.action === 'string' ? body.action : 'create_matter';
+  // Absent action keeps the legacy create_matter default; a present
+  // non-string action is malformed and falls through to unsupported.
+  const action =
+    body.action === undefined
+      ? 'create_matter'
+      : typeof body.action === 'string'
+        ? body.action
+        : '';
 
   if (action === 'create_matter') {
     const result = createSyntheticDiaryMatter({
@@ -86,7 +97,7 @@ async function handlePOST(request: NextRequest) {
     const baseMatter = SEEDED_DIARY_MATTERS.find((m) => m.id === matterId);
     if (!baseMatter) {
       return NextResponse.json(
-        { ok: false, errors: [`Unknown seeded practice matterId "${matterId}".`] },
+        { ok: false, errors: [`Unknown seeded practice matterId "${matterId.slice(0, 80)}".`] },
         { status: 404, headers: NO_STORE_HEADERS }
       );
     }
@@ -112,7 +123,7 @@ async function handlePOST(request: NextRequest) {
     const baseMatter = SEEDED_DIARY_MATTERS.find((m) => m.id === matterId);
     if (!baseMatter) {
       return NextResponse.json(
-        { ok: false, errors: [`Unknown seeded practice matterId "${matterId}".`] },
+        { ok: false, errors: [`Unknown seeded practice matterId "${matterId.slice(0, 80)}".`] },
         { status: 404, headers: NO_STORE_HEADERS }
       );
     }
@@ -135,7 +146,7 @@ async function handlePOST(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { ok: false, errors: [`Unsupported diary action "${action}".`] },
+    { ok: false, errors: [`Unsupported diary action "${action.slice(0, 80)}".`] },
     { status: 400, headers: NO_STORE_HEADERS }
   );
 }

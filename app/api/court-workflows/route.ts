@@ -30,8 +30,8 @@ function parseLanguage(raw: unknown): WorkflowLanguageMode {
 
 async function handleGET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const workflowParam = searchParams.get('workflow')?.trim() || '';
-  const watchParam = searchParams.get('watch')?.trim() || '';
+  const workflowParam = (searchParams.get('workflow')?.trim() || '').slice(0, 120);
+  const watchParam = (searchParams.get('watch')?.trim() || '').slice(0, 200);
   const language = parseLanguage(searchParams.get('lang'));
 
   const defaultAlertEvaluations = DEFAULT_CITATION_ALERT_RULES.map((rule) =>
@@ -110,15 +110,15 @@ async function handlePOST(request: NextRequest) {
       recordType: (rawRule.recordType ?? body.recordType) as
         | OfflineStorageRecordType
         | undefined,
-      containsConfidentialClientData: Boolean(
-        rawRule.containsConfidentialClientData ?? body.containsConfidentialClientData
-      ),
-      containsConfidentialClientNotes: Boolean(
-        rawRule.containsConfidentialClientNotes ?? body.containsConfidentialClientNotes
-      ),
-      isEncrypted: Boolean(rawRule.isEncrypted ?? body.isEncrypted),
-      paidAiEnabled: Boolean(rawRule.paidAiEnabled ?? body.paidAiEnabled),
-      filingReady: Boolean(rawRule.filingReady ?? body.filingReady),
+      // Raw flag pass-through: Boolean('false') must not claim
+      // encryption, and truthy strings are malformed in the lib.
+      containsConfidentialClientData: (rawRule.containsConfidentialClientData ??
+        body.containsConfidentialClientData) as boolean | undefined,
+      containsConfidentialClientNotes: (rawRule.containsConfidentialClientNotes ??
+        body.containsConfidentialClientNotes) as boolean | undefined,
+      isEncrypted: (rawRule.isEncrypted ?? body.isEncrypted) as boolean | undefined,
+      paidAiEnabled: (rawRule.paidAiEnabled ?? body.paidAiEnabled) as boolean | undefined,
+      filingReady: (rawRule.filingReady ?? body.filingReady) as boolean | undefined,
     });
 
     if (!evaluation.ok) {
@@ -137,6 +137,12 @@ async function handlePOST(request: NextRequest) {
   if (action === 'compile_workflow') {
     const workflowId =
       typeof body.workflowId === 'string' ? body.workflowId : '';
+    if (Array.isArray(body.checkedStepIds) && body.checkedStepIds.length > 200) {
+      return NextResponse.json(
+        { ok: false, errors: ['checkedStepIds is bounded to 200 entries.'], policy: COURT_WORKFLOWS_ALERTS_POLICY },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
     const checkedStepIds = Array.isArray(body.checkedStepIds)
       ? body.checkedStepIds.filter((s): s is string => typeof s === 'string')
       : [];
@@ -146,11 +152,15 @@ async function handlePOST(request: NextRequest) {
       treatmentStatus:
         typeof body.treatmentStatus === 'string' ? body.treatmentStatus : undefined,
       recordType: body.recordType as OfflineStorageRecordType | undefined,
-      containsConfidentialClientData: Boolean(body.containsConfidentialClientData),
-      containsConfidentialClientNotes: Boolean(body.containsConfidentialClientNotes),
-      isEncrypted: Boolean(body.isEncrypted),
-      paidAiEnabled: Boolean(body.paidAiEnabled),
-      filingReady: Boolean(body.filingReady),
+      containsConfidentialClientData: body.containsConfidentialClientData as
+        | boolean
+        | undefined,
+      containsConfidentialClientNotes: body.containsConfidentialClientNotes as
+        | boolean
+        | undefined,
+      isEncrypted: body.isEncrypted as boolean | undefined,
+      paidAiEnabled: body.paidAiEnabled as boolean | undefined,
+      filingReady: body.filingReady as boolean | undefined,
     });
 
     if (!compiled.ok) {

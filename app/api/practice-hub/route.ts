@@ -23,17 +23,9 @@ const NO_STORE_HEADERS = {
 
 const VALID_LANGUAGES: readonly HubLanguageMode[] = ['en', 'pa', 'hi', 'bilingual', 'en-pa'];
 
-const VALID_RECORD_TYPES: readonly OfflineStorageRecordType[] = [
-  'public_bookmark',
-  'folder_id',
-  'ui_preference',
-  'client_note',
-  'case_file_note',
-];
-
 async function handleGET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const q = searchParams.get('q') ?? '';
+  const q = (searchParams.get('q') ?? '').slice(0, 200);
   const rawDomain = searchParams.get('domain') ?? 'all';
   const rawHub = searchParams.get('hub') ?? 'all';
   const rawLang = searchParams.get('lang') ?? 'bilingual';
@@ -45,7 +37,7 @@ async function handleGET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        error: 'Unsupported domain facet "' + rawDomain + '".',
+        error: 'Unsupported domain facet "' + rawDomain.slice(0, 80) + '".',
         policy: PRACTICE_HUB_POLICY,
       },
       { status: 422, headers: NO_STORE_HEADERS }
@@ -56,7 +48,7 @@ async function handleGET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        error: 'Unknown criminal-practice topic hub "' + rawHub + '".',
+        error: 'Unknown criminal-practice topic hub "' + rawHub.slice(0, 80) + '".',
         policy: PRACTICE_HUB_POLICY,
       },
       { status: 422, headers: NO_STORE_HEADERS }
@@ -114,6 +106,26 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
+  // Strict booleans only: truthy string flags are malformed, never
+  // silently treated as disabled.
+  for (const flag of [
+    'paidAiEnabled',
+    'paymentProcessingEnabled',
+    'filingReady',
+    'assertGoodLaw',
+  ] as const) {
+    if (body[flag] !== undefined && typeof body[flag] !== 'boolean') {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `${flag} must be a strict boolean when declared.`,
+          policy: PRACTICE_HUB_POLICY,
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
+  }
+
   if (body.paidAiEnabled === true) {
     return NextResponse.json(
       {
@@ -163,11 +175,11 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
-  const rawRecordType: OfflineStorageRecordType =
-    typeof body.recordType === 'string' &&
-    VALID_RECORD_TYPES.includes(body.recordType as OfflineStorageRecordType)
-      ? (body.recordType as OfflineStorageRecordType)
-      : 'ui_preference';
+  // Present-but-invalid recordType is refused downstream, not
+  // downgraded to ui_preference; absent keeps that default.
+  const rawRecordType = (body.recordType === undefined
+    ? 'ui_preference'
+    : body.recordType) as OfflineStorageRecordType;
 
   const language: HubLanguageMode =
     typeof body.language === 'string' && VALID_LANGUAGES.includes(body.language as HubLanguageMode)
@@ -182,12 +194,15 @@ async function handlePOST(request: NextRequest) {
       hubSlug,
       language,
       recordType: rawRecordType,
-      containsConfidentialClientData: Boolean(body.containsConfidentialClientData),
-      isEncrypted: Boolean(body.isEncrypted),
-      paidAiEnabled: body.paidAiEnabled === true,
-      paymentProcessingEnabled: body.paymentProcessingEnabled === true,
-      filingReady: body.filingReady === true,
-      assertGoodLaw: body.assertGoodLaw === true,
+      // Raw pass-through: Boolean('false') must not claim encryption.
+      containsConfidentialClientData: body.containsConfidentialClientData as
+        | boolean
+        | undefined,
+      isEncrypted: body.isEncrypted as boolean | undefined,
+      paidAiEnabled: body.paidAiEnabled as boolean | undefined,
+      paymentProcessingEnabled: body.paymentProcessingEnabled as boolean | undefined,
+      filingReady: body.filingReady as boolean | undefined,
+      assertGoodLaw: body.assertGoodLaw as boolean | undefined,
       treatmentStatus: typeof body.treatmentStatus === 'string' ? body.treatmentStatus : undefined,
     });
 
@@ -213,7 +228,13 @@ async function handlePOST(request: NextRequest) {
   }
 
   if (action === 'search') {
-    if (Boolean(body.containsConfidentialClientData) && !Boolean(body.isEncrypted)) {
+    // Anything other than strict false is a confidential declaration;
+    // only strict true counts as encrypted.
+    if (
+      body.containsConfidentialClientData !== undefined &&
+      body.containsConfidentialClientData !== false &&
+      body.isEncrypted !== true
+    ) {
       return NextResponse.json(
         {
           ok: false,
@@ -224,17 +245,30 @@ async function handlePOST(request: NextRequest) {
       );
     }
 
-    const q = typeof body.query === 'string' ? body.query : '';
-    const domain =
-      typeof body.domain === 'string' &&
-      (body.domain === 'all' || (PRACTICE_HUB_DOMAINS as readonly string[]).includes(body.domain))
-        ? (body.domain as PracticeHubDomain | 'all')
-        : 'all';
-    const hub =
-      typeof body.hub === 'string' &&
-      (body.hub === 'all' || (TOPIC_HUB_SLUGS as readonly string[]).includes(body.hub))
-        ? (body.hub as TopicHubSlug | 'all')
-        : 'all';
+    const q = typeof body.query === 'string' ? body.query.slice(0, 200) : '';
+    // Present-but-invalid facets are refused (as in GET), never
+    // silently widened to 'all'.
+    if (
+      (body.domain !== undefined &&
+        body.domain !== 'all' &&
+        !(PRACTICE_HUB_DOMAINS as readonly unknown[]).includes(body.domain)) ||
+      (body.hub !== undefined &&
+        body.hub !== 'all' &&
+        !(TOPIC_HUB_SLUGS as readonly unknown[]).includes(body.hub))
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Unsupported domain or topic-hub facet.',
+          policy: PRACTICE_HUB_POLICY,
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
+    const domain = (body.domain === undefined ? 'all' : body.domain) as
+      | PracticeHubDomain
+      | 'all';
+    const hub = (body.hub === undefined ? 'all' : body.hub) as TopicHubSlug | 'all';
 
     const search = searchCrossAcademy({ query: q, domain, hub, language });
     return NextResponse.json(
@@ -250,7 +284,8 @@ async function handlePOST(request: NextRequest) {
   return NextResponse.json(
     {
       ok: false,
-      error: 'Unsupported action "' + action + '". Use "search" or "compile_study_pack".',
+      error:
+        'Unsupported action "' + action.slice(0, 80) + '". Use "search" or "compile_study_pack".',
       policy: PRACTICE_HUB_POLICY,
     },
     { status: 422, headers: NO_STORE_HEADERS }

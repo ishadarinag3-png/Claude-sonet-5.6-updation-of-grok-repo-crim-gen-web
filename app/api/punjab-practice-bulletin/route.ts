@@ -90,7 +90,7 @@ async function handlePOST(request: Request) {
     if (oversized) return oversized;
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'], filingReady: false },
-      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 

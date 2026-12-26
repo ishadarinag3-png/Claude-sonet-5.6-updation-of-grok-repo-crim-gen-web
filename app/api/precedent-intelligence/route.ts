@@ -18,9 +18,9 @@ async function handleGET(request: Request) {
     );
   }
   const { searchParams } = new URL(request.url);
-  const caseId = searchParams.get('caseId') ?? undefined;
-  const relationshipType = searchParams.get('relationshipType') ?? undefined;
-  const derivedStatus = searchParams.get('derivedStatus') ?? undefined;
+  const caseId = searchParams.get('caseId')?.slice(0, 200) ?? undefined;
+  const relationshipType = searchParams.get('relationshipType')?.slice(0, 80) ?? undefined;
+  const derivedStatus = searchParams.get('derivedStatus')?.slice(0, 80) ?? undefined;
 
   const result = queryPrecedentIntelligence({
     caseId,
@@ -77,9 +77,15 @@ async function handlePOST(request: Request) {
     if (oversized) return oversized;
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'] },
-      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
+
+  // Owner authorisation precedes validation: an anonymous caller must
+  // not probe submission-validation detail (errors / derived-status
+  // preview / storage policy) for this owner-only staging route.
+  try { await requireSoleOwner(request); }
+  catch (error) { return ownerAuthorizationError(error); }
 
   const validation = validatePrecedentRelationshipSubmission(body);
   if (!validation.ok) {
@@ -93,8 +99,6 @@ async function handlePOST(request: Request) {
     );
   }
 
-  try { await requireSoleOwner(request); }
-  catch (error) { return ownerAuthorizationError(error); }
   return NextResponse.json(
     {
       ok: true,

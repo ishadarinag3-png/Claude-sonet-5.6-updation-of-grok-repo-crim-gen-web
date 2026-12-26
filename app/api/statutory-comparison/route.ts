@@ -82,18 +82,23 @@ async function handlePOST(request: NextRequest) {
   }
 
   const correspondence = typeof body.correspondence === 'string' ? body.correspondence : '';
-  const editorialStage =
-    body.editorialStage === 'draft' ||
-    body.editorialStage === 'legal_review' ||
-    body.editorialStage === 'verified'
-      ? (body.editorialStage as EditorialStage)
-      : 'draft';
-  const previousStage =
-    body.previousStage === 'draft' ||
-    body.previousStage === 'legal_review' ||
-    body.previousStage === 'verified'
-      ? (body.previousStage as EditorialStage)
-      : undefined;
+  // Present-but-invalid stage declarations (including case variants
+  // like 'Verified') are refused, never downgraded to a draft
+  // submission that skips the owner gate; absent keeps draft default.
+  const VALID_STAGES: readonly unknown[] = ['draft', 'legal_review', 'verified'];
+  if (
+    (body.editorialStage !== undefined && !VALID_STAGES.includes(body.editorialStage)) ||
+    (body.previousStage !== undefined && !VALID_STAGES.includes(body.previousStage))
+  ) {
+    return NextResponse.json(
+      { ok: false, errors: ['Invalid editorial stage declaration.'] },
+      { status: 422, headers: NO_STORE_HEADERS }
+    );
+  }
+  const editorialStage = (body.editorialStage === undefined
+    ? 'draft'
+    : body.editorialStage) as EditorialStage;
+  const previousStage = body.previousStage as EditorialStage | undefined;
 
   const isTransition = editorialStage !== 'draft' || previousStage !== undefined;
   if (isTransition) {
