@@ -445,7 +445,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Criminal liability in road collisions turns on culpable rashness or gross negligence, not mere error of judgment or high speed alone. Distinguish Sec. 281 BNS (rash driving), Sec. 125(a)/(b) BNS (hurt/grievous hurt endangering life), and Sec. 106(1) BNS (causing death by negligence). Always check the current Official Gazette notification status of Sec. 106(2) BNS before advising on hit-and-run charges.',
     summaryPa:
       'ਸੜਕ ਹਾਦਸੇ ਵਿੱਚ ਫ਼ੌਜਦਾਰੀ ਜ਼ਿੰਮੇਵਾਰੀ ਸਿਰਫ਼ ਤੇਜ਼ ਰਫ਼ਤਾਰ ਨਾਲ ਨਹੀਂ ਸਗੋਂ ਘੋਰ ਲਾਪਰਵਾਹੀ ਸਾਬਤ ਕਰਨ ਨਾਲ ਬਣਦੀ ਹੈ. ਧਾਰਾ 281, 125(a)/(b) ਅਤੇ 106(1) ਬੀ.ਐਨ.ਐਸ. ਵਿਚਕਾਰ ਫ਼ਰਕ ਸਮਝੋ ਅਤੇ ਧਾਰਾ 106(2) ਦੇ ਲਾਗੂ ਹੋਣ ਦੀ ਸੂਚਨਾ (VERIFICATION PENDING) ਜ਼ਰੂਰ ਜਾਂਚੋ.',
-    summaryHi: "सही मूल अधिनियम का चयन करना: घटना की तारीख (1 जुलाई 2024 से पूर्व बनाम 1 जुलाई 2024 या उसके बाद) के आधार पर यह तय करना कि मामले में IPC, 1860 लागू होगी या BNS, 2023। [Press Release: Press Information Bureau]",
+    summaryHi: "सही मूल अधिनियम का चयन करना: घटना की तारीख (1 जुलाई 2024 से पूर्व बनाम 1 जुलाई 2024 या उसके बाद) के आधार पर यह तय करना कि मामले में IPC, 1860 लागू होगी या BNS, 2023।",
     hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG02-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'For collisions prior to 01-07-2024, IPC sections continue to apply under the saving framework; for post-01-07-2024 collisions, verify whether the police invoked Sec. 106(2) prematurely despite pending commencement notification.',
@@ -509,7 +509,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'On the MACT track, claimants choose between fault-based compensation (Sec. 166 MV Act), fixed no-fault compensation (Sec. 164 MV Act), or the statutory hit-and-run solatium scheme (Sec. 161 MV Act). Under Sec. 159 MV Act, the Investigating Officer files a Detailed Accident Report (DAR) with verified vehicle, licence, and policy records, which the Tribunal may treat as a claim petition.',
     summaryPa:
       'ਐਮ.ਏ.ਸੀ.ਟੀ. ਟਰੈਕ ਉੱਤੇ ਦਾਅਵੇਦਾਰ ਧਾਰਾ 166 (ਕਸੂਰ-ਅਧਾਰਤ ਮੁਆਵਜ਼ਾ), ਧਾਰਾ 164 (ਨਿਸ਼ਚਿਤ ਮੁਆਵਜ਼ਾ) ਜਾਂ ਧਾਰਾ 161 (ਹਿੱਟ-ਐਂਡ-ਰਨ ਸਕੀਮ) ਵਿੱਚੋਂ ਢੁੱਕਵਾਂ ਰਾਹ ਚੁਣਦੇ ਹਨ. ਧਾਰਾ 159 ਹੇਠ ਪੁਲਿਸ ਵੱਲੋਂ ਦਾਇਰ ਡੀ.ਏ.ਆਰ. (DAR) ਨੂੰ ਟ੍ਰਿਬਿਊਨਲ ਕਲੇਮ ਪਟੀਸ਼ਨ ਵਜੋਂ ਲੈ ਸਕਦਾ ਹੈ.',
-    summaryHi: "FAR–IAR–DAR समय-श्रृंखला समझना: मोटर वाहन अधिनियम, 1988 (संशोधित 2019) और केंद्रीय मोटर वाहन नियम, 1989 के नियम 150A (अनुलग्नक XIII) के अंतर्गत 48 घंटे, 30 दिन, 50 दिन, 60 दिन और 90 दिन की चरणबद्ध रिपोर्टिंग प्रणाली को लागू करना। [cdnbbsr.s3waas.gov.in]",
+    summaryHi: "FAR–IAR–DAR समय-श्रृंखला समझना: मोटर वाहन अधिनियम, 1988 (संशोधित 2019) और केंद्रीय मोटर वाहन नियम, 1989 के नियम 150A (अनुलग्नक XIII) के अंतर्गत 48 घंटे, 30 दिन, 50 दिन, 60 दिन और 90 दिन की चरणबद्ध रिपोर्टिंग प्रणाली को लागू करना।",
     hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG03-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Verify limitation periods under post-2019 Sec. 166(3) MV Act (six months from occurrence — verify current judicial orders on condonation/applicability: VERIFICATION PENDING) and ensure all necessary parties (driver, registered owner, insurer) are properly impleaded.',
