@@ -341,6 +341,16 @@ export class SessionRevocationService {
   }
 
   /**
+   * Global watermark, or null when none is recorded. Refused (503) for
+   * a store without global support rather than reporting "none", so a
+   * global-incident check can never silently pass on a per-uid store.
+   */
+  async getGlobalWatermark(): Promise<Readonly<SessionRevocationWatermarkResult>> {
+    const revokedBeforeSeconds = await this.readGlobalWatermark();
+    return Object.freeze({ revokedBeforeSeconds });
+  }
+
+  /**
    * Required revocation + freshness check. Returns only on a real
    * pass; revoked/stale/malformed sessions throw SessionRevokedError
    * (401) and any inability to check throws
