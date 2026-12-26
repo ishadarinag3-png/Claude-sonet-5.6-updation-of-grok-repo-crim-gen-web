@@ -16,20 +16,20 @@
 
 | Subsystem | Status | Verified Implementation / Evidence |
 |---|---|---|
-| Frontend routes & layouts | **Verified** | App Router: `/`, `/judgments`, `/judgments/[slug]`, `/courses/[courseSlug]/[lessonSlug]`, `/notebook`, `/admin` |
-| Backend services (API routes) | **Verified** | 5 server-side Next.js routes under `/app/api/ai/*` (`tutor`, `deep-research`, `semantic-search`, `analyze-doc`, `diagram-layers`) |
-| Database schema & rules | **Verified** | Dedicated Firestore DB `ai-studio-c194453a-9f2e-4abf-80c2-d86a48ee2b34`, `firebase-blueprint.json`, deployed `firestore.rules` (0 ESLint errors) |
+| Frontend routes & layouts | **Partial** | App Router page routes under `app/` (38 `page.tsx` at 2026-12-27 audit); core/permanent subset in §4, additional practice/workspace routes exist and are not all listed there |
+| Backend services (API routes) | **Partial** | 43 `route.ts` handlers under `app/api/` at 2026-12-27 audit, incl. 5 under `app/api/ai/` (`tutor`, `deep-research`, `semantic-search`, `analyze-doc`, `diagram-layers`), `app/api/health/route.ts` and `app/api/release-readiness/route.ts` |
+| Database schema & rules | **Verified** | Dedicated Firestore DB `ai-studio-c194453a-9f2e-4abf-80c2-d86a48ee2b34`, `firebase-blueprint.json`, `firestore.rules` tracked in Git but **undeployed** (emulator proof + Babbu decision pending; ESLint does not validate rules semantics) |
 | Content management system | **Partial** | Owner Admin Studio (`/admin`) supports Judgment publish/delete, Roadmap stage override, and Corrections review; full Modules 5–10 CMS workflow planned for later phases |
 | Authentication | **Verified** | Firebase Auth with Google Sign-In (`signInWithPopup`) and email verification gate |
 | Authorisation | **Verified** | Sole-Owner RBAC (`BabbuShergill73@gmail.com` + `/admins/{uid}`) enforced in both UI and `firestore.rules` |
 | Object storage | **Partial** | `storageBucket` (`intelligent-cosine-kghtt.firebasestorage.app`) configured in Firebase config; direct PDF upload pipeline & Storage Rules pending dedicated Phase |
 | Private downloads | **Missing** | Not yet implemented (offline/private licensed PDF downloads planned under M18/M20) |
-| Search | **Verified** | Local multilingual keyword filtering + server-side semantic search (`/app/api/ai/semantic-search` via `gemini-embedding-2`) |
+| Search | **Partial** | Local multilingual keyword filtering + server-side semantic search (`app/api/ai/semantic-search/route.ts`); external AI OFF by default (`CLPA_EXTERNAL_AI_ENABLED`), kill switch `CLPA_KILL_SEARCH` |
 | Scheduled jobs | **Missing** | Not implemented (daily official court feed ingestion belongs to a later authorized phase under M12) |
-| External integrations | **Verified** | Server-side `@google/genai` (free-tier defaults: `gemini-4-hydrogen`, `gemini-3.5-flash-lite`, `gemini-embedding-2`) |
+| External integrations | **Partial** | Server-side `@google/genai` code present but external AI OFF by default (`CLPA_EXTERNAL_AI_ENABLED`, kill switch `CLPA_KILL_EXTERNAL_AI`); payments likewise OFF (`CLPA_PAYMENTS_ENABLED`, `CLPA_KILL_PAYMENTS`, uploads `CLPA_KILL_UPLOADS`) |
 | Application dependencies | **Verified** | Locked in `bun.lock` & `package.json`; audited via `bun audit` (0 high/critical issues in runtime dependencies) |
 | Deployment infrastructure | **Partial** | Managed AI Studio dev/preview Cloud Run environment; production custom-domain deployment intentionally blocked pending Owner sign-off (A01.02) |
-| Testing infrastructure | **Verified** | Automated unit tests (`tests/unit/*`, 10 passing), live HTTP smoke tests (`tests/integration/*`, 5 passing), strict `tsc`, `eslint`, and `next build` |
+| Testing infrastructure | **Partial** | Unit tests under `tests/unit/`, HTTP smoke tests under `tests/integration/`, security tests via `bun run test:security`, `bun run typecheck`, `bun run lint`, `bun run build`; counts/pass state come from the latest verification report, not this table (Phase 01 counts of 10 unit / 5 smoke are historical) |
 
 ## 3. Project Isolation Architecture (P01.05)
 Criminal Law Practice Academy is strictly isolated from any Civil Law Practice Academy:
@@ -47,7 +47,9 @@ Criminal Law Practice Academy is strictly isolated from any Civil Law Practice A
 | `/courses/[courseSlug]/[lessonSlug]` | Practical lesson, checklists, bare-act refs, MCQs | Public (Published only) | Stable slugs tied to canonical `course-mXX` / `mXX-lXX` IDs |
 | `/notebook` | Student private notes, bookmarks, canonical progress | Authenticated User | Isolated strictly to `users/{uid}/*` |
 | `/admin` | Sole-Owner editorial studio | Verified Sole Owner | Strictly guarded in UI and `firestore.rules` |
-| `/api/ai/*` | Server-side Gemini endpoints | Server Runtime | Server-only secrets; Zod input validation |
+| `/api/ai/*` | Server-side Gemini endpoints | Server Runtime | Server-only secrets; external AI OFF by default; kill-switch gated |
+| `/api/health` | Public liveness/readiness probe (`200` serving-ready / `503` unsafe config, coarse posture only) | Public | Never expose secrets/env values; `200` is not commercial-readiness or launch approval |
+| `/api/release-readiness` | Gated readiness-dossier surface | Gated | Not a liveness probe; do not use for uptime checks |
 
 ### Redirect & Migration Continuity Policy
 - No legacy routes currently require HTTP redirects.
