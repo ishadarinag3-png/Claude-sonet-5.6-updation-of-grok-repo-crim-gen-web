@@ -247,5 +247,11 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
 
 // Observability wiring: request ID + coarse completion log, provider OFF.
 export async function POST(req: NextRequest) {
+  if (req.method !== 'POST') {
+    return jsonNoStore(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { Allow: 'POST' } }
+    );
+  }
   return withApiObservability(req, () => handlePOST(req));
 }
