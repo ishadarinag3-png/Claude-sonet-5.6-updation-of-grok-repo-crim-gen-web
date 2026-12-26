@@ -18,7 +18,12 @@ export interface RouteQuotaConfig {
   windowMs: number;
   maxConcurrentPerUser: number;
   timeoutMs: number;
+  exemptFromDailyCap?: boolean;
 }
+
+/** Held in process memory: each server instance counts separately and a restart resets it. */
+export const AI_DAILY_REQUEST_CAP = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class AiGuardError extends Error {
   readonly status: number;
@@ -264,7 +269,10 @@ export interface QuotaLease {
 
 export function acquireAiQuotaLease(
   caller: { uid: string; ip: string },
-  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
+  config: Pick<
+    RouteQuotaConfig,
+    'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser' | 'exemptFromDailyCap'
+  >,
   nowMs = Date.now()
 ): QuotaLease {
   const concKey = `${config.routeKey}:conc:${caller.uid}`;
@@ -304,6 +312,17 @@ export function acquireAiQuotaLease(
         `Network rate limit reached for this AI tool. Please wait ${ipCheck.retryAfterSeconds}s.`,
         429,
         ipCheck.retryAfterSeconds
+      );
+    }
+  }
+
+  if (!config.exemptFromDailyCap) {
+    const daily = pruneAndCheckBucket(`daily:uid:${caller.uid}`, AI_DAILY_REQUEST_CAP, DAY_MS, nowMs);
+    if (!daily.allowed) {
+      throw new AiGuardError(
+        `Daily limit of ${AI_DAILY_REQUEST_CAP} AI requests reached. Please try again later.`,
+        429,
+        daily.retryAfterSeconds
       );
     }
   }

@@ -24,6 +24,7 @@ const DEEP_RESEARCH_START_QUOTA = {
 
 const DEEP_RESEARCH_POLL_QUOTA = {
   routeKey: 'ai:deep-research:poll',
+  exemptFromDailyCap: true,
   maxRequestsPerWindow: 30,
   windowMs: 60_000,
   maxConcurrentPerUser: 2,
