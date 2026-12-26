@@ -738,6 +738,23 @@ export interface UiStrings {
     inspectFirstHint: string;
     basisLabel: string;
   };
+  // Public court status desk (judgments portal + daily judgments) chrome
+  // only: health/mode badges, stat labels, filter-archive link. Adapter
+  // record data (courtName, jurisdiction, directSearchLabel,
+  // neverAssumeEmptyNotice, lastAttemptAt) stays as authored in
+  // lib/phase08/court-adapter-constants / Firestore. PA/HI are drafts for
+  // Sim review (not approved). {status} is substituted by the client.
+  publicCourtStatus: {
+    connectorHealthy: string;
+    circuitOpen: string;
+    healthLabel: string;
+    manualLinkDesk: string;
+    manifestStaging: string;
+    officialFeed: string;
+    reviewedPublished: string;
+    lastCheck: string;
+    filterArchive: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1488,6 +1505,17 @@ const EN_STRINGS: UiStrings = {
     inspectFirstHint:
       'Inspect a recognized citation format before recording manual checks.',
     basisLabel: 'Basis: {basis}',
+  },
+  publicCourtStatus: {
+    connectorHealthy: 'Connector Healthy',
+    circuitOpen: 'Circuit Open (Paused)',
+    healthLabel: 'Health: {status}',
+    manualLinkDesk: 'Manual Link Desk',
+    manifestStaging: 'Manifest Staging',
+    officialFeed: 'Official Feed',
+    reviewedPublished: 'Reviewed Published',
+    lastCheck: 'Last Check',
+    filterArchive: 'Filter Archive →',
   },
 };
 
@@ -2250,6 +2278,20 @@ const PA_STRINGS: UiStrings = {
       'ਹੱਥੀਂ ਜਾਂਚਾਂ ਦਰਜ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪਛਾਣਿਆ ਹਵਾਲਾ ਫਾਰਮੈਟ ਜਾਂਚੋ।',
     basisLabel: 'ਅਧਾਰ: {basis}',
   },
+  // TODO(Sim review): PA public-court-status draft translations,
+  // infra-i18n-residual8 2026-12-26. Not approved; adapter record
+  // data unchanged.
+  publicCourtStatus: {
+    connectorHealthy: 'ਕਨੈਕਟਰ ਸਿਹਤਮੰਦ',
+    circuitOpen: 'ਸਰਕਟ ਖੁੱਲ੍ਹਾ (ਰੁਕਿਆ ਹੋਇਆ)',
+    healthLabel: 'ਸਿਹਤ: {status}',
+    manualLinkDesk: 'ਹੱਥੀਂ ਲਿੰਕ ਡੈਸਕ',
+    manifestStaging: 'ਮੈਨੀਫੈਸਟ ਸਟੇਜਿੰਗ',
+    officialFeed: 'ਅਧਿਕਾਰਤ ਫੀਡ',
+    reviewedPublished: 'ਸਮੀਖਿਆ ਕੀਤੇ ਪ੍ਰਕਾਸ਼ਿਤ',
+    lastCheck: 'ਆਖਰੀ ਜਾਂਚ',
+    filterArchive: 'ਆਰਕਾਈਵ ਫਿਲਟਰ ਕਰੋ →',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -3010,6 +3052,20 @@ const HI_STRINGS: UiStrings = {
     inspectFirstHint:
       'मैनुअल जाँच दर्ज करने से पहले पहचाना गया उद्धरण प्रारूप जाँचें।',
     basisLabel: 'आधार: {basis}',
+  },
+  // TODO(Sim review): HI public-court-status draft translations,
+  // infra-i18n-residual8 2026-12-26. Not approved; adapter record
+  // data unchanged.
+  publicCourtStatus: {
+    connectorHealthy: 'कनेक्टर स्वस्थ',
+    circuitOpen: 'सर्किट खुला (रुका हुआ)',
+    healthLabel: 'स्वास्थ्य: {status}',
+    manualLinkDesk: 'मैनुअल लिंक डेस्क',
+    manifestStaging: 'मैनिफेस्ट स्टेजिंग',
+    officialFeed: 'आधिकारिक फ़ीड',
+    reviewedPublished: 'समीक्षित प्रकाशित',
+    lastCheck: 'अंतिम जाँच',
+    filterArchive: 'अभिलेख फ़िल्टर करें →',
   },
 };
 
