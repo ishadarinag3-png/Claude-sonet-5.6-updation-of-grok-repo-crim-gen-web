@@ -53,7 +53,9 @@ import type { OpsHealth } from './ops-health.server';
  * integration point) and the corpus reconciliation manifest
  * verifier failures (lib/corpus-reconciliation.server.ts; likewise
  * no alert call site yet, so its builder below is the integration
- * point).
+ * point) and the RAG provenance binding rejections
+ * (lib/rag-provenance.server.ts; likewise no alert call site yet, so
+ * its builder below is the integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -91,6 +93,7 @@ export type AlertSignalType =
   | 'billing_coordinator_failure'
   | 'billing_state_failure'
   | 'corpus_reconciliation_failure'
+  | 'rag_provenance_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -168,6 +171,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'billing_coordinator_failure',
   'billing_state_failure',
   'corpus_reconciliation_failure',
+  'rag_provenance_failure',
   'health_degradation',
   'generic',
 ];
@@ -190,6 +194,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   billing_coordinator_failure: 'warning',
   billing_state_failure: 'warning',
   corpus_reconciliation_failure: 'warning',
+  rag_provenance_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -3534,6 +3539,200 @@ export async function alertOnCorpusReconciliationFailure(
   try {
     return await dispatchOpsAlert(
       buildCorpusReconciliationFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * RAG provenance failure reason codes: the ProvenanceReasonCode
+ * vocabulary lib/rag-provenance.server.ts returns in its counts-only
+ * result (global `reasons` plus per-chunk `reasons`; the verifier
+ * throws nothing, every breach is a coded rejection). Only these
+ * allowlisted codes and their counts may reach an alert — never a
+ * case/chunk id, canonical hash, chunk-offset detail or judgment
+ * text. Unknown runtime codes bucket as UNCLASSIFIED and are never
+ * echoed; normal statuses/levels are deliberately not allowlisted,
+ * so they can never be echoed as failures. Level D / quarantined
+ * material reaching retrieval, a canonical hash that does not match
+ * the frozen manifest, and identity violations — a chunk claiming a
+ * case id absent from the frozen manifest, a claimed authentication
+ * level differing from the manifest (badge-upgrade risk), a
+ * duplicate manifest case id, a manifest failing freeze/structural
+ * verification (the trust anchor itself is broken) and a provider
+ * not declared OFF — are critical: each is a possible quarantine,
+ * integrity or publication-boundary breach an operator must see. The
+ * remaining malformed-input style codes (invalid/empty input,
+ * malformed or duplicate chunks, offset mismatch, chunk-count
+ * excess) are the fail-closed verifier working and are warning,
+ * cooldown-deduped. Alerting publishes, binds, quarantines and
+ * clears nothing: Gate 0 stays open, Level A stays 0 and no
+ * official-verified badge is granted.
+ */
+export type RagProvenanceFailureReasonCode =
+  | 'INVALID_INPUT'
+  | 'PROVIDER_NOT_OFF'
+  | 'MANIFEST_INVALID'
+  | 'DUPLICATE_MANIFEST_CASE_ID'
+  | 'EMPTY_RETRIEVAL'
+  | 'MALFORMED_CHUNK'
+  | 'DUPLICATE_CHUNK_ID'
+  | 'UNKNOWN_CASE_ID'
+  | 'LEVEL_MISMATCH'
+  | 'LEVEL_D_OR_QUARANTINED'
+  | 'CANONICAL_HASH_MISMATCH'
+  | 'CHUNK_OFFSET_MISMATCH'
+  | 'CHUNK_COUNT_EXCEEDED'
+  | 'UNCLASSIFIED';
+
+const RAG_PROVENANCE_REASON_CODES: readonly RagProvenanceFailureReasonCode[] =
+  [
+    'INVALID_INPUT',
+    'PROVIDER_NOT_OFF',
+    'MANIFEST_INVALID',
+    'DUPLICATE_MANIFEST_CASE_ID',
+    'EMPTY_RETRIEVAL',
+    'MALFORMED_CHUNK',
+    'DUPLICATE_CHUNK_ID',
+    'UNKNOWN_CASE_ID',
+    'LEVEL_MISMATCH',
+    'LEVEL_D_OR_QUARANTINED',
+    'CANONICAL_HASH_MISMATCH',
+    'CHUNK_OFFSET_MISMATCH',
+    'CHUNK_COUNT_EXCEEDED',
+    'UNCLASSIFIED',
+  ];
+
+const RAG_PROVENANCE_CRITICAL_CODES: ReadonlySet<RagProvenanceFailureReasonCode> =
+  new Set([
+    'PROVIDER_NOT_OFF',
+    'MANIFEST_INVALID',
+    'DUPLICATE_MANIFEST_CASE_ID',
+    'UNKNOWN_CASE_ID',
+    'LEVEL_MISMATCH',
+    'LEVEL_D_OR_QUARANTINED',
+    'CANONICAL_HASH_MISMATCH',
+  ]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const RAG_PROVENANCE_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw provenance reason code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed an id or hash) buckets as UNCLASSIFIED and is
+ * never returned or echoed.
+ */
+export function classifyRagProvenanceFailureCode(
+  raw: unknown
+): RagProvenanceFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (RAG_PROVENANCE_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as RagProvenanceFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface RagProvenanceFailureInput {
+  /** Coarse call-site label, e.g. 'verify-retrieval'. */
+  operation?: string;
+  /** Verifier reason codes only; ids/hashes must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Counted verifier failures, if any: only each allowlisted `code`
+   * and its sanitised count are extracted — never an id or hash.
+   * A non-positive/non-integer count counts once; counts are capped
+   * per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildRagProvenanceFailureAlert(
+  input: RagProvenanceFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'rag-provenance');
+  const reasonCounts: Partial<
+    Record<RagProvenanceFailureReasonCode, number>
+  > = {};
+  let totalRejections = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyRagProvenanceFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, RAG_PROVENANCE_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalRejections += n;
+    if (RAG_PROVENANCE_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the verifier.
+  const primary =
+    RAG_PROVENANCE_REASON_CODES.find(
+      (code) => RAG_PROVENANCE_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    RAG_PROVENANCE_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'rag_provenance_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `RAG provenance failure (${primary}) during ${operation}: ${totalRejections} reason(s); provenance semantics unchanged, nothing published, bound, quarantined or cleared by alerting, Gate 0 stays open, Level A stays 0, no official-verified badge granted.`,
+    dedupeKey: `rag-provenance:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * RAG provenance failure call site (future retrieval/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the verifier result the caller returns is identical
+ * whether or not alerting succeeds, and alerting can never publish
+ * or bind a chunk, clear quarantine, close Gate 0 or grant a
+ * Level A badge.
+ */
+export async function alertOnRagProvenanceFailure(
+  input: RagProvenanceFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildRagProvenanceFailureAlert(input),
       dispatcher
     );
   } catch {
