@@ -41,6 +41,16 @@ import {
  *    record yet). A future owner-approved durable adapter plugs in by
  *    implementing RenewalTickCheckpointStore with durable: true.
  *
+ * Production fail-closed on declarations: an env object omitting
+ * NODE_ENV (e.g. env:{}) resolves against process.env — it never
+ * masks a production process — malformed env/options/state/batch/
+ * policy declarations refuse, the checkpoint store's kind must be
+ * allowlisted with a boolean durable consistent with it in every
+ * environment (a truthy-string durable on an in-memory store does not
+ * pass production), store/audit declarations are snapshotted once per
+ * tick, an undefined checkpoint read and a non-boolean
+ * compareAndSwap result are store failures, never a commit.
+ *
  * Fail closed, no partial success claim: the scheduler's new state is
  * released to the caller ONLY when both the audit write and the
  * checkpoint CAS succeed (`committed`). Audit-sink failure, CAS
@@ -188,6 +198,7 @@ export class InMemoryRenewalTickCheckpointStore implements RenewalTickCheckpoint
 export type RenewalTickOutcome = 'committed' | 'replayed' | 'not-committed';
 
 export type RenewalTickRefusalReason =
+  | 'invalid-input'
   | 'live-mode-refused'
   | 'unknown-mode'
   | 'invalid-window'
@@ -197,7 +208,8 @@ export type RenewalTickRefusalReason =
   | 'checkpoint-store-failed'
   | 'audit-sink-failed'
   | 'checkpoint-conflict'
-  | 'scheduler-refused';
+  | 'scheduler-refused'
+  | 'scheduler-failed';
 
 export interface RenewalTickOptions {
   /** Explicit evaluation instant inside the window; never read from a clock. */
@@ -266,12 +278,27 @@ export function renewalTickIdempotencyKey(
   window: RenewalTickWindow,
   mode: RenewalTickMode
 ): string {
+  if (mode !== 'dry-run' && mode !== 'sandbox') {
+    throw new TypeError("renewal tick mode must be 'dry-run' or 'sandbox'; failing closed");
+  }
+  if (
+    !isRecord(window) ||
+    typeof window.start !== 'string' ||
+    typeof window.end !== 'string' ||
+    Number.isNaN(Date.parse(window.start)) ||
+    Number.isNaN(Date.parse(window.end))
+  ) {
+    throw new TypeError('renewal tick window must carry ISO start/end instants; failing closed');
+  }
   const start = new Date(window.start).toISOString();
   const end = new Date(window.end).toISOString();
   return sha256(`clpa-renewal-tick:v1\n${mode}\n${start}\n${end}`);
 }
 
 export function renewalTickCheckpointKey(idempotencyKey: string): string {
+  if (typeof idempotencyKey !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencyKey)) {
+    throw new TypeError('renewal tick idempotency key must be a SHA-256 hex digest; failing closed');
+  }
   return `renewal-tick:v${RENEWAL_TICK_CHECKPOINT_SCHEMA_VERSION}:${idempotencyKey}`;
 }
 
@@ -344,7 +371,23 @@ function parseSummary(value: unknown): RenewalSchedulerSummary | null {
   ) {
     return null;
   }
-  return value as unknown as RenewalSchedulerSummary;
+  // Snapshot the validated fields; never hand back the raw stored
+  // object, whose getters/properties could change after validation.
+  return {
+    runKey: value.runKey,
+    total: value.total,
+    applied: value.applied,
+    replays: value.replays,
+    refused: value.refused,
+    partial: value.partial,
+    byAction: { ...value.byAction },
+    byRefusalReason: { ...value.byRefusalReason },
+    nextRunAt: value.nextRunAt,
+    dryRun: true,
+    chargeAttempted: false,
+    provider: 'off',
+    live: false,
+  } as RenewalSchedulerSummary;
 }
 
 /**
@@ -373,8 +416,10 @@ function parseCheckpointEnvelope(
   if (raw.windowStart !== expected.window.start || raw.windowEnd !== expected.window.end) {
     return null;
   }
-  if (typeof raw.savedAt !== 'string' || Number.isNaN(Date.parse(raw.savedAt))) return null;
-  if (typeof raw.checksum !== 'string' || !/^[0-9a-f]{64}$/.test(raw.checksum)) return null;
+  const savedAt = raw.savedAt;
+  const checksum = raw.checksum;
+  if (typeof savedAt !== 'string' || Number.isNaN(Date.parse(savedAt))) return null;
+  if (typeof checksum !== 'string' || !/^[0-9a-f]{64}$/.test(checksum)) return null;
   const summary = parseSummary(raw.summary);
   if (!summary) return null;
   const fields: Omit<RenewalTickCheckpointEnvelope, 'checksum'> = {
@@ -383,7 +428,7 @@ function parseCheckpointEnvelope(
     idempotencyKey: expected.idempotencyKey,
     windowStart: expected.window.start,
     windowEnd: expected.window.end,
-    savedAt: raw.savedAt,
+    savedAt,
     mode: expected.mode,
     sandboxOnly: true,
     live: false,
@@ -391,8 +436,8 @@ function parseCheckpointEnvelope(
     provider: 'off',
     summary,
   };
-  if (envelopeChecksum(fields) !== raw.checksum) return null;
-  return { ...fields, checksum: raw.checksum };
+  if (envelopeChecksum(fields) !== checksum) return null;
+  return { ...fields, checksum };
 }
 
 function resultBase(
@@ -432,6 +477,48 @@ function notCommitted(
 }
 
 /**
+ * Run one dry-run renewal scheduler tick/**
+ * Effective NODE_ENV fail-closed: a malformed env declaration refuses
+ * (null) instead of masking process.env, and an env object omitting
+ * NODE_ENV (or declaring it undefined, e.g. env:{}) resolves against
+ * process.env — never as non-production.
+ */
+function effectiveNodeEnv(
+  declared: Record<string, string | undefined> | undefined
+): string | undefined | null {
+  if (declared === undefined) return process.env.NODE_ENV;
+  if (!isRecord(declared)) return null;
+  const nodeEnv = declared.NODE_ENV;
+  if (nodeEnv !== undefined && typeof nodeEnv !== 'string') return null;
+  return nodeEnv ?? process.env.NODE_ENV;
+}
+
+const POLICY_OVERRIDE_BOUNDS = {
+  trialDays: 90,
+  pastDueGraceDays: 90,
+  maxExtraOrgSeats: 500,
+} as const;
+
+/**
+ * Policy overrides pass through untouched, but a malformed declaration
+ * (non-record, unknown flag such as ownerApproved, non-integer or
+ * out-of-bounds value) refuses instead of silently reverting to
+ * preview defaults inside the planner.
+ */
+function policyOverridesValid(overrides: LifecyclePolicyOverrides | undefined): boolean {
+  if (overrides === undefined) return true;
+  if (!isRecord(overrides)) return false;
+  for (const [key, value] of Object.entries(overrides)) {
+    const max = POLICY_OVERRIDE_BOUNDS[key as keyof typeof POLICY_OVERRIDE_BOUNDS];
+    if (max === undefined) return false;
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0 || value > max)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Run one dry-run renewal scheduler tick with audit + CAS checkpoint.
  * Never throws for operational failures: every failure path returns
  * `not-committed` with the input state. See module doc for semantics.
@@ -441,21 +528,43 @@ export async function runRenewalSchedulerTick(
   batch: readonly SandboxRenewalSubscription[],
   options: RenewalTickOptions
 ): Promise<RenewalTickResult> {
-  const mode = options.mode ?? 'dry-run';
+  if (!isRecord(options)) {
+    return notCommitted(
+      state,
+      sha256('clpa-renewal-tick:v1\ndry-run\n\n'),
+      'invalid-input'
+    );
+  }
+  // Snapshot every declaration once, so a getter/mutation between
+  // validation and use cannot change what was validated.
+  const declaredMode = options.mode;
+  const declaredNow = options.now;
+  const declaredWindow = options.window;
+  const declaredStore = options.checkpointStore;
+  const declaredAuditSink = options.auditSink;
+  const declaredEnv = options.env;
+  const policyOverrides = options.policyOverrides;
+  const renewalLeadDays = options.renewalLeadDays;
+  const dunningScheduleDays = options.dunningScheduleDays;
+  const maxBatchSize = options.maxBatchSize;
+
+  const mode = declaredMode ?? 'dry-run';
   // Key derivation needs a parseable window; fall back to raw text so
   // refusal results still carry a stable, PII-free key.
-  const rawWindow = options.window ?? { start: '', end: '' };
+  const rawWindow = isRecord(declaredWindow) ? declaredWindow : { start: '', end: '' };
+  const rawStart = rawWindow.start;
+  const rawEnd = rawWindow.end;
   const windowValidShape =
-    typeof rawWindow.start === 'string' &&
-    typeof rawWindow.end === 'string' &&
-    !Number.isNaN(Date.parse(rawWindow.start)) &&
-    !Number.isNaN(Date.parse(rawWindow.end));
+    typeof rawStart === 'string' &&
+    typeof rawEnd === 'string' &&
+    !Number.isNaN(Date.parse(rawStart)) &&
+    !Number.isNaN(Date.parse(rawEnd));
   const window: RenewalTickWindow = windowValidShape
     ? {
-        start: new Date(rawWindow.start).toISOString(),
-        end: new Date(rawWindow.end).toISOString(),
+        start: new Date(rawStart as string).toISOString(),
+        end: new Date(rawEnd as string).toISOString(),
       }
-    : { start: String(rawWindow.start ?? ''), end: String(rawWindow.end ?? '') };
+    : { start: String(rawStart ?? ''), end: String(rawEnd ?? '') };
   const keyMode: RenewalTickMode = mode === 'sandbox' ? 'sandbox' : 'dry-run';
   const idempotencyKey = windowValidShape
     ? renewalTickIdempotencyKey(window, keyMode)
@@ -466,7 +575,7 @@ export async function runRenewalSchedulerTick(
     return notCommitted(state, idempotencyKey, 'unknown-mode');
   }
   const nowMs =
-    options.now instanceof Date ? options.now.getTime() : Date.parse(String(options.now));
+    declaredNow instanceof Date ? declaredNow.getTime() : Date.parse(String(declaredNow));
   if (
     !windowValidShape ||
     Date.parse(window.end) <= Date.parse(window.start) ||
@@ -478,29 +587,52 @@ export async function runRenewalSchedulerTick(
   }
   const nowIso = new Date(nowMs).toISOString();
 
-  const store = options.checkpointStore;
-  const env = options.env ?? process.env;
   if (
-    !store ||
-    typeof store.read !== 'function' ||
-    typeof store.compareAndSwap !== 'function' ||
-    (store.kind === 'durable') !== (store.durable === true) ||
-    (env.NODE_ENV === 'production' && !store.durable)
+    !isRecord(state) ||
+    !isRecord(state.subscriptions) ||
+    !Array.isArray(state.appliedPlanKeys) ||
+    !Array.isArray(batch) ||
+    !policyOverridesValid(policyOverrides)
+  ) {
+    return notCommitted(state, idempotencyKey, 'invalid-input');
+  }
+
+  const nodeEnv = effectiveNodeEnv(declaredEnv);
+  const store = declaredStore;
+  const storeKind = isRecord(store) ? store.kind : undefined;
+  const storeDurable = isRecord(store) ? store.durable : undefined;
+  const storeRead = isRecord(store) ? store.read : undefined;
+  const storeCompareAndSwap = isRecord(store) ? store.compareAndSwap : undefined;
+  if (
+    nodeEnv === null ||
+    !isRecord(store) ||
+    typeof storeRead !== 'function' ||
+    typeof storeCompareAndSwap !== 'function' ||
+    (storeKind !== 'durable' && storeKind !== 'in-memory') ||
+    typeof storeDurable !== 'boolean' ||
+    (storeKind === 'durable') !== storeDurable ||
+    (nodeEnv === 'production' && !storeDurable)
   ) {
     return notCommitted(state, idempotencyKey, 'checkpoint-store-unavailable');
   }
-  if (typeof options.auditSink !== 'function') {
+  if (typeof declaredAuditSink !== 'function') {
     return notCommitted(state, idempotencyKey, 'audit-sink-unavailable');
   }
+  const auditSink = declaredAuditSink;
 
   const checkpointKey = renewalTickCheckpointKey(idempotencyKey);
   let existing: unknown;
   try {
-    existing = await store.read(checkpointKey);
+    existing = await storeRead.call(store, checkpointKey);
   } catch {
     return notCommitted(state, idempotencyKey, 'checkpoint-store-failed');
   }
-  if (existing !== null && existing !== undefined) {
+  if (existing === undefined) {
+    // A read must answer null (no checkpoint) or the stored value;
+    // undefined is a broken store, not an empty one.
+    return notCommitted(state, idempotencyKey, 'checkpoint-store-failed');
+  }
+  if (existing !== null) {
     const envelope = parseCheckpointEnvelope(existing, { idempotencyKey, window, mode });
     if (!envelope) return notCommitted(state, idempotencyKey, 'checkpoint-corrupt');
     return {
@@ -513,16 +645,21 @@ export async function runRenewalSchedulerTick(
     };
   }
 
-  const scheduler = runRenewalSchedulerDryRun(state, batch, {
-    now: nowIso,
-    mode,
-    policyOverrides: options.policyOverrides,
-    renewalLeadDays: options.renewalLeadDays,
-    dunningScheduleDays: options.dunningScheduleDays,
-    maxBatchSize: options.maxBatchSize,
-    // Wrapper owns audit; scheduler audit/alert seams stay unset so a
-    // seam error can never masquerade as tick bookkeeping.
-  });
+  let scheduler: RenewalSchedulerResult;
+  try {
+    scheduler = runRenewalSchedulerDryRun(state, batch, {
+      now: nowIso,
+      mode,
+      policyOverrides,
+      renewalLeadDays,
+      dunningScheduleDays,
+      maxBatchSize,
+      // Wrapper owns audit; scheduler audit/alert seams stay unset so a
+      // seam error can never masquerade as tick bookkeeping.
+    });
+  } catch {
+    return notCommitted(state, idempotencyKey, 'scheduler-failed');
+  }
 
   const auditRecord: RenewalTickAuditRecord = {
     kind: 'renewal-scheduler-tick',
@@ -541,7 +678,7 @@ export async function runRenewalSchedulerTick(
     paymentsEnabled: false,
   };
   try {
-    await options.auditSink(auditRecord);
+    await auditSink(auditRecord);
   } catch {
     return notCommitted(state, idempotencyKey, 'audit-sink-failed', {
       scheduler,
@@ -568,8 +705,15 @@ export async function runRenewalSchedulerTick(
   });
   let swapped: boolean;
   try {
-    swapped = await store.compareAndSwap(checkpointKey, null, envelope);
+    swapped = await storeCompareAndSwap.call(store, checkpointKey, null, envelope);
   } catch {
+    return notCommitted(state, idempotencyKey, 'checkpoint-store-failed', {
+      scheduler,
+      summary: scheduler.summary,
+      auditWritten: true,
+    });
+  }
+  if (typeof swapped !== 'boolean') {
     return notCommitted(state, idempotencyKey, 'checkpoint-store-failed', {
       scheduler,
       summary: scheduler.summary,
