@@ -31,7 +31,7 @@ describe('Phase 46 — Punjab Legal News & Judgment Intelligence Centre Live HTT
     assert.equal(badRes.headers.get('cache-control'), 'no-store');
   });
 
-  test('POST /api/punjab-legal-updates rejects URL-only verification, good_law, stage skip, and non-owner with 422, and accepts complete Sole-Owner 4-part verification with 200', async () => {
+  test('POST /api/punjab-legal-updates requires Sole-Owner auth before verified-transition evaluation (401 anonymous, incl. URL-only and stage-skip attempts)', async () => {
     const urlOnly = await fetch(`${BASE_URL}/api/punjab-legal-updates`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -54,7 +54,7 @@ describe('Phase 46 — Punjab Legal News & Judgment Intelligence Centre Live HTT
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(urlOnly.status, 422);
+    assert.equal(urlOnly.status, 401);
     assert.equal(urlOnly.headers.get('cache-control'), 'no-store');
 
     const stageSkip = await fetch(`${BASE_URL}/api/punjab-legal-updates`, {
@@ -79,7 +79,7 @@ describe('Phase 46 — Punjab Legal News & Judgment Intelligence Centre Live HTT
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(stageSkip.status, 422);
+    assert.equal(stageSkip.status, 401);
 
     const nonOwner = await fetch(`${BASE_URL}/api/punjab-legal-updates`, {
       method: 'POST',
