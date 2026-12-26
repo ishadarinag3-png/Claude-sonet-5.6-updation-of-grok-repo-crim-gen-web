@@ -11,6 +11,7 @@ import {
   type TutorLanguageMode,
 } from '@/lib/practice-tutor-analytics';
 import type { OfflineStorageRecordType } from '@/lib/legal-verification';
+import { readJsonObject } from '@/lib/json-body.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'] },

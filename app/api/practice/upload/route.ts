@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rejectRealFileUpload } from '@/lib/practice-lab/matter-workflow';
+import { readJsonObject } from '@/lib/json-body.server';
 
 /**
  * Explicit server-side enforcement of P06.13 (Real client uploads strictly excluded).
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   try {
     const ct = req.headers.get('content-type') || '';
     if (ct.includes('application/json')) {
-      const body = (await req.json()) as { fileName?: unknown };
+      const body = await readJsonObject(req);
       if (typeof body?.fileName === 'string') {
         fileHint = body.fileName;
       }

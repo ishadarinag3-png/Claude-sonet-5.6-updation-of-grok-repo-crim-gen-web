@@ -8,6 +8,7 @@ import {
   listNarrationItems,
   validateBilingualAudioRequest,
 } from '@/lib/bilingual-audio-parity';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -34,7 +35,7 @@ export async function GET() {
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'], filingReady: false },

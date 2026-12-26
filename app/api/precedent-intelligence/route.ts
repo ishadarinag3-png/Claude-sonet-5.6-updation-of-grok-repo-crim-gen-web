@@ -5,6 +5,7 @@ import {
   validatePrecedentRelationshipSubmission,
   type PrecedentSubmissionPayload,
 } from '@/lib/precedent-intelligence';
+import { readJsonObject } from '@/lib/json-body.server';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   let body: PrecedentSubmissionPayload;
   try {
-    body = (await request.json()) as PrecedentSubmissionPayload;
+    body = (await readJsonObject(request)) as unknown as PrecedentSubmissionPayload;
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'] },

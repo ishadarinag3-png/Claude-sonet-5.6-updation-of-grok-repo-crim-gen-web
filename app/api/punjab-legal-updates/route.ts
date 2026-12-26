@@ -4,6 +4,7 @@ import {
   queryPunjabLegalUpdates,
   type LegalUpdatePublicationPayload,
 } from '@/lib/punjab-legal-updates';
+import { readJsonObject } from '@/lib/json-body.server';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   let body: LegalUpdatePublicationPayload;
   try {
-    body = (await request.json()) as LegalUpdatePublicationPayload;
+    body = (await readJsonObject(request)) as unknown as LegalUpdatePublicationPayload;
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'] },

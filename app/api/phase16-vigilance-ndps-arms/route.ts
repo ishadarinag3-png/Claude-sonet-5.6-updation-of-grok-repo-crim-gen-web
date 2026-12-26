@@ -12,6 +12,7 @@ import {
   evaluatePhase16StoragePolicy,
   validatePhase16VerificationSubmission,
 } from '@/lib/phase16-vigilance-ndps-arms';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -54,7 +55,7 @@ const strArray = (v: unknown): string[] =>
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await req.json();
+    const parsed: unknown = await readJsonObject(req);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return reject('INVALID_JSON_BODY', 'Request body must be a JSON object.', 400);
     }

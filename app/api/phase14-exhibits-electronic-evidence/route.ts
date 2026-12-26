@@ -12,6 +12,7 @@ import {
   evaluatePhase14Assessment,
   validatePhase14VerificationSubmission,
 } from '@/lib/phase14-exhibits-electronic-evidence';
+import { readJsonObject } from '@/lib/json-body.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ function reject(code: string, error: string, status: number) {
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await req.json();
+    const parsed: unknown = await readJsonObject(req);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return reject('INVALID_JSON_BODY', 'Request body must be a JSON object.', 400);
     }

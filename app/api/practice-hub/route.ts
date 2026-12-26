@@ -12,6 +12,7 @@ import {
   type TopicHubSlug,
 } from '@/lib/practice-hub-search';
 import type { OfflineStorageRecordType } from '@/lib/legal-verification';
+import { readJsonObject } from '@/lib/json-body.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    const parsed = await request.json();
+    const parsed = await readJsonObject(request);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return NextResponse.json(
         {

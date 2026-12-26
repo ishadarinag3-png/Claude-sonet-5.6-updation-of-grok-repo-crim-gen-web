@@ -8,6 +8,7 @@ import {
   evaluatePhase11Assessment,
   validatePhase11VerificationSubmission,
 } from '@/lib/phase11-complaint-to-police-report';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -37,7 +38,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Invalid JSON request body.' },

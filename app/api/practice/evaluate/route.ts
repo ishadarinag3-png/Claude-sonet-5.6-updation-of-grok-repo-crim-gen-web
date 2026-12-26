@@ -6,6 +6,7 @@ import {
   type CourtroomEventId,
 } from '@/lib/practice-lab/courtroom-rubrics.server';
 import { rejectRealFileUpload } from '@/lib/practice-lab/matter-workflow';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const EvaluatePayloadSchema = z.object({
   eventId: z.enum([
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const rawBody = await req.json();
+    const rawBody = await readJsonObject(req);
     const parsed = EvaluatePayloadSchema.safeParse(rawBody);
     if (!parsed.success) {
       return NextResponse.json(

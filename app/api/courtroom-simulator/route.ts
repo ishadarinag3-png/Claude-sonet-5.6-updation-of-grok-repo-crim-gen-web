@@ -8,6 +8,7 @@ import {
   evaluateSimulatorDebrief,
   evaluateSimulatorDecision,
 } from '@/lib/courtroom-simulator';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const EvaluateStepSchema = z.object({
   action: z.literal('evaluate_step'),
@@ -59,7 +60,7 @@ export async function GET() {
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Invalid JSON request body.' },

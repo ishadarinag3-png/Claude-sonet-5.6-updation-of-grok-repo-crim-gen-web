@@ -12,6 +12,7 @@ import {
   inspectPhase13ChainOfCustody,
   validatePhase13VerificationSubmission,
 } from '@/lib/phase13-medical-forensic-records';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -51,7 +52,7 @@ function reject(code: string, error: string, status: number) {
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await req.json();
+    const parsed: unknown = await readJsonObject(req);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return reject('INVALID_JSON_BODY', 'Request body must be a JSON object.', 400);
     }

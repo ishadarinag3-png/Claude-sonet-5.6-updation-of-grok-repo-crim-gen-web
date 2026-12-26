@@ -6,6 +6,7 @@ import {
   evaluateReleaseReadinessGate,
   type ReleaseLanguageMode,
 } from '@/lib/release-readiness-gate';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -28,7 +29,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await request.json();
+    const parsed: unknown = await readJsonObject(request);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return NextResponse.json(
         {

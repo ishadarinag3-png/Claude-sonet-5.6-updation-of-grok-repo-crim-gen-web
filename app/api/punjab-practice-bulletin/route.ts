@@ -7,6 +7,7 @@ import {
 } from '@/lib/punjab-practice-bulletin';
 import { EDITORIAL_STAGES, type EditorialStage, type FourPartVerificationRecord } from '@/lib/legal-verification';
 import type { LanguageMode } from '@/lib/legal-data';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const VALID_LANGUAGES: readonly LanguageMode[] = ['en', 'pa', 'hi', 'bilingual'];
 
@@ -80,7 +81,7 @@ interface BulletinPostBody {
 export async function POST(request: Request) {
   let body: BulletinPostBody;
   try {
-    body = (await request.json()) as BulletinPostBody;
+    body = (await readJsonObject(request)) as unknown as BulletinPostBody;
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Invalid JSON request body.'], filingReady: false },

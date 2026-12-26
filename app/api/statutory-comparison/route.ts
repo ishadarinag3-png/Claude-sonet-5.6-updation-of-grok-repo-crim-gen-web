@@ -11,6 +11,7 @@ import {
   type FourPartVerificationRecord,
   type StatutoryCorrespondenceCategory,
 } from '@/lib/legal-verification';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, errors: ['Malformed JSON request body.'] },

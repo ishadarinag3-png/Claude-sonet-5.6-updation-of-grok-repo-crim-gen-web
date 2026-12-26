@@ -8,6 +8,7 @@ import {
   type CourtFacetKey,
 } from '@/lib/judgment-search';
 import type { EditorialStage } from '@/lib/legal-verification';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const VALID_COURTS = new Set<string>(['all', 'supreme_court', 'phhc', 'district_sessions']);
 const VALID_BENCHES = new Set<string>([
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Invalid JSON request body.' },

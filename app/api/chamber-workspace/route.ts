@@ -11,6 +11,7 @@ import {
 } from '@/lib/chamber-workspace';
 import type { LanguageMode } from '@/lib/legal-data';
 import type { OfflineStorageRecordType } from '@/lib/legal-verification';
+import { readJsonObject } from '@/lib/json-body.server';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
@@ -42,7 +43,7 @@ export async function GET() {
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = await readJsonObject(request);
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Invalid JSON request payload.' },
