@@ -23,7 +23,10 @@ import type { OpsHealth } from './ops-health.server';
  * citation-verification gate rejections and the RAG answer/abstain
  * policy gate (lib/rag-gate-alerting.server.ts; the gates have no route
  * call site yet, so those wrappers are the integration point when one
- * lands). No live provider is
+ * lands) and the Gate 0 register service rejections/persistence
+ * failures (lib/gate0-register-service.server.ts; no route call site
+ * yet, so the builder below is the integration point when one lands).
+ * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
  * email, ...) or setting an enable flag is recorded as a blocked request
@@ -50,6 +53,7 @@ export type AlertSignalType =
   | 'webhook_failure'
   | 'ai_provider_failure'
   | 'rag_gate_rejection'
+  | 'gate0_register_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -117,6 +121,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'webhook_failure',
   'ai_provider_failure',
   'rag_gate_rejection',
+  'gate0_register_failure',
   'health_degradation',
   'generic',
 ];
@@ -129,6 +134,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   webhook_failure: 'warning',
   ai_provider_failure: 'warning',
   rag_gate_rejection: 'warning',
+  gate0_register_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -1737,6 +1743,195 @@ export async function alertOnRagPolicyDecision(
       alert,
       options?.dispatcher ?? getDefaultAlertDispatcher()
     );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Gate 0 register failure reason codes: the stripped validator codes
+ * the register service returns in a rejection
+ * (lib/gate0-register.server.ts via lib/gate0-register-service.server.ts
+ * `reasonCodes`, source-id label already removed), the service's own
+ * `version-conflict` / `monotonic-preservation` rejections, and the
+ * persistence error codes it throws
+ * (lib/gate0-register-persistence.server.ts). Only these allowlisted
+ * codes and their counts may reach an alert — never a source id,
+ * source name, evidence/sign-off reference, terms URL, hash or
+ * position text. Unknown runtime codes (including unstripped
+ * `code:source-id` strings) bucket as UNCLASSIFIED and are never
+ * echoed. An attempted `Cleared` claim without evidence or
+ * counsel/owner sign-off, a monotonic-preservation breach (regressed
+ * `Cleared` claim, dropped/swapped evidence or sign-off) and a
+ * corrupt/unavailable/invalid-input register store are critical:
+ * each is a possible clearance-breach or register-integrity signal
+ * an operator must see. Ordinary validation rejections and CAS
+ * version conflicts (bounded contention, already retried by the
+ * service) are warning. Alerting clears no source: Gate 0 stays
+ * open and Level A stays 0 regardless.
+ */
+export type Gate0RegisterReasonCode =
+  | 'cleared-without-evidence'
+  | 'cleared-without-counsel-sign-off'
+  | 'cleared-without-owner-sign-off'
+  | 'monotonic-preservation'
+  | 'CORRUPT_RECORD'
+  | 'UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'unknown-field'
+  | 'record-not-object'
+  | 'sources-malformed'
+  | 'sources-empty'
+  | 'sources-too-many'
+  | 'source-malformed'
+  | 'source-id-malformed'
+  | 'source-duplicate'
+  | 'status-unknown'
+  | 'evidence-malformed'
+  | 'evidence-termsCaptureRef-missing'
+  | 'evidence-robotsTxtPosition-missing'
+  | 'evidence-capturedByRef-missing'
+  | 'evidence-simReviewRef-missing'
+  | 'evidence-rateLimit-missing'
+  | 'evidence-redistributionPosition-missing'
+  | 'evidence-privacyDuties-missing'
+  | 'evidence-termsSha256-malformed'
+  | 'evidence-capturedAt-malformed'
+  | 'evidence-permittedMethod-unknown'
+  | 'evidence-writtenPermission-malformed'
+  | 'evidence-writtenPermission-reference-missing'
+  | 'evidence-writtenPermission-reference-unexpected'
+  | 'counsel-sign-off-malformed'
+  | 'owner-sign-off-malformed'
+  | 'version-conflict'
+  | 'VERSION_CONFLICT'
+  | 'UNCLASSIFIED';
+
+const GATE0_REGISTER_REASON_CODES: readonly Gate0RegisterReasonCode[] = [
+  'cleared-without-evidence',
+  'cleared-without-counsel-sign-off',
+  'cleared-without-owner-sign-off',
+  'monotonic-preservation',
+  'CORRUPT_RECORD',
+  'UNAVAILABLE',
+  'INVALID_INPUT',
+  'unknown-field',
+  'record-not-object',
+  'sources-malformed',
+  'sources-empty',
+  'sources-too-many',
+  'source-malformed',
+  'source-id-malformed',
+  'source-duplicate',
+  'status-unknown',
+  'evidence-malformed',
+  'evidence-termsCaptureRef-missing',
+  'evidence-robotsTxtPosition-missing',
+  'evidence-capturedByRef-missing',
+  'evidence-simReviewRef-missing',
+  'evidence-rateLimit-missing',
+  'evidence-redistributionPosition-missing',
+  'evidence-privacyDuties-missing',
+  'evidence-termsSha256-malformed',
+  'evidence-capturedAt-malformed',
+  'evidence-permittedMethod-unknown',
+  'evidence-writtenPermission-malformed',
+  'evidence-writtenPermission-reference-missing',
+  'evidence-writtenPermission-reference-unexpected',
+  'counsel-sign-off-malformed',
+  'owner-sign-off-malformed',
+  'version-conflict',
+  'VERSION_CONFLICT',
+  'UNCLASSIFIED',
+];
+
+const GATE0_REGISTER_CRITICAL_CODES: ReadonlySet<Gate0RegisterReasonCode> =
+  new Set([
+    'cleared-without-evidence',
+    'cleared-without-counsel-sign-off',
+    'cleared-without-owner-sign-off',
+    'monotonic-preservation',
+    'CORRUPT_RECORD',
+    'UNAVAILABLE',
+    'INVALID_INPUT',
+  ]);
+
+export interface Gate0RegisterFailureInput {
+  /** Coarse call-site label, e.g. 'gate0-record-source'. */
+  operation?: string;
+  /** Service rejection reason codes only; ids/refs must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown persistence failure, if any: only an allowlisted `code`
+   * is extracted — never its message, which may embed backend detail.
+   */
+  error?: unknown;
+}
+
+export function buildGate0RegisterFailureAlert(
+  input: Gate0RegisterFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'gate0-register');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const code = (input.error as { code?: unknown }).code;
+    // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+    rawCodes.push(
+      typeof code === 'string' &&
+        (GATE0_REGISTER_REASON_CODES as readonly string[]).includes(code)
+        ? code
+        : 'UNCLASSIFIED'
+    );
+  }
+  const reasonCounts: Partial<Record<Gate0RegisterReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (GATE0_REGISTER_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as Gate0RegisterReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (GATE0_REGISTER_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the register.
+  const primary =
+    GATE0_REGISTER_REASON_CODES.find(
+      (code) => GATE0_REGISTER_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    GATE0_REGISTER_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'gate0_register_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Gate 0 register failure (${primary}) during ${operation}: ${totalRejections} reason(s); register semantics unchanged, Gate 0 stays open, no source cleared.`,
+    dedupeKey: `gate0-register:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Gate 0 register failure call site (future route/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the service
+ * result the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never clear a source or close Gate 0.
+ */
+export async function alertOnGate0RegisterFailure(
+  input: Gate0RegisterFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(buildGate0RegisterFailureAlert(input), dispatcher);
   } catch {
     return null;
   }
