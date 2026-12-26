@@ -44,7 +44,10 @@ import type { OpsHealth } from './ops-health.server';
  * builder below is the integration point) and the user-rights
  * store/request failures and consent-integrity deny reasons
  * (lib/user-rights.server.ts; likewise no alert call site yet, so its
- * builder below is the integration point).
+ * builder below is the integration point) and the sandbox billing
+ * coordinator failures (lib/commercial/billing-coordinator.server.ts;
+ * likewise no alert call site yet, so its builder below is the
+ * integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -79,6 +82,7 @@ export type AlertSignalType =
   | 'consent_service_failure'
   | 'audit_log_failure'
   | 'user_rights_failure'
+  | 'billing_coordinator_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -153,6 +157,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'consent_service_failure',
   'audit_log_failure',
   'user_rights_failure',
+  'billing_coordinator_failure',
   'health_degradation',
   'generic',
 ];
@@ -172,6 +177,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   consent_service_failure: 'warning',
   audit_log_failure: 'critical',
   user_rights_failure: 'warning',
+  billing_coordinator_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -3013,6 +3019,160 @@ export async function alertOnUserRightsFailure(
   try {
     return await dispatchOpsAlert(
       buildUserRightsFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sandbox billing-coordinator failure reason codes: the
+ * BillingCoordinatorErrorCode vocabulary
+ * lib/commercial/billing-coordinator.server.ts throws. Its messages
+ * may embed subscription/invoice/refund ids and idempotency keys, so
+ * only these allowlisted codes and their counts may reach an alert —
+ * never an id, idempotency key, amount, email or message. Unknown
+ * runtime codes bucket as UNCLASSIFIED and are never echoed; normal
+ * billing/invoice/refund statuses are deliberately not allowlisted,
+ * so they can never be echoed as failures. A refused live-mode
+ * attempt (possible configuration breach — payments must stay OFF),
+ * a same-key/different-request idempotency conflict (possible
+ * tampering, mirroring the webhook fingerprint mismatch) and a
+ * refund exceeding the paid invoice (money-integrity attempt) are
+ * critical. The remaining invalid-input / unknown-record / illegal
+ * -transition / duplicate-invoice / unpaid-invoice codes are the
+ * fail-closed sandbox design working and are warning,
+ * cooldown-deduped. Alerting charges, refunds and grants nothing:
+ * payments stay OFF, sandbox only, no real entitlement is granted,
+ * Gate 0 stays open and Level A stays 0.
+ */
+export type BillingCoordinatorFailureReasonCode =
+  | 'LIVE_MODE_REFUSED'
+  | 'INVALID_INPUT'
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'UNKNOWN_SUBSCRIPTION'
+  | 'UNKNOWN_INVOICE'
+  | 'UNKNOWN_REFUND'
+  | 'ILLEGAL_TRANSITION'
+  | 'INVOICE_EXISTS'
+  | 'INVOICE_NOT_PAID'
+  | 'REFUND_EXCEEDS_INVOICE'
+  | 'UNCLASSIFIED';
+
+const BILLING_COORDINATOR_REASON_CODES: readonly BillingCoordinatorFailureReasonCode[] =
+  [
+    'LIVE_MODE_REFUSED',
+    'INVALID_INPUT',
+    'IDEMPOTENCY_CONFLICT',
+    'UNKNOWN_SUBSCRIPTION',
+    'UNKNOWN_INVOICE',
+    'UNKNOWN_REFUND',
+    'ILLEGAL_TRANSITION',
+    'INVOICE_EXISTS',
+    'INVOICE_NOT_PAID',
+    'REFUND_EXCEEDS_INVOICE',
+    'UNCLASSIFIED',
+  ];
+
+const BILLING_COORDINATOR_CRITICAL_CODES: ReadonlySet<BillingCoordinatorFailureReasonCode> =
+  new Set(['LIVE_MODE_REFUSED', 'IDEMPOTENCY_CONFLICT', 'REFUND_EXCEEDS_INVOICE']);
+
+/**
+ * Classify a thrown billing-coordinator failure into an allowlisted
+ * category. Only an allowlisted `code` is recognised; the message
+ * itself (which may embed ids or idempotency keys) is never returned
+ * or echoed, and an unrecognised failure buckets as UNCLASSIFIED.
+ */
+export function classifyBillingCoordinatorError(
+  error: unknown
+): BillingCoordinatorFailureReasonCode {
+  if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
+  const code = (error as { code?: unknown }).code;
+  if (
+    typeof code === 'string' &&
+    (BILLING_COORDINATOR_REASON_CODES as readonly string[]).includes(code)
+  ) {
+    return code as BillingCoordinatorFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface BillingCoordinatorFailureInput {
+  /** Coarse call-site label, e.g. 'issue-invoice'. */
+  operation?: string;
+  /** Service error codes only; ids/keys/amounts must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit reasonCodes.
+   */
+  error?: unknown;
+}
+
+export function buildBillingCoordinatorFailureAlert(
+  input: BillingCoordinatorFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'billing-coordinator');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    rawCodes.push(classifyBillingCoordinatorError(input.error));
+  }
+  const reasonCounts: Partial<
+    Record<BillingCoordinatorFailureReasonCode, number>
+  > = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (BILLING_COORDINATOR_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as BillingCoordinatorFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (BILLING_COORDINATOR_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the service.
+  const primary =
+    BILLING_COORDINATOR_REASON_CODES.find(
+      (code) => BILLING_COORDINATOR_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    BILLING_COORDINATOR_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'billing_coordinator_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Billing coordinator failure (${primary}) during ${operation}: ${totalRejections} reason(s); billing semantics unchanged, nothing charged, refunded or granted by alerting, payments stay OFF, sandbox only, no real entitlement granted, Gate 0 stays open, Level A stays 0.`,
+    dedupeKey: `billing-coordinator:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Billing-coordinator failure call site (future route/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper never
+ * throws: the service result the caller returns is identical whether
+ * or not alerting succeeds, and alerting can never charge, refund,
+ * grant an entitlement or enable live payments.
+ */
+export async function alertOnBillingCoordinatorFailure(
+  input: BillingCoordinatorFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildBillingCoordinatorFailureAlert(input),
       dispatcher
     );
   } catch {
