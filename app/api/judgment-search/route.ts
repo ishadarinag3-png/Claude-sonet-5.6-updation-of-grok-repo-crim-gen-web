@@ -234,7 +234,12 @@ async function handlePOST(request: Request) {
       {
         ok: false,
         error: 'Validation failed for judgment verification submission.',
-        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`),
+        // Bounded: unrecognised-key issues name caller-supplied keys and
+        // oversized arrays yield an issue per element — never echo either
+        // unbounded (daily-judgments/intake pattern).
+        issues: parsed.error.issues
+          .slice(0, 5)
+          .map((i) => `${i.path.join('.') || 'body'}: ${i.message}`.slice(0, 200)),
       },
       { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );

@@ -497,7 +497,11 @@ async function parsePostBody(request: Request): Promise<SearchBody | Response> {
     return jsonNoStore(
       {
         ...errorBody('INVALID_QUERY', 'Search request validation failed.'),
-        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`),
+        // Bounded: strict-schema unrecognised-key issues name
+        // caller-supplied keys — never echo them unbounded.
+        issues: parsed.error.issues
+          .slice(0, 5)
+          .map((i) => `${i.path.join('.') || 'body'}: ${i.message}`.slice(0, 200)),
       },
       { status: 400 }
     );
@@ -547,7 +551,9 @@ function parseGetParams(request: Request): SearchBody | Response {
     return jsonNoStore(
       {
         ...errorBody('INVALID_QUERY', 'Search request validation failed.'),
-        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'query'}: ${i.message}`),
+        issues: parsed.error.issues
+          .slice(0, 5)
+          .map((i) => `${i.path.join('.') || 'query'}: ${i.message}`.slice(0, 200)),
       },
       { status: 400 }
     );

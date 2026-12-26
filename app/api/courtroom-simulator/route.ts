@@ -11,26 +11,34 @@ import {
   evaluateSimulatorDecision,
 } from '@/lib/courtroom-simulator';
 
-const EvaluateStepSchema = z.object({
-  action: z.literal('evaluate_step'),
-  scenarioId: z.string().min(1).max(128),
-  stepId: z.string().min(1).max(128),
-  choiceId: z.string().min(1).max(128),
-});
+// Strict objects: smuggled declarations (filingReady, ...) are refused,
+// never stripped into a clean evaluation.
+const EvaluateStepSchema = z
+  .object({
+    action: z.literal('evaluate_step'),
+    scenarioId: z.string().min(1).max(128),
+    stepId: z.string().min(1).max(128),
+    choiceId: z.string().min(1).max(128),
+  })
+  .strict();
 
-const EvaluateDebriefSchema = z.object({
-  action: z.literal('evaluate_debrief'),
-  scenarioId: z.string().min(1).max(128),
-  selections: z
-    .array(
-      z.object({
-        stepId: z.string().min(1).max(128),
-        choiceId: z.string().min(1).max(128),
-      })
-    )
-    .min(1)
-    .max(50),
-});
+const EvaluateDebriefSchema = z
+  .object({
+    action: z.literal('evaluate_debrief'),
+    scenarioId: z.string().min(1).max(128),
+    selections: z
+      .array(
+        z
+          .object({
+            stepId: z.string().min(1).max(128),
+            choiceId: z.string().min(1).max(128),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(50),
+  })
+  .strict();
 
 const SimulatorPostSchema = z.discriminatedUnion('action', [
   EvaluateStepSchema,
@@ -78,7 +86,11 @@ async function handlePOST(request: Request) {
       {
         ok: false,
         error: 'Validation failed for courtroom simulator request.',
-        issues: parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`),
+        // Bounded: an oversized selections array yields an issue per
+        // element — cap count and length (intake pattern).
+        issues: parsed.error.issues
+          .slice(0, 5)
+          .map((i) => `${i.path.join('.') || 'body'}: ${i.message}`.slice(0, 200)),
       },
       { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );

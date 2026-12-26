@@ -86,7 +86,12 @@ async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
         { status: error.status, headers: NO_STORE_HEADERS }
       );
     }
-    throw error;
+    // Unknown provider failure: constant generic shape, internals never
+    // leak via a framework 500; nothing was granted.
+    return NextResponse.json(
+      { code: 'CHECKOUT_UNAVAILABLE', message: 'Checkout is unavailable. No purchase was made.' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 

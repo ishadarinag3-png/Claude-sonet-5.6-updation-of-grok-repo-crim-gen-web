@@ -38,7 +38,7 @@ async function safeAlert(
   input: Parameters<typeof alertOnWebhookFailure>[0]
 ): Promise<void> {
   try {
-    await safeAlert(input);
+    await alertOnWebhookFailure(input);
   } catch {
     // Provider OFF / no-send: a broken alert sink changes nothing.
   }
@@ -125,7 +125,12 @@ async function handlePOST(request: Request) {
           await safeAlert({ category: 'event_store_capacity', error });
           return NextResponse.json({ code: error.code }, { status: error.status, headers: NO_STORE_HEADERS });
         }
-        throw error;
+        // Unknown internal failure: constant generic shape,
+        // internals never leak via a framework 500.
+        return NextResponse.json(
+          { code: 'WEBHOOK_UNAVAILABLE', applied: false },
+          { status: 500, headers: NO_STORE_HEADERS }
+        );
       }
     }
     return NextResponse.json(
@@ -148,7 +153,12 @@ async function handlePOST(request: Request) {
       await safeAlert({ category: 'event_store_capacity', error });
       return NextResponse.json({ code: error.code }, { status: error.status, headers: NO_STORE_HEADERS });
     }
-    throw error;
+    // Unknown internal failure: constant generic shape,
+    // internals never leak via a framework 500.
+    return NextResponse.json(
+      { code: 'WEBHOOK_UNAVAILABLE', applied: false },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
   // Only an applied event moves sandbox state: a duplicate returns the
   // prior result, which must not overwrite newer state.
