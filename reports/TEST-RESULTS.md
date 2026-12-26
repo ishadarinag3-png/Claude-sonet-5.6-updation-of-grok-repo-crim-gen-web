@@ -918,3 +918,56 @@ frozen method v1 (never shorten subsystem-verified to
 "verified"); point-by-point scoring for the 195 commits since
 `b00f094` is still owed. No commercial coverage or launch claim.
 See INFRASTRUCTURE-SCORECARD.md.
+
+## Full verification refresh 2026-12-27 00:02 IST at canonical `6b7a03f`
+
+Branch-only evidence run in worktree `CLPAV4-infra-fullverify5`
+(branch `monkey/infra-fullverify5`) from canonical `6b7a03f`
+(merge: reports night refresh at `9b6430e`, `517575c`; canonical clean
+before the run). Docs-only slice: no code or tests were changed or
+fixed in this run; the only committed change is this refresh section.
+This supersedes the stale current-head implication of the `9b6430e`
+refresh above for build/lint/integration currency only — build, lint
+and production integration were not claimed for `9b6430e` there and
+are now freshly run at `6b7a03f` below. No scorecard figure moves in
+this slice. Bun 1.4.4, Node v24.22.1, Next.js 15.5.29.
+
+Commands actually run, in order, with exact results:
+
+| Check | Exact command | Result actually run | Exit |
+| --- | --- | --- | --- |
+| Unit | `bun test tests/unit` | **3450 pass / 0 fail**, ran 3450 tests across 354 files (12.96s suite time) | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail**, ran 7 tests across 1 file | 0 |
+| Typecheck | `npx tsc --noEmit` | pass, no output/diagnostics | 0 |
+| Lint (full) | `npx eslint .` | pass, no findings output | 0 |
+| Production build | `npx next build` | **Compiled successfully in 59s; generating static pages 73/73**; route table printed | 0 |
+| Production integration | `npm run test:integration:production -- --port 3355` (documented harness `scripts/run-production-integration.mjs`, after the build above) | **116 pass / 0 fail**, ran 116 tests across 29 files (10.65s suite time) | 0 |
+
+Caveats, unchanged by this run:
+
+- Worktree `node_modules` was symlinked from canonical
+  (`../CLPAV4/node_modules`) for the run and is not committed; no
+  dependency was installed or changed. This is not a clean-install
+  proof, and standalone tracing completeness is not proven by this
+  run (the harness repoints only a broken gitignored standalone
+  artefact symlink at the repo `node_modules` realpath, per
+  `scripts/run-production-integration.mjs`); unqualified evidence
+  still needs a real-`node_modules` checkout / CI.
+- Harness conditions: production integration ran only through the
+  documented harness — loopback trusted proxy overwriting
+  `X-Forwarded-For`/`X-Real-IP` with `127.0.0.1`, single-host temp
+  file-backed durable quota store enabled only for integration,
+  payments and external AI OFF, child env sanitized, no secret used,
+  nothing bound to a non-loopback interface. This is integration
+  evidence, not a commercial backend or deployment proof; direct
+  production without the harness still fails closed by design.
+- No green CI claim and no emulator/rules proof claim: no recorded
+  green CI run at a named head and no local Java/emulator proof in
+  this run; Firestore and storage rules remain undeployed.
+- Verified phases remain **0/65** and commercial launch gates
+  **0/12** (unchanged by this evidence run; no scorecard figure
+  movement); Gate 0 open, content counts remain separate (Level A 0,
+  live pilot Level B 10,731 / Level D 216, in-app sample/draft 25,
+  pilot separate and unintegrated), payments/external AI/indexing
+  OFF, Bob baseline `1bb231a`, 0 commits. No deployment, commercial
+  coverage or launch claim.
