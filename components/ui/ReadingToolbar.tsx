@@ -33,6 +33,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             type="button"
             suppressHydrationWarning
             aria-pressed={active}
+            aria-label={m.label}
             onClick={() => setTheme(m.id)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
               active
@@ -41,7 +42,8 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
             }`}
           >
             <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{compact ? m.shortLabel : m.label}</span>
+            {!compact && <span className="hidden sm:inline">{m.label}</span>}
+            <span className={compact ? undefined : 'sm:hidden'}>{m.shortLabel}</span>
           </button>
         );
       })}
