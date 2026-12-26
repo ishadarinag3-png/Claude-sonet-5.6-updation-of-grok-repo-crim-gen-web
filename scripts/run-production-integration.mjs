@@ -18,6 +18,15 @@
  *
  * Nothing binds a non-loopback interface, no secret is used, payments and
  * external AI stay OFF, and the temp quota state is deleted afterwards.
+ *
+ * Worktree safety: if this checkout's node_modules is a symlink, Next may
+ * copy it verbatim into .next/standalone/node_modules, where the relative
+ * target resolves inside .next to a partial tree and the server dies with
+ * "Cannot find module ./cpu-profile". A preflight (see
+ * standalone-node-modules.mjs) repoints only that broken gitignored
+ * artefact symlink at the repo node_modules realpath, logging that this
+ * is a symlinked-worktree artefact correction, not proof of standalone
+ * tracing completeness; a real traced directory is never touched.
  * The file store is single-host integration infrastructure only; commercial
  * multi-instance production still requires a Firestore/Redis adapter.
  *
@@ -35,6 +44,7 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ensureStandaloneNodeModules } from './standalone-node-modules.mjs';
 
 const args = process.argv.slice(2);
 const serveOnly = args.includes('--serve');
@@ -49,6 +59,18 @@ const base = `http://127.0.0.1:${proxyPort}`;
 
 if (!existsSync('.next/standalone/server.js')) {
   console.error('Missing .next/standalone/server.js — run `bun run build` first.');
+  process.exit(2);
+}
+// Preflight before spawning: repair (or fail fast on) a broken
+// .next/standalone/node_modules symlink copied from a symlinked-worktree
+// checkout. Real traced directories are never touched.
+try {
+  ensureStandaloneNodeModules({
+    standaloneNodeModules: '.next/standalone/node_modules',
+    repoNodeModules: 'node_modules',
+  });
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(2);
 }
 // Standalone output needs public/ and static assets alongside (as in CI).
