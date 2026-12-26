@@ -515,6 +515,7 @@ export function PunjabLegalUpdatesClient() {
                     type="button"
                     onClick={() => toggleAudit(item.id)}
                     aria-expanded={auditOpen}
+                    aria-controls={`legal-update-audit-${item.id}`}
                     className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--link-color)] min-h-11"
                   >
                     <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -527,7 +528,7 @@ export function PunjabLegalUpdatesClient() {
                   </button>
 
                   {auditOpen && (
-                    <div className="mt-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div id={`legal-update-audit-${item.id}`} className="mt-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                       {pillars.map((pillar) => (
                         <div
                           key={pillar.key}

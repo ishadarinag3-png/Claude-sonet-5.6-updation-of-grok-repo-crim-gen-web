@@ -467,6 +467,7 @@ export function JudgmentSearchClient() {
                     type="button"
                     onClick={() => toggleVerification(record.id)}
                     aria-expanded={isExpanded}
+                    aria-controls={`judgment-verification-${record.id}`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]"
                   >
                     {isExpanded ? (
@@ -497,7 +498,7 @@ export function JudgmentSearchClient() {
                 </div>
 
                 {isExpanded && (
-                  <div className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] space-y-2 text-xs">
+                  <div id={`judgment-verification-${record.id}`} className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] space-y-2 text-xs">
                     <p className="text-[var(--ink-muted)]">{record.treatmentScopeNote}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {[
