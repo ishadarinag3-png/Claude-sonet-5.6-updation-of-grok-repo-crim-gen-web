@@ -50,6 +50,7 @@ import {
   type ReaderAlertSubscription,
 } from '@/lib/phase08/court-adapter-constants';
 import { PrecedentInspectorPanel } from '@/components/PrecedentInspectorPanel';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { PublicCourtStatusDesk } from '@/components/PublicCourtStatusDesk';
 
 const BASE_COURT_FILTERS = [
@@ -67,14 +68,6 @@ const DATE_PRESETS: Array<{ id: JudgmentDatePresetId; label: string }> = [
   { id: 'last-90-days', label: 'Last 90 Days' },
   { id: 'current-year', label: 'This Year' },
 ];
-
-const SORT_LABELS: Record<JudgmentSortOption, string> = {
-  'date-desc': 'Newest Decision First',
-  'publication-desc': 'Latest Published / Updated First',
-  'date-asc': 'Oldest Decision First',
-  relevance: 'Best Match / Relevance',
-  'title-asc': 'Case Title (A–Z)',
-};
 
 const CONFIGURED_COURT_TABS = filterConfiguredCourtTabs(OFFICIAL_COURT_ADAPTERS);
 
@@ -191,6 +184,14 @@ export function JudgmentsPortalClient(props: JudgmentsPortalClientProps = {}) {
 }
 function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
   const { language, isOwner, user, signIn } = useAcademy();
+  const strings = getUiStrings(language).judgmentsArchive;
+  const sortLabels: Record<JudgmentSortOption, string> = {
+    'date-desc': strings.sort.dateDesc,
+    'publication-desc': strings.sort.publicationDesc,
+    'date-asc': strings.sort.dateAsc,
+    relevance: strings.sort.relevance,
+    'title-asc': strings.sort.titleAsc,
+  };
   const [judgments, setJudgments] = useState<JudgmentRecord[]>(J01_ARCHIVE_JUDGMENTS);
   const [loading, setLoading] = useState(true);
   const [archiveIncomplete,setArchiveIncomplete]=useState(false);
@@ -448,39 +449,37 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
   return (
     <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)] border-b border-[var(--border-hairline)] pb-3">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2">
+        <nav aria-label={strings.breadcrumbAria} className="flex items-center gap-2">
           <Link href="/" className="hover:text-[var(--link-color)]">
-            Home
+            {strings.breadcrumbHome}
           </Link>
           <span aria-hidden="true">/</span>
           <Link href="/daily-judgments" className="hover:text-[var(--link-color)]">
-            Daily Judgments Entry Portal
+            {strings.breadcrumbDailyPortal}
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="font-medium text-[var(--ink-primary)]">
-            Judgments Archive
+            {strings.breadcrumbCurrent}
           </span>
         </nav>
         <Link
           href="/daily-judgments"
           className="font-semibold text-[var(--link-color)] hover:underline"
         >
-          Up to Official Court Portals ↑
+          {strings.upToPortals}
         </Link>
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div className="max-w-2xl">
           <p className="text-xs font-medium tracking-wider uppercase text-[var(--link-color)] mb-2">
-            Daily Judgments · Educational summaries &amp; official court links
+            {strings.eyebrow}
           </p>
           <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl">
-            Indian Criminal Law Judgments &amp; Multilingual Headnotes
+            {strings.heading}
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[var(--ink-secondary)]">
-            Filter sample and draft judgment summaries by court, document type, case number, statutory
-            section (BNS, BNSS, BSA, NDPS, NI Act), case title, neutral citation, bench,
-            multilingual headnote, and decision date range. Every record shows its verification status; none is official-source-verified yet (Level A: 0). Always check the official court portal before relying on or citing any record.
+            {strings.intro}
           </p>
         </div>
 
@@ -493,9 +492,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           >
             <Activity className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             <span>
-              {showConnectorDesk
-                ? 'Hide official court links'
-                : 'Official court links & direct search'}
+              {showConnectorDesk ? strings.hideCourtLinks : strings.showCourtLinks}
             </span>
           </button>
 
@@ -513,7 +510,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
       {/* Phase 08 Configured Court Desk Tabs */}
       <nav
-        aria-label="Choose a court"
+        aria-label={strings.chooseCourtAria}
         className="mt-6 flex flex-wrap items-center gap-2"
       >
         {CONFIGURED_COURT_TABS.map((tab) => {
@@ -565,7 +562,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
       {/* Primary + Advanced Multi-Field Search & Date Range Panel */}
       <section
-        aria-label="Daily Judgments Archive Search and Filters"
+        aria-label={strings.searchSectionAria}
         className="my-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="p-5 space-y-4">
@@ -578,16 +575,16 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               />
               <input
                 type="text"
-                aria-label="Keyword search across all judgment fields"
+                aria-label={strings.keywordAria}
                 value={filter.query}
                 onChange={(e) => updateFilter('query', e.target.value)}
-                placeholder='Search title, citation, case number, bench, or EN/PA/HI headnote (use "exact phrase")...'
+                placeholder={strings.keywordPlaceholder}
                 className="w-full pl-10 pr-9 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
               />
               {filter.query && (
                 <button
                   type="button"
-                  aria-label="Clear keyword search"
+                  aria-label={strings.clearKeywordAria}
                   onClick={() => updateFilter('query', '')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
@@ -598,14 +595,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
             <div className="md:col-span-3">
               <select
-                aria-label="Filter by court"
+                aria-label={strings.filterCourtAria}
                 value={filter.courtFilter}
                 onChange={(e) => updateFilter('courtFilter', e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
                 {courtOptions.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {c === 'All Courts' ? strings.allCourts : c}
                   </option>
                 ))}
               </select>
@@ -613,12 +610,12 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
             <div className="md:col-span-2">
               <select
-                aria-label="Filter by statutory section"
+                aria-label={strings.filterStatuteAria}
                 value={filter.statuteFilter}
                 onChange={(e) => updateFilter('statuteFilter', e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
-                <option value="All">All Statutory Sections</option>
+                <option value="All">{strings.allStatutes}</option>
                 {allStatutes.map((st) => (
                   <option key={st} value={st}>
                     {st}
@@ -629,7 +626,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
             <div className="md:col-span-2">
               <select
-                aria-label="Filter by verification status"
+                aria-label={strings.filterVerificationAria}
                 value={filter.verificationFilter}
                 onChange={(e) =>
                   updateFilter(
@@ -639,9 +636,9 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 }
                 className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
-                <option value="all">All Records</option>
-                <option value="verified">Owner-Reviewed Only</option>
-                <option value="sample">Sample Previews Only</option>
+                <option value="all">{strings.verificationAll}</option>
+                <option value="verified">{strings.verificationOwnerReviewed}</option>
+                <option value="sample">{strings.verificationSample}</option>
               </select>
             </div>
           </div>
@@ -662,9 +659,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
-                  {showAdvanced
-                    ? 'Hide Multi-Field & Date Filters'
-                    : 'Multi-Field Search & Date Range'}
+                  {showAdvanced ? strings.hideAdvanced : strings.showAdvanced}
                   {advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ''}
                 </span>
               </button>
@@ -676,7 +671,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-navy)] transition-colors min-h-11"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Reset All ({activeFilters.length})</span>
+                  <span>{strings.resetAll.replace('{count}', String(activeFilters.length))}</span>
                 </button>
               )}
             </div>
@@ -690,16 +685,16 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 htmlFor="judgments-sort"
                 className="text-xs text-[var(--ink-muted)] whitespace-nowrap"
               >
-                Sort by
+                {strings.sortBy}
               </label>
               <select
                 id="judgments-sort"
-                aria-label="Sort judgments"
+                aria-label={strings.sortAria}
                 value={filter.sortBy}
                 onChange={(e) => updateFilter('sortBy', e.target.value as JudgmentSortOption)}
                 className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
               >
-                {Object.entries(SORT_LABELS).map(([key, label]) => (
+                {Object.entries(sortLabels).map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
                   </option>
@@ -1000,7 +995,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 </span>{' '}
                 records
                 <span aria-hidden="true"> · </span>
-                <span>{SORT_LABELS[filter.sortBy]}</span>
+                <span>{sortLabels[filter.sortBy]}</span>
               </p>
               {activeFilters.length > 0 && (
                 <button
