@@ -14,8 +14,12 @@ export interface AcademicPhaseSection {
   title: string;
   content: string;
   titlePa?: string;
+  /** Optional Hindi (Devanagari) draft; absent until commissioned/reviewed. */
+  titleHi?: string;
   contentEn?: string;
   contentPa?: string;
+  /** Optional Hindi (Devanagari) draft body; absent until commissioned/reviewed. */
+  contentHi?: string;
   references?: AcademicSourceReference[];
 }
 
