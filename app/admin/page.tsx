@@ -910,10 +910,10 @@ export default function OwnerAdminPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-case-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Case Title *
                 </label>
-                <input
+                <input id="admin-case-title"
                   type="text"
                   required
                   value={caseTitle}
@@ -924,10 +924,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-citation" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Neutral / Reporter Citation *
                 </label>
-                <input
+                <input id="admin-citation"
                   type="text"
                   required
                   value={citation}
@@ -938,10 +938,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-decision-date" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Date of Decision (YYYY-MM-DD) *
                 </label>
-                <input
+                <input id="admin-decision-date"
                   type="date"
                   required
                   value={decisionDate}
@@ -951,10 +951,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-court-name" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Court Name *
                 </label>
-                <input
+                <input id="admin-court-name"
                   type="text"
                   required
                   value={courtName}
@@ -964,10 +964,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-bench" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Bench / Coram *
                 </label>
-                <input
+                <input id="admin-bench"
                   type="text"
                   required
                   value={bench}
@@ -978,10 +978,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-statutes-text" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Key Statutes &amp; Sections (comma-separated, max 10) *
                 </label>
-                <input
+                <input id="admin-statutes-text"
                   type="text"
                   required
                   value={statutesText}
@@ -991,10 +991,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-headnote" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Concise Ratio Decidendi / Headnote (English) *
                 </label>
-                <textarea
+                <textarea id="admin-headnote"
                   rows={3}
                   required
                   value={headnote}
@@ -1004,10 +1004,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-headnote-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Punjabi Gurmukhi Headnote (Optional)
                 </label>
-                <textarea
+                <textarea id="admin-headnote-pa"
                   rows={2}
                   value={headnotePa}
                   onChange={(e) => setHeadnotePa(e.target.value)}
@@ -1016,10 +1016,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-headnote-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Hindi Devanagari Headnote (Optional)
                 </label>
-                <textarea
+                <textarea id="admin-headnote-hi"
                   rows={2}
                   value={headnoteHi}
                   onChange={(e) => setHeadnoteHi(e.target.value)}
@@ -1028,10 +1028,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-full-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Full Case Summary &amp; Practical Trial Impact *
                 </label>
-                <textarea
+                <textarea id="admin-full-summary"
                   rows={4}
                   required
                   value={fullSummary}
@@ -1041,10 +1041,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-official-source-url" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Official Court Portal URL
                 </label>
-                <input
+                <input id="admin-official-source-url"
                   type="url"
                   value={officialSourceUrl}
                   onChange={(e) => setOfficialSourceUrl(e.target.value)}
@@ -1053,10 +1053,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-pdf-url" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Judgment PDF URL (Optional)
                 </label>
-                <input
+                <input id="admin-pdf-url"
                   type="url"
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
@@ -1066,10 +1066,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-status" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Publication Status
                 </label>
-                <select
+                <select id="admin-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -1190,10 +1190,10 @@ export default function OwnerAdminPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="admin-selected-stage-code" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Select Stage (00–17)
             </label>
-            <select
+            <select id="admin-selected-stage-code"
               suppressHydrationWarning
               value={selectedStageCode}
               onChange={(e) => {
@@ -1214,10 +1214,10 @@ export default function OwnerAdminPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Stage Title (English) *
               </label>
-              <input
+              <input id="admin-stage-title"
                 type="text"
                 required
                 maxLength={200}
@@ -1228,10 +1228,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Punjabi Gurmukhi Title (ਪੰਜਾਬੀ)
               </label>
-              <input
+              <input id="admin-stage-title-pa"
                 type="text"
                 maxLength={220}
                 value={stageTitlePa}
@@ -1241,10 +1241,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Hindi Devanagari Title (हिन्दी)
               </label>
-              <input
+              <input id="admin-stage-title-hi"
                 type="text"
                 maxLength={220}
                 value={stageTitleHi}
@@ -1254,10 +1254,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-office" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Responsible Punjab Office *
               </label>
-              <input
+              <input id="admin-stage-office"
                 type="text"
                 required
                 maxLength={300}
@@ -1268,10 +1268,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-statute-old" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Old Law Reference (Pre-01.07.2024)
               </label>
-              <input
+              <input id="admin-stage-statute-old"
                 type="text"
                 maxLength={300}
                 value={stageStatuteOld}
@@ -1281,10 +1281,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-statute-new" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 New Law Reference (BNS / BNSS / BSA 2023)
               </label>
-              <input
+              <input id="admin-stage-statute-new"
                 type="text"
                 maxLength={300}
                 value={stageStatuteNew}
@@ -1294,10 +1294,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-required-doc" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Required Document(s)
               </label>
-              <input
+              <input id="admin-stage-required-doc"
                 type="text"
                 maxLength={400}
                 value={stageRequiredDoc}
@@ -1307,10 +1307,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-next-action" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Next Procedural Action
               </label>
-              <input
+              <input id="admin-stage-next-action"
                 type="text"
                 maxLength={400}
                 value={stageNextAction}
@@ -1320,10 +1320,10 @@ export default function OwnerAdminPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="admin-stage-tip" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Punjab Chamber Practice Tip
               </label>
-              <textarea
+              <textarea id="admin-stage-tip"
                 rows={4}
                 maxLength={1000}
                 value={stageTip}
@@ -1361,10 +1361,10 @@ export default function OwnerAdminPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-module-num" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Module Number (0–20) *
                 </label>
-                <input
+                <input id="admin-course-module-num"
                   type="number"
                   min={0}
                   max={20}
@@ -1376,10 +1376,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-status" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Publication Status
                 </label>
-                <select
+                <select id="admin-course-status"
                   value={courseStatus}
                   onChange={(e) => setCourseStatus(e.target.value as 'draft' | 'published')}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -1390,10 +1390,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Module Title (English) *
                 </label>
-                <input
+                <input id="admin-course-title"
                   type="text"
                   required
                   maxLength={200}
@@ -1405,10 +1405,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Punjabi Gurmukhi Title (Optional)
                 </label>
-                <input
+                <input id="admin-course-title-pa"
                   type="text"
                   maxLength={240}
                   value={courseTitlePa}
@@ -1418,10 +1418,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Hindi Devanagari Title (Optional)
                 </label>
-                <input
+                <input id="admin-course-title-hi"
                   type="text"
                   maxLength={240}
                   value={courseTitleHi}
@@ -1431,10 +1431,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-subject-tag" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Subject Tag *
                 </label>
-                <input
+                <input id="admin-course-subject-tag"
                   type="text"
                   required
                   maxLength={100}
@@ -1445,10 +1445,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-jurisdiction" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Jurisdiction Focus
                 </label>
-                <input
+                <input id="admin-course-jurisdiction"
                   type="text"
                   maxLength={160}
                   value={courseJurisdiction}
@@ -1458,10 +1458,10 @@ export default function OwnerAdminPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+                <label htmlFor="admin-course-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Module Summary *
                 </label>
-                <textarea
+                <textarea id="admin-course-summary"
                   rows={3}
                   required
                   maxLength={2000}
