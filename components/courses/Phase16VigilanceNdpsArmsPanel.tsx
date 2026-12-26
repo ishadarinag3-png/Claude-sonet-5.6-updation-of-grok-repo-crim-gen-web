@@ -564,11 +564,11 @@ export function Phase16VigilanceNdpsArmsPanel() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2 pr-3 font-semibold">Topic</th>
-                <th className="py-2 pr-3 font-semibold">Special Statute</th>
-                <th className="py-2 pr-3 font-semibold">Predecessor / Comparator</th>
-                <th className="py-2 pr-3 font-semibold">Category</th>
-                <th className="py-2 font-semibold">Practical Distinction</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Topic</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Special Statute</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Predecessor / Comparator</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Category</th>
+                <th scope="col" className="py-2 font-semibold">Practical Distinction</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">

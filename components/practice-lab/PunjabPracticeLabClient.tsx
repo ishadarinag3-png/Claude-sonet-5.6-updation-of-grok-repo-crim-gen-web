@@ -1196,10 +1196,10 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                      <th className="py-1.5 pr-2">Sr.</th>
-                      <th className="py-1.5 pr-2">Document</th>
-                      <th className="py-1.5 pr-2">Rev</th>
-                      <th className="py-1.5">Status</th>
+                      <th scope="col" className="py-1.5 pr-2">Sr.</th>
+                      <th scope="col" className="py-1.5 pr-2">Document</th>
+                      <th scope="col" className="py-1.5 pr-2">Rev</th>
+                      <th scope="col" className="py-1.5">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-hairline)]">

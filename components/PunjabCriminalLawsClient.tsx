@@ -256,11 +256,11 @@ export function PunjabCriminalLawsClient() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2.5 pr-4 font-semibold">Register</th>
-                <th className="py-2.5 pr-4 font-semibold">Punjab Vernacular</th>
-                <th className="py-2.5 pr-4 font-semibold">Rule</th>
-                <th className="py-2.5 pr-4 font-semibold">Evidentiary Role</th>
-                <th className="py-2.5 font-semibold">Cross-Examination Strategy</th>
+                <th scope="col" className="py-2.5 pr-4 font-semibold">Register</th>
+                <th scope="col" className="py-2.5 pr-4 font-semibold">Punjab Vernacular</th>
+                <th scope="col" className="py-2.5 pr-4 font-semibold">Rule</th>
+                <th scope="col" className="py-2.5 pr-4 font-semibold">Evidentiary Role</th>
+                <th scope="col" className="py-2.5 font-semibold">Cross-Examination Strategy</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)] text-[var(--ink-secondary)]">

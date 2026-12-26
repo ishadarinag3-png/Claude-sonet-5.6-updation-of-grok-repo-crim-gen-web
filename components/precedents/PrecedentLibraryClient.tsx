@@ -993,11 +993,11 @@ export function PrecedentLibraryClient() {
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-                      <th className="p-3.5 font-semibold text-[var(--ink-muted)] w-44">Dimension</th>
-                      <th className="p-3.5 font-semibold text-[var(--ink-primary)]">
+                      <th scope="col" className="p-3.5 font-semibold text-[var(--ink-muted)] w-44">Dimension</th>
+                      <th scope="col" className="p-3.5 font-semibold text-[var(--ink-primary)]">
                         {comparison.left.title}
                       </th>
-                      <th className="p-3.5 font-semibold text-[var(--ink-primary)]">
+                      <th scope="col" className="p-3.5 font-semibold text-[var(--ink-primary)]">
                         {comparison.right.title}
                       </th>
                     </tr>
@@ -1080,11 +1080,11 @@ export function PrecedentLibraryClient() {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">
-                  <th className="p-3 font-semibold">Issuer &amp; Jurisdiction</th>
-                  <th className="p-3 font-semibold">Classification</th>
-                  <th className="p-3 font-semibold">Permissions &amp; Verification</th>
-                  <th className="p-3 font-semibold">Health &amp; Status</th>
-                  <th className="p-3 font-semibold">Official URL</th>
+                  <th scope="col" className="p-3 font-semibold">Issuer &amp; Jurisdiction</th>
+                  <th scope="col" className="p-3 font-semibold">Classification</th>
+                  <th scope="col" className="p-3 font-semibold">Permissions &amp; Verification</th>
+                  <th scope="col" className="p-3 font-semibold">Health &amp; Status</th>
+                  <th scope="col" className="p-3 font-semibold">Official URL</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
