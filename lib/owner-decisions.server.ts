@@ -341,8 +341,10 @@ function gateBlocks(
 ): readonly OwnerDecisionGateBlock[] {
   const byGate = new Map<string, string[]>();
   for (const entry of entries) {
-    if (entry.status !== status) continue;
+    if (!entry || typeof entry !== 'object' || entry.status !== status) continue;
+    if (!Array.isArray(entry.blockingRefs)) continue;
     for (const gate of entry.blockingRefs) {
+      if (typeof gate !== 'string') continue;
       const ids = byGate.get(gate) ?? [];
       ids.push(entry.decisionId);
       byGate.set(gate, ids);
@@ -358,18 +360,30 @@ function gateBlocks(
 }
 
 export function summarizeOwnerDecisions(register: OwnerDecisionRegister): OwnerDecisionSummary {
-  const entries = register?.entries ?? [];
+  const entries = Array.isArray(register?.entries) ? register.entries : [];
   const byStatus: Record<OwnerDecisionStatus, number> = { pending: 0, decided: 0, deferred: 0 };
+  // Null-prototype map: a '__proto__'/'constructor' category is an
+  // inert bucket, never Object.prototype pollution.
   const byCategory: Record<
     string,
     { total: number; pending: number; decided: number; deferred: number }
-  > = {};
+  > = Object.create(null) as Record<
+    string,
+    { total: number; pending: number; decided: number; deferred: number }
+  >;
   for (const entry of entries) {
-    byStatus[entry.status] += 1;
-    const bucket = byCategory[entry.category] ?? { total: 0, pending: 0, decided: 0, deferred: 0 };
+    if (!entry || typeof entry !== 'object') continue;
+    if (
+      entry.status !== 'pending' &&
+      entry.status !== 'decided' &&
+      entry.status !== 'deferred'
+    ) continue;
+    const category = typeof entry.category === 'string' ? entry.category : '';
+    byStatus[entry.status as OwnerDecisionStatus] += 1;
+    const bucket = byCategory[category] ?? { total: 0, pending: 0, decided: 0, deferred: 0 };
     bucket.total += 1;
-    bucket[entry.status] += 1;
-    byCategory[entry.category] = bucket;
+    bucket[entry.status as OwnerDecisionStatus] += 1;
+    byCategory[category] = bucket;
   }
   for (const bucket of Object.values(byCategory)) Object.freeze(bucket);
   return Object.freeze({

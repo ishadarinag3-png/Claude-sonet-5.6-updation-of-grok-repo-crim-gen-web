@@ -110,19 +110,41 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-/** Deterministic JSON: object keys sorted at every depth. */
-function canonicalJson(value: unknown): string {
+/** Bounded echo of a caller value into a failure message. */
+function boundedEcho(value: unknown): string {
+  try {
+    return String(value).slice(0, 128);
+  } catch {
+    return '<unprintable>';
+  }
+}
+
+/**
+ * Deterministic JSON: object keys sorted at every depth. Depth and
+ * node count are bounded: a caller-supplied entry with deeply nested
+ * metadata must fail verification, not stack-overflow the verifier.
+ */
+const CANONICAL_MAX_DEPTH = 32;
+const CANONICAL_MAX_NODES = 10_000;
+function canonicalJson(
+  value: unknown,
+  depth = 0,
+  budget = { nodes: CANONICAL_MAX_NODES },
+): string {
+  if (--budget.nodes < 0 || depth > CANONICAL_MAX_DEPTH) {
+    throw new Error('canonical value too large');
+  }
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value) ?? 'null';
   }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+    return `[${value.map((item) => canonicalJson(item, depth + 1, budget)).join(',')}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, entry]) => entry !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return `{${entries
-    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`)
+    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry, depth + 1, budget)}`)
     .join(',')}}`;
 }
 
@@ -231,12 +253,25 @@ export function verifyAuditChain(
   let prevHash = AUDIT_LOG_GENESIS_HASH;
   let prevOccurredAt: string | null = null;
 
+  if (!Array.isArray(entries)) {
+    return {
+      ok: false,
+      failures: ['entries malformed: not an array'],
+      length: 0,
+      headHash: AUDIT_LOG_GENESIS_HASH,
+    };
+  }
+
   entries.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object') {
+      failures.push(`entry ${index}: malformed`);
+      return;
+    }
     if (entry.seq !== index) {
-      failures.push(`entry ${index}: seq ${entry.seq} out of order (deletion/reorder/insertion)`);
+      failures.push(`entry ${index}: seq ${boundedEcho(entry.seq)} out of order (deletion/reorder/insertion)`);
     }
     if (seenIds.has(entry.eventId)) {
-      failures.push(`entry ${index}: duplicate eventId ${entry.eventId}`);
+      failures.push(`entry ${index}: duplicate eventId ${boundedEcho(entry.eventId)}`);
     }
     seenIds.add(entry.eventId);
     if (entry.prevHash !== prevHash) {
@@ -246,8 +281,14 @@ export function verifyAuditChain(
       failures.push(`entry ${index}: malformed hash`);
     } else {
       const { entryHash, ...unsigned } = entry;
-      if (entryHashOf(unsigned) !== entryHash) {
-        failures.push(`entry ${index}: entry hash mismatch (contents tampered)`);
+      let recomputed: string | null = null;
+      try {
+        recomputed = entryHashOf(unsigned);
+      } catch {
+        recomputed = null;
+      }
+      if (recomputed !== entryHash) {
+        failures.push(`entry ${index}: entry hash mismatch (contents tampered or too large)`);
       }
     }
     if (prevOccurredAt !== null && entry.occurredAt < prevOccurredAt) {
@@ -257,7 +298,12 @@ export function verifyAuditChain(
     prevHash = entry.entryHash;
   });
 
-  const headHash = entries.length ? entries[entries.length - 1].entryHash : AUDIT_LOG_GENESIS_HASH;
+  const lastEntry: unknown = entries.length ? entries[entries.length - 1] : null;
+  const headHash =
+    lastEntry && typeof lastEntry === 'object' &&
+    typeof (lastEntry as AuditLogEntry).entryHash === 'string'
+      ? (lastEntry as AuditLogEntry).entryHash
+      : AUDIT_LOG_GENESIS_HASH;
   if (options?.expectedHeadHash !== undefined && options.expectedHeadHash !== headHash) {
     failures.push('head hash does not match expected head (tail truncation or rewrite)');
   }
@@ -302,10 +348,22 @@ export function verifyAuditCheckpoint(
   entries: readonly AuditLogEntry[],
   checkpoint: AuditCheckpoint,
 ): AuditChainVerification {
+  if (!checkpoint || typeof checkpoint !== 'object') {
+    const result = verifyAuditChain(entries);
+    result.failures.push('checkpoint malformed');
+    result.ok = false;
+    return result;
+  }
   const { checkpointHash, ...unsigned } = checkpoint;
-  const checkpointValid =
-    HASH_PATTERN.test(checkpointHash) &&
-    sha256(`clpa-audit-checkpoint-v1\n${canonicalJson(unsigned)}`) === checkpointHash;
+  let checkpointValid = false;
+  try {
+    checkpointValid =
+      typeof checkpointHash === 'string' &&
+      HASH_PATTERN.test(checkpointHash) &&
+      sha256(`clpa-audit-checkpoint-v1\n${canonicalJson(unsigned)}`) === checkpointHash;
+  } catch {
+    checkpointValid = false;
+  }
   const result = verifyAuditChain(entries, {
     expectedHeadHash: checkpoint.headHash,
     expectedLength: checkpoint.length,

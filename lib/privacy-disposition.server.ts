@@ -229,6 +229,15 @@ function rejectUnknownFields(input: unknown, allowed: readonly string[]): void {
   }
 }
 
+/** Bounded echo of a caller value into an error message. */
+function boundedEcho(value: unknown): string {
+  try {
+    return String(value).slice(0, 128);
+  } catch {
+    return '<unprintable>';
+  }
+}
+
 function requireOpaqueId(value: unknown, code: 'INVALID_ITEM_ID' | 'INVALID_REVIEWER_ID', label: string): string {
   if (typeof value !== 'string' || !OPAQUE_ID.test(value)) {
     fail(code, `${label} must be an opaque id (letters, digits, dot, dash, underscore; max 128 chars).`);
@@ -251,10 +260,10 @@ export function createQuarantinedDisposition(input: PrivacyQuarantineInput): Pri
   const itemId = requireOpaqueId(input?.itemId, 'INVALID_ITEM_ID', 'itemId');
   const reviewerId = requireOpaqueId(input?.reviewerId, 'INVALID_REVIEWER_ID', 'reviewerId');
   if (!QUARANTINE_ROLES.has(input.reviewerRole)) {
-    fail('ROLE_NOT_PERMITTED', `Role ${String(input.reviewerRole)} may not quarantine items.`);
+    fail('ROLE_NOT_PERMITTED', `Role ${boundedEcho(input.reviewerRole)} may not quarantine items.`);
   }
   if (!QUARANTINE_REASONS.has(input.reasonCode)) {
-    fail('REASON_NOT_PERMITTED', `Reason ${String(input.reasonCode)} is not a quarantine reason code.`);
+    fail('REASON_NOT_PERMITTED', `Reason ${boundedEcho(input.reasonCode)} is not a quarantine reason code.`);
   }
   const at = requireTimestamp(input.at);
   return {
@@ -281,8 +290,12 @@ function applyTransition(
   transition: PrivacyDispositionTransition,
 ): PrivacyDispositionEntry {
   rejectUnknownFields(transition, ['action', 'reviewerId', 'reviewerRole', 'reasonCode', 'at']);
-  const rule = ACTION_RULES[transition?.action as PrivacyDispositionAction];
-  if (!rule) fail('UNKNOWN_ACTION', `Unknown disposition action: ${String(transition?.action)}`);
+  const rule =
+    typeof transition?.action === 'string' &&
+    Object.prototype.hasOwnProperty.call(ACTION_RULES, transition.action)
+      ? ACTION_RULES[transition.action as PrivacyDispositionAction]
+      : undefined;
+  if (!rule) fail('UNKNOWN_ACTION', `Unknown disposition action: ${boundedEcho(transition?.action)}`);
   if (TERMINAL.has(current.state)) {
     fail('TERMINAL_STATE', `Item is ${current.state}; no further disposition transitions are permitted.`);
   }
@@ -291,10 +304,10 @@ function applyTransition(
   }
   const reviewerId = requireOpaqueId(transition.reviewerId, 'INVALID_REVIEWER_ID', 'reviewerId');
   if (!rule.roles.has(transition.reviewerRole)) {
-    fail('ROLE_NOT_PERMITTED', `Role ${String(transition.reviewerRole)} may not ${transition.action}.`);
+    fail('ROLE_NOT_PERMITTED', `Role ${boundedEcho(transition.reviewerRole)} may not ${transition.action}.`);
   }
   if (!rule.reasons.has(transition.reasonCode)) {
-    fail('REASON_NOT_PERMITTED', `Reason ${String(transition.reasonCode)} is not permitted for ${transition.action}.`);
+    fail('REASON_NOT_PERMITTED', `Reason ${boundedEcho(transition.reasonCode)} is not permitted for ${transition.action}.`);
   }
   const at = requireTimestamp(transition.at, current.history[current.history.length - 1].at);
 

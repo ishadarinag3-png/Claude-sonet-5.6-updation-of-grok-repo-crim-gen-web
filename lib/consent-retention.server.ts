@@ -137,17 +137,40 @@ function sha256(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
-/** Deterministic JSON: object keys sorted at every depth. */
-function canonicalJson(value: unknown): string {
+/** Bounded echo of a caller value into a failure/error message. */
+function boundedEcho(value: unknown): string {
+  try {
+    return String(value).slice(0, 128);
+  } catch {
+    return '<unprintable>';
+  }
+}
+
+/**
+ * Deterministic JSON: object keys sorted at every depth. Depth and
+ * node count are bounded so a caller-supplied event with deeply
+ * nested extra fields fails verification instead of stack-
+ * overflowing the verifier.
+ */
+const CANONICAL_MAX_DEPTH = 32;
+const CANONICAL_MAX_NODES = 10_000;
+function canonicalJson(
+  value: unknown,
+  depth = 0,
+  budget = { nodes: CANONICAL_MAX_NODES },
+): string {
+  if (--budget.nodes < 0 || depth > CANONICAL_MAX_DEPTH) {
+    throw new Error('canonical value too large');
+  }
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value) ?? 'null';
   }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+    return `[${value.map((item) => canonicalJson(item, depth + 1, budget)).join(',')}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`);
+    .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item, depth + 1, budget)}`);
   return `{${entries.join(',')}}`;
 }
 
@@ -174,12 +197,12 @@ function buildEvent(
   }
   if (!isLedgerConsentPurpose(input.purpose)) {
     throw new ConsentRetentionRequestError(
-      `unknown consent purpose: ${String(input.purpose)}`,
+      `unknown consent purpose: ${boundedEcho(input.purpose)}`,
     );
   }
   if (input.action !== 'grant' && input.action !== 'withdraw') {
     throw new ConsentRetentionRequestError(
-      `unknown consent action: ${String(input.action)}`,
+      `unknown consent action: ${boundedEcho(input.action)}`,
     );
   }
   if (
@@ -222,26 +245,40 @@ export function verifyConsentChain(
   const failures: string[] = [];
   const seenIds = new Set<string>();
   let prevHash = CONSENT_LEDGER_GENESIS_HASH;
+  if (!Array.isArray(events)) {
+    return {
+      ok: false,
+      failures: ['events malformed: not an array'],
+      length: 0,
+      headHash: CONSENT_LEDGER_GENESIS_HASH,
+    };
+  }
   events.forEach((event, index) => {
     if (!event || typeof event !== 'object') {
       failures.push(`event ${index}: malformed`);
       return;
     }
-    if (event.seq !== index) failures.push(`event ${index}: seq ${event.seq} != ${index}`);
+    if (event.seq !== index) failures.push(`event ${index}: seq ${boundedEcho(event.seq)} != ${index}`);
     if (event.prevHash !== prevHash) failures.push(`event ${index}: prevHash link broken`);
     if (!HASH_PATTERN.test(event.eventHash ?? '')) {
       failures.push(`event ${index}: eventHash malformed`);
     } else {
       const { eventHash, ...unsigned } = event;
-      if (hashEvent(unsigned) !== eventHash) {
-        failures.push(`event ${index}: eventHash mismatch (tampered)`);
+      let recomputed: string | null = null;
+      try {
+        recomputed = hashEvent(unsigned);
+      } catch {
+        recomputed = null;
+      }
+      if (recomputed !== eventHash) {
+        failures.push(`event ${index}: eventHash mismatch (tampered or too large)`);
       }
     }
     if (!isLedgerConsentPurpose(event.purpose)) {
-      failures.push(`event ${index}: unknown purpose ${String(event.purpose)}`);
+      failures.push(`event ${index}: unknown purpose ${boundedEcho(event.purpose)}`);
     }
     if (event.action !== 'grant' && event.action !== 'withdraw') {
-      failures.push(`event ${index}: unknown action ${String(event.action)}`);
+      failures.push(`event ${index}: unknown action ${boundedEcho(event.action)}`);
     }
     if (seenIds.has(event.eventId)) failures.push(`event ${index}: duplicate eventId`);
     seenIds.add(event.eventId);
@@ -251,7 +288,12 @@ export function verifyConsentChain(
     ok: failures.length === 0,
     failures,
     length: events.length,
-    headHash: events.length ? events[events.length - 1].eventHash : CONSENT_LEDGER_GENESIS_HASH,
+    headHash:
+      events.length &&
+      events[events.length - 1] &&
+      typeof events[events.length - 1].eventHash === 'string'
+        ? events[events.length - 1].eventHash
+        : CONSENT_LEDGER_GENESIS_HASH,
   };
 }
 
@@ -279,8 +321,12 @@ export function currentConsent(
   if (!isLedgerConsentPurpose(purpose)) {
     return { status: 'unknown_purpose', allowed: false, event: null };
   }
+  if (!Array.isArray(events)) {
+    return { status: 'missing', allowed: false, event: null };
+  }
   let latest: ConsentLedgerEvent | null = null;
   for (const event of events) {
+    if (!event || typeof event !== 'object') continue;
     if (event.uid === uid && event.purpose === purpose) {
       if (!latest || event.seq > latest.seq) latest = event;
     }
@@ -433,7 +479,7 @@ export function evaluateDeletionEligibility(
   const base = {
     dryRun: true as const,
     deletionPerformed: false as const,
-    category: String(input?.category ?? ''),
+    category: boundedEcho(input?.category ?? ''),
   };
   const policy = POLICY_BY_CATEGORY.get(input?.category as RetentionCategoryId);
   if (!policy) {
@@ -452,6 +498,15 @@ export function evaluateDeletionEligibility(
     };
   }
   const expiresMs = createdMs + policy.retentionDays * DAY_MS;
+  if (!Number.isFinite(expiresMs) || Math.abs(expiresMs) > 8.64e15) {
+    return {
+      ...base,
+      eligible: false,
+      retentionDays: policy.retentionDays,
+      expiresAt: null,
+      reasons: ['invalid_input'],
+    };
+  }
   const reasons: DeletionEligibilityReason[] = [];
   if (policy.legalHold || input.legalHold) reasons.push('legal_hold');
   if (input.hasActiveSubscription) reasons.push('active_subscription');

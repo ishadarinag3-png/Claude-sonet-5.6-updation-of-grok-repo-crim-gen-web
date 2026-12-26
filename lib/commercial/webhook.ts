@@ -210,8 +210,15 @@ function boundedId(value: unknown, max: number): value is string {
   );
 }
 
+export const MAX_BILLING_WEBHOOK_BODY_LENGTH = 64 * 1024;
+
 export function parseBillingWebhook(rawBody: string): ParseWebhookResult {
-  if (typeof rawBody !== 'string') return { ok: false, code: 'MALFORMED_JSON' };
+  if (
+    typeof rawBody !== 'string' ||
+    rawBody.length > MAX_BILLING_WEBHOOK_BODY_LENGTH
+  ) {
+    return { ok: false, code: 'MALFORMED_JSON' };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawBody);

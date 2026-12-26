@@ -503,19 +503,27 @@ const STORAGE_KINDS: readonly ClientStorageDataKind[] = [
 ];
 
 function findGoodLaw(value: unknown, depth = 0, budget = { nodes: 500 }): boolean {
-  if (depth > 4 || value === null || value === undefined) return false;
+  if (value === null || value === undefined) return false;
+  // Bound exhaustion fails closed (treated as a claim): nesting a
+  // good_law declaration beyond the scan depth/breadth must not
+  // evade the prohibition.
+  if (depth > 4) return true;
   if (--budget.nodes < 0) return true;
   try {
     if (typeof value === 'string') {
       return value.trim().toLowerCase().replace(/[-\s]/g, '_') === 'good_law';
     }
-    if (Array.isArray(value)) return value.slice(0, 100).some((v) => findGoodLaw(v, depth + 1, budget));
+    if (Array.isArray(value)) {
+      if (value.length > 100) return true;
+      return value.some((v) => findGoodLaw(v, depth + 1, budget));
+    }
     if (typeof value === 'object') {
       const record = value as Record<string, unknown>;
       if (('good_law' in record && record.good_law !== false) ||
           ('goodLaw' in record && record.goodLaw !== false)) return true;
-      return Object.entries(record)
-        .slice(0, 100)
+      const entries = Object.entries(record);
+      if (entries.length > 100) return true;
+      return entries
         .some(([k, v]) =>
           k === 'good_law' || k === 'goodLaw' ? v !== false : findGoodLaw(v, depth + 1, budget)
         );

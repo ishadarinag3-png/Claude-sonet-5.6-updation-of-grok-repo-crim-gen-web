@@ -710,7 +710,12 @@ export function evaluateCourtroomSubmission(input: {
       }>;
     }
   | { ok: false; error: string } {
-  const spec = SERVER_RUBRICS[input.eventId];
+  const spec =
+    input && typeof input === 'object' &&
+    typeof input.eventId === 'string' &&
+    Object.prototype.hasOwnProperty.call(SERVER_RUBRICS, input.eventId)
+      ? SERVER_RUBRICS[input.eventId]
+      : undefined;
   if (!spec) {
     return { ok: false, error: 'Unknown courtroom simulation event.' };
   }
@@ -723,7 +728,11 @@ export function evaluateCourtroomSubmission(input: {
       error: 'Scenario or rubric revision mismatch. Reload the latest reviewed scenario before submitting.',
     };
   }
-  const outcome = spec.feedbackByChoice[input.choiceId];
+  const outcome =
+    typeof input.choiceId === 'string' &&
+    Object.prototype.hasOwnProperty.call(spec.feedbackByChoice, input.choiceId)
+      ? spec.feedbackByChoice[input.choiceId]
+      : undefined;
   if (!outcome) {
     return { ok: false, error: 'Invalid courtroom choice for this scenario revision.' };
   }
