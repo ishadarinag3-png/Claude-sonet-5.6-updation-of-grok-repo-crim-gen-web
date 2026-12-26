@@ -317,7 +317,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             <button
               key={stage.id}
               type="button"
+              id={`phase17-stage-tab-${stage.id}`}
               role="tab"
+              aria-controls="phase17-stage-panel"
               aria-selected={isSelected}
               tabIndex={isSelected ? 0 : -1}
               data-testid={'phase17-stage-tab-' + stage.stageNumber}
@@ -339,7 +341,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       </div>
 
       {/* Active Stage Workspace */}
-      <article className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5" data-testid="phase17-active-stage">
+      <article role="tabpanel" id="phase17-stage-panel" aria-labelledby={`phase17-stage-tab-${activeStage.id}`} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5" data-testid="phase17-active-stage">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono-legal">

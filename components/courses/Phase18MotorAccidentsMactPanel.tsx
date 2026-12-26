@@ -304,7 +304,9 @@ export function Phase18MotorAccidentsMactPanel() {
             <button
               key={stage.id}
               type="button"
+              id={`phase18-stage-tab-${stage.id}`}
               role="tab"
+              aria-controls="phase18-stage-panel"
               aria-selected={isSelected}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveStageId(stage.id)}
@@ -330,7 +332,7 @@ export function Phase18MotorAccidentsMactPanel() {
       </div>
 
       {/* Active Stage Detail */}
-      <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5">
+      <div role="tabpanel" id="phase18-stage-panel" aria-labelledby={`phase18-stage-tab-${activeStage.id}`} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="space-y-1">
             <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
