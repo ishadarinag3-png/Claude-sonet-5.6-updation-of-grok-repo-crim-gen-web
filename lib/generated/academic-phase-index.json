@@ -1035,6 +1035,23 @@
    ],
    "sectionCount": 25,
    "wordCount": 2868
+  },
+  {
+   "academicPhase": "AC38",
+   "clpavPhase": 38,
+   "titleEn": "AC38 (CLPAV4 Phase 38): Punishments, Sentence Calculation, Execution and Victim Relief",
+   "titlePa": "AC38: ਸਜ਼ਾਵਾਂ, ਸਜ਼ਾ ਦੀ ਗਿਣਤੀ, ਅਮਲ ਅਤੇ ਪੀੜਤ ਨੂੰ ਰਾਹਤ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 2733
   }
  ]
 }
