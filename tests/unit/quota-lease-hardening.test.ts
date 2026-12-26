@@ -20,6 +20,8 @@ describe('quota/lease hardening (BUG-002/BUG-003, in-process only)', () => {
     const req = new Request('https://example.test/', {
       headers: { 'x-forwarded-for': '198.51.100.99, 203.0.113.9' },
     });
+    const priorTrust = process.env.CLPA_TRUST_PROXY_HEADERS;
+    const priorHops = process.env.CLPA_TRUSTED_PROXY_HOPS;
     process.env.CLPA_TRUST_PROXY_HEADERS = 'true';
     try {
       delete process.env.CLPA_TRUSTED_PROXY_HOPS;
@@ -38,8 +40,10 @@ describe('quota/lease hardening (BUG-002/BUG-003, in-process only)', () => {
       });
       assert.equal(extractClientIp(bad), 'unknown');
     } finally {
-      delete process.env.CLPA_TRUST_PROXY_HEADERS;
-      delete process.env.CLPA_TRUSTED_PROXY_HOPS;
+      if (priorTrust === undefined) delete process.env.CLPA_TRUST_PROXY_HEADERS;
+      else process.env.CLPA_TRUST_PROXY_HEADERS = priorTrust;
+      if (priorHops === undefined) delete process.env.CLPA_TRUSTED_PROXY_HOPS;
+      else process.env.CLPA_TRUSTED_PROXY_HOPS = priorHops;
     }
   });
 

@@ -1,4 +1,4 @@
-import { describe, it, after } from 'node:test';
+import { describe, it, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { NextRequest } from 'next/server';
@@ -51,6 +51,10 @@ function setCaller(kind: 'owner' | 'user' | 'anon') {
   uidCounter += 1;
   callerUid = kind === 'owner' ? `owner-uid-${uidCounter}` : `user-uid-${uidCounter}`;
 }
+
+// Shared mock flags reset per test: a flag flipped by one test (or
+// left set by a failing assert) must not leak into the next.
+beforeEach(() => { alertsThrow = false; setCaller('anon'); });
 
 mock.module('@/lib/professional-gate.server', () => ({
   // Denial deliberately lacks Cache-Control: the route must still serve

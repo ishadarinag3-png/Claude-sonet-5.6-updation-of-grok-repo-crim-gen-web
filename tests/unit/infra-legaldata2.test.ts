@@ -1,4 +1,4 @@
-import { after, describe, it } from 'node:test';
+import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error bun:test types are not installed; bun provides it at runtime
 import { mock } from 'bun:test';
@@ -26,6 +26,10 @@ after(() => {
   pageQueue = [];
   mock.restore();
 });
+// Shared mock flags reset per test: a flag flipped by one test (or
+// left set by a failing assert) must not leak into the next.
+beforeEach(() => { pageQueue = []; });
+
 mock.module('firebase/firestore', () => ({
   ...actualFirestore,
   getDocsFromServer: async (...args: unknown[]) =>

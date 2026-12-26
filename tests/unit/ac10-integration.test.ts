@@ -35,7 +35,10 @@ const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 const PIPE_TABLE_SEP_RE = /^\s*(?:●\s*)?\|?[\s\-:]+\|[\s\-:|]+\s*$/m;
 const GOOD_LAW_RE = /good_law/i;
-const REPORTS = '/workspace/reports/gemini-phases-neon-high/';
+// Source monographs live outside the repo. Point CLPA_AC_SOURCE_DIR at
+// them to make the source-line check strict (missing file = failure);
+// without it the check is skipped only when the default dir is absent.
+const REPORTS = process.env.CLPA_AC_SOURCE_DIR ?? '/workspace/reports/gemini-phases-neon-high/';
 const AC10_SOURCE = 'ac10-phase20-appeals-revisions-quashing.md';
 
 function allTexts(phase: typeof AC10_STUDY_PHASE, meta: Record<string, unknown>): string[] {
@@ -67,8 +70,17 @@ function assertSourceLinesPreserved(
   let raw: string;
   try {
     raw = readFileSync(path.join(REPORTS, file), 'utf8');
-  } catch {
-    return; // source monograph not present on this machine; other checks still apply
+  } catch (e) {
+    // Only a missing monograph in the default (non-repo) location skips
+    // this check; any other read error, or a missing file under an
+    // explicitly configured CLPA_AC_SOURCE_DIR, must fail loudly.
+    if (
+      process.env.CLPA_AC_SOURCE_DIR === undefined &&
+      (e as NodeJS.ErrnoException).code === 'ENOENT'
+    ) {
+      return;
+    }
+    throw e;
   }
   const lines = raw.split('\n');
   const isHeading = (l: string) => /^S\d\d[.:] /.test(l);

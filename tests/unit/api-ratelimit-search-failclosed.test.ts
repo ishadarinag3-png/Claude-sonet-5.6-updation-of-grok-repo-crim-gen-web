@@ -317,7 +317,9 @@ describe('api-rate-limit production fail-closed residuals', () => {
           isApi503,
           JSON.stringify(handle)
         );
-        if (handle && typeof handle === 'object') assert.equal(released, 1);
+        // Object handles must be released exactly once; non-object
+        // handles have no release to call and must not invent one.
+        assert.equal(released, handle && typeof handle === 'object' ? 1 : 0);
       }
     });
   });

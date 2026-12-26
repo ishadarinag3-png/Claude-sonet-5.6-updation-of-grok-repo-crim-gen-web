@@ -386,7 +386,7 @@ describe('bounded reads in checker scripts (static guards)', () => {
 });
 
 describe('tools/judicial-data-pilot fail-closed residuals', () => {
-  it('search_smoke: missing DB + unknown arg exit non-zero, no DB created', () => {
+  it('search_smoke: missing DB + unknown arg exit non-zero, no DB created', (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'clpa-smoke-'));
     try {
       mkdirSync(join(dir, 'tools'), { recursive: true });
@@ -399,7 +399,10 @@ describe('tools/judicial-data-pilot fail-closed residuals', () => {
         encoding: 'utf8',
         timeout: 30_000,
       });
-      if ((res.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') return;
+      if ((res.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') {
+        t.skip('python3 not available on this machine');
+        return;
+      }
       assert.notEqual(res.status, 0, `${res.stdout} ${res.stderr}`);
       assert.equal(existsSync(join(dir, 'data', 'processed', 'pilot-search.sqlite')), false);
       const res2 = spawnSync('python3', [join(dir, 'tools', 'search_smoke.py')], {
