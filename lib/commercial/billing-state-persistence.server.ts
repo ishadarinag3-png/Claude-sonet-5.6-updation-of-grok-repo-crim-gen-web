@@ -26,7 +26,9 @@ import type { BillingEventStoreState } from './webhook';
  * Fail closed on store injection (assertBillingStateStore: malformed
  * env/options, bogus kind/durable declarations, in-memory store in
  * production — an env object without NODE_ENV resolves against
- * process.env), on envelope build (live/bogus mode, bad
+ * process.env, and env/store/envelope declarations are snapshotted
+ * once so a flipping getter cannot change what was validated), on
+ * envelope build (live/bogus mode, bad
  * version/savedAt, structurally invalid payload), and on restore:
  * unknown schemaVersion, checksum mismatch,
  * structurally invalid payload, broken cross-references, or any
@@ -192,19 +194,25 @@ export function assertBillingStateStore(
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     fail('STATE_STORE_UNAVAILABLE', 'billing state store options are malformed; failing closed');
   }
+  // Snapshot declarations once: the values validated are the values
+  // used, even if a getter/mutation flips them afterwards.
+  const declaredEnv = options.env;
+  const declaredNodeEnv = isRecord(declaredEnv) ? declaredEnv.NODE_ENV : undefined;
   if (
-    options.env !== undefined &&
-    (!isRecord(options.env) ||
-      (options.env.NODE_ENV !== undefined && typeof options.env.NODE_ENV !== 'string'))
+    declaredEnv !== undefined &&
+    (!isRecord(declaredEnv) ||
+      (declaredNodeEnv !== undefined && typeof declaredNodeEnv !== 'string'))
   ) {
     fail('STATE_STORE_UNAVAILABLE', 'billing state env declaration is malformed; failing closed');
   }
-  const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+  const nodeEnv = declaredNodeEnv ?? process.env.NODE_ENV;
+  const storeRecord = isRecord(store) ? store : null;
+  const kind = storeRecord?.kind;
+  const durable = storeRecord?.durable;
   if (
-    !store ||
-    typeof store !== 'object' ||
-    typeof store.read !== 'function' ||
-    typeof store.compareAndSwap !== 'function'
+    !storeRecord ||
+    typeof storeRecord.read !== 'function' ||
+    typeof storeRecord.compareAndSwap !== 'function'
   ) {
     fail(
       'STATE_STORE_UNAVAILABLE',
@@ -212,16 +220,16 @@ export function assertBillingStateStore(
     );
   }
   if (
-    (store.kind !== 'durable' && store.kind !== 'in-memory') ||
-    typeof store.durable !== 'boolean' ||
-    (store.kind === 'durable') !== store.durable
+    (kind !== 'durable' && kind !== 'in-memory') ||
+    typeof durable !== 'boolean' ||
+    (kind === 'durable') !== durable
   ) {
     fail(
       'STATE_STORE_UNAVAILABLE',
       'billing state store kind/durable declaration is inconsistent; refusing it',
     );
   }
-  if (nodeEnv === 'production' && !store.durable) {
+  if (nodeEnv === 'production' && !durable) {
     fail(
       'STATE_STORE_UNAVAILABLE',
       'Durable billing state store is not configured; sandbox billing state fails closed in production rather than using in-memory persistence.',
@@ -254,35 +262,41 @@ export function buildBillingStateEnvelope(input: {
   if (!isRecord(input)) {
     fail('INVALID_INPUT', 'billing state envelope input must be an object');
   }
-  if ((input.mode as string) === 'live') {
+  // Snapshot once: a flipping mode getter cannot mint a live envelope
+  // carrying sandbox markers after validation.
+  const mode = input.mode;
+  const version = input.version;
+  const savedAt = input.savedAt;
+  const declaredPayload = input.payload;
+  if ((mode as string) === 'live') {
     fail(
       'LIVE_MODE_REFUSED',
       'live billing state is refused: payments remain OFF, sandbox/dry-run only',
     );
   }
-  if (input.mode !== 'dry-run' && input.mode !== 'sandbox') {
+  if (mode !== 'dry-run' && mode !== 'sandbox') {
     fail('INVALID_INPUT', "billing state envelope mode must be 'dry-run' or 'sandbox'");
   }
-  if (!Number.isSafeInteger(input.version) || input.version < 1) {
+  if (!Number.isSafeInteger(version) || version < 1) {
     fail('INVALID_INPUT', 'billing state envelope version must be a positive integer revision');
   }
-  if (typeof input.savedAt !== 'string' || Number.isNaN(Date.parse(input.savedAt))) {
+  if (typeof savedAt !== 'string' || Number.isNaN(Date.parse(savedAt))) {
     fail('INVALID_INPUT', 'billing state envelope savedAt must be an ISO timestamp');
   }
   // Full structural validation, same as restore: a corrupt payload is
   // refused here rather than persisted and only detected on restore.
   let payload: BillingCoordinatorStatePayload;
   try {
-    payload = validatePayload(structuredClone(input.payload));
+    payload = validatePayload(structuredClone(declaredPayload));
   } catch (err) {
     if (err instanceof BillingStateError) throw err;
     fail('INVALID_INPUT', 'billing state envelope payload is not cloneable plain data');
   }
   return {
     schemaVersion: BILLING_STATE_SCHEMA_VERSION,
-    version: input.version,
-    savedAt: input.savedAt,
-    mode: input.mode,
+    version,
+    savedAt,
+    mode,
     sandboxOnly: true,
     liveIssuance: false,
     paymentsEnabled: false,
@@ -546,44 +560,56 @@ function validatePayload(value: unknown): BillingCoordinatorStatePayload {
  */
 export function parseBillingStateEnvelope(raw: unknown): BillingStateEnvelope {
   if (!isRecord(raw)) corrupt('envelope must be an object');
-  if (raw.schemaVersion !== BILLING_STATE_SCHEMA_VERSION) {
+  // Snapshot every declaration once: the values validated are the
+  // values returned, even if a getter flips them afterwards.
+  const schemaVersion = raw.schemaVersion;
+  const mode = raw.mode;
+  const sandboxOnly = raw.sandboxOnly;
+  const liveIssuance = raw.liveIssuance;
+  const paymentsEnabled = raw.paymentsEnabled;
+  const provider = raw.provider;
+  const rawVersion = raw.version;
+  const rawSavedAt = raw.savedAt;
+  const checksum = raw.checksum;
+  const rawPayload = raw.payload;
+  if (schemaVersion !== BILLING_STATE_SCHEMA_VERSION) {
     fail(
       'STATE_VERSION_MISMATCH',
-      `unsupported billing state schemaVersion ${String(raw.schemaVersion)}; expected ${BILLING_STATE_SCHEMA_VERSION}`,
+      `unsupported billing state schemaVersion ${String(schemaVersion)}; expected ${BILLING_STATE_SCHEMA_VERSION}`,
     );
   }
   if (
-    raw.mode === 'live' ||
-    raw.sandboxOnly !== true ||
-    raw.liveIssuance !== false ||
-    raw.paymentsEnabled !== false ||
-    raw.provider !== 'off'
+    mode === 'live' ||
+    sandboxOnly !== true ||
+    liveIssuance !== false ||
+    paymentsEnabled !== false ||
+    provider !== 'off'
   ) {
     fail(
       'LIVE_MODE_REFUSED',
       'stored billing state is not sandbox/provider-off; refusing restore (payments remain OFF)',
     );
   }
-  if (raw.mode !== 'dry-run' && raw.mode !== 'sandbox') corrupt('envelope.mode is unknown');
-  const version = reqSafeInt(raw.version, 'envelope.version', 1);
-  const savedAt = reqString(raw.savedAt, 'envelope.savedAt');
+  if (mode !== 'dry-run' && mode !== 'sandbox') corrupt('envelope.mode is unknown');
+  const version = reqSafeInt(rawVersion, 'envelope.version', 1);
+  const savedAt = reqString(rawSavedAt, 'envelope.savedAt');
   if (Number.isNaN(Date.parse(savedAt))) corrupt('envelope.savedAt must be an ISO timestamp');
-  if (typeof raw.checksum !== 'string' || !/^[0-9a-f]{64}$/.test(raw.checksum)) {
+  if (typeof checksum !== 'string' || !/^[0-9a-f]{64}$/.test(checksum)) {
     corrupt('envelope.checksum must be a SHA-256 hex digest');
   }
-  if (billingStateChecksum(raw.payload) !== raw.checksum) {
+  if (billingStateChecksum(rawPayload) !== checksum) {
     corrupt('envelope.checksum does not match payload');
   }
   return {
     schemaVersion: BILLING_STATE_SCHEMA_VERSION,
     version,
     savedAt,
-    mode: raw.mode,
+    mode,
     sandboxOnly: true,
     liveIssuance: false,
     paymentsEnabled: false,
     provider: 'off',
-    checksum: raw.checksum,
-    payload: validatePayload(raw.payload),
+    checksum,
+    payload: validatePayload(rawPayload),
   };
 }

@@ -108,7 +108,13 @@ export {
  *    commercial-mode keys resolves those keys against process.env —
  *    env:{} never masks a production or live process env. The env
  *    declaration is re-read on every operation, so flipping it to
- *    production/live after construction refuses subsequent work. saveState/restoreState persist the whole
+ *    production/live after construction refuses subsequent work, and
+ *    the allocator kind/durable/method declaration is likewise
+ *    re-validated per operation (a post-construction mutation to a
+ *    bogus declaration refuses). Lifecycle overrides are snapshotted
+ *    at construction, state-store declarations are snapshotted per
+ *    save/restore, and malformed operation inputs refuse typed
+ *    INVALID_INPUT instead of throwing TypeError or returning NaN. saveState/restoreState persist the whole
  *    coordinator state (including event/invoice/refund idempotency keys)
  *    through an injected CAS store — see ./billing-state-persistence.server;
  *    the sequence allocator persists separately through its own store.
@@ -161,25 +167,26 @@ const ENV_KEYS = [
 function effectiveEnv(
   declared: Record<string, string | undefined> | undefined,
 ): Record<string, string | undefined> {
-  if (declared !== undefined) {
-    if (!isRecord(declared)) {
-      fail('INVALID_INPUT', 'billing coordinator env declaration is malformed; failing closed');
-    }
-    for (const key of ENV_KEYS) {
-      const value = declared[key];
-      if (value !== undefined && typeof value !== 'string') {
-        fail(
-          'INVALID_INPUT',
-          `billing coordinator env declaration is malformed: ${key} must be a string; failing closed`,
-        );
-      }
+  // Snapshot the declaration once: the values validated are the
+  // values used, even if a getter/mutation flips them afterwards.
+  const entries: Array<[string, string | undefined]> =
+    declared === undefined ? [] : isRecord(declared) ? Object.entries(declared) : [];
+  if (declared !== undefined && !isRecord(declared)) {
+    fail('INVALID_INPUT', 'billing coordinator env declaration is malformed; failing closed');
+  }
+  const declaredByKey = new Map(entries);
+  for (const key of ENV_KEYS) {
+    const value = declaredByKey.get(key);
+    if (value !== undefined && typeof value !== 'string') {
+      fail(
+        'INVALID_INPUT',
+        `billing coordinator env declaration is malformed: ${key} must be a string; failing closed`,
+      );
     }
   }
   const env: Record<string, string | undefined> = { ...process.env };
-  if (declared) {
-    for (const [key, value] of Object.entries(declared)) {
-      if (value !== undefined) env[key] = value;
-    }
+  for (const [key, value] of entries) {
+    if (value !== undefined) env[key] = value;
   }
   return env;
 }
@@ -446,7 +453,22 @@ export class SandboxBillingCoordinator {
         : createInvoiceSequenceAllocator(new InMemoryInvoiceSequenceStore(), { env }));
     this.eventStore = options.eventStore ?? new BillingEventStore();
     this.refundLedger = options.refundLedger ?? new SandboxRefundLedger();
-    this.lifecycleOverrides = options.lifecycleOverrides;
+    // Snapshot only the known override fields: mutating the caller's
+    // object after construction cannot widen caps, and stray flags
+    // (e.g. ownerApproved) never enter the policy.
+    this.lifecycleOverrides = options.lifecycleOverrides
+      ? {
+          ...(options.lifecycleOverrides.trialDays !== undefined
+            ? { trialDays: options.lifecycleOverrides.trialDays }
+            : {}),
+          ...(options.lifecycleOverrides.pastDueGraceDays !== undefined
+            ? { pastDueGraceDays: options.lifecycleOverrides.pastDueGraceDays }
+            : {}),
+          ...(options.lifecycleOverrides.maxExtraOrgSeats !== undefined
+            ? { maxExtraOrgSeats: options.lifecycleOverrides.maxExtraOrgSeats }
+            : {}),
+        }
+      : undefined;
   }
 
   private assertSandbox(): void {
@@ -459,9 +481,13 @@ export class SandboxBillingCoordinator {
       );
     }
     // Env flipping to production after construction must not let a
-    // non-durable allocator keep numbering. (Unset during construction,
-    // where the injected/default allocator is checked separately.)
+    // non-durable allocator keep numbering, and mutating the allocator
+    // declaration to a bogus kind/durable/method shape after
+    // construction refuses in every environment. (Unset during
+    // construction, where the injected/default allocator is checked
+    // separately.)
     if (this.allocator) {
+      assertAllocatorShape(this.allocator);
       assertAllocatorDurableInProduction(this.allocator, env.NODE_ENV);
     }
   }
@@ -529,6 +555,9 @@ export class SandboxBillingCoordinator {
     template: SandboxInvoiceTemplate,
     pay: boolean,
   ): Promise<{ invoice: SandboxInvoice; ref: SequenceRef }> {
+    if (!isRecord(template)) {
+      fail('INVALID_INPUT', 'sandbox invoice template is malformed; failing closed');
+    }
     const { issuedAt, paidAt, ...draftInput } = template;
     const placeholder = createSandboxInvoiceDraft({ ...draftInput, sequence: 1 });
     transitionSandboxInvoice(placeholder, 'issue', issuedAt);
@@ -546,6 +575,13 @@ export class SandboxBillingCoordinator {
       allocatedAt: template.createdAt,
       idempotencyKey: derivedSequenceKey('inv', idempotencySource),
     });
+    if (
+      !isRecord(allocation) ||
+      !Number.isSafeInteger(allocation.sequence) ||
+      allocation.sequence < 1
+    ) {
+      fail('INVALID_INPUT', 'sequence allocator returned a malformed allocation; failing closed');
+    }
     const ref: SequenceRef = {
       series: 'invoice',
       financialYear,
@@ -595,6 +631,9 @@ export class SandboxBillingCoordinator {
         typeof event.type !== 'string'
       ) {
         fail('INVALID_INPUT', 'billing event requires non-empty id, subscriptionId and type');
+      }
+      if (invoiceTemplate !== undefined && !isRecord(invoiceTemplate)) {
+        fail('INVALID_INPUT', 'sandbox invoice template is malformed; failing closed');
       }
       const record = this.recordFor(event.subscriptionId);
       const wantsInvoice =
@@ -677,8 +716,14 @@ export class SandboxBillingCoordinator {
   }): Promise<IssueInvoiceResult> {
     return this.enqueue(async () => {
       this.assertSandbox();
-      if (typeof input?.idempotencyKey !== 'string' || input.idempotencyKey.length === 0) {
+      if (!isRecord(input) || typeof input.idempotencyKey !== 'string' || input.idempotencyKey.length === 0) {
         fail('INVALID_INPUT', 'idempotencyKey must be a non-empty string');
+      }
+      if (typeof input.subscriptionId !== 'string' || input.subscriptionId.length === 0) {
+        fail('INVALID_INPUT', 'subscriptionId must be a non-empty string');
+      }
+      if (!isRecord(input.invoice)) {
+        fail('INVALID_INPUT', 'sandbox invoice template is malformed; failing closed');
       }
       const fingerprint = invoiceTemplateFingerprint(input.subscriptionId, input.invoice);
       const prior = this.issuedByKey.get(input.idempotencyKey);
@@ -731,6 +776,13 @@ export class SandboxBillingCoordinator {
   }): Promise<SandboxInvoice> {
     return this.enqueue(async () => {
       this.assertSandbox();
+      if (
+        !isRecord(input) ||
+        typeof input.subscriptionId !== 'string' ||
+        input.subscriptionId.length === 0
+      ) {
+        fail('INVALID_INPUT', 'subscriptionId must be a non-empty string');
+      }
       const record = this.requireRecord(input.subscriptionId);
       const index =
         input.invoiceNumber === undefined
@@ -768,7 +820,8 @@ export class SandboxBillingCoordinator {
     return this.enqueue(async () => {
       this.assertSandbox();
       if (
-        typeof input?.idempotencyKey !== 'string' ||
+        !isRecord(input) ||
+        typeof input.idempotencyKey !== 'string' ||
         !REFUND_KEY_PATTERN.test(input.idempotencyKey)
       ) {
         fail(
@@ -857,6 +910,13 @@ export class SandboxBillingCoordinator {
         allocatedAt: input.createdAt,
         idempotencyKey: derivedSequenceKey('cn', `refund:${input.idempotencyKey}`),
       });
+      if (
+        !isRecord(allocation) ||
+        !Number.isSafeInteger(allocation.sequence) ||
+        allocation.sequence < 1
+      ) {
+        fail('INVALID_INPUT', 'sequence allocator returned a malformed allocation; failing closed');
+      }
       const creditNoteRef: SequenceRef = {
         series: 'credit-note',
         financialYear,
@@ -920,6 +980,13 @@ export class SandboxBillingCoordinator {
   }): Promise<SandboxRefund> {
     return this.enqueue(async () => {
       this.assertSandbox();
+      if (
+        !isRecord(input) ||
+        typeof input.idempotencyKey !== 'string' ||
+        input.idempotencyKey.length === 0
+      ) {
+        fail('INVALID_INPUT', 'idempotencyKey must be a non-empty string');
+      }
       const request = this.refundRequests.get(input.idempotencyKey);
       const current = this.refundLedger.getByIdempotencyKey(input.idempotencyKey);
       if (!request || !current) {
@@ -958,6 +1025,18 @@ export class SandboxBillingCoordinator {
   /** Preview lifecycle caps from ./subscription-lifecycle (not owner policy). */
   lifecycleCaps(input: { periodStartMs: number; periodEndMs: number }): LifecycleCaps {
     this.assertSandbox();
+    if (
+      !isRecord(input) ||
+      typeof input.periodStartMs !== 'number' ||
+      !Number.isFinite(input.periodStartMs) ||
+      typeof input.periodEndMs !== 'number' ||
+      !Number.isFinite(input.periodEndMs)
+    ) {
+      fail(
+        'INVALID_INPUT',
+        'periodStartMs and periodEndMs must be finite numbers; failing closed',
+      );
+    }
     const policy = resolveLifecyclePolicy(this.lifecycleOverrides);
     return {
       ...this.markers(),
@@ -967,8 +1046,38 @@ export class SandboxBillingCoordinator {
     };
   }
 
-  private assertStateStore(store: BillingStateStore): void {
-    assertBillingStateStore(store, { env: effectiveEnv(this.declaredEnv) });
+  /**
+   * Validate the injected state store and snapshot its declaration
+   * and methods once: the kind/durable/methods validated are the ones
+   * used and reported, so a flipping getter or post-validation
+   * mutation cannot smuggle a non-boolean durable flag into a result
+   * or swap the CAS/read implementation mid-operation.
+   */
+  private assertStateStore(store: BillingStateStore): {
+    durable: boolean;
+    read: BillingStateStore['read'];
+    compareAndSwap: BillingStateStore['compareAndSwap'];
+  } {
+    const env = effectiveEnv(this.declaredEnv);
+    assertBillingStateStore(store, { env });
+    const kind = store.kind;
+    const durable = store.durable;
+    const read = store.read;
+    const compareAndSwap = store.compareAndSwap;
+    if (
+      (kind !== 'durable' && kind !== 'in-memory') ||
+      typeof durable !== 'boolean' ||
+      (kind === 'durable') !== durable ||
+      typeof read !== 'function' ||
+      typeof compareAndSwap !== 'function' ||
+      (env.NODE_ENV === 'production' && !durable)
+    ) {
+      throw new BillingStateError(
+        'STATE_STORE_UNAVAILABLE',
+        'billing state store declaration changed during validation; refusing it',
+      );
+    }
+    return { durable, read, compareAndSwap };
   }
 
   private exportPayload(): BillingCoordinatorStatePayload {
@@ -1004,31 +1113,39 @@ export class SandboxBillingCoordinator {
   ): Promise<SaveBillingStateResult> {
     return this.enqueue(async () => {
       this.assertSandbox();
-      this.assertStateStore(store);
-      if (typeof input?.key !== 'string' || input.key.length === 0) {
+      const stateStore = this.assertStateStore(store);
+      const key = isRecord(input) ? input.key : undefined;
+      const expectedVersion = isRecord(input) ? input.expectedVersion : undefined;
+      const savedAt = isRecord(input) ? input.savedAt : undefined;
+      if (typeof key !== 'string' || key.length === 0) {
         throw new BillingStateError('INVALID_INPUT', 'state key must be a non-empty string');
       }
       if (
-        input.expectedVersion !== null &&
-        (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1)
+        expectedVersion !== null &&
+        (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 1)
       ) {
         throw new BillingStateError(
           'INVALID_INPUT',
           'expectedVersion must be null (first save) or a positive integer revision',
         );
       }
-      if (typeof input.savedAt !== 'string' || Number.isNaN(Date.parse(input.savedAt))) {
+      if (typeof savedAt !== 'string' || Number.isNaN(Date.parse(savedAt))) {
         throw new BillingStateError('INVALID_INPUT', 'savedAt must be an ISO timestamp');
       }
       const envelope = buildBillingStateEnvelope({
         payload: this.exportPayload(),
-        version: (input.expectedVersion ?? 0) + 1,
-        savedAt: input.savedAt,
+        version: ((expectedVersion as number | null) ?? 0) + 1,
+        savedAt,
         mode: this.dryRun ? 'dry-run' : 'sandbox',
       });
       let written: boolean;
       try {
-        written = await store.compareAndSwap(input.key, input.expectedVersion, envelope);
+        written = await stateStore.compareAndSwap.call(
+          store,
+          key,
+          expectedVersion as number | null,
+          envelope,
+        );
       } catch (err) {
         if (err instanceof BillingStateError) throw err;
         throw new BillingStateError(
@@ -1045,16 +1162,16 @@ export class SandboxBillingCoordinator {
       if (!written) {
         throw new BillingStateError(
           'STATE_VERSION_CONFLICT',
-          `billing state "${input.key}" changed since version ${String(input.expectedVersion)}; refusing to overwrite`,
+          `billing state "${key}" changed since version ${String(expectedVersion)}; refusing to overwrite`,
         );
       }
       return {
         ...this.markers(),
-        key: input.key,
+        key,
         version: envelope.version,
         checksum: envelope.checksum,
         savedAt: envelope.savedAt,
-        durable: store.durable,
+        durable: stateStore.durable,
       };
     });
   }
@@ -1076,13 +1193,14 @@ export class SandboxBillingCoordinator {
   ): Promise<RestoreBillingStateResult> {
     return this.enqueue(async () => {
       this.assertSandbox();
-      this.assertStateStore(store);
-      if (typeof input?.key !== 'string' || input.key.length === 0) {
+      const stateStore = this.assertStateStore(store);
+      const key = isRecord(input) ? input.key : undefined;
+      if (typeof key !== 'string' || key.length === 0) {
         throw new BillingStateError('INVALID_INPUT', 'state key must be a non-empty string');
       }
       let raw: unknown;
       try {
-        raw = await store.read(input.key);
+        raw = await stateStore.read.call(store, key);
       } catch (err) {
         if (err instanceof BillingStateError) throw err;
         throw new BillingStateError(
@@ -1090,8 +1208,16 @@ export class SandboxBillingCoordinator {
           'billing state store read failed; restoring nothing',
         );
       }
+      if (raw === undefined) {
+        // A read must answer null (no state) or the stored value;
+        // undefined is a broken store, not an empty one.
+        throw new BillingStateError(
+          'STATE_STORE_UNAVAILABLE',
+          'billing state store read returned undefined; restoring nothing',
+        );
+      }
       if (raw === null) {
-        throw new BillingStateError('STATE_NOT_FOUND', `no billing state stored under "${input.key}"`);
+        throw new BillingStateError('STATE_NOT_FOUND', `no billing state stored under "${key}"`);
       }
       const envelope = parseBillingStateEnvelope(raw);
       const payload = structuredClone(envelope.payload);
@@ -1124,11 +1250,11 @@ export class SandboxBillingCoordinator {
 
       return {
         ...this.markers(),
-        key: input.key,
+        key,
         version: envelope.version,
         checksum: envelope.checksum,
         savedAt: envelope.savedAt,
-        durable: store.durable,
+        durable: stateStore.durable,
         subscriptionsRestored: subscriptions.size,
       };
     });
@@ -1136,6 +1262,9 @@ export class SandboxBillingCoordinator {
 
   snapshot(subscriptionId: string): BillingSnapshot | null {
     this.assertSandbox();
+    if (typeof subscriptionId !== 'string' || subscriptionId.length === 0) {
+      fail('INVALID_INPUT', 'subscriptionId must be a non-empty string');
+    }
     const record = this.subscriptions.get(subscriptionId);
     if (!record) return null;
     const latestPaid = [...record.invoices].reverse().find((inv) => inv.status === 'paid');
