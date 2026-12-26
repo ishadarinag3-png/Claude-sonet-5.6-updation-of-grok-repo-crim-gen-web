@@ -25,7 +25,10 @@ import type { OpsHealth } from './ops-health.server';
  * call site yet, so those wrappers are the integration point when one
  * lands) and the Gate 0 register service rejections/persistence
  * failures (lib/gate0-register-service.server.ts; no route call site
- * yet, so the builder below is the integration point when one lands).
+ * yet, so the builder below is the integration point when one lands)
+ * and the privacy-disposition service failures
+ * (lib/privacy-disposition-service.server.ts; likewise no route call
+ * site yet, so its builder below is the integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -54,6 +57,7 @@ export type AlertSignalType =
   | 'ai_provider_failure'
   | 'rag_gate_rejection'
   | 'gate0_register_failure'
+  | 'privacy_disposition_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -122,6 +126,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'ai_provider_failure',
   'rag_gate_rejection',
   'gate0_register_failure',
+  'privacy_disposition_failure',
   'health_degradation',
   'generic',
 ];
@@ -135,6 +140,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   ai_provider_failure: 'warning',
   rag_gate_rejection: 'warning',
   gate0_register_failure: 'warning',
+  privacy_disposition_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -1932,6 +1938,167 @@ export async function alertOnGate0RegisterFailure(
 ): Promise<AlertDispatchResult | null> {
   try {
     return await dispatchOpsAlert(buildGate0RegisterFailureAlert(input), dispatcher);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Privacy-disposition failure reason codes: the sanitised service
+ * error codes lib/privacy-disposition-service.server.ts throws
+ * (PrivacyDispositionServiceErrorCode — register reason codes and
+ * persistence failures already mapped by the service, so raw inner
+ * codes such as VERSION_CONFLICT / DUPLICATE_ITEM_ID never surface
+ * and are deliberately not allowlisted). Only these allowlisted
+ * codes and their counts may reach an alert — never an item id,
+ * reviewer id, stored value or backend text. Unknown runtime codes
+ * bucket as UNCLASSIFIED and are never echoed. Register-integrity /
+ * availability failures (corrupt, unavailable, invalid-input
+ * persistence, CAS conflict exhausted after bounded retries) and
+ * governance-breach attempts the state machine refused (four-eyes,
+ * role/reason not permitted, duplicate approval, illegal or
+ * terminal-state transition — an attempted clearance path) are
+ * critical. Ordinary validation/lookup rejections are warning.
+ * Alerting changes no disposition: quarantine semantics, Gate 0
+ * (open), Level A (0) and deletion (never performed) are unchanged.
+ */
+export type PrivacyDispositionFailureReasonCode =
+  | 'CORRUPT_RECORD'
+  | 'UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'CONFLICT_EXHAUSTED'
+  | 'FOUR_EYES_REQUIRED'
+  | 'ROLE_NOT_PERMITTED'
+  | 'REASON_NOT_PERMITTED'
+  | 'DUPLICATE_APPROVAL'
+  | 'ILLEGAL_TRANSITION'
+  | 'TERMINAL_STATE'
+  | 'DUPLICATE_ITEM'
+  | 'UNKNOWN_ITEM'
+  | 'INVALID_ITEM_ID'
+  | 'INVALID_REVIEWER_ID'
+  | 'UNKNOWN_FIELD'
+  | 'UNKNOWN_ACTION'
+  | 'INVALID_TIMESTAMP'
+  | 'MALFORMED_ENTRY'
+  | 'UNCLASSIFIED';
+
+const PRIVACY_DISPOSITION_REASON_CODES: readonly PrivacyDispositionFailureReasonCode[] = [
+  'CORRUPT_RECORD',
+  'UNAVAILABLE',
+  'INVALID_INPUT',
+  'CONFLICT_EXHAUSTED',
+  'FOUR_EYES_REQUIRED',
+  'ROLE_NOT_PERMITTED',
+  'REASON_NOT_PERMITTED',
+  'DUPLICATE_APPROVAL',
+  'ILLEGAL_TRANSITION',
+  'TERMINAL_STATE',
+  'DUPLICATE_ITEM',
+  'UNKNOWN_ITEM',
+  'INVALID_ITEM_ID',
+  'INVALID_REVIEWER_ID',
+  'UNKNOWN_FIELD',
+  'UNKNOWN_ACTION',
+  'INVALID_TIMESTAMP',
+  'MALFORMED_ENTRY',
+  'UNCLASSIFIED',
+];
+
+const PRIVACY_DISPOSITION_CRITICAL_CODES: ReadonlySet<PrivacyDispositionFailureReasonCode> =
+  new Set([
+    'CORRUPT_RECORD',
+    'UNAVAILABLE',
+    'INVALID_INPUT',
+    'CONFLICT_EXHAUSTED',
+    'FOUR_EYES_REQUIRED',
+    'ROLE_NOT_PERMITTED',
+    'REASON_NOT_PERMITTED',
+    'DUPLICATE_APPROVAL',
+    'ILLEGAL_TRANSITION',
+    'TERMINAL_STATE',
+  ]);
+
+export interface PrivacyDispositionFailureInput {
+  /** Coarse call-site label, e.g. 'privacy-transition'. */
+  operation?: string;
+  /** Service error codes only; ids/values must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure, if any: only an allowlisted `code` is
+   * extracted — never its message, which may embed backend detail.
+   */
+  error?: unknown;
+}
+
+export function buildPrivacyDispositionFailureAlert(
+  input: PrivacyDispositionFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'privacy-disposition');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const code = (input.error as { code?: unknown }).code;
+    // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+    rawCodes.push(
+      typeof code === 'string' &&
+        (PRIVACY_DISPOSITION_REASON_CODES as readonly string[]).includes(code)
+        ? code
+        : 'UNCLASSIFIED'
+    );
+  }
+  const reasonCounts: Partial<Record<PrivacyDispositionFailureReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (PRIVACY_DISPOSITION_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as PrivacyDispositionFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (PRIVACY_DISPOSITION_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the register.
+  const primary =
+    PRIVACY_DISPOSITION_REASON_CODES.find(
+      (code) => PRIVACY_DISPOSITION_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    PRIVACY_DISPOSITION_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'privacy_disposition_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Privacy disposition failure (${primary}) during ${operation}: ${totalRejections} reason(s); disposition semantics unchanged, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `privacy-disposition:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Privacy-disposition failure call site (future route/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the service result the caller returns is identical
+ * whether or not alerting succeeds, and alerting can never clear,
+ * transition or delete a disposition item.
+ */
+export async function alertOnPrivacyDispositionFailure(
+  input: PrivacyDispositionFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildPrivacyDispositionFailureAlert(input),
+      dispatcher
+    );
   } catch {
     return null;
   }
