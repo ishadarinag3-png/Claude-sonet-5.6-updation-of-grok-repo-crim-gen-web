@@ -402,6 +402,8 @@ export function AdvocateDiaryClient() {
           <button
             type="button"
             onClick={() => setShowAddMatter((v) => !v)}
+            aria-expanded={showAddMatter}
+            aria-controls="diary-add-matter-form"
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-navy)] text-white px-4 py-2 text-xs sm:text-sm font-semibold hover:opacity-95 min-h-11"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -417,7 +419,7 @@ export function AdvocateDiaryClient() {
 
         {/* Collapsible Add Fictional Practice Matter Form */}
         {showAddMatter && (
-          <section className="rounded-xl border border-[var(--accent-navy)]/30 bg-[var(--bg-card)] p-5 space-y-4">
+          <section id="diary-add-matter-form" className="rounded-xl border border-[var(--accent-navy)]/30 bg-[var(--bg-card)] p-5 space-y-4">
             <h2 className="font-serif text-lg font-bold">{copy.addMatterHeading}</h2>
             <p className="text-xs text-[var(--ink-muted)]">
               Use fictional aliases only (e.g., Synthetic Applicant E). Real client PII is never stored.

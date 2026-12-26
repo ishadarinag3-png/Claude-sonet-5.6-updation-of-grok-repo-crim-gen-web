@@ -310,6 +310,8 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
           <button
             type="button"
             onClick={() => setShowReport((prev) => !prev)}
+            aria-expanded={showReport}
+            aria-controls="judgment-report-correction"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)] whitespace-nowrap"
           >
             <Flag className="w-3.5 h-3.5" />
@@ -400,7 +402,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
 
       {/* Source Correction & Local Variation Form (M11 / P07.14-P07.15) */}
       {showReport && (
-        <div className="mt-8">
+        <div className="mt-8" id="judgment-report-correction">
           <ReportErrorPanel
             targetType="judgment"
             targetId={judgment.id}
