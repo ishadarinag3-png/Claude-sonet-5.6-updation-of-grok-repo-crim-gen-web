@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import {
   CONTENT_CLASSIFICATION_LABELS,
@@ -48,7 +49,9 @@ interface NoteItem {
 }
 
 export default function NotebookPage() {
-  const { user, authReady, signIn, progressMap } = useAcademy();
+  const { user, authReady, signIn, progressMap, language } = useAcademy();
+  const strings = getUiStrings(language);
+  const nb = strings.notebook;
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [researchCards, setResearchCards] = useState<PrivateResearchCard[]>([]);
   const [precedents, setPrecedents] = useState<PrecedentRecord[]>(SAMPLE_PRECEDENT_RECORDS);
@@ -253,7 +256,7 @@ export default function NotebookPage() {
     e.preventDefault();
     if (!uid) return;
     if (!title.trim() || !content.trim()) {
-      setFormError('Enter both a title and note content.');
+      setFormError(nb.formErrorMissing);
       return;
     }
     setSaving(true);
@@ -271,7 +274,7 @@ export default function NotebookPage() {
       setContent('');
       await loadNotes();
     } catch (error) {
-      setFormError('Unable to save note. Verify you are signed in with a verified Google account.');
+      setFormError(nb.formErrorSave);
       try {
         handleFirestoreError(error, OperationType.CREATE, `users/${uid}/notes`);
       } catch {
@@ -323,7 +326,10 @@ export default function NotebookPage() {
     const result = exportResearchCardsRestricted(researchCards, precedents, notices, exportFormat);
     setExportPreview(result.exportedText);
     setExportSummary(
-      `Included ${result.includedCount} active card(s) · Blocked withdrawn: ${result.blockedWithdrawnIds.length} · Redacted suppressed: ${result.redactedCardIds.length}.`
+      nb.exportSummary
+        .replace('{included}', String(result.includedCount))
+        .replace('{blocked}', String(result.blockedWithdrawnIds.length))
+        .replace('{redacted}', String(result.redactedCardIds.length))
     );
   };
 
@@ -339,20 +345,20 @@ export default function NotebookPage() {
     return (
       <div className="mx-auto max-w-[760px] px-4 sm:px-6 py-20 text-center">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
-          Private Student Dashboard &amp; Chamber Notebook (M08)
+          {nb.signInEyebrow}
         </p>
         <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
-          Sign In to Access Your Chamber Notebook
+          {nb.signInHeading}
         </h1>
         <p className="text-sm sm:text-base text-[var(--ink-secondary)] mt-3 max-w-lg mx-auto">
-          Your saved case digests, court-procedure checklists, drafting notes, and canonical multilingual MCQ progress are isolated strictly to your private account.
+          {nb.signInBody}
         </p>
         <button
           type="button"
           onClick={() => void signIn()}
           className="mt-6 px-6 py-3 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)]"
         >
-          Sign In with Google
+          {nb.signInButton}
         </button>
       </div>
     );
@@ -375,13 +381,16 @@ export default function NotebookPage() {
       <div className="pb-8 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
-            Personal Chamber Workspace · Private Sync
+            {nb.workspaceEyebrow}
           </p>
           <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
-            {user.displayName || 'Advocate'}’s Chamber Notebook
+            {nb.notebookHeading.replace('{name}', user.displayName || nb.advocateFallback)}
           </h1>
           <p className="text-sm text-[var(--ink-muted)] mt-1">
-            {user.email} · Canonical Lesson Progress: {completedLessons} / {allLessons.length} Completed
+            {nb.progressLine
+              .replace('{email}', user.email ?? '')
+              .replace('{completed}', String(completedLessons))
+              .replace('{total}', String(allLessons.length))}
           </p>
         </div>
       </div>
@@ -389,7 +398,7 @@ export default function NotebookPage() {
       {/* Canonical Progress Overview */}
       <section className="py-8 border-b border-[var(--border-hairline)]">
         <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mb-4">
-          Canonical Curriculum Progress (Shared Across All Languages)
+          {nb.curriculumHeading}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {allLessons.map(({ course, lesson }) => {
@@ -401,7 +410,7 @@ export default function NotebookPage() {
                 className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-burgundy)] transition-colors"
               >
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Module 0{course.moduleNumber}
+                  {nb.moduleLabel.replace('{number}', String(course.moduleNumber))}
                 </p>
                 <p className="text-sm font-semibold text-[var(--ink-primary)] mt-1 line-clamp-2">
                   {lesson.title}
@@ -411,13 +420,15 @@ export default function NotebookPage() {
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>
-                        Completed · MCQ {p.mcqScore}/{p.mcqTotal}
+                        {nb.completedMcq
+                          .replace('{score}', String(p.mcqScore))
+                          .replace('{total}', String(p.mcqTotal))}
                       </span>
                     </>
                   ) : (
                     <>
                       <BookOpen className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-                      <span className="text-[var(--ink-muted)]">In Progress</span>
+                      <span className="text-[var(--ink-muted)]">{nb.inProgress}</span>
                     </>
                   )}
                 </p>
@@ -432,24 +443,24 @@ export default function NotebookPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
-              Phase 07 · Pinpoint Citation Cards &amp; Propagation Alerts
+              {nb.researchEyebrow}
             </p>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
-              Private Research Reference Cards ({researchCards.length})
+              {nb.researchHeading.replace('{count}', String(researchCards.length))}
             </h2>
             <p className="text-xs text-[var(--ink-secondary)] mt-1">
-              Judicial holdings are strictly separated from your personal study comments. Withdrawn or confidential sources are automatically flagged and blocked from raw export.
+              {nb.researchIntro}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="Citation export format"
+              aria-label={nb.exportFormatAria}
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as 'markdown' | 'text')}
               className="px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
             >
-              <option value="markdown">Markdown (.md)</option>
-              <option value="text">Plain Text (.txt)</option>
+              <option value="markdown">{nb.markdownOption}</option>
+              <option value="text">{nb.plainTextOption}</option>
             </select>
             <button
               type="button"
@@ -458,14 +469,14 @@ export default function NotebookPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--accent-navy)] text-white disabled:opacity-50 min-h-11"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Export Restricted Citations</span>
+              <span>{nb.exportButton}</span>
             </button>
             <Link
               href="/precedents"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
               <Scale className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Browse Precedent Library</span>
+              <span>{nb.browsePrecedents}</span>
             </Link>
           </div>
         </div>
@@ -479,10 +490,10 @@ export default function NotebookPage() {
                 onClick={() => setExportPreview(null)}
                 className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] underline"
               >
-                Close Export Preview
+                {nb.closeExportPreview}
               </button>
             </div>
-            <pre tabIndex={0} role="region" aria-label="Notebook export preview" className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-xs whitespace-pre-wrap font-mono-legal max-h-72 overflow-y-auto">
+            <pre tabIndex={0} role="region" aria-label={nb.exportPreviewAria} className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-xs whitespace-pre-wrap font-mono-legal max-h-72 overflow-y-auto">
               {exportPreview}
             </pre>
           </div>
@@ -490,11 +501,11 @@ export default function NotebookPage() {
 
         {researchCards.length === 0 ? (
           <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm text-[var(--ink-muted)]">
-            No pinpoint research cards saved yet. Open the{' '}
+            {nb.noCardsBefore}{' '}
             <Link href="/precedents" className="text-[var(--link-color)] underline">
-              Precedent Library &amp; Citation Inspector
+              {nb.noCardsLink}
             </Link>{' '}
-            to save structured propositions with passage locators and access dates.
+            {nb.noCardsAfter}
           </div>
         ) : (
           <div className="space-y-4">
@@ -510,7 +521,11 @@ export default function NotebookPage() {
                   <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-2">
                     <div className="space-y-1">
                       <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
-                        {CONTENT_CLASSIFICATION_LABELS[card.contentClassification]} · Locator: {card.passageLocator} · Version {card.sourceVersion} · Accessed {card.accessDate}
+                        {CONTENT_CLASSIFICATION_LABELS[card.contentClassification]} ·{' '}
+                        {nb.locatorLine
+                          .replace('{locator}', card.passageLocator)
+                          .replace('{version}', card.sourceVersion)
+                          .replace('{date}', card.accessDate)}
                       </p>
                       <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
                         {card.precedentTitle}
@@ -518,7 +533,7 @@ export default function NotebookPage() {
                     </div>
                     <button
                       type="button"
-                      aria-label={`Delete research card ${card.precedentTitle}`}
+                      aria-label={nb.deleteCardAria.replace('{title}', card.precedentTitle)}
                       onClick={() => void handleDeleteCard(card.id)}
                       className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
                     >
@@ -538,10 +553,10 @@ export default function NotebookPage() {
                       <span>
                         <strong>
                           {isWithdrawn
-                            ? 'WITHDRAWN SOURCE ALERT:'
+                            ? nb.withdrawnAlert
                             : card.redactedOrConfidential
-                              ? 'RESTRICTED / REDACTED SOURCE:'
-                              : 'STUDY CORRECTION NOTICE:'}
+                              ? nb.restrictedAlert
+                              : nb.correctionAlert}
                         </strong>{' '}
                         {state.statusNote}
                       </span>
@@ -550,7 +565,7 @@ export default function NotebookPage() {
 
                   <div className="p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-sm">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-1">
-                      Judicial Proposition (Verified Source Text)
+                      {nb.propositionHeading}
                     </p>
                     <p className="text-[var(--ink-primary)]">{card.proposition}</p>
                   </div>
@@ -558,7 +573,7 @@ export default function NotebookPage() {
                   <div className="p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 text-xs space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                        Learner Comment (Strictly Separate from Court Holding)
+                        {nb.learnerCommentHeading}
                       </p>
                       <button
                         type="button"
@@ -568,7 +583,7 @@ export default function NotebookPage() {
                         }}
                         className="text-[var(--link-color)] hover:underline"
                       >
-                        Edit Comment
+                        {nb.editComment}
                       </button>
                     </div>
                     {editingCardId === card.id ? (
@@ -586,20 +601,20 @@ export default function NotebookPage() {
                             onClick={() => void handleUpdateCardComment(card)}
                             className="px-3 py-1.5 text-xs font-semibold bg-[var(--accent-navy)] text-white"
                           >
-                            Save Comment
+                            {nb.saveComment}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingCardId(null)}
                             className="px-3 py-1.5 text-xs border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
                           >
-                            Cancel
+                            {nb.cancel}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <p className="text-[var(--ink-secondary)]">
-                        {card.learnerComment || 'No personal study note added yet.'}
+                        {card.learnerComment || nb.noComment}
                       </p>
                     )}
                   </div>
@@ -611,7 +626,7 @@ export default function NotebookPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-[var(--link-color)] hover:underline"
                     >
-                      <span>Verify Official Source URL</span>
+                      <span>{nb.verifySource}</span>
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
                     </a>
                   )}
@@ -630,12 +645,12 @@ export default function NotebookPage() {
           className="lg:col-span-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4"
         >
           <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
-            Add Private Chamber Note
+            {nb.addNoteHeading}
           </h2>
 
           <div>
             <label htmlFor="note-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Title
+              {nb.titleLabel}
             </label>
             <input
               id="note-title"
@@ -643,14 +658,14 @@ export default function NotebookPage() {
               maxLength={180}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Sunam Court Surety Bond Checklist"
+              placeholder={nb.titlePlaceholder}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
           </div>
 
           <div>
             <label htmlFor="note-category" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Folder Category
+              {nb.categoryLabel}
             </label>
             <select
               id="note-category"
@@ -660,16 +675,16 @@ export default function NotebookPage() {
               }
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             >
-              <option value="note">Chamber Note</option>
-              <option value="bookmark">Case / Statute Bookmark</option>
-              <option value="draft">Pleading Draft</option>
-              <option value="checklist">Court Procedure Checklist</option>
+              <option value="note">{nb.categoryNote}</option>
+              <option value="bookmark">{nb.categoryBookmark}</option>
+              <option value="draft">{nb.categoryDraft}</option>
+              <option value="checklist">{nb.categoryChecklist}</option>
             </select>
           </div>
 
           <div>
             <label htmlFor="note-content" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Details
+              {nb.detailsLabel}
             </label>
             <textarea
               id="note-content"
@@ -677,7 +692,7 @@ export default function NotebookPage() {
               maxLength={8000}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Write hearing reminders, cross-examination questions, or section notes..."
+              placeholder={nb.detailsPlaceholder}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
           </div>
@@ -690,18 +705,18 @@ export default function NotebookPage() {
             className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Private Note'}</span>
+            <span>{saving ? nb.saving : nb.saveNote}</span>
           </button>
         </form>
 
         <div className="lg:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
-              Saved Briefs, Drafts &amp; Bookmarks ({filteredNotes.length})
+              {nb.savedHeading.replace('{count}', String(filteredNotes.length))}
             </h2>
 
             <div className="flex flex-wrap gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              {['all', 'note', 'bookmark', 'draft', 'checklist'].map((cat) => (
+              {(['all', 'note', 'bookmark', 'draft', 'checklist'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -712,7 +727,15 @@ export default function NotebookPage() {
                       : 'text-[var(--ink-secondary)]'
                   }`}
                 >
-                  {cat}
+                  {
+                    {
+                      all: nb.filterAll,
+                      note: nb.filterNote,
+                      bookmark: nb.filterBookmark,
+                      draft: nb.filterDraft,
+                      checklist: nb.filterChecklist,
+                    }[cat]
+                  }
                 </button>
               ))}
             </div>
@@ -722,7 +745,7 @@ export default function NotebookPage() {
             <div className="h-40 border border-[var(--border-hairline)] bg-[var(--bg-surface)] animate-pulse" />
           ) : filteredNotes.length === 0 ? (
             <div className="p-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-center text-sm text-[var(--ink-muted)]">
-              No saved entries in this folder yet. Save checklists from the Criminal Roadmap, drafts from the Drafting Lab, or create a note on the left.
+              {nb.noEntries}
             </div>
           ) : (
             <div className="space-y-4">
@@ -734,7 +757,14 @@ export default function NotebookPage() {
                   <div className="flex items-start justify-between gap-3 pb-2 border-b border-[var(--border-hairline)]">
                     <div>
                       <p className="text-xs uppercase tracking-wider text-[var(--accent-burgundy)]">
-                        {note.category}
+                        {
+                          {
+                            note: nb.filterNote,
+                            bookmark: nb.filterBookmark,
+                            draft: nb.filterDraft,
+                            checklist: nb.filterChecklist,
+                          }[note.category]
+                        }
                       </p>
                       <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
                         {note.title}
@@ -742,7 +772,7 @@ export default function NotebookPage() {
                     </div>
                     <button
                       type="button"
-                      aria-label={`Delete ${note.title}`}
+                      aria-label={nb.deleteNoteAria.replace('{title}', note.title)}
                       onClick={() => void handleDeleteNote(note.id)}
                       className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
                     >
