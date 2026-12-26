@@ -7,7 +7,11 @@
  * never present stale legal content as current law.
  *
  * Navigations are network-first; only when the network fails does the
- * cached offline notice answer. Everything else is left to the browser.
+ * cached offline notice answer. Shell assets are also network-first with
+ * a validated cache refresh, so a changed offline notice/manifest/icon is
+ * picked up online instead of being served stale until a manual cache
+ * version bump; the cache only answers when the network fails or returns
+ * something that must not be cached. Everything else is left to the browser.
  */
 const CACHE = 'clpa-shell-v1';
 const SHELL_PATHS = [
@@ -21,22 +25,48 @@ const shellUrls = new Set(
 );
 const offlineUrl = new URL('/offline.html', self.location.origin).href;
 
+// A response may enter the shell cache only if it is the exact asset asked
+// for: successful, unredirected, same-origin (not opaque) and not an HTML
+// fallback/login page masquerading as the manifest or an icon.
+function isCacheableShellResponse(url, response) {
+  if (!response.ok || response.redirected || response.type === 'opaque') return false;
+  if (response.url && response.url !== url) return false;
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (!url.endsWith('.html') && contentType.includes('text/html')) return false;
+  return true;
+}
+
+async function fetchShellAsset(url) {
+  return fetch(
+    new Request(url, { credentials: 'omit', cache: 'no-store', redirect: 'error' }),
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    // Fetch and validate every asset before writing any cache entry, so a
+    // failed update never partially overwrites the live shell.
+    const fetched = [];
+    for (const url of shellUrls) {
+      const response = await fetchShellAsset(url);
+      if (!isCacheableShellResponse(url, response)) {
+        throw new Error('PWA shell asset unavailable');
+      }
+      fetched.push([url, response]);
+    }
     const cache = await caches.open(CACHE);
     try {
-      for (const url of shellUrls) {
-        const response = await fetch(
-          new Request(url, { credentials: 'omit', cache: 'no-store', redirect: 'error' }),
-        );
-        if (!response.ok || response.redirected || response.type === 'opaque') {
-          throw new Error('PWA shell asset unavailable');
-        }
+      for (const [url, response] of fetched) {
         await cache.put(url, response);
       }
     } catch (error) {
-      // Fail closed: a partial shell must never activate.
-      await caches.delete(CACHE);
+      // Fail closed: a partial shell must never activate. Only delete the
+      // cache when no worker is active yet; during an update this cache
+      // name may be the live shell, and an orphaned partial cache is
+      // retired by the next successful activation instead.
+      if (!self.registration?.active) {
+        await caches.delete(CACHE);
+      }
       throw error;
     }
     await self.skipWaiting();
@@ -79,8 +109,22 @@ self.addEventListener('fetch', (event) => {
   if (!shellUrls.has(request.url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request.url);
-    if (cached) return cached;
-    return fetch(request);
+    try {
+      // Network-first, credential-free: fresh shell online, cache offline.
+      const response = await fetchShellAsset(request.url);
+      if (isCacheableShellResponse(request.url, response)) {
+        try {
+          await cache.put(request.url, response.clone());
+        } catch {
+          // Cache refresh is best-effort; the fresh response still serves.
+        }
+        return response;
+      }
+      const cached = await cache.match(request.url);
+      return cached || response;
+    } catch {
+      const cached = await cache.match(request.url);
+      return cached || Response.error();
+    }
   })());
 });
