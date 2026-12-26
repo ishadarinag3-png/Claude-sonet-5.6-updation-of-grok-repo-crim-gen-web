@@ -1,5 +1,8 @@
 import {
+  assertStoreIdempotencyKey,
+  assertStoreNow,
   assertStorePeriod,
+  assertStoreReservationRequest,
   assertStoreUid,
   DurableStoreUnavailableError,
   EntitlementQuotaStoreError,
@@ -194,21 +197,28 @@ export class FirestoreEntitlementQuotaStore implements EntitlementQuotaStore {
   private readonly usageCollection: string;
 
   constructor(options: FirestoreDurableStoreOptions) {
-    const client = options?.client;
+    const client = isRecord(options as unknown) ? options.client : undefined;
+    // durable must be exactly true (as the webhook ledger requires):
+    // wrapping an in-memory/undeclared client must not mint a store
+    // that declares kind 'durable' / durable true.
     if (
       !client ||
+      !isRecord(client as unknown) ||
+      client.durable !== true ||
       typeof client.doc !== 'function' ||
-      typeof client.runTransaction !== 'function'
+      typeof client.runTransaction !== 'function' ||
+      (client.getDocument !== undefined &&
+        typeof client.getDocument !== 'function')
     ) {
       throw new DurableStoreUnavailableError(
-        'A transactional Firestore-like client must be injected; durable entitlement/quota store is unavailable.'
+        'A durable transactional Firestore-like client must be injected; durable entitlement/quota store is unavailable.'
       );
     }
     this.client = client;
     this.subscriptionsCollection = options.subscriptionsCollection ?? 'commercialSubscriptions';
     this.usageCollection = options.usageCollection ?? 'commercialUsageAccounts';
     for (const collection of [this.subscriptionsCollection, this.usageCollection]) {
-      if (!COLLECTION_PATTERN.test(collection)) {
+      if (typeof collection !== 'string' || !COLLECTION_PATTERN.test(collection)) {
         throw new EntitlementQuotaStoreError('Durable store collection names must be bounded path segments.');
       }
     }
@@ -254,14 +264,22 @@ export class FirestoreEntitlementQuotaStore implements EntitlementQuotaStore {
         'Durable subscription lookup failed; failing closed.'
       );
     }
+    if (
+      !isRecord(snapshot as unknown) ||
+      typeof snapshot.exists !== 'boolean' ||
+      typeof snapshot.data !== 'function'
+    ) {
+      throw new DurableStoreUnavailableError(
+        'Durable subscription lookup returned a malformed snapshot; failing closed.'
+      );
+    }
     if (!snapshot.exists) return null;
     // Malformed or mismatched records grant nothing (free fallback upstream).
     return parseSubscription(snapshot.data(), uid);
   }
 
   async reserveUsage(request: UsageReservationRequest): Promise<UsageReservationResult> {
-    assertStoreUid(request.uid);
-    assertStorePeriod(request.period);
+    assertStoreReservationRequest(request);
     assertValidAllowance(request.allowance);
     const ref = this.usageRef(request.uid, request.period);
     return this.transact(async (tx) => {
@@ -296,6 +314,8 @@ export class FirestoreEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertStoreUid(uid);
     assertStorePeriod(period);
+    assertStoreIdempotencyKey(idempotencyKey);
+    assertStoreNow(now);
     const ref = this.usageRef(uid, period);
     return this.transact(async (tx) => {
       const snapshot = await tx.get(ref);
@@ -334,6 +354,7 @@ export class FirestoreEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertStoreUid(uid);
     assertStorePeriod(period);
+    assertStoreNow(now);
     assertValidAllowance(allowance);
     const ref = this.usageRef(uid, period);
     return this.transact(async (tx) => {
