@@ -107,4 +107,4 @@ export const AC40_STUDY_PHASE = makeIndependentStudyPhase(40, 'Operational study
     'ਨਿੱਜੀ ਬਿਲਡ ਵਿੱਚ ਨਕਲੀ ਭੁਗਤਾਨ ਜਾਂਚ ਪਾਸ ਹੈ ਪਰ ਯੋਗ ਕਾਨੂੰਨੀ ਮਨਜ਼ੂਰੀ ਅਤੇ ਅਸਲ ਯੰਤਰ ਜਾਂਚ ਨਹੀਂ. ਨਮੂਨਾ ਫ਼ੈਸਲਾ: ਅਸਲ ਸੇਵਾ ਰੋਕੋ, ਸਹੀ ਜਾਂਚ ਪੈਕੇਜ ਬਚਾਓ, ਗੁੰਮ ਜਾਂਚਾਂ ਲਵੋ ਅਤੇ ਉਸੇ ਉਮੀਦਵਾਰ ਲਈ ਮਾਲਕ ਦਾ ਸਪਸ਼ਟ ਫ਼ੈਸਲਾ ਲਵੋ. ਫੇਜ਼ 40 ਹਵਾਲਗੀ ਦੀ ਹੱਦ ਹੈ, ਆਪਣੇ ਆਪ ਅੱਗੇ ਵਧਣ ਦਾ ਹੱਕ ਨਹੀਂ.'],
 ], 'operational');
 
-export const OPERATIONAL_STUDY_PHASES = [AC34_STUDY_PHASE, AC35_STUDY_PHASE, AC36_STUDY_PHASE, AC37_STUDY_PHASE, AC38_STUDY_PHASE, AC39_STUDY_PHASE, AC40_STUDY_PHASE];
+export const OPERATIONAL_STUDY_PHASES = Object.freeze([AC34_STUDY_PHASE, AC35_STUDY_PHASE, AC36_STUDY_PHASE, AC37_STUDY_PHASE, AC38_STUDY_PHASE, AC39_STUDY_PHASE, AC40_STUDY_PHASE]);

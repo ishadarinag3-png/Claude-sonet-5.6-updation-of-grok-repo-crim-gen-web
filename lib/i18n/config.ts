@@ -1,4 +1,12 @@
-export const SUPPORTED_LOCALES = ['en', 'pa', 'hi'] as const;
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const SUPPORTED_LOCALES = deepFreeze(['en', 'pa', 'hi'] as const);
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type ReadingLanguageMode = SupportedLocale | 'bilingual';
 
@@ -13,7 +21,7 @@ export interface LocaleDefinition {
   sampleVerificationPhrase: string;
 }
 
-export const LOCALE_REGISTRY: Record<SupportedLocale, LocaleDefinition> = {
+export const LOCALE_REGISTRY: Record<SupportedLocale, LocaleDefinition> = deepFreeze({
   en: {
     code: 'en',
     bcp47: 'en-IN',
@@ -44,11 +52,11 @@ export const LOCALE_REGISTRY: Record<SupportedLocale, LocaleDefinition> = {
     encoding: 'UTF-8',
     sampleVerificationPhrase: 'आपराधिक विधि अभ्यास अकादमी — भारतीय नागरिक सुरक्षा संहिता',
   },
-};
+});
 
 export const DEFAULT_LOCALE: SupportedLocale = 'en';
 
-export const TRANSLATION_NAMESPACES = [
+export const TRANSLATION_NAMESPACES = deepFreeze([
   'common',
   'navigation',
   'modules',
@@ -56,20 +64,33 @@ export const TRANSLATION_NAMESPACES = [
   'judgments',
   'glossary',
   'drafting',
-] as const;
+] as const);
 
 export type TranslationNamespace = (typeof TRANSLATION_NAMESPACES)[number];
 
 export function isSupportedLocale(value: string): value is SupportedLocale {
-  return (SUPPORTED_LOCALES as readonly string[]).includes(value);
+  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
+
+const MAX_SCRIPT_CHECK_LENGTH = 1_000_000;
 
 export function verifyUtf8ScriptIntegrity(
   text: string,
   expectedScript?: 'Gurmukhi' | 'Devanagari'
 ): boolean {
-  const encoded = new TextEncoder().encode(text);
-  const decoded = new TextDecoder('utf-8', { fatal: true }).decode(encoded);
+  if (typeof text !== 'string' || text.length === 0 || text.length > MAX_SCRIPT_CHECK_LENGTH) {
+    return false;
+  }
+  if (expectedScript !== undefined && expectedScript !== 'Gurmukhi' && expectedScript !== 'Devanagari') {
+    return false;
+  }
+  let decoded: string;
+  try {
+    const encoded = new TextEncoder().encode(text);
+    decoded = new TextDecoder('utf-8', { fatal: true }).decode(encoded);
+  } catch {
+    return false;
+  }
   if (decoded !== text) return false;
   if (expectedScript === 'Gurmukhi') {
     return /[\u0A00-\u0A7F]/.test(text);
@@ -77,5 +98,5 @@ export function verifyUtf8ScriptIntegrity(
   if (expectedScript === 'Devanagari') {
     return /[\u0900-\u097F]/.test(text);
   }
-  return text.length > 0;
+  return true;
 }

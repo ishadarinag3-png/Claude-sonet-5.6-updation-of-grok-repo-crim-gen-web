@@ -4,7 +4,15 @@
  * and P02.03 (Accessibility & Contrast Verification).
  */
 
-export const ROMAN_PALETTE = {
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const ROMAN_PALETTE = deepFreeze({
   imperialBurgundy: '#782C3C',
   marbleIvory: '#F8F4EA',
   biscuit: '#EFE0C9',
@@ -14,7 +22,7 @@ export const ROMAN_PALETTE = {
   antiqueGold: '#D6B477',
   darkInk: '#202124',
   white: '#FFFFFF',
-} as const;
+} as const);
 
 export type RomanColorKey = keyof typeof ROMAN_PALETTE;
 
@@ -26,7 +34,7 @@ export interface PaletteTokenMeta {
   contrastNote: string;
 }
 
-export const ROMAN_PALETTE_SPEC: PaletteTokenMeta[] = [
+export const ROMAN_PALETTE_SPEC: PaletteTokenMeta[] = deepFreeze([
   {
     id: 'imperialBurgundy',
     name: 'Imperial Burgundy',
@@ -90,9 +98,9 @@ export const ROMAN_PALETTE_SPEC: PaletteTokenMeta[] = [
     role: 'Elevated cards, editorial surfaces, high-contrast button text',
     contrastNote: 'Base elevated surface in Classical Light',
   },
-];
+]);
 
-export const SEMANTIC_DESIGN_TOKENS = {
+export const SEMANTIC_DESIGN_TOKENS = deepFreeze({
   surfaces: {
     bgPrimary: 'var(--bg-canvas)',
     bgSecondary: 'var(--bg-subtle)',
@@ -159,9 +167,9 @@ export const SEMANTIC_DESIGN_TOKENS = {
     mobileNavHeight: '4rem',
     minTouchTarget: '44px',
   },
-} as const;
+} as const);
 
-export const TYPOGRAPHY_ROLES = [
+export const TYPOGRAPHY_ROLES = deepFreeze([
   {
     id: 'chapter-heading',
     name: 'Chapter & Section Headings',
@@ -225,4 +233,4 @@ export const TYPOGRAPHY_ROLES = [
     fontStack: 'Plus Jakarta Sans, 0.875rem',
     sample: 'Chamber Note: Verify original FIR date against 01 July 2024 before drafting procedural references.',
   },
-] as const;
+] as const);
