@@ -1001,6 +1001,23 @@
    ],
    "sectionCount": 25,
    "wordCount": 2913
+  },
+  {
+   "academicPhase": "AC36",
+   "clpavPhase": 36,
+   "titleEn": "AC36 (CLPAV4 Phase 36): Summons Cases, Summary Trials, Plea Bargaining and Compounding",
+   "titlePa": "AC36: ਸੰਮਨ ਕੇਸ, ਸੰਖੇਪ ਸੁਣਵਾਈ, ਪਲੀ ਬਾਰਗੇਨਿੰਗ ਅਤੇ ਰਾਜ਼ੀਨਾਮਾ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 2835
   }
  ]
 }
