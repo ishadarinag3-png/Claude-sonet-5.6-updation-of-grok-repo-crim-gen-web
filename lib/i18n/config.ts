@@ -96,7 +96,9 @@ export function verifyUtf8ScriptIntegrity(
     return /[\u0A00-\u0A7F]/.test(text);
   }
   if (expectedScript === 'Devanagari') {
-    return /[\u0900-\u097F]/.test(text);
+    // Exclude the shared danda punctuation U+0964/U+0965: it also terminates
+    // Gurmukhi sentences, so it alone does not prove Devanagari script.
+    return /[\u0900-\u0963\u0966-\u097F]/.test(text);
   }
   return true;
 }
