@@ -61,6 +61,7 @@ import {
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 import { resolveEntitlementForCaller } from '@/lib/commercial/entitlements.server';
+import { isFeatureKey } from '@/lib/commercial/features';
 import { FREE_PLAN } from '@/lib/commercial/plans';
 import {
   SharedQuotaStoreUnavailableError,
@@ -142,6 +143,9 @@ export class SearchQuotaError extends Error {
 }
 
 export interface SearchRouteDeps {
+  /** Environment declaration; NODE_ENV (and an armed CLPA_KILL_SEARCH)
+   * default to process.env. An env object without NODE_ENV never
+   * bypasses the production checks. */
   env?: Record<string, string | undefined>;
   /** Injected adapter (future durable backend / tests). Non-durable is refused in production. */
   adapter?: SearchIndexAdapter;
@@ -166,12 +170,231 @@ export interface SearchRouteDeps {
   alertDispatcher?: AlertDispatcher;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const KNOWN_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_KILL_SEARCH',
+  'CLPA_SEARCH_BACKEND',
+  'CLPA_SEARCH_CURSOR_SECRET',
+  'CLPA_SHARED_QUOTA_STORE',
+  'CLPA_SHARED_QUOTA_STORE_FILE',
+  'CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION',
+  'CLPA_HOST',
+  'HOSTNAME',
+] as const;
+
+/**
+ * Resolve the effective environment declaration, or null when it is
+ * malformed (non-record env/deps, a known key with a non-string value,
+ * or malformed deps function/clock/secret declarations). NODE_ENV
+ * falls back to process.env when the supplied env omits it, so env:{}
+ * can never mask a production process and unlock the sample adapter or
+ * an in-memory quota store; an armed CLPA_KILL_SEARCH likewise cannot
+ * be masked by omitting it. The resolved NODE_ENV is passed through to
+ * the adapter/quota resolvers, which read the raw env object.
+ */
+function resolveDepsEnv(deps: SearchRouteDeps): {
+  env: Record<string, string | undefined>;
+  nodeEnv: string | undefined;
+} | null {
+  if (
+    (deps.env !== undefined &&
+      (!isRecord(deps.env) ||
+        KNOWN_ENV_KEYS.some(
+          (key) =>
+            deps.env?.[key] !== undefined && typeof deps.env[key] !== 'string'
+        ))) ||
+    (deps.resolvePrincipal !== undefined &&
+      typeof deps.resolvePrincipal !== 'function') ||
+    (deps.acquireLease !== undefined && typeof deps.acquireLease !== 'function') ||
+    (deps.nowMs !== undefined &&
+      (typeof deps.nowMs !== 'number' ||
+        !Number.isFinite(deps.nowMs) ||
+        deps.nowMs < 0)) ||
+    (deps.cursorSecret !== undefined && typeof deps.cursorSecret !== 'string')
+  ) {
+    return null;
+  }
+  const supplied = deps.env ?? process.env;
+  const nodeEnv = deps.env?.NODE_ENV ?? process.env.NODE_ENV;
+  return {
+    env: {
+      ...supplied,
+      NODE_ENV: nodeEnv,
+      CLPA_KILL_SEARCH: supplied.CLPA_KILL_SEARCH ?? process.env.CLPA_KILL_SEARCH,
+    },
+    nodeEnv,
+  };
+}
+
+/**
+ * A server-constructed principal must still declare a coherent shape:
+ * bogus kind, non-string uid, non-array/bogus features or a non-boolean
+ * isOwner refuse instead of being normalised into wider access.
+ */
+function assertPrincipalShape(principal: SearchPrincipal): void {
+  const refuse = (): never => {
+    throw new SearchQuotaError(
+      'SEARCH_QUOTA_UNAVAILABLE',
+      'Search principal declaration is malformed; refusing to serve search.',
+      503
+    );
+  };
+  if (!isRecord(principal)) refuse();
+  const raw = principal as unknown as Record<string, unknown>;
+  if (raw.kind === 'guest') {
+    if (
+      raw.uid !== undefined ||
+      raw.features !== undefined ||
+      raw.isOwner !== undefined ||
+      raw.judgmentSearchesPerDay !== undefined
+    ) {
+      refuse();
+    }
+    return;
+  }
+  if (raw.kind !== 'authenticated') refuse();
+  if (
+    typeof raw.uid !== 'string' ||
+    !raw.uid ||
+    raw.uid.length > 128 ||
+    !Array.isArray(raw.features) ||
+    raw.features.length > 64 ||
+    !raw.features.every((feature) => isFeatureKey(feature)) ||
+    (raw.isOwner !== undefined && typeof raw.isOwner !== 'boolean') ||
+    (raw.judgmentSearchesPerDay !== undefined &&
+      raw.judgmentSearchesPerDay !== null &&
+      typeof raw.judgmentSearchesPerDay !== 'number')
+  ) {
+    refuse();
+  }
+}
+
+/**
+ * Validate an injected search adapter declaration. durable must be a
+ * boolean consistent with an allowlisted backend (backend may be
+ * omitted only with a boolean durable, preserving existing injected
+ * fakes), and search must be callable — a truthy non-boolean durable
+ * on an in-memory adapter must not pass as a durable backend.
+ */
+function assertAdapterShape(adapter: unknown): asserts adapter is SearchIndexAdapter {
+  const refuse = (): never => {
+    throw new SearchIndexUnavailableError(
+      'Injected search index adapter declaration is inconsistent; refusing it.'
+    );
+  };
+  if (!isRecord(adapter)) refuse();
+  const raw = adapter as Record<string, unknown>;
+  if (
+    typeof raw.durable !== 'boolean' ||
+    (raw.backend !== undefined &&
+      raw.backend !== 'opensearch' &&
+      raw.backend !== 'in-memory-reference') ||
+    (raw.backend !== undefined && raw.durable !== (raw.backend === 'opensearch')) ||
+    typeof raw.search !== 'function' ||
+    (raw.searchPage !== undefined && typeof raw.searchPage !== 'function') ||
+    (raw.index !== undefined && typeof raw.index !== 'function') ||
+    (raw.indexMany !== undefined && typeof raw.indexMany !== 'function') ||
+    (raw.delete !== undefined && typeof raw.delete !== 'function') ||
+    (raw.health !== undefined && typeof raw.health !== 'function')
+  ) {
+    refuse();
+  }
+}
+
+/**
+ * Validate an injected shared quota store declaration, mirroring the
+ * shared-quota resolver: durable must be a boolean consistent with an
+ * allowlisted kind (kind may be omitted only with a boolean durable),
+ * with the required methods present.
+ */
+function assertQuotaStoreShape(store: unknown): asserts store is SharedQuotaStore {
+  const refuse = (): never => {
+    throw new SharedQuotaStoreUnavailableError(
+      'Injected shared quota store declaration is inconsistent; refusing it.'
+    );
+  };
+  if (!isRecord(store)) refuse();
+  const raw = store as Record<string, unknown>;
+  if (
+    typeof raw.durable !== 'boolean' ||
+    (raw.kind !== undefined && raw.kind !== 'durable' && raw.kind !== 'in-memory') ||
+    (raw.kind !== undefined && raw.durable !== (raw.kind === 'durable')) ||
+    typeof raw.acquire !== 'function' ||
+    typeof raw.release !== 'function'
+  ) {
+    refuse();
+  }
+}
+
+function assertLeaseHandleShape(handle: unknown): void {
+  if (
+    !isRecord(handle) ||
+    typeof handle.release !== 'function' ||
+    (handle.deferUntilSettled !== undefined &&
+      typeof handle.deferUntilSettled !== 'function')
+  ) {
+    throw new SearchQuotaError(
+      'SEARCH_QUOTA_UNAVAILABLE',
+      'Search rate-limit lease declaration is malformed; refusing to serve search.',
+      503
+    );
+  }
+}
+
+async function assertQuotaLeaseHandleShape(handle: unknown): Promise<void> {
+  if (
+    !isRecord(handle) ||
+    typeof handle.leaseId !== 'string' ||
+    !handle.leaseId ||
+    typeof handle.expiresAtMs !== 'number' ||
+    !Number.isFinite(handle.expiresAtMs) ||
+    handle.expiresAtMs < 0 ||
+    typeof handle.release !== 'function' ||
+    typeof handle.deferUntilSettled !== 'function'
+  ) {
+    if (isRecord(handle) && typeof handle.release === 'function') {
+      await (handle.release as () => Promise<void>)().catch(() => {});
+    }
+    throw new SharedQuotaStoreUnavailableError(
+      'Shared quota store returned a malformed lease; refusing it.'
+    );
+  }
+}
+
+function assertSearchResultShape(result: unknown, paged: boolean): void {
+  const refuse = (): never => {
+    throw new SearchIndexUnavailableError(
+      'Search backend returned a malformed result; refusing to serve it.'
+    );
+  };
+  if (!isRecord(result)) refuse();
+  const raw = result as Record<string, unknown>;
+  const boundedInt = (value: unknown) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  if (
+    !boundedInt(raw.total) ||
+    !boundedInt(raw.limit) ||
+    !Array.isArray(raw.results) ||
+    (paged
+      ? !(raw.nextCursor === null || typeof raw.nextCursor === 'string') ||
+        !isRecord(raw.facets)
+      : !boundedInt(raw.offset))
+  ) {
+    refuse();
+  }
+}
+
 /**
  * Resolve the plan daily search limit for a server-constructed
  * principal. Returns null only for the verified owner (unlimited).
  * Anything malformed fails closed instead of widening access.
  */
 export function judgmentSearchDailyLimit(principal: SearchPrincipal): number | null {
+  assertPrincipalShape(principal);
   if (principal.kind === 'guest') return FREE_PLAN.quotas.judgmentSearchesPerDay;
   const quota = principal.judgmentSearchesPerDay;
   if (quota === undefined) return FREE_PLAN.quotas.judgmentSearchesPerDay;
@@ -207,6 +430,17 @@ export function judgmentSearchDailyLimit(principal: SearchPrincipal): number | n
  * client can never widen this.
  */
 export async function resolveSearchPrincipal(request: Request): Promise<SearchPrincipal> {
+  const rawRequest: unknown = request;
+  const rawHeaders: unknown = isRecord(rawRequest) ? rawRequest.headers : undefined;
+  if (
+    !isRecord(rawRequest) ||
+    !isRecord(rawHeaders) ||
+    typeof rawHeaders.get !== 'function'
+  ) {
+    throw new SearchIndexUnavailableError(
+      'Search principal could not be resolved; refusing to serve search.'
+    );
+  }
   if (!request.headers.get('authorization')) return { kind: 'guest' };
   const caller = await requireVerifiedAiCaller(request);
   const snapshot = await resolveEntitlementForCaller(caller);
@@ -325,7 +559,36 @@ export async function handleSearchRequest(
   request: Request,
   deps: SearchRouteDeps = {}
 ): Promise<Response> {
-  const env = deps.env ?? process.env;
+  const rawDeps: unknown = deps;
+  const rawRequest: unknown = request;
+  const rawHeaders: unknown = isRecord(rawRequest) ? rawRequest.headers : undefined;
+  if (
+    !isRecord(rawDeps) ||
+    !isRecord(rawRequest) ||
+    typeof request.method !== 'string' ||
+    typeof request.url !== 'string' ||
+    !isRecord(rawHeaders) ||
+    typeof rawHeaders.get !== 'function'
+  ) {
+    return jsonNoStore(
+      errorBody(
+        'SEARCH_INDEX_UNAVAILABLE',
+        'Search request declaration is malformed; refusing to serve search.'
+      ),
+      { status: 503 }
+    );
+  }
+  const resolvedEnv = resolveDepsEnv(deps);
+  if (!resolvedEnv) {
+    return jsonNoStore(
+      errorBody(
+        'SEARCH_INDEX_UNAVAILABLE',
+        'Search environment declaration is malformed; refusing to serve search.'
+      ),
+      { status: 503 }
+    );
+  }
+  const { env, nodeEnv } = resolvedEnv;
   // Search kill switch first: no body parse, principal, quota or
   // adapter work while killed (invalid kill value also kills; the
   // value is never echoed and no results field is served).
@@ -344,6 +607,7 @@ export async function handleSearchRequest(
     const principal = deps.resolvePrincipal
       ? await deps.resolvePrincipal(request)
       : await resolveSearchPrincipal(request);
+    assertPrincipalShape(principal);
 
     const ip = extractClientIp(request);
     const acquire = deps.acquireLease ?? ((caller) =>
@@ -354,12 +618,17 @@ export async function handleSearchRequest(
         maxConcurrentPerUser: 4,
       }));
     const quotaUid = principal.kind === 'authenticated' ? principal.uid : `guest:${ip}`;
-    lease = acquire({ uid: quotaUid, ip });
+    const rawLease: unknown = acquire({ uid: quotaUid, ip });
+    assertLeaseHandleShape(rawLease);
+    lease = rawLease as QuotaLease;
 
     let adapter: SearchIndexAdapter;
     let corpusKind: 'sample' | 'durable';
-    if (deps.adapter) {
-      if (env.NODE_ENV === 'production' && !deps.adapter.durable) {
+    if (deps.adapter !== undefined) {
+      // Explicitly injected adapters are never replaced by the sample
+      // fallback: null/malformed/bogus declarations refuse.
+      assertAdapterShape(deps.adapter);
+      if (nodeEnv === 'production' && deps.adapter.durable !== true) {
         throw new SearchIndexUnavailableError(
           'Injected search index adapter is not a durable backend; refusing it in production.'
         );
@@ -428,8 +697,12 @@ export async function handleSearchRequest(
     const dailyLimit = judgmentSearchDailyLimit(principal);
     if (dailyLimit !== null) {
       let quotaStore: SharedQuotaStore;
-      if (deps.quotaStore) {
-        if (env.NODE_ENV === 'production' && !deps.quotaStore.durable) {
+      if (deps.quotaStore !== undefined) {
+        // Explicitly injected stores are never replaced by a fallback:
+        // null/malformed/bogus declarations refuse. (Owner-unlimited
+        // bypass above never touches the store, as before.)
+        assertQuotaStoreShape(deps.quotaStore);
+        if (nodeEnv === 'production' && deps.quotaStore.durable !== true) {
           throw new SharedQuotaStoreUnavailableError(
             'Injected shared quota store is not a durable store; refusing it in production.'
           );
@@ -439,7 +712,7 @@ export async function handleSearchRequest(
         // Throws 503 in production: no durable adapter is wired yet.
         quotaStore = resolveSharedQuotaStore({ env });
       }
-      quotaLease = await quotaStore.acquire({
+      const rawQuotaLease: unknown = await quotaStore.acquire({
         routeKey: SEARCH_DAILY_QUOTA_ROUTE_KEY,
         uid: quotaUid,
         // No IP bucket: the plan limit is per-uid (guest uid already
@@ -450,6 +723,8 @@ export async function handleSearchRequest(
         nowMs: deps.nowMs,
         signal: request.signal,
       });
+      await assertQuotaLeaseHandleShape(rawQuotaLease);
+      quotaLease = rawQuotaLease as SharedQuotaLeaseHandle;
     }
 
 
@@ -467,6 +742,7 @@ export async function handleSearchRequest(
         cursorSecret,
         nowMs: deps.nowMs,
       });
+      assertSearchResultShape(page, true);
       return jsonNoStore({
         ok: true,
         corpus,
@@ -493,6 +769,7 @@ export async function handleSearchRequest(
       offset: parsed.offset,
       signal: request.signal,
     });
+    assertSearchResultShape(result, false);
 
     return jsonNoStore({
       ok: true,
