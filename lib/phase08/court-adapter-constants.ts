@@ -10,6 +10,15 @@ import type { JudgmentDocumentClass } from '@/lib/sample-judgments';
  * wording and behaviour are unchanged.
  */
 
+/** Shared configuration is immutable: callers must copy before adapting. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value as Record<string, unknown>)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export type AdapterExecutionMode = 'link_manual' | 'official_feed' | 'manual_manifest';
 export type AdapterHealthStatus = 'healthy' | 'degraded' | 'offline' | 'circuit_open';
 export type AdapterCircuitState = 'closed' | 'half_open' | 'open';
@@ -70,32 +79,32 @@ export const OFFICIAL_COURT_DESK_TABS: ReadonlyArray<{
   id: CourtDeskTabKey;
   label: string;
   shortLabel: string;
-}> = [
+}> = deepFreeze([
   { id: 'all', label: 'All Courts', shortLabel: 'All Courts' },
   { id: 'sci', label: 'Supreme Court (SCI)', shortLabel: 'SCI' },
   { id: 'phhc', label: 'Punjab & Haryana HC', shortLabel: 'P&H HC' },
   { id: 'sangrur', label: 'Sangrur / Sunam Courts', shortLabel: 'Sangrur & Sunam' },
   { id: 'statutes', label: 'Statutes & Gazette', shortLabel: 'Statutes & Gazette' },
-];
+]);
 
-export const DOCUMENT_CLASS_LABELS: Record<JudgmentDocumentClass, string> = {
+export const DOCUMENT_CLASS_LABELS: Record<JudgmentDocumentClass, string> = deepFreeze({
   judgment: 'Judgment',
   daily_order: 'Daily Order / Zimni',
   circular: 'Practice Circular',
   statutory_amendment: 'Statutory Amendment',
   commencement_notification: 'Commencement Notification',
-};
+});
 
-export const READER_ALERT_TOPIC_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+export const READER_ALERT_TOPIC_OPTIONS: ReadonlyArray<{ id: string; label: string }> = deepFreeze([
   { id: 'bail-anticipatory', label: 'Regular & Anticipatory Bail (BNSS)' },
   { id: 'ndps-52a', label: 'NDPS Act & Sec. 52A Sampling' },
   { id: 'bnss-531-transition', label: 'Sec. 531 BNSS Transitional Law' },
   { id: 'ni-act-138', label: 'Negotiable Instruments Act s. 138' },
   { id: 'superdari-property', label: 'Superdari & Seized Property' },
   { id: 'sangrur-sunam-practice', label: 'Sangrur / Sunam Court Notices' },
-];
+]);
 
-export const OFFICIAL_COURT_ADAPTERS: readonly OfficialCourtAdapter[] = [
+export const OFFICIAL_COURT_ADAPTERS: readonly OfficialCourtAdapter[] = deepFreeze([
   {
     adapterId: 'sci-daily-judgments',
     tabKey: 'sci',
@@ -252,34 +261,130 @@ export const OFFICIAL_COURT_ADAPTERS: readonly OfficialCourtAdapter[] = [
     neverAssumeEmptyNotice:
       'Empty circular list means no reviewed MHA notifications are staged yet — check MHA directly.',
   },
-];
+]);
+
+const TAB_KEYS: ReadonlySet<string> = new Set(['sci', 'phhc', 'sangrur', 'statutes']);
+const ADAPTER_MODES: ReadonlySet<string> = new Set(['link_manual', 'official_feed', 'manual_manifest']);
+const HEALTH_STATUSES: ReadonlySet<string> = new Set(['healthy', 'degraded', 'offline', 'circuit_open']);
+// Exact official hosts only: an arbitrary subdomain of an official domain is
+// not itself an official source.
+const OFFICIAL_HOSTS: ReadonlySet<string> = new Set([
+  'sci.gov.in', 'www.sci.gov.in', 'api.sci.gov.in', 'main.sci.gov.in', 'digiscr.sci.gov.in',
+  'highcourtchd.gov.in', 'ecourts.gov.in', 'judgments.ecourts.gov.in',
+  'sangrur.dcourts.gov.in', 'dcourts.gov.in',
+  'indiacode.nic.in', 'www.indiacode.nic.in', 'egazette.gov.in',
+  'mha.gov.in', 'www.mha.gov.in', 'punjab.gov.in', 'www.punjab.gov.in',
+  'legislative.gov.in', 'www.legislative.gov.in',
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function officialHttpsUrl(value: unknown): string | null {
+  try {
+    if (typeof value !== 'string' || value.length > 600 || value !== value.trim()) return null;
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password ||
+        (parsed.port && parsed.port !== '443') || !OFFICIAL_HOSTS.has(host)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function boundedText(value: unknown, max: number): string | null {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max ? value : null;
+}
+
+function dateLabel(value: unknown, emptyLabel: string): string {
+  if (value === '' || value === null || value === undefined) return emptyLabel;
+  if (typeof value !== 'string' || value.length > 64 ||
+      !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(value) ||
+      !Number.isFinite(Date.parse(value))) {
+    return 'Not recorded';
+  }
+  return value;
+}
+
+function sanitizeCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(1000000, Math.max(0, Math.floor(value))) : 0;
+}
 
 export function filterConfiguredCourtTabs(
   adapters: readonly OfficialCourtAdapter[]
 ): ReadonlyArray<{ id: CourtDeskTabKey; label: string; shortLabel: string }> {
-  const activeTabs = new Set(adapters.map((a) => a.tabKey));
-  return OFFICIAL_COURT_DESK_TABS.filter((tab) => tab.id === 'all' || activeTabs.has(tab.id));
+  const activeTabs = new Set<string>();
+  try {
+    if (Array.isArray(adapters) && adapters.length <= 1000) {
+      for (const adapter of adapters) {
+        if (!isRecord(adapter)) continue;
+        const tabKey = adapter.tabKey;
+        if (typeof tabKey === 'string' && TAB_KEYS.has(tabKey)) activeTabs.add(tabKey);
+      }
+    }
+  } catch {
+    activeTabs.clear();
+  }
+  return OFFICIAL_COURT_DESK_TABS
+    .filter((tab) => tab.id === 'all' || activeTabs.has(tab.id))
+    .map((tab) => ({ ...tab }));
 }
 
 export function derivePublicAdapterStatus(
   adapter: OfficialCourtAdapter,
   counts: { reviewedPublishedCount: number; pendingReviewCount: number }
 ): PublicCourtStatusRecord {
+  let snapshot: Record<string, unknown>;
+  let reviewedPublishedCount: unknown;
+  let pendingReviewCount: unknown;
+  try {
+    if (!isRecord(adapter) || !isRecord(counts)) throw new Error('malformed');
+    snapshot = {
+      adapterId: adapter.adapterId, tabKey: adapter.tabKey, courtName: adapter.courtName,
+      jurisdiction: adapter.jurisdiction, baseUrl: adapter.baseUrl,
+      directSearchUrl: adapter.directSearchUrl, directSearchLabel: adapter.directSearchLabel,
+      mode: adapter.mode, enabled: adapter.enabled, healthStatus: adapter.healthStatus,
+      lastAttemptAt: adapter.lastAttemptAt, lastSuccessAt: adapter.lastSuccessAt,
+      neverAssumeEmptyNotice: adapter.neverAssumeEmptyNotice,
+    };
+    reviewedPublishedCount = counts.reviewedPublishedCount;
+    pendingReviewCount = counts.pendingReviewCount;
+  } catch {
+    throw new RangeError('Malformed court adapter status input');
+  }
+  const adapterId = boundedText(snapshot.adapterId, 128);
+  const courtName = boundedText(snapshot.courtName, 300);
+  const jurisdiction = boundedText(snapshot.jurisdiction, 300);
+  const directSearchLabel = boundedText(snapshot.directSearchLabel, 300);
+  const neverAssumeEmptyNotice = boundedText(snapshot.neverAssumeEmptyNotice, 1000);
+  const portalUrl = officialHttpsUrl(snapshot.baseUrl);
+  const directSearchUrl = officialHttpsUrl(snapshot.directSearchUrl);
+  if (!adapterId || !courtName || !jurisdiction || !directSearchLabel || !neverAssumeEmptyNotice ||
+      !portalUrl || !directSearchUrl ||
+      typeof snapshot.tabKey !== 'string' || !TAB_KEYS.has(snapshot.tabKey) ||
+      typeof snapshot.mode !== 'string' || !ADAPTER_MODES.has(snapshot.mode) ||
+      typeof snapshot.healthStatus !== 'string' || !HEALTH_STATUSES.has(snapshot.healthStatus)) {
+    throw new RangeError('Malformed or non-official court adapter status input');
+  }
   return {
-    adapterId: adapter.adapterId,
-    tabKey: adapter.tabKey,
-    courtName: adapter.courtName,
-    jurisdiction: adapter.jurisdiction,
-    portalUrl: adapter.baseUrl,
-    directSearchUrl: adapter.directSearchUrl,
-    directSearchLabel: adapter.directSearchLabel,
-    mode: adapter.mode,
-    enabled: adapter.enabled,
-    healthStatus: adapter.healthStatus,
-    lastAttemptAt: adapter.lastAttemptAt || 'Not automated (Manual link desk)',
-    lastSuccessAt: adapter.lastSuccessAt || 'Verified official link active',
-    reviewedPublishedCount: Math.max(0, counts.reviewedPublishedCount),
-    pendingReviewCount: Math.max(0, counts.pendingReviewCount),
-    neverAssumeEmptyNotice: adapter.neverAssumeEmptyNotice,
+    adapterId,
+    tabKey: snapshot.tabKey as PublicCourtStatusRecord['tabKey'],
+    courtName,
+    jurisdiction,
+    portalUrl,
+    directSearchUrl,
+    directSearchLabel,
+    mode: snapshot.mode as AdapterExecutionMode,
+    enabled: snapshot.enabled === true,
+    healthStatus: snapshot.healthStatus as AdapterHealthStatus,
+    lastAttemptAt: dateLabel(snapshot.lastAttemptAt, 'Not automated (Manual link desk)'),
+    // An empty success timestamp is absence of evidence, never verification.
+    lastSuccessAt: dateLabel(snapshot.lastSuccessAt, 'No automated success recorded'),
+    reviewedPublishedCount: sanitizeCount(reviewedPublishedCount),
+    pendingReviewCount: sanitizeCount(pendingReviewCount),
+    neverAssumeEmptyNotice,
   };
 }

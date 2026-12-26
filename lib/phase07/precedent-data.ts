@@ -3,6 +3,15 @@ import {
   type BriefExportReadiness,
 } from '../legal-verification';
 
+/** Shared registry/catalogue constants are immutable; copy before adapting. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value as Record<string, unknown>)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * Phase 07 — Official Source Registry, Versioned Precedent Library,
  * Sentence-to-Source Citation Inspector, Private Research Cards & Corrections Propagation.
@@ -205,39 +214,39 @@ export interface ExportedCitationResult {
   exportReadiness: BriefExportReadiness;
 }
 
-export const SPEAKER_ROLE_LABELS: Record<SpeakerRole, string> = {
+export const SPEAKER_ROLE_LABELS: Record<SpeakerRole, string> = deepFreeze({
   court_reasoning: 'Court Reasoning / Holding',
   counsel_submission: 'Counsel Submission (Not Holding)',
   quoted_precedent: 'Quoted Earlier Precedent',
   final_direction: 'Final Operative Direction',
-};
+});
 
-export const CONTENT_CLASSIFICATION_LABELS: Record<ContentClassification, string> = {
+export const CONTENT_CLASSIFICATION_LABELS: Record<ContentClassification, string> = deepFreeze({
   quotation: 'Verbatim Quotation',
   paraphrase: 'Editorial Paraphrase',
   commentary: 'Practice Commentary',
   local_practice: 'Punjab Local Practice',
   fictional_illustration: 'Fictional Illustration / Sample',
-};
+});
 
-export const COLLECTION_TAG_LABELS: Record<PrecedentCollectionTag, string> = {
+export const COLLECTION_TAG_LABELS: Record<PrecedentCollectionTag, string> = deepFreeze({
   supreme_court_landmark: 'Supreme Court Landmark',
   constitution_bench: 'Constitution Bench',
   punjab_haryana_hc: 'Punjab & Haryana High Court',
   recent_order: 'Recent Procedural Order',
   subject_collection: 'Subject Collection (Bail / NDPS / Evidence)',
-};
+});
 
-export const REVIEWED_BINDING_LABELS: Record<ReviewedBindingStatus, string> = {
+export const REVIEWED_BINDING_LABELS: Record<ReviewedBindingStatus, string> = deepFreeze({
   binding_reviewed: 'Binding Precedent (Editorially Reviewed)',
   distinguished: 'Distinguished on Facts / Statute',
   doubted_pending_review: 'Doubted — Pending Larger Bench Review',
   overruled_reviewed: 'Overruled / Superseded (Editorially Confirmed)',
   persuasive_hc: 'High Court Precedent (Punjab & Haryana HC)',
   sample_preview_unverified: 'Sample Preview Fixture (Not for Live Citation)',
-};
+});
 
-export const INITIAL_SOURCE_REGISTRY: SourceRegistryEntry[] = [
+export const INITIAL_SOURCE_REGISTRY: SourceRegistryEntry[] = deepFreeze([
   // 12 Primary Official Sources (P07.02)
   {
     sourceId: 'src-india-code',
@@ -442,9 +451,9 @@ export const INITIAL_SOURCE_REGISTRY: SourceRegistryEntry[] = [
     healthStatus: 'healthy',
     status: 'active',
   },
-];
+]);
 
-export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = [
+export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
   {
     precedentId: 'prec-sample-bail-checklist',
     slug: 'sample-arrest-remand-bail-verification-fixture',
@@ -715,7 +724,7 @@ export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = [
     reviewState: 'approved',
     isSample: true,
   },
-];
+]);
 
 
 /**
@@ -729,7 +738,7 @@ export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = [
  * - Every record remains strictly `reviewState: 'draft'` and `reviewedBindingStatus: 'sample_preview_unverified'`
  *   until Sole-Owner 4-part legal verification is completed. Zero records are marked as unverified binding law.
  */
-export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = [
+export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
   {
     precedentId: 'prec-sci-sushila-aggarwal-2020',
     slug: 'sushila-aggarwal-v-state-nct-delhi-2020-anticipatory-bail',
@@ -1546,7 +1555,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = [
     reviewState: 'draft',
     isSample: false,
   },
-];
+]);
 
 /**
  * Combined Precedent Library catalog uniting the 4 Phase 07 structural sample fixtures
@@ -1554,12 +1563,12 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = [
  * Note: `filterPublicPrecedents()` automatically hides `reviewState: 'draft'` entries
  * until Sole-Owner 4-part verification approves them.
  */
-export const ALL_PRECEDENT_LIBRARY_RECORDS: PrecedentRecord[] = [
+export const ALL_PRECEDENT_LIBRARY_RECORDS: PrecedentRecord[] = deepFreeze([
   ...SAMPLE_PRECEDENT_RECORDS,
   ...DRAFT_VERIFIED_PRECEDENT_RECORDS,
-];
+]);
 
-export const SAMPLE_STUDY_CHANGE_NOTICES: StudyChangeNotice[] = [
+export const SAMPLE_STUDY_CHANGE_NOTICES: StudyChangeNotice[] = deepFreeze([
   {
     noticeId: 'scn-sample-bail-pinpoint-v1-1',
     targetType: 'precedent',
@@ -1612,78 +1621,279 @@ export const SAMPLE_STUDY_CHANGE_NOTICES: StudyChangeNotice[] = [
     affectedDiagrams: [],
     editorialStatus: 'pending_review',
   },
-];
+]);
+
+// --- Fail-closed helpers -----------------------------------------------------
+// Declarations in records/registries are untrusted until checked here: bogus
+// states, truthy flags, duplicate identities, non-official hosts and flipping
+// getters must never surface as public, primary or verified. Every input is
+// snapshotted exactly once before use.
+const MAX_ROWS = 1000;
+const OFFICIAL_HOSTS: ReadonlySet<string> = new Set([
+  'sci.gov.in', 'www.sci.gov.in', 'api.sci.gov.in', 'main.sci.gov.in', 'digiscr.sci.gov.in',
+  'highcourtchd.gov.in', 'ecourts.gov.in', 'judgments.ecourts.gov.in',
+  'sangrur.dcourts.gov.in', 'dcourts.gov.in',
+  'indiacode.nic.in', 'www.indiacode.nic.in', 'egazette.gov.in',
+  'mha.gov.in', 'www.mha.gov.in', 'punjab.gov.in', 'www.punjab.gov.in',
+  'punjabpolice.gov.in', 'www.punjabpolice.gov.in',
+  'vigilancebureau.punjab.gov.in', 'pulsa.punjab.gov.in',
+  'legislative.gov.in', 'www.legislative.gov.in', 'nalsa.gov.in',
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function boundedText(value: unknown, max: number): string | null {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max ? value : null;
+}
+function cappedText(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+/** Exact-host HTTPS official URL, or '' — never echo a bogus "official" URL. */
+function officialUrlOrEmpty(value: unknown): string {
+  try {
+    if (typeof value !== 'string' || value.length > 600 || value !== value.trim()) return '';
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password ||
+        (parsed.port && parsed.port !== '443') || !OFFICIAL_HOSTS.has(host)) return '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+function validDateNotFuture(value: unknown): boolean {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) &&
+    new Date(parsed).toISOString().slice(0, 10) === value &&
+    parsed <= Date.now() + 24 * 60 * 60 * 1000;
+}
 
 export function isDraftBlockedFromPublic(record: Pick<PrecedentRecord, 'reviewState'>): boolean {
-  return record.reviewState === 'draft' || record.reviewState === 'in_review';
+  try {
+    if (!isRecord(record)) return true;
+    const reviewState = record.reviewState;
+    return reviewState !== 'approved' && reviewState !== 'withdrawn';
+  } catch {
+    return true;
+  }
 }
 
 export function filterPublicPrecedents(
   records: PrecedentRecord[],
   options?: { includeWithdrawn?: boolean }
 ): PrecedentRecord[] {
-  const includeWithdrawn = options?.includeWithdrawn ?? false;
-  return records.filter((rec) => {
-    if (isDraftBlockedFromPublic(rec)) return false;
-    if (!includeWithdrawn && rec.reviewState === 'withdrawn') return false;
-    return true;
-  });
+  let includeWithdrawn = false;
+  try {
+    includeWithdrawn = isRecord(options) && options.includeWithdrawn === true;
+  } catch {
+    includeWithdrawn = false;
+  }
+  if (!Array.isArray(records) || records.length > MAX_ROWS) return [];
+  const seen = new Map<string, number>();
+  const snapshots: Array<{ record: PrecedentRecord; id: string; state: unknown } | null> = [];
+  for (const record of records) {
+    try {
+      if (!isRecord(record)) { snapshots.push(null); continue; }
+      const id = boundedText(record.precedentId, 256);
+      const state = record.reviewState;
+      if (!id) { snapshots.push(null); continue; }
+      seen.set(id, (seen.get(id) ?? 0) + 1);
+      snapshots.push({ record: record as PrecedentRecord, id, state });
+    } catch {
+      snapshots.push(null);
+    }
+  }
+  const out: PrecedentRecord[] = [];
+  for (const snapshot of snapshots) {
+    if (!snapshot || seen.get(snapshot.id) !== 1) continue;
+    if (snapshot.state !== 'approved' &&
+        !(includeWithdrawn && snapshot.state === 'withdrawn')) continue;
+    try {
+      out.push({
+        ...snapshot.record,
+        precedentId: snapshot.id,
+        reviewState: snapshot.state as PrecedentReviewState,
+      });
+    } catch {
+      // A record whose other getters throw is not public material.
+    }
+  }
+  return out;
 }
 
 export function filterApprovedStudyNotices(notices: StudyChangeNotice[]): StudyChangeNotice[] {
-  return notices.filter((notice) => notice.editorialStatus === 'approved');
+  if (!Array.isArray(notices) || notices.length > MAX_ROWS) return [];
+  const seen = new Map<string, number>();
+  const snapshots: Array<{ notice: StudyChangeNotice; id: string; status: unknown } | null> = [];
+  for (const notice of notices) {
+    try {
+      if (!isRecord(notice)) { snapshots.push(null); continue; }
+      const id = boundedText(notice.noticeId, 256);
+      const status = notice.editorialStatus;
+      // An approved notice must carry its full identity; a bare status flag
+      // is not an approved editorial notice.
+      const targetId = boundedText(notice.targetId, 256);
+      const summary = boundedText(notice.summary, 4000);
+      if (!id || !targetId || !summary) { snapshots.push(null); continue; }
+      seen.set(id, (seen.get(id) ?? 0) + 1);
+      snapshots.push({ notice: notice as StudyChangeNotice, id, status });
+    } catch {
+      snapshots.push(null);
+    }
+  }
+  const out: StudyChangeNotice[] = [];
+  for (const snapshot of snapshots) {
+    if (!snapshot || seen.get(snapshot.id) !== 1 || snapshot.status !== 'approved') continue;
+    try {
+      const copy = { ...snapshot.notice, noticeId: snapshot.id };
+      copy.affectedLessons = Array.isArray(copy.affectedLessons) ? [...copy.affectedLessons] : [];
+      copy.affectedTranslations = Array.isArray(copy.affectedTranslations) ? [...copy.affectedTranslations] : [];
+      copy.affectedDiagrams = Array.isArray(copy.affectedDiagrams) ? [...copy.affectedDiagrams] : [];
+      out.push(copy);
+    } catch {
+      // Skip notices that cannot be snapshotted safely.
+    }
+  }
+  return out;
 }
 
 export function isDiscoveryIndexOnly(source: Pick<SourceRegistryEntry, 'sourceClass'>): boolean {
-  return source.sourceClass === 'discovery_index';
+  try {
+    // Anything not exactly primary_official is treated as discovery-only.
+    return !isRecord(source) || source.sourceClass !== 'primary_official';
+  } catch {
+    return true;
+  }
 }
 
 export function validatePrimaryCitationSource(
   sourceId: string,
   registry: SourceRegistryEntry[] = INITIAL_SOURCE_REGISTRY
 ): { allowedAsPrimary: boolean; source?: SourceRegistryEntry; warning?: string } {
-  const entry = registry.find((s) => s.sourceId === sourceId);
-  if (!entry) {
+  const unknown = {
+    allowedAsPrimary: false,
+    warning: 'Unknown source ID: verify against official primary court or India Code portals.',
+  };
+  if (!boundedText(sourceId, 256) || !Array.isArray(registry) || registry.length > MAX_ROWS) {
+    return unknown;
+  }
+  const matches: Array<{ entry: SourceRegistryEntry; fields: Record<string, unknown> }> = [];
+  for (const entry of registry) {
+    try {
+      if (!isRecord(entry)) continue;
+      const id = entry.sourceId;
+      if (id !== sourceId) continue;
+      matches.push({
+        entry: entry as SourceRegistryEntry,
+        fields: {
+          status: entry.status, sourceClass: entry.sourceClass,
+          officialUrl: entry.officialUrl, healthStatus: entry.healthStatus,
+          verificationDate: entry.verificationDate, issuer: entry.issuer,
+        },
+      });
+    } catch {
+      return unknown;
+    }
+  }
+  if (matches.length === 0) return unknown;
+  if (matches.length > 1) {
     return {
       allowedAsPrimary: false,
-      warning: 'Unknown source ID: verify against official primary court or India Code portals.',
+      warning: 'Duplicate source ID in registry: identity is ambiguous and cannot be cited as primary.',
     };
   }
-  if (entry.status === 'withdrawn' || entry.status === 'superseded') {
+  const { entry, fields } = matches[0];
+  const issuer = cappedText(fields.issuer, 160) || 'This source';
+  let copy: SourceRegistryEntry;
+  try {
+    copy = { ...entry, sourceId };
+  } catch {
+    return unknown;
+  }
+  if (fields.status === 'withdrawn' || fields.status === 'superseded') {
     return {
       allowedAsPrimary: false,
-      source: entry,
-      warning: `Source "${entry.issuer}" is marked ${entry.status}; check replacement history before relying on it.`,
+      source: copy,
+      warning: `Source "${issuer}" is marked ${fields.status}; check replacement history before relying on it.`,
     };
   }
-  if (entry.sourceClass === 'discovery_index') {
+  if (fields.sourceClass === 'discovery_index') {
     return {
       allowedAsPrimary: false,
-      source: entry,
-      warning: `${entry.issuer} is classified as a non-primary discovery index. Verify the exact proposition against a Primary Official source (India Code, SCI/e-SCR, P&H HC, or eGazette) before citing.`,
+      source: copy,
+      warning: `${issuer} is classified as a non-primary discovery index. Verify the exact proposition against a Primary Official source (India Code, SCI/e-SCR, P&H HC, or eGazette) before citing.`,
     };
   }
-  return { allowedAsPrimary: true, source: entry };
+  if (fields.status !== 'active' || fields.sourceClass !== 'primary_official' ||
+      fields.healthStatus !== 'healthy' || !validDateNotFuture(fields.verificationDate) ||
+      officialUrlOrEmpty(fields.officialUrl) === '') {
+    return {
+      allowedAsPrimary: false,
+      source: copy,
+      warning: `${issuer} is not an active, healthy primary official source on an approved official host; verify against official primary portals before citing.`,
+    };
+  }
+  return { allowedAsPrimary: true, source: copy };
+}
+
+function snapshotLaw(value: unknown): string[] {
+  try {
+    if (!Array.isArray(value) || value.length > 100) return [];
+    const out: string[] = [];
+    for (const entry of value) {
+      const text = boundedText(entry, 200);
+      if (text && !out.includes(text)) out.push(text);
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }
 
 export function comparePrecedents(
   left: PrecedentRecord,
   right: PrecedentRecord
 ): PrecedentComparison {
-  const leftLawSet = new Set(left.applicableLaw);
-  const rightLawSet = new Set(right.applicableLaw);
+  const snap = (record: PrecedentRecord) => {
+    try {
+      if (!isRecord(record)) throw new Error('malformed');
+      return {
+        applicableLaw: snapshotLaw(record.applicableLaw),
+        court: cappedText(record.court, 200),
+        collectionTag: record.collectionTag,
+        disposition: cappedText(record.disposition, 500),
+        isSample: record.isSample !== false,
+        reviewState: record.reviewState,
+        redacted: record.redactedOrConfidential !== false,
+      };
+    } catch {
+      return {
+        applicableLaw: [] as string[], court: '', collectionTag: undefined,
+        disposition: '', isSample: true, reviewState: undefined, redacted: true,
+      };
+    }
+  };
+  const leftSnap = snap(left);
+  const rightSnap = snap(right);
+  const leftLawSet = new Set(leftSnap.applicableLaw);
+  const rightLawSet = new Set(rightSnap.applicableLaw);
 
-  const sharedStatutes = left.applicableLaw.filter((s) => rightLawSet.has(s));
-  const leftOnlyStatutes = left.applicableLaw.filter((s) => !rightLawSet.has(s));
-  const rightOnlyStatutes = right.applicableLaw.filter((s) => !leftLawSet.has(s));
+  const sharedStatutes = leftSnap.applicableLaw.filter((s) => rightLawSet.has(s));
+  const leftOnlyStatutes = leftSnap.applicableLaw.filter((s) => !rightLawSet.has(s));
+  const rightOnlyStatutes = rightSnap.applicableLaw.filter((s) => !leftLawSet.has(s));
 
   const distinguishingPoints: string[] = [];
-  if (left.court !== right.court) {
-    distinguishingPoints.push(`Forum hierarchy differs: ${left.court} vs. ${right.court}.`);
+  if (leftSnap.court !== rightSnap.court) {
+    distinguishingPoints.push(`Forum hierarchy differs: ${leftSnap.court} vs. ${rightSnap.court}.`);
   }
-  if (left.collectionTag !== right.collectionTag) {
+  if (leftSnap.collectionTag !== rightSnap.collectionTag) {
+    const label = (tag: unknown) =>
+      (typeof tag === 'string' && tag in COLLECTION_TAG_LABELS
+        ? COLLECTION_TAG_LABELS[tag as PrecedentCollectionTag] : 'Unknown category');
     distinguishingPoints.push(
-      `Collection category differs: ${COLLECTION_TAG_LABELS[left.collectionTag]} vs. ${COLLECTION_TAG_LABELS[right.collectionTag]}.`
+      `Collection category differs: ${label(leftSnap.collectionTag)} vs. ${label(rightSnap.collectionTag)}.`
     );
   }
   if (leftOnlyStatutes.length > 0 || rightOnlyStatutes.length > 0) {
@@ -1691,18 +1901,18 @@ export function comparePrecedents(
       `Statutory scope diverges (${leftOnlyStatutes.length} unique to left; ${rightOnlyStatutes.length} unique to right).`
     );
   }
-  if (left.disposition !== right.disposition) {
+  if (leftSnap.disposition !== rightSnap.disposition) {
     distinguishingPoints.push('Operative dispositions and procedural outcomes differ.');
   }
 
   const warnings: string[] = [];
-  if (left.isSample || right.isSample) {
+  if (leftSnap.isSample || rightSnap.isSample) {
     warnings.push('One or both records are Sample Training Fixtures — replace via Owner Studio before live court reliance.');
   }
-  if (left.reviewState === 'withdrawn' || right.reviewState === 'withdrawn') {
+  if (leftSnap.reviewState === 'withdrawn' || rightSnap.reviewState === 'withdrawn') {
     warnings.push('WITHDRAWN ALERT: One compared precedent has been withdrawn by editorial review.');
   }
-  if (left.redactedOrConfidential || right.redactedOrConfidential) {
+  if (leftSnap.redacted || rightSnap.redacted) {
     warnings.push('CONFIDENTIAL / REDACTED: One record restricts sensitive factual disclosure.');
   }
 
@@ -1721,44 +1931,100 @@ export function inspectSentencePinpoint(
   precedent: PrecedentRecord,
   pinpointId?: string
 ): CitationInspectionResult {
-  const pinpoint =
-    precedent.pinpoints.find((p) => p.id === pinpointId) ?? precedent.pinpoints[0];
-
-  const citationParts = [
-    precedent.neutralCitation?.trim() ? `Neutral: ${precedent.neutralCitation}` : null,
-    precedent.reportedCitation?.trim() ? `Reported: ${precedent.reportedCitation}` : null,
-  ].filter(Boolean);
+  let fields: Record<string, unknown>;
+  let pinpoints: Array<Record<string, unknown>>;
+  try {
+    if (!isRecord(precedent)) throw new Error('malformed');
+    fields = {
+      precedentId: precedent.precedentId, title: precedent.title,
+      neutralCitation: precedent.neutralCitation, reportedCitation: precedent.reportedCitation,
+      caseTypeNumberYear: precedent.caseTypeNumberYear, revisionLabel: precedent.revisionLabel,
+      officialUrl: precedent.officialUrl, isSample: precedent.isSample,
+      reviewState: precedent.reviewState, withdrawalReason: precedent.withdrawalReason,
+      redactedOrConfidential: precedent.redactedOrConfidential,
+      redactionNotice: precedent.redactionNotice,
+    };
+    const rawPinpoints = precedent.pinpoints;
+    if (!Array.isArray(rawPinpoints) || rawPinpoints.length === 0 || rawPinpoints.length > MAX_ROWS) {
+      throw new Error('malformed');
+    }
+    pinpoints = [];
+    for (const raw of rawPinpoints) {
+      if (!isRecord(raw)) continue;
+      pinpoints.push({
+        id: raw.id, paragraphRef: raw.paragraphRef, proposition: raw.proposition,
+        quoteOrSummary: raw.quoteOrSummary, speakerRole: raw.speakerRole,
+        contentClassification: raw.contentClassification,
+        statutoryProvision: raw.statutoryProvision, sourceVersionNote: raw.sourceVersionNote,
+      });
+    }
+    if (pinpoints.length === 0) throw new Error('malformed');
+  } catch {
+    throw new RangeError('Precedent has no inspectable pinpoint');
+  }
 
   const warnings: string[] = [];
-  if (precedent.isSample) {
+  let pinpointFields = pinpoints[0];
+  if (typeof pinpointId === 'string' && pinpointId.trim().length > 0) {
+    const found = pinpoints.find((p) => p.id === pinpointId);
+    if (found) pinpointFields = found;
+    else warnings.push('Requested pinpoint not found; showing the first pinpoint instead.');
+  }
+  const pinpoint = pinpointFields as unknown as PrecedentPinpoint;
+
+  const citationParts = [
+    boundedText(fields.neutralCitation, 300) ? `Neutral: ${cappedText(fields.neutralCitation, 300)}` : null,
+    boundedText(fields.reportedCitation, 300) ? `Reported: ${cappedText(fields.reportedCitation, 300)}` : null,
+  ].filter(Boolean);
+
+  if (fields.isSample !== false) {
     warnings.push('Sample fixture (isSample: true) — not for real filing without official court verification.');
   }
-  if (precedent.reviewState === 'withdrawn') {
-    warnings.push(`Withdrawn: ${precedent.withdrawalReason || 'Withdrawn by editorial review.'}`);
+  if (fields.reviewState === 'withdrawn') {
+    warnings.push(`Withdrawn: ${cappedText(fields.withdrawalReason, 500) || 'Withdrawn by editorial review.'}`);
   }
-  if (precedent.redactedOrConfidential) {
-    warnings.push(precedent.redactionNotice || 'Confidentiality redaction active.');
+  const isRestricted = fields.redactedOrConfidential !== false;
+  if (isRestricted) {
+    warnings.push(cappedText(fields.redactionNotice, 500) || 'Confidentiality redaction active.');
   }
-  if (pinpoint.speakerRole === 'counsel_submission') {
+  if (pinpointFields.speakerRole === 'counsel_submission') {
     warnings.push('Speaker caution: This pinpoint records counsel submission, NOT the court holding.');
   }
-  if (pinpoint.speakerRole === 'quoted_precedent') {
+  if (pinpointFields.speakerRole === 'quoted_precedent') {
     warnings.push('Attribution caution: This passage quotes an earlier precedent; verify original judgment.');
+  }
+  const officialUrl = officialUrlOrEmpty(fields.officialUrl);
+  if (officialUrl === '') {
+    warnings.push('No approved official source URL is recorded for this precedent.');
   }
 
   return {
-    precedentId: precedent.precedentId,
-    precedentTitle: precedent.title,
+    precedentId: cappedText(fields.precedentId, 256),
+    precedentTitle: cappedText(fields.title, 500),
     pinpoint,
-    speakerRoleLabel: SPEAKER_ROLE_LABELS[pinpoint.speakerRole],
-    classificationLabel: CONTENT_CLASSIFICATION_LABELS[pinpoint.contentClassification],
-    citationDisplay: citationParts.join(' · ') || precedent.caseTypeNumberYear,
-    revisionLabel: precedent.revisionLabel,
-    officialUrl: precedent.officialUrl || 'https://www.sci.gov.in/',
-    isWithdrawn: precedent.reviewState === 'withdrawn',
-    isRestrictedConfidential: precedent.redactedOrConfidential,
+    speakerRoleLabel:
+      typeof pinpointFields.speakerRole === 'string' && pinpointFields.speakerRole in SPEAKER_ROLE_LABELS
+        ? SPEAKER_ROLE_LABELS[pinpointFields.speakerRole as SpeakerRole]
+        : 'Unknown speaker role',
+    classificationLabel:
+      typeof pinpointFields.contentClassification === 'string' &&
+      pinpointFields.contentClassification in CONTENT_CLASSIFICATION_LABELS
+        ? CONTENT_CLASSIFICATION_LABELS[pinpointFields.contentClassification as ContentClassification]
+        : 'Unknown classification',
+    citationDisplay: citationParts.join(' · ') || cappedText(fields.caseTypeNumberYear, 300),
+    revisionLabel: cappedText(fields.revisionLabel, 128),
+    officialUrl,
+    isWithdrawn: fields.reviewState === 'withdrawn',
+    isRestrictedConfidential: isRestricted,
     warnings,
   };
+}
+
+interface PrecedentSnapshot {
+  reviewState: unknown;
+  revisionLabel: string;
+  withdrawalReason: string;
+  redacted: boolean;
 }
 
 export function propagateCorrectionOrWithdrawal(
@@ -1766,61 +2032,122 @@ export function propagateCorrectionOrWithdrawal(
   precedents: PrecedentRecord[],
   notices: StudyChangeNotice[]
 ): PropagatedResearchCardState[] {
-  const precedentMap = new Map(precedents.map((p) => [p.precedentId, p]));
-  const approvedNotices = filterApprovedStudyNotices(notices);
+  if (!Array.isArray(cards) || !Array.isArray(precedents) || !Array.isArray(notices) ||
+      cards.length > MAX_ROWS || precedents.length > MAX_ROWS || notices.length > MAX_ROWS) {
+    throw new RangeError('Research-card propagation input is malformed or oversized');
+  }
+  const precedentMap = new Map<string, PrecedentSnapshot>();
+  const duplicateIds = new Set<string>();
+  for (const precedent of precedents) {
+    try {
+      if (!isRecord(precedent)) continue;
+      const id = boundedText(precedent.precedentId, 256);
+      if (!id) continue;
+      if (precedentMap.has(id)) { duplicateIds.add(id); continue; }
+      precedentMap.set(id, {
+        reviewState: precedent.reviewState,
+        revisionLabel: cappedText(precedent.revisionLabel, 128),
+        withdrawalReason: cappedText(precedent.withdrawalReason, 500),
+        redacted: precedent.redactedOrConfidential !== false,
+      });
+    } catch {
+      // Unreadable precedent rows are treated as absent (blocked below).
+    }
+  }
+  const approvedNotices = filterApprovedStudyNotices(notices)
+    .filter((notice) => notice.targetType === 'precedent');
 
-  return cards.map((card) => {
-    const precedent = precedentMap.get(card.precedentId);
-    const matchedNotices = approvedNotices.filter(
-      (n) => n.targetId === card.precedentId || n.targetTitle === card.precedentTitle
-    );
+  return cards.map((cardInput) => {
+    let card: PrivateResearchCard;
+    let precedentId: string | null;
+    let sourceVersion: string;
+    let cardStatus: unknown;
+    let cardRedacted: boolean;
+    try {
+      if (!isRecord(cardInput)) throw new Error('malformed');
+      precedentId = boundedText(cardInput.precedentId, 256);
+      sourceVersion = cappedText(cardInput.sourceVersion, 128);
+      cardStatus = cardInput.sourceRevisionStatus;
+      cardRedacted = cardInput.redactedOrConfidential !== false;
+      card = {
+        ...cardInput,
+        precedentId: precedentId ?? '',
+        sourceVersion,
+        sourceRevisionStatus: cardStatus as ResearchCardRevisionStatus,
+        redactedOrConfidential: cardRedacted,
+      };
+    } catch {
+      throw new RangeError('Research card is malformed');
+    }
+    const precedent = precedentId ? precedentMap.get(precedentId) : undefined;
+    const matchedNotices = precedentId
+      ? approvedNotices.filter((n) => n.targetId === precedentId)
+      : [];
+    const validStatus = cardStatus === 'active' || cardStatus === 'corrected' ||
+      cardStatus === 'superseded' || cardStatus === 'withdrawn';
 
-    if (precedent?.reviewState === 'withdrawn' || card.sourceRevisionStatus === 'withdrawn') {
+    if ((precedentId !== null && duplicateIds.has(precedentId)) ||
+        precedent?.reviewState === 'withdrawn' || cardStatus === 'withdrawn') {
       return {
         card,
-        effectiveStatus: 'withdrawn',
-        latestPrecedentRevision: precedent?.revisionLabel,
+        effectiveStatus: 'withdrawn' as const,
+        latestPrecedentRevision: precedent?.revisionLabel || undefined,
         matchedNotices,
         exportAllowed: false,
-        statusNote:
-          precedent?.withdrawalReason ||
-          'Source withdrawn by editorial governance — blocked from citation export.',
+        statusNote: duplicateIds.has(precedentId ?? '')
+          ? 'Duplicate precedent identity — blocked from citation export until resolved.'
+          : precedent?.withdrawalReason ||
+            'Source withdrawn by editorial governance — blocked from citation export.',
       };
     }
 
-    const hasWithdrawalNotice = matchedNotices.some((n) => n.changeType === 'withdrawal');
-    if (hasWithdrawalNotice) {
+    if (matchedNotices.some((n) => n.changeType === 'withdrawal')) {
       return {
         card,
-        effectiveStatus: 'withdrawn',
-        latestPrecedentRevision: precedent?.revisionLabel,
+        effectiveStatus: 'withdrawn' as const,
+        latestPrecedentRevision: precedent?.revisionLabel || undefined,
         matchedNotices,
         exportAllowed: false,
         statusNote: 'Approved withdrawal notice blocks citation export until replaced.',
       };
     }
 
+    if (!precedent || precedent.reviewState !== 'approved' || !validStatus) {
+      return {
+        card,
+        effectiveStatus: (validStatus ? cardStatus : 'active') as ResearchCardRevisionStatus,
+        latestPrecedentRevision: precedent?.revisionLabel || undefined,
+        matchedNotices,
+        exportAllowed: false,
+        statusNote: !precedent
+          ? 'Source precedent not found — unverified, citation export blocked.'
+          : precedent.reviewState !== 'approved'
+            ? 'Source precedent is not approved — citation export blocked.'
+            : 'Research card revision status is invalid — citation export blocked.',
+      };
+    }
+
     const hasRevisionAdvance =
-      Boolean(precedent && precedent.revisionLabel !== card.sourceVersion) ||
+      (precedent.revisionLabel !== '' && precedent.revisionLabel !== sourceVersion) ||
       matchedNotices.length > 0;
 
     if (hasRevisionAdvance) {
       return {
         card,
-        effectiveStatus: 'corrected',
-        latestPrecedentRevision: precedent?.revisionLabel ?? matchedNotices[0]?.revisionTo,
+        effectiveStatus: 'corrected' as const,
+        latestPrecedentRevision: precedent.revisionLabel || matchedNotices[0]?.revisionTo,
         matchedNotices,
-        exportAllowed: !card.redactedOrConfidential && !(precedent?.redactedOrConfidential ?? false),
+        exportAllowed: !cardRedacted && !precedent.redacted,
         statusNote: matchedNotices[0]?.summary ||
-          `Updated source revision available (${precedent?.revisionLabel}). Review pinpoint locator before citing.`,
+          `Updated source revision available (${precedent.revisionLabel}). Review pinpoint locator before citing.`,
       };
     }
 
-    const isRedacted = card.redactedOrConfidential || (precedent?.redactedOrConfidential ?? false);
+    const isRedacted = cardRedacted || precedent.redacted;
     return {
       card,
-      effectiveStatus: card.sourceRevisionStatus,
-      latestPrecedentRevision: precedent?.revisionLabel,
+      effectiveStatus: cardStatus as ResearchCardRevisionStatus,
+      latestPrecedentRevision: precedent.revisionLabel || undefined,
       matchedNotices: [],
       exportAllowed: !isRedacted,
       statusNote: isRedacted
@@ -1840,46 +2167,83 @@ export function exportResearchCardsRestricted(
   const blockedWithdrawnIds: string[] = [];
   const redactedCardIds: string[] = [];
   const blocks: string[] = [];
+  const seenCardIds = new Set<string>();
+  let includedCount = 0;
+  const markdown = format === 'markdown';
 
   for (const state of propagated) {
     const { card } = state;
+    let fields: Record<string, unknown>;
+    try {
+      if (!isRecord(card)) continue;
+      fields = {
+        id: card.id, precedentTitle: card.precedentTitle, proposition: card.proposition,
+        passageLocator: card.passageLocator, sourceVersion: card.sourceVersion,
+        accessDate: card.accessDate, officialSourceUrl: card.officialSourceUrl,
+        contentClassification: card.contentClassification, learnerComment: card.learnerComment,
+        redactedOrConfidential: card.redactedOrConfidential,
+      };
+    } catch {
+      continue;
+    }
+    const cardId = boundedText(fields.id, 256);
+    if (!cardId || seenCardIds.has(cardId)) continue;
+    seenCardIds.add(cardId);
+    const title = cappedText(fields.precedentTitle, 500);
+    const locator = cappedText(fields.passageLocator, 300);
+    const sourceVersion = cappedText(fields.sourceVersion, 128);
+    const statusNote = cappedText(state.statusNote, 1000);
+
     if (state.effectiveStatus === 'withdrawn') {
-      blockedWithdrawnIds.push(card.id);
+      blockedWithdrawnIds.push(cardId);
       blocks.push(
-        format === 'markdown'
-          ? `> **[EXPORT BLOCKED — WITHDRAWN SOURCE]** ${card.precedentTitle} (${card.passageLocator}) — ${state.statusNote}`
-          : `[EXPORT BLOCKED — WITHDRAWN SOURCE] ${card.precedentTitle} (${card.passageLocator}) — ${state.statusNote}`
+        markdown
+          ? `> **[EXPORT BLOCKED — WITHDRAWN SOURCE]** ${title} (${locator}) — ${statusNote}`
+          : `[EXPORT BLOCKED — WITHDRAWN SOURCE] ${title} (${locator}) — ${statusNote}`
       );
       continue;
     }
 
-    if (card.redactedOrConfidential || !state.exportAllowed) {
-      redactedCardIds.push(card.id);
+    if (fields.redactedOrConfidential !== false || !state.exportAllowed) {
+      redactedCardIds.push(cardId);
       blocks.push(
-        format === 'markdown'
-          ? `### [REDACTED / RESTRICTED] ${card.precedentTitle}\n- **Locator:** ${card.passageLocator}\n- **Source Version:** ${card.sourceVersion}\n- **Notice:** Verbatim proposition suppressed due to statutory confidentiality / redaction.`
-          : `[REDACTED / RESTRICTED] ${card.precedentTitle}\nLocator: ${card.passageLocator}\nSource Version: ${card.sourceVersion}\nNotice: Verbatim proposition suppressed due to statutory confidentiality / redaction.`
+        markdown
+          ? `### [REDACTED / RESTRICTED] ${title}\n- **Locator:** ${locator}\n- **Source Version:** ${sourceVersion}\n- **Notice:** Verbatim proposition suppressed due to statutory confidentiality / redaction.`
+          : `[REDACTED / RESTRICTED] ${title}\nLocator: ${locator}\nSource Version: ${sourceVersion}\nNotice: Verbatim proposition suppressed due to statutory confidentiality / redaction.`
       );
       continue;
     }
 
+    includedCount += 1;
+    const latestRevision = cappedText(state.latestPrecedentRevision, 128);
     const revisionTag =
-      state.effectiveStatus === 'corrected' && state.latestPrecedentRevision
-        ? `${card.sourceVersion} (Updated to ${state.latestPrecedentRevision}: ${state.statusNote})`
-        : card.sourceVersion;
+      state.effectiveStatus === 'corrected' && latestRevision
+        ? `${sourceVersion} (Updated to ${latestRevision}: ${statusNote})`
+        : sourceVersion;
+    const classification =
+      typeof fields.contentClassification === 'string' &&
+      fields.contentClassification in CONTENT_CLASSIFICATION_LABELS
+        ? CONTENT_CLASSIFICATION_LABELS[fields.contentClassification as ContentClassification]
+        : 'Unknown classification';
+    const proposition = cappedText(fields.proposition, 4000);
+    const accessDate = validDateNotFuture(fields.accessDate)
+      ? (fields.accessDate as string) : 'Not recorded';
+    const officialSourceUrl = officialUrlOrEmpty(fields.officialSourceUrl) ||
+      'Verify via primary court portal';
+    const learnerComment = cappedText(fields.learnerComment, 2000);
 
-    if (format === 'markdown') {
+    if (markdown) {
       blocks.push(
         [
-          `### ${card.precedentTitle}`,
-          `- **Classification:** ${CONTENT_CLASSIFICATION_LABELS[card.contentClassification]}`,
-          `- **Judicial Proposition:** ${card.proposition}`,
-          `- **Passage Locator:** ${card.passageLocator}`,
+          `### ${title}`,
+          `- **Classification:** ${classification}`,
+          `- **Judicial Proposition:** ${proposition}`,
+          `- **Passage Locator:** ${locator}`,
           `- **Source Version:** ${revisionTag}`,
-          `- **Access Date:** ${card.accessDate}`,
-          `- **Official Source URL:** ${card.officialSourceUrl || 'Verify via primary court portal'}`,
-          card.learnerComment.trim()
-            ? `- **Learner Comment (Separate from Holding):** ${card.learnerComment}`
+          `- **Access Date:** ${accessDate}`,
+          `- **Official Source URL:** ${officialSourceUrl}`,
+          learnerComment.trim()
+            ? `- **Learner Comment (Separate from Holding):** ${learnerComment}`
             : null,
         ]
           .filter(Boolean)
@@ -1888,15 +2252,15 @@ export function exportResearchCardsRestricted(
     } else {
       blocks.push(
         [
-          card.precedentTitle,
-          `Classification: ${CONTENT_CLASSIFICATION_LABELS[card.contentClassification]}`,
-          `Judicial Proposition: ${card.proposition}`,
-          `Passage Locator: ${card.passageLocator}`,
+          title,
+          `Classification: ${classification}`,
+          `Judicial Proposition: ${proposition}`,
+          `Passage Locator: ${locator}`,
           `Source Version: ${revisionTag}`,
-          `Access Date: ${card.accessDate}`,
-          `Official Source URL: ${card.officialSourceUrl || 'Verify via primary court portal'}`,
-          card.learnerComment.trim()
-            ? `Learner Comment (Separate from Holding): ${card.learnerComment}`
+          `Access Date: ${accessDate}`,
+          `Official Source URL: ${officialSourceUrl}`,
+          learnerComment.trim()
+            ? `Learner Comment (Separate from Holding): ${learnerComment}`
             : null,
         ]
           .filter(Boolean)
@@ -1906,31 +2270,39 @@ export function exportResearchCardsRestricted(
   }
 
   const exportReadiness = evaluateBriefExportReadiness(
-    cards.map((card) => ({
-      id: card.id,
-      title: card.precedentTitle,
-      editorialStage: 'draft' as const,
-      verification: {
-        officialSourceUrl: card.officialSourceUrl || 'https://www.sci.gov.in/',
-        documentVerified: false,
-        caseIdentityVerified: false,
-        relevantParagraphsVerified: false,
-        subsequentTreatmentChecked: false,
-        verifiedParagraphRefs: [],
-        reviewerId: '',
-        reviewedAt: '',
-      },
-    }))
+    propagated
+      .filter((state) => {
+        try {
+          return isRecord(state.card) && boundedText(state.card.id, 256) !== null;
+        } catch {
+          return false;
+        }
+      })
+      .map((state) => ({
+        id: cappedText(state.card.id, 256),
+        title: cappedText(state.card.precedentTitle, 500),
+        editorialStage: 'draft' as const,
+        verification: {
+          officialSourceUrl: officialUrlOrEmpty(state.card.officialSourceUrl),
+          documentVerified: false,
+          caseIdentityVerified: false,
+          relevantParagraphsVerified: false,
+          subsequentTreatmentChecked: false,
+          verifiedParagraphRefs: [],
+          reviewerId: '',
+          reviewedAt: '',
+        },
+      }))
   );
 
   const header =
-    format === 'markdown'
+    markdown
       ? `# CLPA Private Research Citation Export\n\n_${exportReadiness.disclaimer}_\n\n`
       : `CLPA PRIVATE RESEARCH CITATION EXPORT\n${exportReadiness.disclaimer}\n\n`;
 
   return {
     exportedText: header + blocks.join('\n\n---\n\n'),
-    includedCount: cards.length - blockedWithdrawnIds.length - redactedCardIds.length,
+    includedCount,
     blockedWithdrawnIds,
     redactedCardIds,
     filingReady: false,
