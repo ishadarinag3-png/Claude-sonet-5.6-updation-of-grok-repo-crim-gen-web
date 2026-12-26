@@ -8,6 +8,10 @@ import {
   type AlertDispatcher,
   type AlertDispatchResult,
 } from '@/lib/ops-alerting.server';
+import {
+  CorpusEmbeddingsIncompleteError,
+  CorpusEmbeddingsTimeoutError,
+} from '@/lib/corpus-embeddings.server';
 
 /**
  * Fail-closed gate on the actual provider call path: every Gemini
@@ -68,7 +72,34 @@ export function getGeminiBetaImageClient(): GoogleGenAI {
   });
 }
 
-export function formatGeminiError(error: unknown): { status: number; message: string } {
+/** Stable client-visible code for an empty/unusable provider payload. */
+export const AI_EMPTY_PROVIDER_RESPONSE_CODE = 'AI_EMPTY_PROVIDER_RESPONSE';
+
+export function formatGeminiError(
+  error: unknown
+): { status: number; message: string; code?: string } {
+  // Typed corpus-embedding failures (semantic-search shared cache)
+  // classify like their route equivalents, checked before the string
+  // matching below so counts/indexes in their internal messages can
+  // never be misread as a 403/429/404 provider error, and no internal
+  // detail leaks: the shared-computation timeout is the route
+  // time-budget timeout (504, guard-style message, no code — the
+  // guard 504 body carries none either), and incomplete corpus
+  // vectors are an empty/unusable provider payload (502 with the
+  // stable empty-provider code, like the route's empty query vector).
+  if (error instanceof CorpusEmbeddingsTimeoutError) {
+    return {
+      status: 504,
+      message: `Semantic legal search exceeded the server time budget (${Math.round(error.timeoutMs / 1000)}s). Please narrow your request and retry.`,
+    };
+  }
+  if (error instanceof CorpusEmbeddingsIncompleteError) {
+    return {
+      status: 502,
+      message: 'Unable to compute embedding vectors for search.',
+      code: AI_EMPTY_PROVIDER_RESPONSE_CODE,
+    };
+  }
   const raw = error instanceof Error ? error.message : String(error);
   if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || /\b403\b/.test(raw)) {
     return {
@@ -102,8 +133,11 @@ export function formatGeminiError(error: unknown): { status: number; message: st
  * Classify a route-catch error as an external-AI provider failure for
  * ops alerting, or null when it is not one. Mirrors the
  * formatGeminiError branches (whose 403/429/404 mappings are invisible
- * to the generic API 5xx alert) plus the missing-key error and the
- * route time-budget timeout. Guard outcomes that are expected while
+ * to the generic API 5xx alert) plus the missing-key error, the
+ * route time-budget timeout and the typed corpus-embedding failures
+ * (timeout as provider_timeout, incomplete vectors as
+ * provider_empty_response — both warning, not the critical generic
+ * provider_unavailable). Guard outcomes that are expected while
  * external AI is OFF (503 disabled), client disconnect (499), auth,
  * entitlement and quota-lease rejections are never provider failures.
  * Classification only: no provider call is made, external AI stays
@@ -113,6 +147,12 @@ export function formatGeminiError(error: unknown): { status: number; message: st
 export function classifyAiProviderFailure(
   error: unknown
 ): AiProviderFailureCategory | null {
+  if (error instanceof CorpusEmbeddingsTimeoutError) {
+    return 'provider_timeout';
+  }
+  if (error instanceof CorpusEmbeddingsIncompleteError) {
+    return 'provider_empty_response';
+  }
   if (error instanceof AiGuardError) {
     return error.status === 504 &&
       error.message.includes('exceeded the server time budget')
@@ -203,9 +243,6 @@ export async function alertOnAiEmptyProviderResponse(
     return null;
   }
 }
-
-/** Stable client-visible code for an empty/unusable provider text payload. */
-export const AI_EMPTY_PROVIDER_RESPONSE_CODE = 'AI_EMPTY_PROVIDER_RESPONSE';
 
 export type AiProviderTextResult =
   | { ok: true; text: string }
