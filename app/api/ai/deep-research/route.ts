@@ -295,9 +295,21 @@ async function handleGET(req: NextRequest) {
 
 // Observability wiring: request ID + coarse completion log, provider OFF.
 export async function POST(req: NextRequest) {
+  if (req.method !== 'POST') {
+    return jsonNoStore(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { Allow: 'POST' } }
+    );
+  }
   return withApiObservability(req, () => handlePOST(req));
 }
 
 export async function GET(req: NextRequest) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return jsonNoStore(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { Allow: 'GET' } }
+    );
+  }
   return withApiObservability(req, () => handleGET(req));
 }

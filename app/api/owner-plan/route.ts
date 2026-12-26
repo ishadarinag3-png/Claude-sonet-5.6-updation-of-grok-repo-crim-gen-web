@@ -22,5 +22,11 @@ async function handleGET(caller: VerifiedAiCaller) {
 // Verified uid keys the rate limiter; production fails closed without a
 // durable shared store.
 export async function GET(req: NextRequest) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return jsonNoStore(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { Allow: 'GET' } }
+    );
+  }
   return withVerifiedUidApiRateLimit(req, {}, (caller) => handleGET(caller));
 }

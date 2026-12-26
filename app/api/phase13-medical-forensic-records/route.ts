@@ -247,9 +247,21 @@ async function handlePOST(req: NextRequest) {
 // (lib/api-rate-limit.server.ts; production fails closed without a
 // durable shared store / trusted proxy identity).
 export async function GET(request: Request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'GET' } }
+    );
+  }
   return withApiRateLimit(request, {}, () => handleGET());
 }
 
 export async function POST(req: NextRequest) {
+  if (req.method !== 'POST') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'POST' } }
+    );
+  }
   return withApiRateLimit(req, {}, () => handlePOST(req));
 }

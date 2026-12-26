@@ -129,5 +129,11 @@ async function handlePOST(request: NextRequest) {
 // (lib/api-rate-limit.server.ts; production fails closed without a
 // durable shared store / trusted proxy identity).
 export async function POST(request: NextRequest) {
+  if (request.method !== 'POST') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'POST' } }
+    );
+  }
   return withApiRateLimit(request, {}, () => handlePOST(request));
 }

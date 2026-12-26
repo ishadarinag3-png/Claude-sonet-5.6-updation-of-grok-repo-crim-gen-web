@@ -128,5 +128,11 @@ async function handlePOST(req: NextRequest, caller: VerifiedAiCaller) {
 // Verified uid keys the rate limiter; production fails closed without a
 // durable shared store.
 export async function POST(req: NextRequest) {
+  if (req.method !== 'POST') {
+    return jsonNoStore(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { Allow: 'POST' } }
+    );
+  }
   return withVerifiedUidApiRateLimit(req, {}, (caller) => handlePOST(req, caller));
 }

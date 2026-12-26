@@ -12,6 +12,12 @@ import { isKillSwitchActive } from '@/lib/staging-readiness.server';
  * storage, search or AI work is performed here.
  */
 export async function POST(req: NextRequest) {
+  if (req.method !== 'POST') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'POST' } }
+    );
+  }
   return withApiRateLimit(req, {}, async () => {
     // Upload kill switch before any body read; not killed keeps the
     // deterministic 403 refusal below.
