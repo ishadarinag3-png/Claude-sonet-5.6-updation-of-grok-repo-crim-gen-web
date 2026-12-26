@@ -285,3 +285,51 @@ ownership, pricing/conduct/tax/consumer policy, owner UID
 pin/custom claim, firestore rules deployment, staging
 environment, backup storage, IBM Bob route, Knight King repository
 access. See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-26 night at canonical `9b6430e`
+
+This section supersedes the stale current-record implication of
+the `567de2b` section above — no blocker closed and no launch
+gate closed by this refresh. Canonical `9b6430e` (26 commits
+since `567de2b`). Slices merged since `567de2b` are listed in
+TEST-RESULTS.md / INFRASTRUCTURE-SCORECARD.md, incl. a11y next11
+`d73ed19` (33 label/name), next12 `c18a194` (62 `th scope`),
+next13 `5436c80` (14 table accessible names; 2 English-only
+labels flagged for Sim PA/HI), next14 `db16ece` (heading
+structure), storage-rules emulator suite + CI `24498a1` and the
+integration 401-before-validation fix `f3e87a8`.
+Manager-verified at `9b6430e`: unit **3450/3450 across 354
+files**, security **7/7**, typecheck (`tsc`) exit 0. Build, lint
+and integration are **NOT claimed for `9b6430e`** (last build +
+integration 116/116 worker-run for `f3e87a8` on its base
+`c8936f7`, after integration 114/116 exit 1 in the full
+verification at `9db83f9`; last lint at `9db83f9`).
+Emulator proof still **NOT run locally** — no Java on this host;
+the storage-rules emulator suite `24498a1` has no local emulator
+proof, no green CI run at a named head is recorded, and firestore
+and storage rules remain **undeployed**, so rules emulator-green
++ owner deployment decision remain open. Verified phases
+**0/65**, commercial launch gates **0/12**
+(CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0 open, Level A 0,
+content separate/unchanged (live pilot Level B 10,731 / Level D
+216, in-app sample/draft 25; pilot separate and unintegrated),
+payments/external AI/indexing OFF, Bob baseline `1bb231a`, 0
+commits. Blockers unchanged in kind: Gate 0 source
+legality/privacy/counsel open, Level A 0, privacy disposition
+open, live durable/shared store+quota open, rules emulator-green
++ owner deployment decision open, owner live identity config
+open, live billing/pricing/conduct open (payments OFF), qualified
+RAG benchmark open (external AI OFF), PA/HI device/Sim sign-off
+open (incl. the 2 English-only table labels flagged in next13),
+staging/monitoring/backup/load + owner release open.
+Infrastructure implemented 85.9/100 and subsystem-verified
+56.4/100 are **held** internal estimates under frozen method v1
+(never shorten subsystem-verified to "verified"); point-by-point
+scoring for the 195 commits since `b00f094` is still owed and no
+new percentage is claimed. Owner decisions pending (all ten,
+none made; `OWNER-DECISION-PACK-2026-12-25.md`): Gate 0 counsel,
+Level A official-copy access, privacy review ownership,
+pricing/conduct/tax/consumer policy, owner UID pin/custom claim,
+firestore rules deployment, staging environment, backup storage,
+IBM Bob route, Knight King repository access. See
+INFRASTRUCTURE-SCORECARD.md.
