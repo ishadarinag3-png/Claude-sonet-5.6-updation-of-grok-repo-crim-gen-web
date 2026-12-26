@@ -534,6 +534,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           <button
             type="button"
             aria-expanded={showConnectorDesk}
+            aria-controls="judgments-connector-desk"
             onClick={() => setShowConnectorDesk((prev) => !prev)}
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
           >
@@ -583,6 +584,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
       {/* Collapsible Official Connector Status Desk */}
       {showConnectorDesk && (
         <section
+          id="judgments-connector-desk"
           aria-label="Official court links and direct search"
           className="mt-6 p-5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-4"
         >

@@ -153,6 +153,7 @@ export function ReportErrorPanel({
           type="button"
           suppressHydrationWarning
           aria-expanded={open}
+          aria-controls={`report-error-panel-${targetId}`}
           onClick={() => setOpen((prev) => !prev)}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] min-h-11"
         >
@@ -163,6 +164,7 @@ export function ReportErrorPanel({
 
       {open && (
         <section
+          id={`report-error-panel-${targetId}`}
           aria-label={`Correction report for ${targetTitle}`}
           className="p-5 sm:p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4"
         >
