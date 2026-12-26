@@ -8,7 +8,6 @@ import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
 import { HeroSection } from '@/components/home/HeroSection';
 import { PracticalQuestionLauncher } from '@/components/home/PracticalQuestionLauncher';
 import { ContinueLearningSection } from '@/components/home/ContinueLearningSection';
-import { EvidenceSpotlightSection } from '@/components/home/EvidenceSpotlightSection';
 import { CollapsibleHomeSection } from '@/components/home/CollapsibleHomeSection';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
@@ -49,6 +48,10 @@ const AiChamberSection = dynamic(
 );
 const EditableDiagramStudio = dynamic(
   () => import('@/components/EditableDiagramStudio').then((m) => m.EditableDiagramStudio),
+  { loading: workbenchLoading },
+);
+const EvidenceSpotlightSection = dynamic(
+  () => import('@/components/home/EvidenceSpotlightSection').then((m) => m.EvidenceSpotlightSection),
   { loading: workbenchLoading },
 );
 const DraftingLabSection = dynamic(

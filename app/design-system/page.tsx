@@ -202,7 +202,7 @@ export default function DesignSystemShowcasePage() {
             05. Lady Justice Artwork &amp; Accessible Bronze Scales Control
           </h2>
           <div className="max-w-2xl">
-            <LadyJusticeArtwork />
+            <LadyJusticeArtwork priority={false} />
           </div>
         </section>
 
