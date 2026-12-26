@@ -114,7 +114,24 @@ const MAX_CHUNKS = 200;
 const MAX_CITATIONS = 100;
 const MAX_ANSWER_CHARS = 50_000;
 const MAX_QUOTE_CHARS = 2_000;
+// Mirror the provenance caps (lib/rag-provenance.server.ts) so this
+// verifier alone cannot be fed unbounded chunk/canonical text, and
+// the service/provenance exact-id bound.
+const MAX_CHUNK_TEXT_CHARS = 50_000;
+const MAX_CANONICAL_CHARS = 200_000;
+const MAX_ID_CHARS = 256;
+const MAX_CITATION_CHARS = 1_024;
 const MARKER_RE = /\[\[cite:([A-Za-z0-9._:-]+)\]\]/g;
+/**
+ * Answer text claiming verified/good law. Real Level A is 0 and
+ * Gate 0 is open, so no declared authentication level — including a
+ * synthetic or caller-declared 'A' — can make such a claim
+ * verifiable here; it is refused outright (see the grounding
+ * TREATMENT_OVERCLAIM gate, whose Level A exemption must not be
+ * reachable through a mere declaration).
+ */
+const OVERCLAIM_TEXT =
+  /\b(?:official(?:ly)?\s+verified|verified\s+precedent|good\s+law|still\s+good\s+law)\b/i;
 
 /**
  * Normalise a quote for exact containment: NFC, NBSP variants to space,
@@ -124,6 +141,9 @@ const MARKER_RE = /\[\[cite:([A-Za-z0-9._:-]+)\]\]/g;
  * they are significant in Gurmukhi/Devanagari text.
  */
 export function normalizeQuoteText(value: string): string {
+  // Runtime fail-closed: untrusted non-string input normalises to
+  // empty (which can never match a quote) instead of throwing.
+  if (typeof value !== 'string') return '';
   return value
     .normalize('NFC')
     .replace(/[\u00a0\u2007\u202f]/g, ' ')
@@ -147,48 +167,134 @@ function isPosInt(v: unknown): v is number {
 function isLanguage(v: unknown): v is RagLanguage {
   return v === 'en' || v === 'pa' || v === 'hi';
 }
-
-function parseChunk(v: unknown): RetrievedChunk | null {
-  if (!isRecord(v)) return null;
-  if (
-    !isNonEmptyString(v.chunkId) || !isNonEmptyString(v.judgmentId) ||
-    !isNonEmptyString(v.citation) || !isPosInt(v.paragraph) ||
-    !isNonEmptyString(v.text) || typeof v.canonicalText !== 'string' ||
-    typeof v.charStart !== 'number' || typeof v.charEnd !== 'number' ||
-    !['A', 'B', 'C', 'D'].includes(v.authenticationLevel as string)
-  ) return null;
-  if (v.page !== undefined && !isPosInt(v.page)) return null;
-  if (v.pageStart !== undefined && !isPosInt(v.pageStart)) return null;
-  if (v.pageEnd !== undefined && !isPosInt(v.pageEnd)) return null;
-  if (v.language !== undefined && !isLanguage(v.language)) return null;
-  if (v.quarantined !== undefined && typeof v.quarantined !== 'boolean') return null;
-  return v as unknown as RetrievedChunk;
+/** Exact identifier: non-empty, no surrounding whitespace, bounded. */
+function isExactId(v: unknown): v is string {
+  return (
+    typeof v === 'string' &&
+    v.length > 0 &&
+    v.length <= MAX_ID_CHARS &&
+    v.trim() === v
+  );
+}
+function isNonNegInt(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
+/**
+ * Snapshot-parse one untrusted chunk: every field is read exactly
+ * once into a fresh object, so a flipping getter cannot present one
+ * level/text/offset to validation and another to the checks (or to
+ * the resolved-citation output). Bogus declarations (truthy-string
+ * quarantined, NaN/fractional offsets, inconsistent page ranges,
+ * padded/oversized ids, unbounded text) fail closed as malformed.
+ */
+function parseChunk(v: unknown): RetrievedChunk | null {
+  if (!isRecord(v)) return null;
+  const chunkId = v.chunkId;
+  const judgmentId = v.judgmentId;
+  const citation = v.citation;
+  const paragraph = v.paragraph;
+  const page = v.page;
+  const pageStart = v.pageStart;
+  const pageEnd = v.pageEnd;
+  const language = v.language;
+  const text = v.text;
+  const canonicalText = v.canonicalText;
+  const charStart = v.charStart;
+  const charEnd = v.charEnd;
+  const authenticationLevel = v.authenticationLevel;
+  const quarantined = v.quarantined;
+  const treatment = v.treatment;
+  const treatmentEvidenceCount = v.treatmentEvidenceCount;
+  if (
+    !isExactId(chunkId) || !isExactId(judgmentId) ||
+    !isNonEmptyString(citation) || citation.length > MAX_CITATION_CHARS ||
+    !isPosInt(paragraph) ||
+    !isNonEmptyString(text) || text.length > MAX_CHUNK_TEXT_CHARS ||
+    typeof canonicalText !== 'string' || canonicalText.length === 0 ||
+    canonicalText.length > MAX_CANONICAL_CHARS ||
+    !isNonNegInt(charStart) || !isNonNegInt(charEnd) || charEnd <= charStart ||
+    !['A', 'B', 'C', 'D'].includes(authenticationLevel as string)
+  ) return null;
+  if (page !== undefined && !isPosInt(page)) return null;
+  if ((pageStart === undefined) !== (pageEnd === undefined)) return null;
+  if (pageStart !== undefined &&
+      (!isPosInt(pageStart) || !isPosInt(pageEnd) || pageEnd < pageStart)) return null;
+  // A single page and a page range must agree; contradictory page
+  // declarations are malformed, never resolved in the caller's favour.
+  if (page !== undefined && pageStart !== undefined &&
+      (page < pageStart || page > (pageEnd as number))) return null;
+  if (language !== undefined && !isLanguage(language)) return null;
+  if (quarantined !== undefined && typeof quarantined !== 'boolean') return null;
+  if (treatment !== undefined && typeof treatment !== 'string') return null;
+  if (treatmentEvidenceCount !== undefined &&
+      !isNonNegInt(treatmentEvidenceCount)) return null;
+  return {
+    chunkId,
+    judgmentId,
+    citation,
+    paragraph,
+    ...(page !== undefined ? { page } : {}),
+    ...(pageStart !== undefined ? { pageStart, pageEnd: pageEnd as number } : {}),
+    ...(language !== undefined ? { language } : {}),
+    text,
+    canonicalText,
+    charStart,
+    charEnd,
+    authenticationLevel: authenticationLevel as AuthenticationLevel,
+    ...(quarantined !== undefined ? { quarantined } : {}),
+    ...(treatment !== undefined ? { treatment } : {}),
+    ...(treatmentEvidenceCount !== undefined ? { treatmentEvidenceCount } : {}),
+  };
+}
+
+/** Snapshot-parse one untrusted citation (see parseChunk). */
 function parseCitation(v: unknown): AnswerCitation | null {
   if (!isRecord(v)) return null;
-  if (
-    !isNonEmptyString(v.chunkId) || !isNonEmptyString(v.judgmentId) ||
-    !isPosInt(v.paragraph)
-  ) return null;
-  if (v.page !== undefined && !isPosInt(v.page)) return null;
-  if (v.citation !== undefined && !isNonEmptyString(v.citation)) return null;
-  if (v.quote !== undefined &&
-      (!isNonEmptyString(v.quote) || v.quote.length > MAX_QUOTE_CHARS)) return null;
-  if (v.quoteLanguage !== undefined && !isLanguage(v.quoteLanguage)) return null;
-  const hasStart = v.quoteCharStart !== undefined;
-  const hasEnd = v.quoteCharEnd !== undefined;
+  const chunkId = v.chunkId;
+  const judgmentId = v.judgmentId;
+  const paragraph = v.paragraph;
+  const page = v.page;
+  const citation = v.citation;
+  const quote = v.quote;
+  const quoteLanguage = v.quoteLanguage;
+  const quoteCharStart = v.quoteCharStart;
+  const quoteCharEnd = v.quoteCharEnd;
+  if (!isExactId(chunkId) || !isExactId(judgmentId) || !isPosInt(paragraph)) {
+    return null;
+  }
+  if (page !== undefined && !isPosInt(page)) return null;
+  if (citation !== undefined &&
+      (!isNonEmptyString(citation) || citation.length > MAX_CITATION_CHARS)) return null;
+  if (quote !== undefined &&
+      (!isNonEmptyString(quote) || quote.length > MAX_QUOTE_CHARS)) return null;
+  if (quoteLanguage !== undefined && !isLanguage(quoteLanguage)) return null;
+  const hasStart = quoteCharStart !== undefined;
+  const hasEnd = quoteCharEnd !== undefined;
   if (hasStart !== hasEnd) return null;
-  if (hasStart && (v.quote === undefined ||
-      typeof v.quoteCharStart !== 'number' || typeof v.quoteCharEnd !== 'number')) return null;
-  return v as unknown as AnswerCitation;
+  // NaN/Infinity/fractional/negative quote offsets are malformed:
+  // every NaN comparison is false, so they must never reach the
+  // range checks below as if they were in range.
+  if (hasStart && (quote === undefined ||
+      !isNonNegInt(quoteCharStart) || !isNonNegInt(quoteCharEnd))) return null;
+  return {
+    chunkId,
+    judgmentId,
+    paragraph,
+    ...(page !== undefined ? { page } : {}),
+    ...(citation !== undefined ? { citation } : {}),
+    ...(quote !== undefined ? { quote } : {}),
+    ...(quoteLanguage !== undefined ? { quoteLanguage } : {}),
+    ...(hasStart ? { quoteCharStart: quoteCharStart as number, quoteCharEnd: quoteCharEnd as number } : {}),
+  };
 }
 
 /**
  * Privacy guard: a generated answer must not copy quarantined/Level D
  * material while citing a visible chunk. Detects the quarantined
  * chunk's identifiers/citation, distinctive identifier-like tokens
- * (>=16 chars), and any 6-word shingle of its text appearing in the
+ * (>=16 chars), the whole passage when short, and any distinctive
+ * 4-word shingle of its text/canonical text appearing in the
  * answer — excluding anything also present in a visible chunk, so
  * shared boilerplate cannot false-positive. Inline markers are
  * stripped first: citing a quarantined chunk is refused separately
@@ -220,19 +326,31 @@ function answerLeaksQuarantinedContent(
         return true;
       }
     }
-    const chunkText = normalizeQuoteText(chunk.text).toLowerCase();
-    for (const token of chunkText.match(/[a-z0-9][a-z0-9._-]{15,}/g) ?? []) {
-      if (!visibleText.includes(token) && answer.includes(token)) return true;
-    }
-    const words = chunkText.split(' ').filter(Boolean);
-    for (let i = 0; i + 6 <= words.length; i += 1) {
-      const shingle = words.slice(i, i + 6).join(' ');
+    // Both the chunk text and its canonical text: a short quarantined
+    // passage copied whole, or any distinctive 4-word run of it, is a
+    // leak even when it is too short for a 6-word shingle.
+    for (const rawText of [chunk.text, chunk.canonicalText]) {
+      const chunkText = normalizeQuoteText(rawText).toLowerCase();
       if (
-        shingle.length >= 30 &&
-        !visibleText.includes(shingle) &&
-        answer.includes(shingle)
+        chunkText.length >= 12 &&
+        !visibleText.includes(chunkText) &&
+        answer.includes(chunkText)
       ) {
         return true;
+      }
+      for (const token of chunkText.match(/[a-z0-9][a-z0-9._-]{15,}/g) ?? []) {
+        if (!visibleText.includes(token) && answer.includes(token)) return true;
+      }
+      const words = chunkText.split(' ').filter(Boolean);
+      for (let i = 0; i + 4 <= words.length; i += 1) {
+        const shingle = words.slice(i, i + 4).join(' ');
+        if (
+          shingle.length >= 24 &&
+          !visibleText.includes(shingle) &&
+          answer.includes(shingle)
+        ) {
+          return true;
+        }
       }
     }
   }
@@ -254,35 +372,63 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
     resolvedCitations: [],
     translationVerified: false,
   });
+  try {
+    return verifyAnswerCitationsSnapshot(input, refused);
+  } catch {
+    // Untrusted input (e.g. throwing getters) fails closed.
+    return refused('en', [{ code: 'INVALID_INPUT' }]);
+  }
+}
 
+function verifyAnswerCitationsSnapshot(
+  input: unknown,
+  refused: (language: RagLanguage, errors: CitationError[]) => CitationVerificationResult,
+): CitationVerificationResult {
   if (!isRecord(input)) return refused('en', [{ code: 'INVALID_INPUT' }]);
-  const language: RagLanguage = isLanguage(input.language) ? input.language : 'en';
-  if (!isLanguage(input.language) || typeof input.answerText !== 'string' ||
-      input.answerText.length > MAX_ANSWER_CHARS ||
-      !Array.isArray(input.citations) || !Array.isArray(input.chunks) ||
-      input.citations.length > MAX_CITATIONS || input.chunks.length > MAX_CHUNKS ||
-      (input.requireInlineMarkers !== undefined &&
-        typeof input.requireInlineMarkers !== 'boolean')) {
+  // Snapshot every top-level field exactly once: a flipping getter
+  // cannot present one answer/citation set to validation and another
+  // to the checks below. Declared decision/status/verified/grounded
+  // flags are never read and can never manufacture a verification.
+  const rawLanguage = input.language;
+  const answerText = input.answerText;
+  const rawCitations = input.citations;
+  const rawChunks = input.chunks;
+  const requireInlineMarkers = input.requireInlineMarkers;
+  const provider = input.provider;
+  const language: RagLanguage = isLanguage(rawLanguage) ? rawLanguage : 'en';
+  if (!isLanguage(rawLanguage) || typeof answerText !== 'string' ||
+      answerText.length > MAX_ANSWER_CHARS ||
+      !Array.isArray(rawCitations) || !Array.isArray(rawChunks) ||
+      rawCitations.length > MAX_CITATIONS || rawChunks.length > MAX_CHUNKS ||
+      (requireInlineMarkers !== undefined &&
+        typeof requireInlineMarkers !== 'boolean')) {
     return refused(language, [{ code: 'INVALID_INPUT' }]);
   }
   // External AI stays OFF: this verifier only ever sees an answer whose
   // generation path is declared off; anything else is refused outright.
-  if (input.provider !== 'off') return refused(language, [{ code: 'PROVIDER_NOT_OFF' }]);
+  if (provider !== 'off') return refused(language, [{ code: 'PROVIDER_NOT_OFF' }]);
 
+  // Copy the arrays once (bounded above, re-checked after the copy)
+  // so index/length getters cannot swap elements mid-verification.
+  const chunkItems = rawChunks.slice();
+  const citationItems = rawCitations.slice();
+  if (chunkItems.length > MAX_CHUNKS || citationItems.length > MAX_CITATIONS) {
+    return refused(language, [{ code: 'INVALID_INPUT' }]);
+  }
   const chunks: RetrievedChunk[] = [];
-  for (const raw of input.chunks) {
+  for (const raw of chunkItems) {
     const chunk = parseChunk(raw);
     if (!chunk) return refused(language, [{ code: 'INVALID_INPUT' }]);
     chunks.push(chunk);
   }
   const citations: AnswerCitation[] = [];
-  for (const raw of input.citations) {
+  for (const raw of citationItems) {
     const citation = parseCitation(raw);
     if (!citation) return refused(language, [{ code: 'INVALID_INPUT' }]);
     citations.push(citation);
   }
 
-  if (!input.answerText.trim() || citations.length === 0 || chunks.length === 0) {
+  if (!answerText.trim() || citations.length === 0 || chunks.length === 0) {
     return {
       status: 'abstain',
       abstentionMessage: RAG_ABSTENTION_MESSAGES[language],
@@ -294,8 +440,16 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
 
   // Refuse before any other check can echo identifiers: copied
   // quarantined content is never presented, even under a valid citation.
-  if (answerLeaksQuarantinedContent(input.answerText, chunks)) {
+  if (answerLeaksQuarantinedContent(answerText, chunks)) {
     return refused(language, [{ code: 'QUARANTINED_CHUNK' }]);
+  }
+
+  // No verified/good-law claim can pass while real Level A is 0,
+  // whatever level a chunk declares (see OVERCLAIM_TEXT).
+  if (OVERCLAIM_TEXT.test(answerText)) {
+    return refused(language, [{
+      code: 'GROUNDING_REJECTED', groundingCode: 'TREATMENT_OVERCLAIM',
+    }]);
   }
 
   const errors: CitationError[] = [];
@@ -317,14 +471,14 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
   }
 
   // Inline marker coverage: every marker resolves, every citation anchored.
-  const markerIds = [...input.answerText.matchAll(MARKER_RE)].map((m) => m[1]);
-  const markerCount = (input.answerText.match(/\[\[cite:/g) ?? []).length;
+  const markerIds = [...answerText.matchAll(MARKER_RE)].map((m) => m[1]);
+  const markerCount = (answerText.match(/\[\[cite:/g) ?? []).length;
   if (markerCount !== markerIds.length) errors.push({ code: 'MALFORMED_CITATION_MARKER' });
   const citedIds = new Set(citations.map((c) => c.chunkId));
   for (const id of markerIds) {
     if (!citedIds.has(id)) errors.push({ code: 'UNRESOLVED_CITATION_MARKER', ...safeChunkId(id) });
   }
-  if (input.requireInlineMarkers !== false) {
+  if (requireInlineMarkers !== false) {
     const anchored = new Set(markerIds);
     citations.forEach((c, citationIndex) => {
       if (!anchored.has(c.chunkId)) {
@@ -345,6 +499,16 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
       // confirm the existence or identity of a quarantined record.
       errors.push({ code: 'QUARANTINED_CHUNK', citationIndex });
       return;
+    }
+    if (chunk.treatment === 'positively_verified_with_evidence') {
+      // Positively-verified treatment requires real Level A evidence;
+      // real Level A is 0, so a declared level cannot support it.
+      errors.push({
+        code: 'GROUNDING_REJECTED',
+        groundingCode: 'TREATMENT_OVERCLAIM',
+        citationIndex,
+        chunkId: chunk.chunkId,
+      });
     }
     if (citation.judgmentId !== chunk.judgmentId) {
       errors.push({ code: 'JUDGMENT_MISMATCH', citationIndex, chunkId: chunk.chunkId });
@@ -422,7 +586,7 @@ export function verifyAnswerCitations(input: unknown): CitationVerificationResul
     language,
     passages,
     claims: [{
-      text: input.answerText,
+      text: answerText,
       citations: citations.map((c) => ({
         passageId: c.chunkId,
         paragraph: c.paragraph,

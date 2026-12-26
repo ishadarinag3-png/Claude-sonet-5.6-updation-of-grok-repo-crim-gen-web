@@ -132,6 +132,8 @@ const MAX_CITATIONS = 100;
 const MAX_LOADED_CHUNKS = 200;
 const MAX_ANSWER_CHARS = 50_000;
 const MAX_ID_CHARS = 256;
+const MAX_MANIFEST_ENTRIES = 10_000;
+const MAX_OPERATION_CHARS = 128;
 
 /** Abstentions that are the gate working as designed: never alert. */
 const BENIGN_CODES: ReadonlySet<string> = new Set([
@@ -251,19 +253,57 @@ interface PendingResult {
 export function createRagAnswerGateService(
   deps: RagAnswerGateServiceDeps,
 ): RagAnswerGateService {
+  // Snapshot deps exactly once at creation: flipping getters cannot
+  // swap loaders/dispatcher/tracker/clock between the configuration
+  // check and their use, and bogus declarations (truthy-string or
+  // NaN timeout, non-function loaders, malformed dispatcher/tracker/
+  // clock) are misconfiguration, never silently honoured.
   const rawDeps: unknown = deps;
+  let loadChunksDep: unknown;
+  let loadManifestDep: unknown;
+  let timeoutDep: unknown;
+  let dispatcherDep: unknown;
+  let spikeTrackerDep: unknown;
+  let nowDep: unknown;
+  let operationDep: unknown;
+  let depsReadable = isRecord(rawDeps);
+  if (depsReadable) {
+    try {
+      loadChunksDep = (rawDeps as Record<string, unknown>).loadChunks;
+      loadManifestDep = (rawDeps as Record<string, unknown>).loadManifest;
+      timeoutDep = (rawDeps as Record<string, unknown>).timeoutMs;
+      dispatcherDep = (rawDeps as Record<string, unknown>).alertDispatcher;
+      spikeTrackerDep = (rawDeps as Record<string, unknown>).spikeTracker;
+      nowDep = (rawDeps as Record<string, unknown>).now;
+      operationDep = (rawDeps as Record<string, unknown>).operation;
+    } catch {
+      depsReadable = false;
+    }
+  }
   const operation =
-    isRecord(rawDeps) && typeof rawDeps.operation === 'string' &&
-    rawDeps.operation.trim().length > 0
-      ? rawDeps.operation
+    typeof operationDep === 'string' &&
+    operationDep.trim().length > 0 &&
+    operationDep.length <= MAX_OPERATION_CHARS &&
+    !/[\u0000-\u001f\u007f]/.test(operationDep)
+      ? operationDep
       : 'rag-answer-gate';
   let spikeTracker: RagPolicyAbstainSpikeTracker | undefined;
 
   function config(): { timeoutMs: number } | null {
-    if (!isRecord(rawDeps)) return null;
-    if (typeof rawDeps.loadChunks !== 'function') return null;
-    if (typeof rawDeps.loadManifest !== 'function') return null;
-    const timeoutMs = rawDeps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    if (!depsReadable) return null;
+    if (typeof loadChunksDep !== 'function') return null;
+    if (typeof loadManifestDep !== 'function') return null;
+    if (
+      dispatcherDep !== undefined &&
+      (!isRecord(dispatcherDep) || typeof dispatcherDep.dispatch !== 'function')
+    ) return null;
+    if (
+      spikeTrackerDep !== undefined &&
+      (!isRecord(spikeTrackerDep) ||
+        typeof spikeTrackerDep.recordDecision !== 'function')
+    ) return null;
+    if (nowDep !== undefined && typeof nowDep !== 'function') return null;
+    const timeoutMs = timeoutDep ?? DEFAULT_TIMEOUT_MS;
     if (
       typeof timeoutMs !== 'number' ||
       !Number.isInteger(timeoutMs) ||
@@ -318,55 +358,75 @@ export function createRagAnswerGateService(
   }
 
   async function evaluateInner(request: unknown): Promise<PendingResult> {
-    const language: RagLanguage =
-      isRecord(request) && isLanguage(request.language) ? request.language : 'en';
     const notRun = { manifest: 'not_run', chunks: 'not_run' } as const;
-    const citationCount =
-      isRecord(request) && Array.isArray(request.citations)
-        ? request.citations.length
-        : 0;
+    if (!isRecord(request)) {
+      const cfg = config();
+      return cfg
+        ? abstain('en', ['INVALID_INPUT'], notRun, 0)
+        : abstain('en', ['SERVICE_MISCONFIGURED'], notRun, 0);
+    }
+    // Snapshot the request synchronously, before any loader await:
+    // caller mutation (or flipping getters) during the await cannot
+    // change the answer/citations/marker requirement the gate sees.
+    // Caller-supplied chunks/manifest/decision/verified declarations
+    // are never read.
+    const provider = request.provider;
+    const rawLanguage = request.language;
+    const answerText = request.answerText;
+    const rawCitations = request.citations;
+    const requireInlineMarkers = request.requireInlineMarkers;
+    const language: RagLanguage = isLanguage(rawLanguage) ? rawLanguage : 'en';
+    const citationCount = Array.isArray(rawCitations) ? rawCitations.length : 0;
 
     const cfg = config();
     if (!cfg) {
       return abstain(language, ['SERVICE_MISCONFIGURED'], notRun, citationCount);
     }
-    if (!isRecord(request)) {
-      return abstain(language, ['INVALID_INPUT'], notRun, 0);
-    }
     // Provider OFF first: no loader runs for a generation-fed request.
-    if (request.provider !== 'off') {
+    if (provider !== 'off') {
       return abstain(language, ['PROVIDER_NOT_OFF'], notRun, citationCount);
     }
     if (
-      !isLanguage(request.language) ||
-      typeof request.answerText !== 'string' ||
-      request.answerText.length > MAX_ANSWER_CHARS ||
-      !Array.isArray(request.citations) ||
-      request.citations.length > MAX_CITATIONS ||
-      (request.requireInlineMarkers !== undefined &&
-        typeof request.requireInlineMarkers !== 'boolean')
+      !isLanguage(rawLanguage) ||
+      typeof answerText !== 'string' ||
+      answerText.length > MAX_ANSWER_CHARS ||
+      !Array.isArray(rawCitations) ||
+      rawCitations.length > MAX_CITATIONS ||
+      (requireInlineMarkers !== undefined &&
+        typeof requireInlineMarkers !== 'boolean')
     ) {
       return abstain(language, ['INVALID_INPUT'], notRun, citationCount);
     }
-    if (request.citations.length === 0) {
+    if (rawCitations.length === 0) {
       return abstain(language, ['NO_CITATIONS'], notRun, 0);
     }
+    // Benign empty answer: abstain without running loaders (a loader
+    // failure must not turn a benign abstention into an alert).
+    if (!answerText.trim()) {
+      return abstain(language, ['EMPTY_ANSWER'], notRun, citationCount);
+    }
+    const citations = rawCitations
+      .slice()
+      .map((citation) => (isRecord(citation) ? { ...citation } : citation));
+    if (citations.length > MAX_CITATIONS) {
+      return abstain(language, ['INVALID_INPUT'], notRun, citationCount);
+    }
     const chunkIds: string[] = [];
-    for (const citation of request.citations) {
+    for (const citation of citations) {
       if (!isRecord(citation) || !isExactId(citation.chunkId)) {
         return abstain(language, ['INVALID_INPUT'], notRun, citationCount);
       }
       if (!chunkIds.includes(citation.chunkId)) chunkIds.push(citation.chunkId);
     }
 
-    const loadChunks = (rawDeps as RagAnswerGateServiceDeps).loadChunks;
-    const loadManifest = (rawDeps as RagAnswerGateServiceDeps).loadManifest;
+    const loadChunks = loadChunksDep as RagAnswerGateServiceDeps['loadChunks'];
+    const loadManifest = loadManifestDep as RagAnswerGateServiceDeps['loadManifest'];
     const [manifestOutcome, chunksOutcome] = await Promise.all([
       runLoader((signal) => loadManifest({ signal }), cfg.timeoutMs),
       runLoader(
         (signal) => loadChunks({
           chunkIds: Object.freeze([...chunkIds]),
-          language: request.language as RagLanguage,
+          language: rawLanguage as RagLanguage,
           signal,
         }),
         cfg.timeoutMs,
@@ -386,8 +446,16 @@ export function createRagAnswerGateService(
     let manifest: unknown;
     let chunks: unknown;
     if (manifestOutcome.status === 'loaded') {
-      if (isRecord(manifestOutcome.value)) {
-        manifest = manifestOutcome.value;
+      const loadedManifest = manifestOutcome.value;
+      const loadedEntries = isRecord(loadedManifest)
+        ? loadedManifest.entries
+        : undefined;
+      if (
+        isRecord(loadedManifest) &&
+        !(Array.isArray(loadedEntries) &&
+          loadedEntries.length > MAX_MANIFEST_ENTRIES)
+      ) {
+        manifest = loadedManifest;
       } else {
         loaders.manifest = 'malformed';
         loaderCodes.unshift('MANIFEST_LOADER_MALFORMED');
@@ -416,12 +484,12 @@ export function createRagAnswerGateService(
     const gate = evaluateRagAnswerGate({
       provider: 'off',
       manifest,
-      language: request.language,
-      answerText: request.answerText,
-      citations: request.citations,
+      language: rawLanguage,
+      answerText,
+      citations,
       chunks,
-      ...(request.requireInlineMarkers !== undefined
-        ? { requireInlineMarkers: request.requireInlineMarkers }
+      ...(requireInlineMarkers !== undefined
+        ? { requireInlineMarkers }
         : {}),
     });
     return {
@@ -441,9 +509,7 @@ export function createRagAnswerGateService(
     const codes = pending.result.reasonCodes.map(
       (code) => ALERT_CODE_MAP[code] ?? code,
     );
-    const dispatcher = isRecord(rawDeps)
-      ? (rawDeps.alertDispatcher as AlertDispatcher | undefined)
-      : undefined;
+    const dispatcher = dispatcherDep as AlertDispatcher | undefined;
     const send: Promise<AlertDispatchResult | null> = (async () => {
       try {
         if (pending.alert === 'immediate') {
@@ -454,13 +520,11 @@ export function createRagAnswerGateService(
         }
         if (!spikeTracker) {
           spikeTracker =
-            (isRecord(rawDeps)
-              ? (rawDeps.spikeTracker as RagPolicyAbstainSpikeTracker | undefined)
-              : undefined) ??
+            (spikeTrackerDep as RagPolicyAbstainSpikeTracker | undefined) ??
             createRagPolicyAbstainSpikeTracker(resolveRagPolicySpikeConfig());
         }
-        const nowFn = isRecord(rawDeps) && typeof rawDeps.now === 'function'
-          ? (rawDeps.now as () => Date)
+        const nowFn = typeof nowDep === 'function'
+          ? (nowDep as () => Date)
           : undefined;
         return await alertOnRagPolicyDecision(
           {
@@ -481,10 +545,13 @@ export function createRagAnswerGateService(
     });
     try {
       const outcome = await Promise.race([send, bounded]);
-      if (!outcome) {
+      if (!outcome || !isRecord(outcome)) {
         return pending.alert === 'spike' ? 'below_spike_threshold' : 'failed';
       }
-      switch (outcome.status) {
+      // Read the status exactly once; bogus statuses are failures,
+      // never dispatched/suppressed claims.
+      const outcomeStatus: unknown = outcome.status;
+      switch (outcomeStatus) {
         case 'recorded': return 'dispatched';
         case 'suppressed_cooldown': return 'suppressed_cooldown';
         case 'no_send_provider_off': return 'no_send_provider_off';
