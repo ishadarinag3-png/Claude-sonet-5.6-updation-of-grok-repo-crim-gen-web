@@ -86,7 +86,10 @@ import { validateGate0Register } from './gate0-register.server';
  * deployment stays unauthorised. Supplied state is caller-asserted;
  * this module clears no source.
  *
- * Production fail-closed residuals: a supplied env that omits a
+ * Prototype-carried env/options declarations and a hostile Date
+ * subclass (flipping/throwing getTime/toISOString) also fail
+ * closed: declarations are read from own descriptors only and the
+ * clock is snapshotted once. A supplied env that omits a
  * safety-critical key inherits the actual process value, so `env:{}`
  * can never mask a production process requesting live payments,
  * external AI or indexing (an explicit declaration, including
@@ -717,6 +720,18 @@ function resolvePreflightEnv(
     malformed = true;
   } else {
     try {
+      // Prototype-carried declarations are never read (own
+      // descriptors only), so a non-plain env that appears to
+      // declare live payments/AI via its prototype must fail
+      // closed as malformed instead of reading as OFF. The real
+      // process env is exempt by identity.
+      const proto: unknown = Object.getPrototypeOf(declaredEnv);
+      if (
+        declaredEnv !== process.env &&
+        proto !== Object.prototype && proto !== null
+      ) {
+        malformed = true;
+      }
       if (Object.getOwnPropertySymbols(declaredEnv).length > 0) malformed = true;
       for (const [key, descriptor] of Object.entries(
         Object.getOwnPropertyDescriptors(declaredEnv),
@@ -800,9 +815,13 @@ export function evaluateReleasePreflight(
       if (isRecord(options)) {
         // Descriptor snapshot: symbol keys, unknown keys and
         // accessor properties (throwing/flipping getters) are
-        // malformed; accessor values are never read.
+        // malformed; accessor values are never read. A non-plain
+        // prototype can carry a supplied input that own-descriptor
+        // reading would silently omit, so it is malformed too.
         const descriptors = Object.getOwnPropertyDescriptors(options);
+        const proto: unknown = Object.getPrototypeOf(options);
         wellFormed =
+          (proto === Object.prototype || proto === null) &&
           Object.getOwnPropertySymbols(options).length === 0 &&
           Object.keys(descriptors).every(
             (key) => key === 'ownerDecisions' || key === 'gate0Register',
@@ -845,8 +864,17 @@ export function evaluateReleasePreflight(
   }
   const resolved = resolvePreflightEnv(env);
   const resolvedEnv = resolved.env;
-  const nowValid = now instanceof Date && Number.isFinite(now.getTime());
-  const checkedAt = nowValid ? now : new Date(0);
+  // Snapshot the clock once: a Date subclass with a flipping or
+  // throwing getTime/toISOString can neither throw here nor
+  // present a different time to staging/ops/output.
+  let nowMs = Number.NaN;
+  try {
+    if (now instanceof Date) nowMs = now.getTime();
+  } catch {
+    nowMs = Number.NaN;
+  }
+  const nowValid = Number.isFinite(nowMs);
+  const checkedAt = nowValid ? new Date(nowMs) : new Date(0);
   const staging = evaluateStagingReadiness(
     resolvedEnv as Record<string, string | undefined>, checkedAt);
   const ops = evaluateOpsHealth(
