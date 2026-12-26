@@ -20,14 +20,6 @@ const NO_STORE_HEADERS = {
 };
 
 const VALID_LANGUAGES: readonly LanguageMode[] = ['en', 'pa', 'hi', 'bilingual'];
-const VALID_STORAGE_TYPES: readonly OfflineStorageRecordType[] = [
-  'public_bookmark',
-  'folder_id',
-  'ui_preference',
-  'client_note',
-  'case_file_note',
-];
-
 async function handleGET() {
   return NextResponse.json(
     {
@@ -59,6 +51,16 @@ async function handlePOST(request: Request) {
 
   if (action === 'compile_brief') {
     const denied = await featureGate(request, 'chamber.workspace'); if (denied) return denied;
+    // Strict boolean only: filingReady: 'true' is malformed, never ignored.
+    if (body.filingReady !== undefined && typeof body.filingReady !== 'boolean') {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'filingReady must be a strict boolean when declared; briefs are never filing-ready.',
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
     if (body.filingReady === true) {
       return NextResponse.json(
         {
@@ -97,14 +99,14 @@ async function handlePOST(request: Request) {
   }
 
   if (action === 'validate_storage') {
-    const rawType = typeof body.recordType === 'string' ? body.recordType : 'client_note';
-    const recordType: OfflineStorageRecordType = VALID_STORAGE_TYPES.includes(
-      rawType as OfflineStorageRecordType
-    )
-      ? (rawType as OfflineStorageRecordType)
-      : 'client_note';
-    const containsConfidentialClientData = Boolean(body.containsConfidentialClientData);
-    const isEncrypted = Boolean(body.isEncrypted);
+    // Present-but-invalid recordType is refused by the lib, not
+    // defaulted; absent keeps the strict client_note default. Flags
+    // pass through raw (Boolean('false') must not claim encryption).
+    const recordType = (body.recordType === undefined
+      ? 'client_note'
+      : body.recordType) as OfflineStorageRecordType;
+    const containsConfidentialClientData = body.containsConfidentialClientData as boolean;
+    const isEncrypted = body.isEncrypted as boolean | undefined;
 
     const decision = validateFolderStoragePolicy({
       recordType,

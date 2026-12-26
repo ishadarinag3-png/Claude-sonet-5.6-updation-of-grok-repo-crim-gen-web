@@ -118,7 +118,9 @@ async function handlePOST(request: NextRequest) {
 
   if (action === 'evaluate_socratic_step') {
     const drillId = typeof body.drillId === 'string' ? body.drillId : '';
-    const stepIndex = typeof body.stepIndex === 'number' ? body.stepIndex : Number(body.stepIndex);
+    // Strict number only: a string/boolean stepIndex is malformed,
+    // never coerced (Number('0') / Number(true) would widen the gate).
+    const stepIndex = typeof body.stepIndex === 'number' ? body.stepIndex : Number.NaN;
     const selectedOptionId =
       typeof body.selectedOptionId === 'string' ? body.selectedOptionId : '';
     const learnerReasoning =

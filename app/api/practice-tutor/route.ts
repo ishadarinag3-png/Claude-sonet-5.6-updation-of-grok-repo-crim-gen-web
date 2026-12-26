@@ -66,21 +66,32 @@ async function handlePOST(request: NextRequest) {
 
   const action = typeof body.action === 'string' ? body.action : '';
 
+  // Raw flag pass-through: the lib refuses truthy non-boolean
+  // declarations; `=== true` here would silently drop them (a
+  // 'yes' confidential declaration becoming non-confidential).
+  // Either confidential declaration counts; a malformed one is
+  // passed through raw so the lib refuses it, never dropped.
+  const confidentialDeclaration =
+    body.containsConfidentialClientData !== undefined &&
+    typeof body.containsConfidentialClientData !== 'boolean'
+      ? body.containsConfidentialClientData
+      : body.containsConfidentialClientNotes !== undefined &&
+          typeof body.containsConfidentialClientNotes !== 'boolean'
+        ? body.containsConfidentialClientNotes
+        : body.containsConfidentialClientData === true ||
+            body.containsConfidentialClientNotes === true
+          ? true
+          : body.containsConfidentialClientData;
   const sharedPolicyFlags = {
-    paidAiEnabled: body.paidAiEnabled === true,
-    externalAiCallsAllowed: body.externalAiCallsAllowed === true,
-    paymentProcessingEnabled: body.paymentProcessingEnabled === true,
-    filingReady: body.filingReady === true,
+    paidAiEnabled: body.paidAiEnabled as boolean | undefined,
+    externalAiCallsAllowed: body.externalAiCallsAllowed as boolean | undefined,
+    paymentProcessingEnabled: body.paymentProcessingEnabled as boolean | undefined,
+    filingReady: body.filingReady as boolean | undefined,
     treatmentStatus:
       typeof body.treatmentStatus === 'string' ? body.treatmentStatus : undefined,
-    recordType:
-      typeof body.recordType === 'string'
-        ? (body.recordType as OfflineStorageRecordType)
-        : undefined,
-    containsConfidentialClientData:
-      body.containsConfidentialClientData === true ||
-      body.containsConfidentialClientNotes === true,
-    isEncrypted: body.isEncrypted === true,
+    recordType: body.recordType as OfflineStorageRecordType | undefined,
+    containsConfidentialClientData: confidentialDeclaration as boolean | undefined,
+    isEncrypted: body.isEncrypted as boolean | undefined,
   };
 
   if (action === 'evaluate_drill') {

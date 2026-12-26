@@ -59,7 +59,8 @@ async function handlePOST(request: Request) {
 
   if (action === 'build_narration') {
     const narration = buildAccessibleNarrationPayload({
-      itemId: String(payload.itemId ?? ''),
+      // No String() coercion: a non-string itemId is malformed.
+      itemId: typeof payload.itemId === 'string' ? payload.itemId.slice(0, 200) : '',
       locale: payload.locale,
       rate: payload.rate,
     });
@@ -77,7 +78,7 @@ async function handlePOST(request: Request) {
 
   if (action === 'compile_study_sheet') {
     const studySheet = compileBilingualAudioStudySheet({
-      itemId: String(payload.itemId ?? ''),
+      itemId: typeof payload.itemId === 'string' ? payload.itemId.slice(0, 200) : '',
       locale: payload.locale,
     });
     if (!studySheet.ok) {

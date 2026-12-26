@@ -24,14 +24,6 @@ import type { OfflineStorageRecordType } from '@/lib/legal-verification';
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 const VALID_LANGUAGES: readonly DigestLanguageMode[] = ['en', 'pa', 'hi', 'bilingual', 'en-pa'];
-const VALID_STORAGE_TYPES: readonly OfflineStorageRecordType[] = [
-  'public_bookmark',
-  'folder_id',
-  'ui_preference',
-  'client_note',
-  'case_file_note',
-];
-
 function parseCsvCourts(raw: string | null): LegalUpdateCourt[] | undefined {
   if (!raw) return undefined;
   const list = raw
@@ -52,7 +44,7 @@ function parseCsvTopics(raw: string | null): LegalUpdateTopic[] | undefined {
 
 async function handleGET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get('q') ?? '';
+  const query = (searchParams.get('q') ?? '').slice(0, 200);
   const rawCategory = searchParams.get('category') ?? 'all';
   const category: LexiconCategory | 'all' =
     rawCategory !== 'all' && (LEXICON_CATEGORIES as readonly string[]).includes(rawCategory)
@@ -109,7 +101,25 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
-  // Hard-locked policy enforcement across all POST actions
+  // Hard-locked policy enforcement across all POST actions. Strict
+  // booleans only: a truthy string flag is malformed, never ignored.
+  for (const flag of [
+    'paidAiEnabled',
+    'externalTranslationApiEnabled',
+    'paymentProcessingEnabled',
+    'filingReady',
+  ] as const) {
+    if (body[flag] !== undefined && typeof body[flag] !== 'boolean') {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `${flag} must be a strict boolean when declared.`,
+          policy: DIGESTS_BILINGUAL_POLICY,
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
+  }
   if (
     body.paidAiEnabled === true ||
     body.externalTranslationApiEnabled === true ||
@@ -139,16 +149,20 @@ async function handlePOST(request: NextRequest) {
   }
 
   // Storage sensitivity enforcement via canPersistToUnencryptedLocalStorage
-  const rawRecordType =
-    typeof body.recordType === 'string' &&
-    VALID_STORAGE_TYPES.includes(body.recordType as OfflineStorageRecordType)
-      ? (body.recordType as OfflineStorageRecordType)
-      : 'ui_preference';
+  // Present-but-invalid recordType must not downgrade to ui_preference;
+  // absent keeps that default. Flags/notes pass through raw so the lib
+  // storage check sees the actual declaration (Boolean('false') must
+  // not claim encryption; a non-string notes payload still counts).
+  const rawRecordType = (body.recordType === undefined
+    ? 'ui_preference'
+    : body.recordType) as OfflineStorageRecordType;
   const storageDecision = validateDigestPreferenceStorage({
     recordType: rawRecordType,
-    containsConfidentialClientData: Boolean(body.containsConfidentialClientData),
-    isEncrypted: Boolean(body.isEncrypted),
-    clientNotes: typeof body.clientNotes === 'string' ? body.clientNotes : undefined,
+    containsConfidentialClientData: body.containsConfidentialClientData as
+      | boolean
+      | undefined,
+    isEncrypted: body.isEncrypted as boolean | undefined,
+    clientNotes: body.clientNotes as string | undefined,
   });
 
   if (!storageDecision.allowed) {
@@ -196,8 +210,10 @@ async function handlePOST(request: NextRequest) {
       cadence,
       language,
       recordType: rawRecordType,
-      containsConfidentialClientData: Boolean(body.containsConfidentialClientData),
-      isEncrypted: Boolean(body.isEncrypted),
+      containsConfidentialClientData: body.containsConfidentialClientData as
+        | boolean
+        | undefined,
+      isEncrypted: body.isEncrypted as boolean | undefined,
     });
 
     if (!result.ok || !result.digest) {
