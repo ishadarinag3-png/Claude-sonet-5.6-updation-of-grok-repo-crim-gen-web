@@ -11,6 +11,173 @@ import {
 } from '@/lib/statutory-comparison';
 import { COURT_FORUM_PROFILES, type CourtForumId, type CourtForumProfile } from '@/lib/drafting-studio';
 
+
+// --- Fail-closed snapshot helpers (infra-learner2) ---
+// Inputs may be caller-/storage-controlled: read each field once, own
+// properties only (prototype-carried declarations never count), strict
+// booleans/enums/dates only, and unknown declared fields (status, owner,
+// uid, role...) are rejected rather than silently carried through.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function snapshotArray(value: unknown): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 100000) return null;
+    const out: unknown[] = [];
+    for (let i = 0; i < length; i += 1) out.push(value[i]);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns the first own enumerable key outside the allow-list, if any. */
+function unknownKey(record: unknown, allowed: readonly string[]): string | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return '<invalid>';
+  try {
+    for (const key of Object.keys(record)) {
+      if (!allowed.includes(key)) return key;
+    }
+    return null;
+  } catch {
+    return '<invalid>';
+  }
+}
+
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function isValidId(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 200 && ID_RE.test(value);
+}
+
+function cleanString(value: unknown, min: number, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length >= min && trimmed.length <= max ? trimmed : null;
+}
+
+/** Real calendar YYYY-MM-DD only (2026-02-30 / 2026-13-01 fail closed). */
+function isRealIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1970 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** Deep-clone (JSON-safe seed data) then deep-freeze, so shared nested
+ *  objects from other modules are never frozen as a side effect. */
+function frozenClone<T>(value: T): T {
+  return deepFreeze(JSON.parse(JSON.stringify(value)) as T);
+}
+
+const DIARY_FORUM_IDS: readonly string[] = ['sangrur-sessions', 'sunam-sdjm', 'phhc-chandigarh'];
+const DIARY_STATUSES: readonly string[] = ['active', 'adjourned', 'disposed_practice'];
+const TASK_CATEGORIES: readonly string[] = [
+  'limitation_reminder', 'filing_prep', 'evidence_review', 'court_appearance',
+];
+const STORAGE_RECORD_TYPES: readonly string[] = [
+  'public_bookmark', 'folder_id', 'ui_preference', 'client_note', 'case_file_note',
+];
+
+function sanitizeAdjournment(raw: unknown): AdjournmentEntry | null {
+  const a = ownSnapshot(raw, ['id', 'previousDate', 'nextDate', 'courtDirection', 'updatedStage', 'recordedAt']);
+  if (!a || !isValidId(a.id) || !isRealIsoDate(a.previousDate) || !isRealIsoDate(a.nextDate)) return null;
+  const courtDirection = cleanString(a.courtDirection, 1, 400);
+  const updatedStage = cleanString(a.updatedStage, 1, 120);
+  const recordedAt = cleanString(a.recordedAt, 1, 64);
+  if (!courtDirection || !updatedStage || !recordedAt || Number.isNaN(Date.parse(recordedAt))) return null;
+  return { id: a.id, previousDate: a.previousDate, nextDate: a.nextDate, courtDirection, updatedStage, recordedAt };
+}
+
+function sanitizeTask(raw: unknown): PracticeTaskItem | null {
+  const t = ownSnapshot(raw, ['id', 'title', 'dueDate', 'category', 'completed', 'disclaimer']);
+  if (!t || !isValidId(t.id) || !isRealIsoDate(t.dueDate)) return null;
+  if (typeof t.category !== 'string' || !TASK_CATEGORIES.includes(t.category)) return null;
+  // Truthy non-boolean completion declarations invalidate the task.
+  if (typeof t.completed !== 'boolean') return null;
+  const title = cleanString(t.title, 1, 200);
+  if (!title) return null;
+  return {
+    id: t.id,
+    title,
+    dueDate: t.dueDate,
+    category: t.category as PracticeTaskCategory,
+    completed: t.completed,
+    disclaimer: PRACTICE_TASK_DISCLAIMER,
+  };
+}
+
+/**
+ * Validates + copies a diary matter from untrusted state. Bogus status /
+ * forum / synthetic declarations, impossible dates and extra declared
+ * owner/uid fields fail closed (null). Invalid nested entries are dropped.
+ */
+function sanitizeMatter(raw: unknown): SyntheticDiaryMatter | null {
+  const m = ownSnapshot(raw, [
+    'id', 'syntheticPracticeRecord', 'confidentialClientNotesBlocked', 'caseRefPlaceholder',
+    'caseTitle', 'forumId', 'stage', 'status', 'nextHearingDate', 'linkedStatutoryId',
+    'practiceNote', 'adjournments', 'tasks',
+  ]);
+  if (!m || !isValidId(m.id)) return null;
+  if (m.syntheticPracticeRecord !== true || m.confidentialClientNotesBlocked !== true) return null;
+  if (typeof m.forumId !== 'string' || !DIARY_FORUM_IDS.includes(m.forumId)) return null;
+  if (typeof m.status !== 'string' || !DIARY_STATUSES.includes(m.status)) return null;
+  if (!isRealIsoDate(m.nextHearingDate) || !isValidId(m.linkedStatutoryId)) return null;
+  const caseRefPlaceholder = cleanString(m.caseRefPlaceholder, 2, 80);
+  const caseTitle = cleanString(m.caseTitle, 3, 160);
+  const stage = cleanString(m.stage, 2, 120);
+  const practiceNote = cleanString(m.practiceNote, 0, 600);
+  if (!caseRefPlaceholder || !caseTitle || !stage || practiceNote === null) return null;
+  const adjournments = (snapshotArray(m.adjournments) ?? [])
+    .map(sanitizeAdjournment)
+    .filter((a): a is AdjournmentEntry => a !== null);
+  const tasks = (snapshotArray(m.tasks) ?? [])
+    .map(sanitizeTask)
+    .filter((t): t is PracticeTaskItem => t !== null);
+  return {
+    id: m.id,
+    syntheticPracticeRecord: true,
+    confidentialClientNotesBlocked: true,
+    caseRefPlaceholder,
+    caseTitle,
+    forumId: m.forumId as DiaryCourtForumId,
+    stage,
+    status: m.status as DiaryMatterStatus,
+    nextHearingDate: m.nextHearingDate,
+    linkedStatutoryId: m.linkedStatutoryId,
+    practiceNote,
+    adjournments,
+    tasks,
+  };
+}
+
 export type DiaryCourtForumId = CourtForumId;
 export type DiaryMatterStatus = 'active' | 'adjourned' | 'disposed_practice';
 export type PracticeTaskCategory = 'limitation_reminder' | 'filing_prep' | 'evidence_review' | 'court_appearance';
@@ -61,7 +228,7 @@ export interface DiaryCourtForumMeta extends CourtForumProfile {
   shortLabel: LocalizedField;
 }
 
-export const DIARY_COURT_FORUMS: DiaryCourtForumMeta[] = COURT_FORUM_PROFILES.map((profile) => {
+export const DIARY_COURT_FORUMS: DiaryCourtForumMeta[] = frozenClone(COURT_FORUM_PROFILES.map((profile) => {
   if (profile.id === 'sangrur-sessions') {
     return {
       ...profile,
@@ -90,12 +257,12 @@ export const DIARY_COURT_FORUMS: DiaryCourtForumMeta[] = COURT_FORUM_PROFILES.ma
       hi: 'पंजाब एवं हरियाणा उच्च न्यायालय',
     },
   };
-});
+}));
 
 export const PRACTICE_TASK_DISCLAIMER =
   'Educational/practice reminder only — independently verify statutory limitation periods, remand ceilings, and official court cause lists before acting.';
 
-export const SEEDED_DIARY_MATTERS: SyntheticDiaryMatter[] = [
+export const SEEDED_DIARY_MATTERS: SyntheticDiaryMatter[] = frozenClone([
   {
     id: 'syn-diary-sangrur-01',
     syntheticPracticeRecord: true,
@@ -223,16 +390,18 @@ export const SEEDED_DIARY_MATTERS: SyntheticDiaryMatter[] = [
       },
     ],
   },
-];
+]);
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isoDate = (label: string) =>
+  z.string().regex(ISO_DATE_RE, `${label} must be YYYY-MM-DD.`).refine(isRealIsoDate, `${label} must be a real calendar date.`);
 
 const CreateMatterSchema = z.object({
   caseRefPlaceholder: z.string().trim().min(2, 'Provide a synthetic case/CNR placeholder reference.').max(80),
   caseTitle: z.string().trim().min(3, 'Provide a fictional practice case title.').max(160),
   forumId: z.enum(['sangrur-sessions', 'sunam-sdjm', 'phhc-chandigarh']),
   stage: z.string().trim().min(2, 'Provide a current procedural stage.').max(120),
-  nextHearingDate: z.string().regex(ISO_DATE_RE, 'nextHearingDate must be YYYY-MM-DD.'),
+  nextHearingDate: isoDate('nextHearingDate'),
   linkedStatutoryId: z.string().trim().min(2, 'Select a linked BNS/IPC or BNSS/CrPC statutory mapping.'),
   practiceNote: z.string().trim().max(600).optional(),
   containsConfidentialClientData: z.boolean().optional(),
@@ -241,15 +410,15 @@ const CreateMatterSchema = z.object({
 });
 
 const AdjournmentSchema = z.object({
-  previousDate: z.string().regex(ISO_DATE_RE, 'previousDate must be YYYY-MM-DD.'),
-  nextDate: z.string().regex(ISO_DATE_RE, 'nextDate must be YYYY-MM-DD.'),
+  previousDate: isoDate('previousDate'),
+  nextDate: isoDate('nextDate'),
   courtDirection: z.string().trim().min(3, 'Provide a synthetic court direction or adjournment note.').max(400),
   updatedStage: z.string().trim().min(2, 'Provide the updated hearing stage.').max(120),
 });
 
 const TaskSchema = z.object({
   title: z.string().trim().min(3, 'Provide a practice task or limitation reminder title.').max(200),
-  dueDate: z.string().regex(ISO_DATE_RE, 'dueDate must be YYYY-MM-DD.'),
+  dueDate: isoDate('dueDate'),
   category: z.enum(['limitation_reminder', 'filing_prep', 'evidence_review', 'court_appearance']),
 });
 
@@ -275,18 +444,18 @@ export function assertDiaryStorageSafety(): DiaryStoragePolicy {
     isEncrypted: false,
   });
 
-  if (clientCheck.allowed || caseFileCheck.allowed) {
+  if (clientCheck.allowed === true || caseFileCheck.allowed === true) {
     throw new Error('Security invariant violated: unencrypted client/case-file notes must remain blocked.');
   }
 
-  return {
+  return Object.freeze({
     unencryptedClientNotesAllowed: false,
     caseFileNotesAllowed: false,
-    uiFilterPreferencesAllowed: uiPrefCheck.allowed,
+    uiFilterPreferencesAllowed: uiPrefCheck.allowed === true,
     memoryOnlyPracticeSession: true,
     policySummary:
       'Memory-only synthetic practice diary: confidential client PII and case-file notes are strictly blocked from unencrypted localStorage.',
-  };
+  });
 }
 
 export function validateDiaryPersistenceRequest(input: {
@@ -295,11 +464,31 @@ export function validateDiaryPersistenceRequest(input: {
   recordType?: OfflineStorageRecordType;
   syntheticPracticeRecord?: boolean;
 }): { ok: boolean; errors: string[] } {
+  const snap = ownSnapshot(input, [
+    'containsConfidentialClientData',
+    'persistToUnencryptedLocalStorage',
+    'recordType',
+    'syntheticPracticeRecord',
+  ]);
+  if (!snap) return { ok: false, errors: ['Invalid diary persistence request.'] };
   const errors: string[] = [];
 
-  if (input.containsConfidentialClientData) {
+  if (
+    snap.recordType !== undefined &&
+    (typeof snap.recordType !== 'string' || !STORAGE_RECORD_TYPES.includes(snap.recordType))
+  ) {
+    errors.push('Unknown record type; persistence refused.');
+  }
+  const recordType = (snap.recordType as OfflineStorageRecordType | undefined) || 'client_note';
+
+  // Anything other than strict false/undefined is treated as a
+  // confidential-data declaration; truthy strings never slip through.
+  const containsConfidential =
+    snap.containsConfidentialClientData !== undefined &&
+    snap.containsConfidentialClientData !== false;
+  if (containsConfidential) {
     const check = canPersistToUnencryptedLocalStorage({
-      recordType: input.recordType || 'client_note',
+      recordType,
       containsConfidentialClientData: true,
       isEncrypted: false,
     });
@@ -309,18 +498,24 @@ export function validateDiaryPersistenceRequest(input: {
     );
   }
 
-  if (input.persistToUnencryptedLocalStorage) {
+  const wantsPersist =
+    snap.persistToUnencryptedLocalStorage !== undefined &&
+    snap.persistToUnencryptedLocalStorage !== false;
+  if (wantsPersist) {
     const check = canPersistToUnencryptedLocalStorage({
-      recordType: input.recordType || 'case_file_note',
-      containsConfidentialClientData: Boolean(input.containsConfidentialClientData),
+      recordType: (snap.recordType as OfflineStorageRecordType | undefined) || 'case_file_note',
+      containsConfidentialClientData: containsConfidential,
       isEncrypted: false,
     });
-    if (!check.allowed) {
+    if (check.allowed !== true) {
       errors.push(check.reason);
     }
   }
 
-  if (input.syntheticPracticeRecord === false) {
+  if (
+    snap.syntheticPracticeRecord !== undefined &&
+    snap.syntheticPracticeRecord !== true
+  ) {
     errors.push('Only fictional/synthetic practice records are permitted while real client-data processing is disabled.');
   }
 
@@ -328,23 +523,39 @@ export function validateDiaryPersistenceRequest(input: {
 }
 
 export function getLinkedStatutoryMapping(id: string): StatutoryMappingRecord | undefined {
-  return STATUTORY_MAPPINGS.find((m) => m.id === id);
+  if (!isValidId(id)) return undefined;
+  const found = STATUTORY_MAPPINGS.find((m) => m.id === id);
+  // Return a frozen clone so callers cannot mutate the shared seed record.
+  return found ? frozenClone(found) : undefined;
 }
+
+const CREATE_MATTER_KEYS = [
+  'caseRefPlaceholder', 'caseTitle', 'forumId', 'stage', 'nextHearingDate',
+  'linkedStatutoryId', 'practiceNote', 'containsConfidentialClientData',
+  'persistToUnencryptedLocalStorage', 'syntheticPracticeRecord',
+] as const;
 
 export function createSyntheticDiaryMatter(
   input: z.input<typeof CreateMatterSchema>
 ): { ok: true; matter: SyntheticDiaryMatter } | { ok: false; errors: string[] } {
+  const extra = unknownKey(input, CREATE_MATTER_KEYS);
+  if (extra) {
+    return { ok: false, errors: [`Unexpected field "${extra}" in diary matter request.`] };
+  }
+  const snap = ownSnapshot(input, CREATE_MATTER_KEYS);
+  if (!snap) return { ok: false, errors: ['Invalid diary matter request.'] };
+
   const securityCheck = validateDiaryPersistenceRequest({
-    containsConfidentialClientData: input.containsConfidentialClientData,
-    persistToUnencryptedLocalStorage: input.persistToUnencryptedLocalStorage,
-    syntheticPracticeRecord: input.syntheticPracticeRecord,
+    containsConfidentialClientData: snap.containsConfidentialClientData as boolean | undefined,
+    persistToUnencryptedLocalStorage: snap.persistToUnencryptedLocalStorage as boolean | undefined,
+    syntheticPracticeRecord: snap.syntheticPracticeRecord as boolean | undefined,
     recordType: 'case_file_note',
   });
   if (!securityCheck.ok) {
     return { ok: false, errors: securityCheck.errors };
   }
 
-  const parsed = CreateMatterSchema.safeParse(input);
+  const parsed = CreateMatterSchema.safeParse(snap);
   if (!parsed.success) {
     return {
       ok: false,
@@ -384,7 +595,17 @@ export function recordMatterAdjournment(
   matter: SyntheticDiaryMatter,
   input: z.input<typeof AdjournmentSchema>
 ): { ok: true; matter: SyntheticDiaryMatter } | { ok: false; errors: string[] } {
-  const parsed = AdjournmentSchema.safeParse(input);
+  const cleanMatter = sanitizeMatter(matter);
+  if (!cleanMatter) {
+    return { ok: false, errors: ['Invalid synthetic diary matter; adjournment refused.'] };
+  }
+  const keys = ['previousDate', 'nextDate', 'courtDirection', 'updatedStage'] as const;
+  const extra = unknownKey(input, keys);
+  if (extra) return { ok: false, errors: [`Unexpected field "${extra}" in adjournment request.`] };
+  const snap = ownSnapshot(input, keys);
+  if (!snap) return { ok: false, errors: ['Invalid adjournment request.'] };
+
+  const parsed = AdjournmentSchema.safeParse(snap);
   if (!parsed.success) {
     return {
       ok: false,
@@ -411,11 +632,11 @@ export function recordMatterAdjournment(
   return {
     ok: true,
     matter: {
-      ...matter,
+      ...cleanMatter,
       status: 'adjourned',
       nextHearingDate: parsed.data.nextDate,
       stage: parsed.data.updatedStage,
-      adjournments: [entry, ...matter.adjournments],
+      adjournments: [entry, ...cleanMatter.adjournments],
     },
   };
 }
@@ -424,7 +645,17 @@ export function addPracticeTask(
   matter: SyntheticDiaryMatter,
   input: z.input<typeof TaskSchema>
 ): { ok: true; matter: SyntheticDiaryMatter } | { ok: false; errors: string[] } {
-  const parsed = TaskSchema.safeParse(input);
+  const cleanMatter = sanitizeMatter(matter);
+  if (!cleanMatter) {
+    return { ok: false, errors: ['Invalid synthetic diary matter; task refused.'] };
+  }
+  const keys = ['title', 'dueDate', 'category'] as const;
+  const extra = unknownKey(input, keys);
+  if (extra) return { ok: false, errors: [`Unexpected field "${extra}" in task request.`] };
+  const snap = ownSnapshot(input, keys);
+  if (!snap) return { ok: false, errors: ['Invalid task request.'] };
+
+  const parsed = TaskSchema.safeParse(snap);
   if (!parsed.success) {
     return {
       ok: false,
@@ -444,8 +675,8 @@ export function addPracticeTask(
   return {
     ok: true,
     matter: {
-      ...matter,
-      tasks: [task, ...matter.tasks],
+      ...cleanMatter,
+      tasks: [task, ...cleanMatter.tasks],
     },
   };
 }
@@ -454,9 +685,12 @@ export function togglePracticeTask(
   matter: SyntheticDiaryMatter,
   taskId: string
 ): SyntheticDiaryMatter {
+  const cleanMatter = sanitizeMatter(matter);
+  if (!cleanMatter) return matter;
+  if (!isValidId(taskId)) return cleanMatter;
   return {
-    ...matter,
-    tasks: matter.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
+    ...cleanMatter,
+    tasks: cleanMatter.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
   };
 }
 
@@ -473,9 +707,21 @@ export function groupMattersForCauseList(
   const overdue: SyntheticDiaryMatter[] = [];
   const today: SyntheticDiaryMatter[] = [];
   const upcoming: SyntheticDiaryMatter[] = [];
+  if (!isRealIsoDate(referenceDate)) return { overdue, today, upcoming };
 
-  const sorted = [...matters].sort((a, b) => a.nextHearingDate.localeCompare(b.nextHearingDate));
-  for (const m of sorted) {
+  const seen = new Set<string>();
+  const clean: SyntheticDiaryMatter[] = [];
+  for (const raw of snapshotArray(matters) ?? []) {
+    const matter = sanitizeMatter(raw);
+    if (!matter || seen.has(matter.id)) continue;
+    seen.add(matter.id);
+    clean.push(matter);
+  }
+  clean.sort(
+    (a, b) =>
+      a.nextHearingDate.localeCompare(b.nextHearingDate) || a.id.localeCompare(b.id)
+  );
+  for (const m of clean) {
     if (m.nextHearingDate < referenceDate) {
       overdue.push(m);
     } else if (m.nextHearingDate === referenceDate) {
@@ -489,10 +735,17 @@ export function groupMattersForCauseList(
 }
 
 export function formatLocalizedField(field: LocalizedField, language: LanguageMode): string {
-  if (language === 'pa') return field.pa;
-  if (language === 'hi') return field.hi;
-  if (language === 'bilingual') return `${field.en} · ${field.pa}`;
-  return field.en;
+  const snap = ownSnapshot(field, ['en', 'pa', 'hi']);
+  if (!snap) return '';
+  const pick = (value: unknown) => (typeof value === 'string' ? value : '');
+  if (language === 'pa') return pick(snap.pa) || pick(snap.en);
+  if (language === 'hi') return pick(snap.hi) || pick(snap.en);
+  if (language === 'bilingual') {
+    const en = pick(snap.en);
+    const pa = pick(snap.pa);
+    return en && pa ? `${en} · ${pa}` : en || pa;
+  }
+  return pick(snap.en);
 }
 
 export interface LocalizedDiaryStrings {
@@ -510,7 +763,7 @@ export interface LocalizedDiaryStrings {
   allForumsLabel: string;
 }
 
-const DIARY_UI_COPY: Record<keyof LocalizedDiaryStrings, LocalizedField> = {
+const DIARY_UI_COPY: Record<keyof LocalizedDiaryStrings, LocalizedField> = deepFreeze({
   title: {
     en: 'Digital Advocate Diary',
     pa: 'ਡਿਜੀਟਲ ਵਕੀਲ ਡਾਇਰੀ',
@@ -571,7 +824,7 @@ const DIARY_UI_COPY: Record<keyof LocalizedDiaryStrings, LocalizedField> = {
     pa: 'ਸਾਰੇ ਪੰਜਾਬ ਫੋਰਮ',
     hi: 'सभी पंजाब न्यायालय',
   },
-};
+});
 
 export function getLocalizedDiaryStrings(language: LanguageMode): LocalizedDiaryStrings {
   return {
