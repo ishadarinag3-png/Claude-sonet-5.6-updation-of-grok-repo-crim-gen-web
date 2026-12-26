@@ -123,7 +123,7 @@ An acquittal does not by itself prove a false charge. The informant's knowledge 
     ],
     [
       'Harbouring offenders: sections 249 to 254',
-      `Section 249: after an offence, harbouring or concealing a person known or believed to be the offender, with intent to screen him, is punishable according to the gravity of the offence. Read the exceptions in the section, including the one concerning spouses, before advising.
+      `Section 249: after an offence, harbouring or concealing a person known or believed to be the offender, with intent to screen him, is punishable according to the gravity of the offence. The section does not extend to harbour or concealment by the spouse of the offender.
 
 Sections 250 to 252 deal with gifts or restoration of property to screen an offender or in consideration of recovery. Section 253 deals with harbouring a person who has escaped custody or whose apprehension has been ordered. Section 254 deals with harbouring robbers or dacoits.
 

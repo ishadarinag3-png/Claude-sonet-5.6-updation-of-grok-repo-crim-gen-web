@@ -168,7 +168,7 @@ The intent is essential. Words spoken in anger without intent to alarm or compel
       'Punishment for intimidation',
       `Section 351(2): up to two years, or fine, or both.
 
-Section 351(3): a higher maximum where the threat is to cause death or grievous hurt, destroy property by fire, cause an offence punishable with death or life or with a long term, or impute unchastity to a woman. Read the sub-section for the exact terms and maximum before charging or advising.
+Section 351(3): up to seven years, or fine, or both, where the threat is to cause death or grievous hurt, destroy property by fire, cause an offence punishable with death, life imprisonment or a term which may extend to seven years, or impute unchastity to a woman.
 
 Section 351(4): intimidation by anonymous communication, or with precaution to conceal the sender's name or place, carries an additional term of up to two years.
 
@@ -270,7 +270,7 @@ Ask one fact in each question. Do not repeat the defamatory words more often tha
       'Verification checklist and research still needed',
       `Checked against the official Gazette text: BNS sections 2(11), 79, 351 to 353, 356 and its Explanations and Exceptions; BNSS sections 217, 222, 223, 226, 359 and 513 to 515; BSA section 108.
 
-To be read in full before use: section 351(3); BNSS section 225; the certificate requirement in BSA section 63; the compounding table.
+To be read in full before use: BNSS section 225; the certificate requirement in BSA section 63; the compounding table.
 
 Also required: constitutional free-speech authority; defamation and intimidation case law; information technology provisions; limitation computation; old IPC and CrPC numbers; amendments; legal and native-language review.`,
     ],

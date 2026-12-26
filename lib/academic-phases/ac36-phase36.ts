@@ -38,7 +38,7 @@ Also check collateral effects such as employment, licences, passport and service
     ],
     [
       'Summons-case: stating the accusation, section 274',
-      `The BNSS definitions distinguish summons-cases from warrant-cases by the punishment; confirm the classification from section 2 before proceeding.
+      `Section 2 of the BNSS defines a warrant-case as one relating to an offence punishable with death, life imprisonment or imprisonment exceeding two years; any other case is a summons-case.
 
 Section 274: when the accused appears in a summons-case, the particulars of the offence are stated to him and he is asked whether he pleads guilty or has a defence to make. A formal charge need not be framed.
 

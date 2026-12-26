@@ -40,4 +40,5 @@ export const ACADEMIC_PHASE_LOADERS: Record<string, () => Promise<AcademicStudyP
   AC37: () => import('./ac37-phase37').then((m) => m.AC37_STUDY_PHASE),
   AC38: () => import('./ac38-phase38').then((m) => m.AC38_STUDY_PHASE),
   AC39: () => import('./ac39-phase39').then((m) => m.AC39_STUDY_PHASE),
+  AC40: () => import('./ac40-phase40').then((m) => m.AC40_STUDY_PHASE),
 };

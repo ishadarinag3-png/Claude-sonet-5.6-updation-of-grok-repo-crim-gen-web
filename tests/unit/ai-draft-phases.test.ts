@@ -6,8 +6,8 @@ import { ACADEMY_COURSES } from '../../lib/legal-data';
 const drafts = ACADEMIC_STUDY_PHASES.filter((p) => p.sourceModel === 'OpenHands AI agent');
 
 describe('AI-drafted study companions', () => {
-  it('includes AC32 and AC34', () => {
-    for (const id of ['AC32', 'AC34']) assert.ok(drafts.some((p) => p.academicPhase === id), id);
+  it('covers AC32 and AC34 to AC40', () => {
+    for (let n = 32; n <= 40; n++) if (n !== 33) assert.ok(drafts.some((p) => p.academicPhase === `AC${n}`), `AC${n}`);
   });
 
   for (const phase of drafts) {

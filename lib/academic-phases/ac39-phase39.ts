@@ -159,7 +159,7 @@ Diary the fourteen days at once.`,
 
 Raise: absence of police approval; no reasons to believe; property acquired before the alleged offence; third-party ownership; disproportion between the alleged gain and the property; and hardship.
 
-Section 107(5) onwards deals with attachment without notice in urgent cases and with distribution; read those sub-sections and the appeal or other remedy available before advising.`,
+Section 107(5) allows an ex parte interim attachment or seizure where notice would defeat its object. Under section 107(6), property found to be proceeds of crime is directed to be distributed rateably, through the District Magistrate, to persons affected by the crime. Read the remaining sub-sections and the available remedy before advising.`,
     ],
     [
       'Chain of custody worksheet',
