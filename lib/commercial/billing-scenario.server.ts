@@ -5,8 +5,10 @@ import {
 } from './billing-coordinator.server';
 import {
   InMemoryBillingStateStore,
+  assertBillingStateStore,
   type BillingStateStore,
 } from './billing-state-persistence.server';
+import { resolveCommercialMode } from './plans';
 import {
   InMemoryInvoiceSequenceStore,
   createInvoiceSequenceAllocator,
@@ -38,21 +40,108 @@ import type { NormalizedBillingEvent } from './webhook';
  * exactly the production shape once a durable adapter is injected. The
  * harness asserts its own invariants (markers, counts, snapshot equality
  * across restart, no sequence gaps) and throws BillingScenarioError if
- * any step diverges, so it can run as a smoke check anywhere.
+ * any step diverges, so it can run as a smoke check in any
+ * non-production environment (or with an explicit test/sandbox env
+ * declaration — see the environment contract below).
  *
  * Hard boundaries, inherited from the composed modules: payments OFF,
  * live mode refused before anything is written, provider 'off', no
  * network, no real entitlement, liveIssuance false on every step. All
  * timestamps, ids and amounts are fixed defaults (overridable ids only),
  * so two runs over fresh stores produce identical traces.
+ *
+ * Environment contract (fail-closed, mirroring ./billing-coordinator.server):
+ * there is NO default test env. When the caller passes no env — or an env
+ * omitting NODE_ENV / the CLPA_* keys — the omitted keys resolve against
+ * process.env, so the harness never mints sandbox state silently inside
+ * a production process or masks live declarations. An effective
+ * production environment refuses the harness outright (PRODUCTION_REFUSED,
+ * before any write, durable stores or not): this is a test/smoke harness,
+ * not a production operation. Explicit sandbox use is preserved exactly
+ * as tests use it — declaring e.g. env { NODE_ENV: 'test',
+ * CLPA_COMMERCIAL_MODE: 'sandbox', ... } runs even in a production/live
+ * process, because every key that matters was declared, not defaulted.
+ * Malformed options/env/mode/end/refund/id declarations and bogus
+ * kind/durable store declarations refuse before any write.
  */
 
+export type BillingScenarioErrorCode =
+  | 'SCENARIO_ASSERTION_FAILED'
+  | 'INVALID_INPUT'
+  | 'PRODUCTION_REFUSED'
+  | 'LIVE_MODE_REFUSED';
+
 export class BillingScenarioError extends Error {
-  readonly code = 'SCENARIO_ASSERTION_FAILED';
-  constructor(message: string) {
+  readonly code: BillingScenarioErrorCode;
+  constructor(
+    message: string,
+    code: BillingScenarioErrorCode = 'SCENARIO_ASSERTION_FAILED',
+  ) {
     super(message);
     this.name = 'BillingScenarioError';
+    this.code = code;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Env keys this module (via resolveCommercialMode) actually reads. */
+const ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_EXTERNAL_AI_ENABLED',
+] as const;
+
+/**
+ * Effective env fail-closed: a malformed declaration refuses with
+ * INVALID_INPUT instead of masking process.env, and declared keys with
+ * undefined values (or omitted entirely, e.g. env:{}) resolve against
+ * process.env — never as non-production or sandbox. The declared object
+ * itself is passed on to the coordinator/allocator, which re-read it per
+ * operation, so a mid-run flip to production/live still refuses.
+ */
+function effectiveEnv(
+  declared: Record<string, string | undefined> | undefined,
+): Record<string, string | undefined> {
+  if (declared !== undefined) {
+    if (!isRecord(declared)) {
+      throw new BillingScenarioError(
+        'billing scenario env declaration is malformed; failing closed',
+        'INVALID_INPUT',
+      );
+    }
+    for (const key of ENV_KEYS) {
+      const value = declared[key];
+      if (value !== undefined && typeof value !== 'string') {
+        throw new BillingScenarioError(
+          `billing scenario env declaration is malformed: ${key} must be a string; failing closed`,
+          'INVALID_INPUT',
+        );
+      }
+    }
+  }
+  const env: Record<string, string | undefined> = { ...process.env };
+  if (declared) {
+    for (const [key, value] of Object.entries(declared)) {
+      if (value !== undefined) env[key] = value;
+    }
+  }
+  return env;
+}
+
+function invalidInput(message: string): never {
+  throw new BillingScenarioError(message, 'INVALID_INPUT');
+}
+
+function boundedId(value: unknown, name: string): string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 200) {
+    invalidInput(`billing scenario ${name} must be a string of 1..200 characters; failing closed`);
+  }
+  return value as string;
 }
 
 function check(condition: boolean, message: string): void {
@@ -60,8 +149,13 @@ function check(condition: boolean, message: string): void {
 }
 
 export interface SandboxBillingScenarioOptions {
+  /** Environment declaration; keys omitted here (NODE_ENV, CLPA_*)
+   * resolve against process.env, never as non-production/sandbox.
+   * An effective production environment refuses the harness; declare
+   * an explicit test/sandbox env for test use. */
   env?: Record<string, string | undefined>;
-  /** Only 'dry-run' (default) or 'sandbox'; 'live' is always refused. */
+  /** Only 'dry-run' (default) or 'sandbox'; 'live' is always refused
+   * and any other value is malformed, never silently dry-run. */
   mode?: 'dry-run' | 'sandbox' | 'live';
   /** Injected billing-state store; defaults to a fresh in-memory store. */
   stateStore?: BillingStateStore;
@@ -139,16 +233,82 @@ const T = {
   saveFinal: '2026-12-30T10:00:00.000Z',
 } as const;
 
+/** Grand total of the fixed scenario invoice: 99900 + 18% GST. */
+const SCENARIO_GRAND_TOTAL_PAISE = 117882;
+
 export async function runSandboxBillingScenario(
   options: SandboxBillingScenarioOptions = {},
 ): Promise<SandboxBillingScenarioResult> {
-  const env = options.env ?? { NODE_ENV: 'test' };
-  const stateStore = options.stateStore ?? new InMemoryBillingStateStore();
-  const sequenceStore = options.sequenceStore ?? new InMemoryInvoiceSequenceStore();
-  const stateKey = options.stateKey ?? 'sandbox-billing-scenario';
-  const subscriptionId = options.subscriptionId ?? 'sandbox_sub_scenario';
-  const end = options.end ?? 'cancel';
-  const refundAmountPaise = options.refundAmountPaise ?? 10000;
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    invalidInput('billing scenario options are malformed; failing closed');
+  }
+  // No default test env: omitted keys resolve against process.env.
+  const env = effectiveEnv(options.env);
+  const { mode: commercialMode, paymentsEnabled } = resolveCommercialMode(env);
+  if (commercialMode === 'live' || paymentsEnabled) {
+    throw new BillingScenarioError(
+      'live billing mode is refused: payments remain OFF, sandbox/dry-run only',
+      'LIVE_MODE_REFUSED',
+    );
+  }
+  if (env.NODE_ENV === 'production') {
+    throw new BillingScenarioError(
+      'sandbox billing scenario is refused in a production environment; ' +
+        'declare an explicit test/sandbox env for test use',
+      'PRODUCTION_REFUSED',
+    );
+  }
+  if (
+    options.mode !== undefined &&
+    options.mode !== 'dry-run' &&
+    options.mode !== 'sandbox' &&
+    options.mode !== 'live'
+  ) {
+    invalidInput("billing scenario mode must be 'dry-run' or 'sandbox'; failing closed");
+  }
+  if (options.end !== undefined && options.end !== 'cancel' && options.end !== 'expire') {
+    invalidInput("billing scenario end must be 'cancel' or 'expire'; failing closed");
+  }
+  const refundAmountPaise = (
+    options.refundAmountPaise === undefined ? 10000 : options.refundAmountPaise
+  ) as number;
+  if (
+    !Number.isSafeInteger(refundAmountPaise) ||
+    refundAmountPaise < 1 ||
+    refundAmountPaise > SCENARIO_GRAND_TOTAL_PAISE
+  ) {
+    invalidInput(
+      `billing scenario refundAmountPaise must be an integer in 1..${SCENARIO_GRAND_TOTAL_PAISE}; failing closed`,
+    );
+  }
+  const stateKey = boundedId(
+    options.stateKey === undefined ? 'sandbox-billing-scenario' : options.stateKey,
+    'stateKey',
+  );
+  const subscriptionId = boundedId(
+    options.subscriptionId === undefined ? 'sandbox_sub_scenario' : options.subscriptionId,
+    'subscriptionId',
+  );
+  const end = options.end === undefined ? 'cancel' : options.end;
+  // null is a malformed declaration, not "use the default": only an
+  // omitted store mints the in-memory default.
+  const stateStore = (
+    options.stateStore === undefined
+      ? new InMemoryBillingStateStore()
+      : options.stateStore
+  ) as BillingStateStore;
+  const sequenceStore = (
+    options.sequenceStore === undefined
+      ? new InMemoryInvoiceSequenceStore()
+      : options.sequenceStore
+  ) as InvoiceSequenceStore;
+  // Both store declarations are validated before anything is written:
+  // a bogus state store must not be discovered at the first restart,
+  // after the invoice sequence has already been allocated. The declared
+  // env (not the merged copy) is passed down so the composed modules
+  // re-read it per operation and a mid-run flip still refuses.
+  assertBillingStateStore(stateStore, { env: options.env });
+  const declaredEnv = options.env;
 
   const steps: SandboxBillingScenarioStep[] = [];
   const record = (step: Omit<SandboxBillingScenarioStep, 'sandboxOnly' | 'liveIssuance' | 'paymentsEnabled'>) => {
@@ -156,18 +316,20 @@ export async function runSandboxBillingScenario(
   };
 
   // Construction refuses live mode / payments-enabled env before any write.
+  // Allocator construction also validates the sequence store declaration
+  // (kind allowlisted, durable boolean and consistent) before any write.
   const makeAllocator = (): InvoiceSequenceAllocator =>
-    createInvoiceSequenceAllocator(sequenceStore, { env });
+    createInvoiceSequenceAllocator(sequenceStore, { env: declaredEnv });
   const makeCoordinator = (): SandboxBillingCoordinator =>
     createSandboxBillingCoordinator({
-      env,
+      env: declaredEnv,
       mode: options.mode,
       sequenceAllocator: makeAllocator(),
     });
 
   let allocator = makeAllocator();
   let coordinator = createSandboxBillingCoordinator({
-    env,
+    env: declaredEnv,
     mode: options.mode,
     sequenceAllocator: allocator,
   });
