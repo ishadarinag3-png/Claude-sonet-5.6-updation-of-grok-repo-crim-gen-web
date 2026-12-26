@@ -523,8 +523,14 @@ export function createInMemoryConsentRetentionLedger(): ConsentRetentionLedger {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export interface ResolveConsentRetentionLedgerOptions {
   nodeEnv?: string;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected store. Required: no live/default fallback exists. */
   store?: ConsentRetentionLedger;
@@ -537,13 +543,13 @@ export interface ResolveConsentRetentionLedgerOptions {
  * env text never enables it and no in-memory fallback is minted.
  * Production / `requireDurable` additionally require the injected
  * store to declare durable. Malformed stores, non-boolean
- * `requireDurable` and conflicting nodeEnv/env declarations fail
- * closed with 503.
+ * `requireDurable`, malformed env/nodeEnv declarations and
+ * conflicting nodeEnv/env declarations fail closed with 503.
  */
 export function resolveConsentRetentionLedger(
   options: ResolveConsentRetentionLedgerOptions = {},
 ): ConsentRetentionLedger {
-  if (!options || typeof options !== 'object') {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new ConsentRetentionUnavailableError(
       'A consent-retention store must be injected; no live or preview fallback exists. Failing closed.',
     );
@@ -554,6 +560,17 @@ export function resolveConsentRetentionLedger(
   ) {
     throw new ConsentRetentionUnavailableError(
       'Consent-retention store unavailable: requireDurable must be a boolean; failing closed.',
+    );
+  }
+  if (
+    (options.nodeEnv !== undefined && typeof options.nodeEnv !== 'string') ||
+    (options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string')))
+  ) {
+    throw new ConsentRetentionUnavailableError(
+      'Consent-retention store unavailable: env declaration is malformed; failing closed.',
     );
   }
   if (
@@ -579,7 +596,8 @@ export function resolveConsentRetentionLedger(
     typeof store.verifyChain !== 'function' ||
     typeof store.evaluateDeletionEligibility !== 'function' ||
     (store.kind !== 'durable' && store.kind !== 'in-memory') ||
-    (store.kind === 'durable') !== (store.durable === true)
+    typeof store.durable !== 'boolean' ||
+    (store.kind === 'durable') !== store.durable
   ) {
     throw new ConsentRetentionUnavailableError(
       'Injected consent-retention store is malformed; failing closed.',

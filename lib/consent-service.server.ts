@@ -106,6 +106,8 @@ export interface ConsentServiceOptions {
   maxAttempts?: number;
   maxEvents?: number;
   ledgerId?: string;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Refuse a non-durable backend/ledger even outside production. */
   requireDurable?: boolean;
@@ -175,6 +177,14 @@ export interface ConsentEligibilitySummary {
 
 const KNOWN_CATEGORIES: ReadonlySet<string> = new Set(RETENTION_POLICIES.map((p) => p.category));
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function unavailable(message: string): never {
+  throw new ConsentRetentionUnavailableError(message);
+}
+
 interface ResolvedPurpose {
   ledgerPurpose: LedgerConsentPurpose | null;
   mappingStatus: ConsentMappingStatus | null;
@@ -189,6 +199,30 @@ export class ConsentService {
   private readonly mappingTable: readonly ConsentVocabularyMappingEntry[];
 
   constructor(options: ConsentServiceOptions = {}) {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
+      unavailable(
+        'Consent service options are malformed; failing closed rather than falling back to in-memory state.',
+      );
+    }
+    if (
+      options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean'
+    ) {
+      unavailable(
+        'Consent service unavailable: requireDurable must be a boolean; failing closed.',
+      );
+    }
+    if (
+      options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))
+    ) {
+      unavailable(
+        'Consent service unavailable: env declaration is malformed; failing closed.',
+      );
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
     const table = options.mappingTable ?? CONSENT_VOCABULARY_MAPPING;
     if (!validateConsentVocabularyMapping(table).ok) {
       throw new ConsentRetentionUnavailableError(
@@ -216,21 +250,27 @@ export class ConsentService {
         typeof ledger.append !== 'function' ||
         typeof ledger.list !== 'function' ||
         typeof ledger.verifyChain !== 'function' ||
-        (ledger.kind === 'durable') !== (ledger.durable === true)
+        (ledger.kind !== 'durable' && ledger.kind !== 'in-memory') ||
+        typeof ledger.durable !== 'boolean' ||
+        (ledger.kind === 'durable') !== ledger.durable
       ) {
         throw new ConsentRetentionUnavailableError(
           'Injected consent ledger is malformed; failing closed.',
         );
       }
-      const env = options.env ?? process.env;
-      if (env.NODE_ENV === 'production' && !ledger.durable) {
+      if (nodeEnv === 'production' && !ledger.durable) {
         throw new ConsentRetentionUnavailableError(
           'Durable consent ledger store is not configured; consent decisions fail closed in production rather than falling back to in-memory state.',
         );
       }
       this.ledger = ledger;
     } else if (options.backend) {
-      this.ledger = new CasConsentRetentionLedger(options.backend, options);
+      // Pass the resolved NODE_ENV through so an env object without
+      // NODE_ENV cannot bypass the CAS ledger's production check.
+      this.ledger = new CasConsentRetentionLedger(options.backend, {
+        ...options,
+        env: { NODE_ENV: nodeEnv },
+      });
     } else {
       throw new ConsentRetentionUnavailableError(
         'A consent backend or ledger must be injected; no live or preview fallback exists. Failing closed.',
