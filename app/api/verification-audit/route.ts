@@ -77,7 +77,19 @@ async function auditedGovernance<T>(
         ),
       };
     }
-    throw error;
+    // Unexpected failures also fail closed with a generic response;
+    // internals/secrets never leak and no result is released unaudited.
+    return {
+      denied: NextResponse.json(
+        {
+          ok: false,
+          error: 'Governance action unavailable; action refused (fail-closed preview).',
+          code: 'GOVERNANCE_ACTION_UNAVAILABLE',
+          approvalGranted: false,
+        },
+        { status: 503, headers: NO_STORE_HEADERS },
+      ),
+    };
   }
 }
 
@@ -93,27 +105,35 @@ async function handleGET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        error: `Invalid module filter '${rawModule}'. Expected 'all' or one of: ${AUDIT_MODULE_KEYS.join(', ')}.`,
+        // No raw echo of the caller-supplied filter (unbounded query).
+        error: `Invalid module filter. Expected 'all' or one of: ${AUDIT_MODULE_KEYS.join(', ')}.`,
       },
       { status: 422, headers: NO_STORE_HEADERS }
     );
   }
 
   const moduleFilter = rawModule as AuditModuleKey | 'all';
-  const report = runLegalVerificationAudit();
-  const queue = listEditorialReviewQueue({ module: moduleFilter });
+  try {
+    const report = runLegalVerificationAudit();
+    const queue = listEditorialReviewQueue({ module: moduleFilter });
 
-  return NextResponse.json(
-    {
-      ok: true,
-      moduleFilter,
-      report,
-      queue,
-      queueCount: queue.length,
-      policy: VERIFICATION_AUDIT_POLICY,
-    },
-    { status: 200, headers: NO_STORE_HEADERS }
-  );
+    return NextResponse.json(
+      {
+        ok: true,
+        moduleFilter,
+        report,
+        queue,
+        queueCount: queue.length,
+        policy: VERIFICATION_AUDIT_POLICY,
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'Verification audit unavailable.' },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
+  }
 }
 
 async function handlePOST(request: NextRequest) {
@@ -132,6 +152,42 @@ async function handlePOST(request: NextRequest) {
 
   const action = typeof body.action === 'string' ? body.action : '';
 
+  // Bounded declared fields: the lib echoes moduleKey/targetStatus/
+  // moduleFilter/recordId in its messages and result, so oversized
+  // values are refused generically here (no raw echo) before any
+  // governance evaluation runs.
+  const boundedField = (key: string, max: number): boolean => {
+    const value = body[key];
+    return value === undefined || (typeof value === 'string' && value.length <= max);
+  };
+  const paragraphRefs = body.paragraphRefs;
+  const boundedInput =
+    boundedField('moduleKey', 64) &&
+    boundedField('targetStatus', 64) &&
+    boundedField('moduleFilter', 64) &&
+    boundedField('recordId', 512) &&
+    boundedField('reviewerId', 512) &&
+    boundedField('sourceReference', 512) &&
+    boundedField('officialSourceUrl', 600) &&
+    boundedField('reviewedAt', 64) &&
+    boundedField('recordType', 64) &&
+    (paragraphRefs === undefined ||
+      (Array.isArray(paragraphRefs) &&
+        paragraphRefs.length <= 50 &&
+        paragraphRefs.every((ref) => typeof ref === 'string' && ref.length <= 256)));
+  if (!boundedInput) {
+    return NextResponse.json(
+      {
+        ok: false,
+        status: 422,
+        error: 'Governance input fields exceed their maximum lengths.',
+        violatedRules: ['Governance input fields exceed their maximum lengths.'],
+        approvalGranted: false,
+      },
+      { status: 422, headers: NO_STORE_HEADERS }
+    );
+  }
+
   if (action === 'evaluate_review') {
     const audited = await auditedGovernance(
       'governance.review.evaluate',
@@ -145,7 +201,7 @@ async function handlePOST(request: NextRequest) {
     if ('denied' in audited) return audited.denied;
     const result = audited.result;
     if (!result.ok) {
-      return NextResponse.json(result, {
+      return NextResponse.json({ ...result, approvalGranted: false }, {
         status: result.status,
         headers: NO_STORE_HEADERS,
       });
@@ -166,12 +222,12 @@ async function handlePOST(request: NextRequest) {
     if ('denied' in audited) return audited.denied;
     const result = audited.result;
     if (!result.ok) {
-      return NextResponse.json(result, {
+      return NextResponse.json({ ...result, approvalGranted: false }, {
         status: result.status,
         headers: NO_STORE_HEADERS,
       });
     }
-    return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
+    return NextResponse.json({ ...result, approvalGranted: false }, { status: 200, headers: NO_STORE_HEADERS });
   }
 
   return NextResponse.json(

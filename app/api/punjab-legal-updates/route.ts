@@ -58,11 +58,27 @@ async function handlePOST(request: Request) {
     );
   }
 
-  const evaluation = evaluateLegalUpdatePublication({ ...body, actorIsSoleOwner: true });
-  if (evaluation.ok && (body.toStage === 'verified' || body.fromStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence')) {
+  // Owner authorisation precedes any verified-transition evaluation:
+  // a request touching the verified stage (either direction) or claiming
+  // positively-verified treatment is gated on the raw declared fields
+  // first, so an anonymous caller cannot probe the 4-part evaluation
+  // (previously evaluation ran with a forced actorIsSoleOwner: true and
+  // the owner check only fired after a successful evaluation). Case /
+  // whitespace variants fail closed into the gate as well. Only after
+  // the gate (or for a plainly non-verified preview, where the lib never
+  // consults the actor flag) is the evaluation run.
+  const declared = (value: unknown): string =>
+    typeof value === 'string' ? value.trim().toLowerCase() : '';
+  const touchesVerified =
+    declared(body.toStage) === 'verified' ||
+    declared(body.fromStage) === 'verified' ||
+    declared(body.precedentTreatment) === 'positively_verified_with_evidence';
+  if (touchesVerified) {
     try { await requireSoleOwner(request); }
     catch (error) { return ownerAuthorizationError(error); }
   }
+
+  const evaluation = evaluateLegalUpdatePublication({ ...body, actorIsSoleOwner: true });
   if (!evaluation.ok) {
     return NextResponse.json(
       {

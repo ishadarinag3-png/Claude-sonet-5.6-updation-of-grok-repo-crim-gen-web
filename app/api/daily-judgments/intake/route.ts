@@ -25,15 +25,19 @@ const DocumentClassSchema = z.enum([
   'commencement_notification',
 ]);
 
+// Strict objects: unknown fields (e.g. declared verified / Level A /
+// approvalGranted / filingReady claims) are rejected outright rather
+// than silently stripped; intake only ever stages pending review
+// (Level A is 0, Gate 0 is open).
 const IntakeRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('check_destination'),
     url: z.string().min(1).max(600),
-  }),
+  }).strict(),
   z.object({
     action: z.literal('dry_run'),
     adapterId: z.string().min(2).max(128),
-  }),
+  }).strict(),
   z.object({
     action: z.literal('validate_manifest'),
     entry: z.object({
@@ -58,13 +62,15 @@ const IntakeRequestSchema = z.discriminatedUnion('action', [
       pdfUrl: z.string().max(600).optional(),
       isSample: z.boolean().optional(),
       revisionNumber: z.number().int().min(1).max(500).optional(),
-    }),
-  }),
+    }).strict(),
+  }).strict(),
 ]);
 
 async function handlePOST(req: NextRequest, caller: VerifiedAiCaller) {
   try {
-    if (caller.email.toLowerCase() !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase()) {
+    const callerEmail = typeof caller?.email === 'string' ? caller.email : '';
+    const ownerEmail = ACADEMY_IDENTITY.soleOwnerEmail;
+    if (!callerEmail || !ownerEmail || callerEmail.toLowerCase() !== ownerEmail.toLowerCase()) {
       return jsonNoStore(
         { error: 'Only the verified Sole Owner may operate Daily Judgments intake tools.' },
         { status: 403 }
@@ -85,7 +91,9 @@ async function handlePOST(req: NextRequest, caller: VerifiedAiCaller) {
       return jsonNoStore(
         {
           error: 'Invalid intake governance payload.',
-          issues: validated.error.issues.map((i) => i.message).slice(0, 5),
+          // Bounded messages: an unrecognised-key issue names the
+          // caller-supplied key, which must not echo unbounded.
+          issues: validated.error.issues.map((i) => i.message.slice(0, 200)).slice(0, 5),
         },
         { status: 400 }
       );
@@ -109,7 +117,7 @@ async function handlePOST(req: NextRequest, caller: VerifiedAiCaller) {
     if (!normalized.ok) {
       return jsonNoStore({ error: normalized.error }, { status: 400 });
     }
-    return jsonNoStore({ action: 'validate_manifest', item: normalized.item }, { status: 200 });
+    return jsonNoStore({ action: 'validate_manifest', stagingOnly: true, approvalGranted: false, item: normalized.item }, { status: 200 });
   } catch (error) {
     const guardRes = guardErrorToResponse(error);
     if (guardRes) return guardRes;
