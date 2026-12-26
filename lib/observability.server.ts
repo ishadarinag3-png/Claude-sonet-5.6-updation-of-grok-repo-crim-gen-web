@@ -83,16 +83,75 @@ const SENSITIVE_KEY =
 
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Read a field without letting a throwing getter break logging. */
+function safeField(value: unknown, key: string): unknown {
+  if ((typeof value !== 'object' && typeof value !== 'function') || value === null) {
+    return undefined;
+  }
+  try {
+    return (value as Record<string, unknown>)[key];
+  } catch {
+    return undefined;
+  }
+}
+
+const MALFORMED_ENV_VALUE = Symbol('malformed-env-value');
+
+/**
+ * Fail-closed env resolution (mirrors ops-health): a supplied env object
+ * that omits a safety key inherits the actual process value, so env:{}
+ * can never mask a production process declaration. An explicitly
+ * declared value (including explicit undefined) always wins. A
+ * non-record env or a throwing getter resolves against process.env; a
+ * non-string declared value is malformed, never coerced.
+ */
+function resolveEnvValue(
+  env: unknown,
+  key: string
+): string | undefined | typeof MALFORMED_ENV_VALUE {
+  if (isRecord(env)) {
+    let declared: boolean;
+    try {
+      declared = key in env;
+    } catch {
+      return MALFORMED_ENV_VALUE;
+    }
+    if (declared) {
+      const value = safeField(env, key);
+      if (value === undefined || typeof value === 'string') return value;
+      return MALFORMED_ENV_VALUE;
+    }
+  }
+  return process.env[key];
+}
+
+function validDateOrNow(value: unknown): Date {
+  return value instanceof Date && Number.isFinite(value.getTime())
+    ? value
+    : new Date();
+}
+
 export function resolveObservabilityConfig(
   env: Record<string, string | undefined> = process.env
 ): ObservabilityConfig {
-  const requested = (env.CLPA_OBSERVABILITY_PROVIDER ?? '')
-    .trim()
-    .toLowerCase();
+  const raw = resolveEnvValue(env, 'CLPA_OBSERVABILITY_PROVIDER');
+  const requested =
+    raw === MALFORMED_ENV_VALUE
+      ? null
+      : typeof raw === 'string'
+        ? raw.trim().toLowerCase()
+        : '';
   return {
     provider: 'off',
     externalSendingEnabled: false,
-    requestedProviderBlocked: requested !== '' && requested !== 'off',
+    // A malformed (non-string) provider declaration is a blocked
+    // request, never silently treated as "no provider requested".
+    requestedProviderBlocked:
+      requested === null || (requested !== '' && requested !== 'off'),
   };
 }
 
@@ -109,6 +168,13 @@ function redactString(value: string): string {
   out = out.replace(
     /\b(?:token|secret|password|api[-_]?key|authorization|cookie)\s*[:=]\s*[^\s,;]+/gi,
     (match) => `${match.split(/[:=]/)[0]}=${REDACTED}`
+  );
+  // IP addresses (v4, v4-mapped and v6) are client identifiers and must
+  // never reach a log line, even embedded in a message.
+  out = out.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, REDACTED);
+  out = out.replace(
+    /\b(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\b/g,
+    (match) => (match.includes('::') || match.split(':').length >= 4 ? REDACTED : match)
   );
   // Indian mobile and long digit runs (phone/card/account shaped).
   out = out.replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, REDACTED);
@@ -129,9 +195,16 @@ function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unkn
   if (value === undefined || typeof value === 'function' || typeof value === 'symbol') {
     return undefined;
   }
-  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Date) {
+    return Number.isFinite(value.getTime()) ? value.toISOString() : '[invalid-date]';
+  }
   if (value instanceof Error) {
-    return { name: redactString(value.name), message: redactString(value.message) };
+    const name = safeField(value, 'name');
+    const message = safeField(value, 'message');
+    return {
+      name: redactString(typeof name === 'string' ? name : 'Error'),
+      message: redactString(typeof message === 'string' ? message : REDACTED),
+    };
   }
   if (typeof value !== 'object') return REDACTED;
   if (seen.has(value)) return '[circular]';
@@ -139,16 +212,41 @@ function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unkn
   seen.add(value);
   try {
     if (Array.isArray(value)) {
-      return value
-        .slice(0, MAX_ITEMS)
-        .map((item) => redactValue(item, depth + 1, seen));
+      const items: unknown[] = [];
+      const length = Math.min(value.length, MAX_ITEMS);
+      for (let i = 0; i < length; i += 1) {
+        let item: unknown;
+        try {
+          item = value[i];
+        } catch {
+          items.push(REDACTED);
+          continue;
+        }
+        items.push(redactValue(item, depth + 1, seen));
+      }
+      return items;
+    }
+    let keys: string[];
+    try {
+      keys = Object.keys(value).slice(0, MAX_KEYS);
+    } catch {
+      return REDACTED;
     }
     const out: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(value).slice(0, MAX_KEYS)) {
+    for (const key of keys) {
       if (DANGEROUS_KEYS.has(key)) continue;
-      out[key] = SENSITIVE_KEY.test(key)
-        ? REDACTED
-        : redactValue(entry, depth + 1, seen);
+      if (SENSITIVE_KEY.test(key)) {
+        out[key] = REDACTED;
+        continue;
+      }
+      let entry: unknown;
+      try {
+        entry = (value as Record<string, unknown>)[key];
+      } catch {
+        out[key] = REDACTED;
+        continue;
+      }
+      out[key] = redactValue(entry, depth + 1, seen);
     }
     return out;
   } finally {
@@ -156,7 +254,8 @@ function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unkn
   }
 }
 
-function sanitizeEventName(event: string): string {
+function sanitizeEventName(event: unknown): string {
+  if (typeof event !== 'string') return 'unknown_event';
   const cleaned = event
     .trim()
     .toLowerCase()
@@ -168,11 +267,18 @@ function sanitizeEventName(event: string): string {
 
 function describeError(error: unknown): LogEventError | undefined {
   if (error === undefined || error === null) return undefined;
+  const rawName = error instanceof Error ? safeField(error, 'name') : undefined;
   const name =
-    error instanceof Error ? error.name : typeof error === 'object' ? 'Error' : 'ThrownValue';
+    typeof rawName === 'string'
+      ? rawName
+      : typeof error === 'object'
+        ? 'Error'
+        : 'ThrownValue';
+  const rawErrorMessage =
+    error instanceof Error ? safeField(error, 'message') : undefined;
   const rawMessage =
-    error instanceof Error
-      ? error.message
+    typeof rawErrorMessage === 'string'
+      ? rawErrorMessage
       : typeof error === 'string'
         ? error
         : 'Non-error value thrown';
@@ -187,18 +293,31 @@ function describeError(error: unknown): LogEventError | undefined {
   return { name: redactString(name).slice(0, 80), message, fingerprint };
 }
 
+const LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error'];
+
 export function createLogEvent(input: LogEventInput): LogEvent {
+  // Malformed declarations fail closed to a visible error-level event
+  // instead of throwing (which would drop the log line entirely) or
+  // downgrading a bogus level to a quiet one.
+  const rawLevel = safeField(input, 'level');
+  const rawMessage = safeField(input, 'message');
   const event: LogEvent = {
-    timestamp: (input.now ?? new Date()).toISOString(),
-    level: input.level,
-    event: sanitizeEventName(input.event),
-    message: redactString(input.message),
-    requestId: sanitizeRequestId(input.requestId) ?? generateRequestId(),
+    timestamp: validDateOrNow(safeField(input, 'now')).toISOString(),
+    level: LOG_LEVELS.includes(rawLevel as LogLevel)
+      ? (rawLevel as LogLevel)
+      : 'error',
+    event: sanitizeEventName(safeField(input, 'event')),
+    message:
+      typeof rawMessage === 'string'
+        ? redactString(rawMessage)
+        : '[non-string message redacted]',
+    requestId: sanitizeRequestId(safeField(input, 'requestId')) ?? generateRequestId(),
     provider: 'off',
     externalSendingEnabled: false,
   };
-  if (input.context !== undefined) event.context = redactForLogging(input.context);
-  const error = describeError(input.error);
+  const context = safeField(input, 'context');
+  if (context !== undefined) event.context = redactForLogging(context);
+  const error = describeError(safeField(input, 'error'));
   if (error) event.error = error;
   return event;
 }
@@ -210,22 +329,37 @@ export function createObservabilityLogger(options?: {
 }): ObservabilityLogger {
   // Config is resolved for its gate semantics; external sending stays off
   // regardless of env until a provider is owner-approved and wired.
-  resolveObservabilityConfig(options?.env);
-  const sink =
-    options?.sink ??
-    ((line: string) => {
-      console.log(line);
-    });
+  resolveObservabilityConfig(
+    safeField(options, 'env') as Record<string, string | undefined> | undefined
+  );
+  // A malformed sink/clock declaration falls back to the default sink /
+  // wall clock instead of silently swallowing every log line.
+  const declaredSink = safeField(options, 'sink');
+  const sink: (line: string, event: LogEvent) => void =
+    typeof declaredSink === 'function'
+      ? (declaredSink as (line: string, event: LogEvent) => void)
+      : (line: string) => {
+          console.log(line);
+        };
+  const declaredNow = safeField(options, 'now');
+  const clock = (): Date => {
+    if (typeof declaredNow !== 'function') return new Date();
+    try {
+      return validDateOrNow((declaredNow as () => unknown)());
+    } catch {
+      return new Date();
+    }
+  };
   const emit = (level: LogLevel) => (event: string, message: string, call?: LogCallOptions) => {
     try {
       const logEvent = createLogEvent({
         level,
         event,
         message,
-        requestId: call?.requestId,
-        context: call?.context,
-        error: call?.error,
-        now: options?.now?.(),
+        requestId: safeField(call, 'requestId') as string | null | undefined,
+        context: safeField(call, 'context'),
+        error: safeField(call, 'error'),
+        now: clock(),
       });
       sink(JSON.stringify(logEvent), logEvent);
     } catch {
