@@ -13,6 +13,8 @@ import {
   countAcademicPhaseWords,
   type AcademicStudyPhase,
 } from '@/lib/academic-phases/registry';
+import { resolveHindiAcademicSection } from '@/lib/academic-phases/section-language';
+import { useAcademy } from '@/components/AcademyProvider';
 
 /**
  * Academic Phases Deep Study Companion — shared expandable panel for AC02, AC03
@@ -58,6 +60,7 @@ function AcademicStudyPhaseBlock({
   phase: AcademicStudyPhase;
   compactHeader: boolean;
 }) {
+  const { language } = useAcademy();
   const words = useMemo(() => countAcademicPhaseWords(phase), [phase]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
@@ -235,6 +238,22 @@ function AcademicStudyPhaseBlock({
             <div className="space-y-2">
               {phase.sections.map((sec) => {
                 const isOpen = Boolean(openSections[sec.code]);
+                const hindi =
+                  language === 'hi' ? resolveHindiAcademicSection(sec) : null;
+                const references =
+                  sec.references && sec.references.length > 0 ? (
+                    <div className="mt-4 space-y-2 text-xs">
+                      <p className="font-semibold">Source references — applicability and review pending</p>
+                      <ul className="list-disc pl-5 space-y-2">
+                        {sec.references.map((ref) => (
+                          <li key={ref.url}>
+                            <a href={ref.url} target="_blank" rel="noopener noreferrer" className="underline text-[var(--link-color)]">{ref.name}</a>
+                            <p>{ref.note}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null;
                 return (
                   <div
                     key={sec.code}
@@ -251,7 +270,21 @@ function AcademicStudyPhaseBlock({
                         <span className="font-mono-legal text-[11px] font-semibold text-[var(--accent-burgundy)] mt-0.5">
                           {sec.code}
                         </span>
-                        <span className="text-sm font-medium text-[var(--ink-primary)]">{sec.title}{sec.titlePa && <span lang="pa" className="block font-gurmukhi text-[var(--ink-secondary)]">{sec.titlePa}</span>}</span>
+                        {hindi ? (
+                          <span className="text-sm font-medium text-[var(--ink-primary)]">
+                            <span
+                              lang={hindi.titleLanguage}
+                              className={hindi.usesHindiTitle ? 'font-devanagari' : undefined}
+                            >
+                              {hindi.title}
+                            </span>
+                            <span className="block text-[11px] font-normal text-[var(--ink-secondary)]">
+                              {hindi.label}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-sm font-medium text-[var(--ink-primary)]">{sec.title}{sec.titlePa && <span lang="pa" className="block font-gurmukhi text-[var(--ink-secondary)]">{sec.titlePa}</span>}</span>
+                        )}
                       </div>
                       {isOpen ? (
                         <ChevronUp className="w-4 h-4 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
@@ -262,23 +295,21 @@ function AcademicStudyPhaseBlock({
 
                     {isOpen && (
                       <div id={anchorId + '-' + sec.code + '-body'} className="px-5 py-4 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/45 text-sm text-[var(--ink-primary)] leading-relaxed whitespace-pre-line break-words">
-                        {sec.contentEn && sec.contentPa ? (
+                        {hindi ? (
+                          <>
+                            <p
+                              lang={hindi.contentLanguage}
+                              className={hindi.usesHindiContent ? 'font-devanagari' : undefined}
+                            >
+                              {hindi.content}
+                            </p>
+                            {references}
+                          </>
+                        ) : sec.contentEn && sec.contentPa ? (
                           <>
                             <p lang="en">{sec.contentEn}</p>
                             <p lang="pa" className="font-gurmukhi mt-4">{sec.contentPa}</p>
-                            {sec.references && sec.references.length > 0 && (
-                              <div className="mt-4 space-y-2 text-xs">
-                                <p className="font-semibold">Source references — applicability and review pending</p>
-                                <ul className="list-disc pl-5 space-y-2">
-                                  {sec.references.map((ref) => (
-                                    <li key={ref.url}>
-                                      <a href={ref.url} target="_blank" rel="noopener noreferrer" className="underline text-[var(--link-color)]">{ref.name}</a>
-                                      <p>{ref.note}</p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
+                            {references}
                           </>
                         ) : sec.content}
                       </div>
