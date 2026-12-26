@@ -626,10 +626,24 @@ describe('client IP trusted-proxy parsing', () => {
     new Request('https://example.test/', { headers });
   const trust = { CLPA_TRUST_PROXY_HEADERS: 'true' };
 
-  it('env:{} inherits trust declaration; explicit false/undefined wins', () => {
+  // Updated for inheritance direction: env:{} previously inherited
+  // CLPA_TRUST_PROXY_HEADERS=true from process.env, trusting
+  // spoofable forwarded headers by ambient state alone. Trust now
+  // requires explicit declaration or no env argument.
+  it('env:{} never inherits trust declaration; explicit/no-arg still works', () => {
     withEnv({ CLPA_TRUST_PROXY_HEADERS: 'true', CLPA_TRUSTED_PROXY_HOPS: undefined }, () => {
       assert.equal(
         extractClientIp(req({ 'x-forwarded-for': '203.0.113.9' }), {}),
+        'unknown'
+      );
+      assert.equal(
+        extractClientIp(req({ 'x-forwarded-for': '203.0.113.9' }), {
+          CLPA_TRUST_PROXY_HEADERS: 'true',
+        }),
+        '203.0.113.9'
+      );
+      assert.equal(
+        extractClientIp(req({ 'x-forwarded-for': '203.0.113.9' })),
         '203.0.113.9'
       );
       assert.equal(

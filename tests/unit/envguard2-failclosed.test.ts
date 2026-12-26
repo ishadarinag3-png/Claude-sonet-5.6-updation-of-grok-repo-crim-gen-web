@@ -215,7 +215,12 @@ describe('env.ts fail-closed residuals', () => {
 });
 
 describe('plans.ts fail-closed residuals', () => {
-  it('resolveCommercialMode env:{} inherits process safety keys; explicit undefined wins', () => {
+  // Updated for inheritance direction: this test previously locked
+  // wrong-direction behaviour (env:{} inheriting live mode + enable
+  // flags + approval from process.env into a grant decision). A
+  // partial env must never become enabled by ambient process state;
+  // explicit declaration (or no env argument = process.env) still works.
+  it('resolveCommercialMode env:{} never inherits enabling process keys; explicit wins', () => {
     withEnv(
       {
         CLPA_COMMERCIAL_MODE: 'live',
@@ -225,6 +230,16 @@ describe('plans.ts fail-closed residuals', () => {
       },
       () => {
         assert.deepEqual(resolveCommercialMode({}), {
+          mode: 'preview',
+          paymentsEnabled: false,
+          externalAiEnabled: false,
+        });
+        assert.deepEqual(
+          resolveCommercialMode({ CLPA_OWNER_LIVE_APPROVAL: 'true' }),
+          { mode: 'preview', paymentsEnabled: false, externalAiEnabled: false }
+        );
+        // No env argument: process.env itself is the declaration.
+        assert.deepEqual(resolveCommercialMode(), {
           mode: 'live',
           paymentsEnabled: true,
           externalAiEnabled: true,
@@ -317,7 +332,10 @@ describe('plans.ts fail-closed residuals', () => {
 });
 
 describe('payment-provider.ts fail-closed residuals', () => {
-  it('selectPaymentProvider: non-string mode, env:{} inheritance, explicit undefined', () => {
+  // Updated for inheritance direction: env:{} previously inherited
+  // sandbox mode from process.env (wrong-direction grant). Sandbox
+  // selection now requires explicit declaration or no env argument.
+  it('selectPaymentProvider: non-string mode, no sandbox inheritance, explicit undefined', () => {
     assert.equal(
       selectPaymentProvider(asEnv({ CLPA_COMMERCIAL_MODE: 123 })).kind,
       'disabled'
@@ -326,7 +344,12 @@ describe('payment-provider.ts fail-closed residuals', () => {
     withEnv(
       { CLPA_COMMERCIAL_MODE: 'sandbox', CLPA_KILL_PAYMENTS: undefined },
       () => {
-        assert.equal(selectPaymentProvider({}).kind, 'sandbox');
+        assert.equal(selectPaymentProvider({}).kind, 'disabled');
+        assert.equal(
+          selectPaymentProvider({ CLPA_COMMERCIAL_MODE: 'sandbox' }).kind,
+          'sandbox'
+        );
+        assert.equal(selectPaymentProvider().kind, 'sandbox');
         assert.equal(
           selectPaymentProvider({ CLPA_COMMERCIAL_MODE: undefined }).kind,
           'disabled'

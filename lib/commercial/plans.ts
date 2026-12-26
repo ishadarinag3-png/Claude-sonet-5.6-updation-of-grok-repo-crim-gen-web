@@ -374,14 +374,30 @@ export function resolveCommercialMode(
   if (!isRecord(env)) {
     return { mode: 'off', paymentsEnabled: false, externalAiEnabled: false };
   }
-  // Omitted safety keys inherit the actual process env, so env:{} can
-  // never mask a live/sandbox process declaration (or a requested
-  // enable gate) as preview/off. An explicitly declared key — including
+  // Inheritance direction (grant decision): an omitted key may inherit
+  // only a RESTRICTIVE process declaration — mode off/preview, or an
+  // enable/approval value other than strict 'true'. An enabling value
+  // (mode sandbox/live, CLPA_*_ENABLED=true, owner approval=true) is
+  // never inherited into a partial env object, so a partial declaration
+  // can never become enabled by ambient process state. Enablement
+  // requires every gate explicitly declared in the supplied env; with
+  // no env argument the default is process.env itself, whose set keys
+  // are the explicit declaration. Reporting/validation callers that
+  // must surface a requested gate (ops-health, release-preflight, env
+  // validation) resolve requested-enable inheritance themselves and
+  // pass the result explicitly. An explicitly declared key — including
   // explicit undefined — always wins. Non-string values are preserved
   // and simply never satisfy the strict comparisons below.
   const resolved: Record<string, unknown> = { ...env };
   for (const key of COMMERCIAL_ENV_KEYS) {
-    if (!(key in env)) resolved[key] = process.env[key];
+    if (key in env) continue;
+    const processValue = process.env[key];
+    const restrictive =
+      key === 'CLPA_COMMERCIAL_MODE'
+        ? typeof processValue === 'string' &&
+          ['off', 'preview'].includes(processValue.trim().toLowerCase())
+        : processValue !== 'true';
+    if (restrictive) resolved[key] = processValue;
   }
   const rawMode = resolved.CLPA_COMMERCIAL_MODE;
   const raw = typeof rawMode === 'string' ? rawMode.trim().toLowerCase() : '';

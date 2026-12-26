@@ -106,9 +106,15 @@ const SAFETY_ENV_KEYS = [
 ] as const;
 
 /**
- * Call-path flag resolution inherits safety-critical keys the supplied
- * env omits from the actual process env, so env:{} can never bypass a
- * production kill switch or mask a requested enable gate. An explicit
+ * Call-path flag resolution (grant decision): an omitted key may
+ * inherit only a RESTRICTIVE process declaration — NODE_ENV=production,
+ * commercial mode off/preview, an enable/approval value other than
+ * strict 'true', or an armed/invalid kill switch. Enabling values are
+ * never inherited into a partial env object, so env:{} (or approval
+ * alone) can never become effective by ambient process state; with no
+ * env argument the default is process.env itself, whose set keys are
+ * the explicit declaration. Kill switches still inherit restrictively,
+ * so env:{} can never bypass a production kill switch. An explicit
  * declaration always wins; a malformed (non-record) env kills every
  * flag. Non-string values are preserved for strictBool, which treats
  * them as invalid and therefore killed.
@@ -117,11 +123,44 @@ function resolveSafetyEnv(env: unknown): Record<string, unknown> | null {
   if (!isRecord(env)) return null;
   const resolved: Record<string, unknown> = { ...env };
   for (const key of SAFETY_ENV_KEYS) {
-    // Omitted key inherits the process value; an explicitly declared
-    // undefined is a deliberate absent declaration and does not.
-    if (!(key in env)) resolved[key] = process.env[key];
+    if (key in env) continue;
+    const processValue = process.env[key];
+    const normalized =
+      typeof processValue === 'string' ? processValue.trim().toLowerCase() : undefined;
+    const restrictive =
+      key === 'NODE_ENV'
+        ? processValue === 'production'
+        : key === 'CLPA_COMMERCIAL_MODE'
+          ? normalized === 'off' || normalized === 'preview'
+          : key.startsWith('CLPA_KILL_')
+            ? normalized !== undefined && normalized !== '' && normalized !== 'false'
+            : processValue !== 'true';
+    if (restrictive) resolved[key] = processValue;
   }
   return resolved;
+}
+
+/**
+ * Reporting-only resolution for the staging checklist: omitted keys
+ * inherit the full process declaration (requested-enable included),
+ * because in a readiness report that inheritance only makes the
+ * outcome stricter — a staging declaration omitting the gates cannot
+ * mask a live process request. This never feeds a grant decision;
+ * resolveFeatureFlags above stays restrictive-only. The resolved
+ * object is passed explicitly to resolveCommercialMode.
+ */
+function resolveReportingCommercial(env: unknown) {
+  const declared = envRecord(env);
+  const resolved: Record<string, string | undefined> = {};
+  for (const key of SAFETY_ENV_KEYS) {
+    if (key in declared) {
+      const value = declared[key];
+      if (typeof value === 'string') resolved[key] = value;
+    } else {
+      resolved[key] = process.env[key];
+    }
+  }
+  return resolveCommercialMode(resolved);
 }
 
 export function resolveFeatureFlags(env: Record<string, string | undefined> = process.env) {
@@ -350,9 +389,19 @@ export function evaluateStagingReadiness(
   add('public-env-secrets', publicSecrets.length ? 'fail' : 'pass',
     publicSecrets.length ? 'Secret-shaped NEXT_PUBLIC_* configuration present (names/values withheld here).' : 'No secret-shaped public env configuration.');
 
-  add('payments-off-in-staging', environment !== 'staging' || !flags.payments.effective ? 'pass' : 'fail',
+  // Checklist is reporting: a requested gate inherited from the
+  // process (omitted in the staging declaration) fails the check even
+  // though the grant flags above never inherit enablement.
+  const reported = resolveReportingCommercial(env);
+  add('payments-off-in-staging',
+    environment !== 'staging' ||
+      (!flags.payments.effective && !(reported.paymentsEnabled && !flags.payments.killed))
+      ? 'pass' : 'fail',
     'Live payments must be off (or killed) in staging; sandbox/preview only.');
-  add('external-ai-off-in-staging', environment !== 'staging' || !flags.externalAi.effective ? 'pass' : 'fail',
+  add('external-ai-off-in-staging',
+    environment !== 'staging' ||
+      (!flags.externalAi.effective && !(reported.externalAiEnabled && !flags.externalAi.killed))
+      ? 'pass' : 'fail',
     'External AI must be off (or killed) in staging until durable store + owner approval.');
   const unarmedKillSwitches = KILL_SWITCH_ENVS.filter((n) => !killSwitchPresent(declared, n));
   add('kill-switches-armed', unarmedKillSwitches.length ? 'fail' : 'pass',

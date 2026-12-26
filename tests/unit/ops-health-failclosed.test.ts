@@ -177,7 +177,11 @@ describe('ops-health production fail-closed residuals', () => {
 });
 
 describe('staging-readiness / feature-flag fail-closed residuals', () => {
-  test('resolveFeatureFlags({}) inherits kill switches and enable flags from process.env', () => {
+  // Updated for inheritance direction: kill switches still inherit
+  // restrictively, but enable flags/approval no longer inherit into
+  // this grant decision (previously requested became true from
+  // ambient process state alone).
+  test('resolveFeatureFlags({}) inherits kill switches, never enable flags, from process.env', () => {
     withProcessEnv(
       {
         NODE_ENV: 'production',
@@ -188,7 +192,7 @@ describe('staging-readiness / feature-flag fail-closed residuals', () => {
       },
       () => {
         const flags = resolveFeatureFlags({});
-        assert.equal(flags.externalAi.requested, true);
+        assert.equal(flags.externalAi.requested, false);
         assert.equal(flags.externalAi.killed, true);
         assert.equal(flags.externalAi.effective, false);
         assert.equal(flags.uploads.killed, true);

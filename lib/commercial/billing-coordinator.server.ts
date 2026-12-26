@@ -162,7 +162,12 @@ const ENV_KEYS = [
  * Effective env fail-closed: a malformed declaration refuses with
  * INVALID_INPUT instead of masking process.env, and declared keys
  * with undefined values (or omitted entirely, e.g. env:{}) resolve
- * against process.env — never as non-production or sandbox.
+ * against process.env — never as non-production or sandbox. This
+ * full inheritance is restrictive in effect here: an inherited
+ * production/live/payments declaration only makes this sandbox
+ * coordinator refuse; it never enables payments or grants anything.
+ * The resolved object is passed explicitly to resolveCommercialMode,
+ * whose own partial-env inheritance is restrictive-only.
  */
 function effectiveEnv(
   declared: Record<string, string | undefined> | undefined,

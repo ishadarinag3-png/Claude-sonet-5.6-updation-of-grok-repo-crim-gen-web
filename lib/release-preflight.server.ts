@@ -667,10 +667,14 @@ const BOOLEAN_FLAG_ENVS = [
 ] as const;
 
 /**
- * Safety-critical keys a supplied env may not mask by omission: an
- * omitted key inherits the actual process value (explicit
- * declarations, including explicit `undefined`, still win), so
- * `env:{}` in a production process reports the process posture.
+ * Safety-critical keys a supplied env may not mask by omission
+ * (reporting/preflight only): an omitted key inherits the actual
+ * process value (explicit declarations, including explicit
+ * `undefined`, still win), so `env:{}` in a production process
+ * reports the process posture and requested-enable inheritance only
+ * makes the preflight outcome stricter. The resolved object is
+ * passed explicitly to the grant resolvers, whose own partial-env
+ * inheritance is restrictive-only; preflight grants nothing.
  * Secret-bearing keys are inherited by reference for validation
  * only; output carries counts/reason codes, never values.
  */
