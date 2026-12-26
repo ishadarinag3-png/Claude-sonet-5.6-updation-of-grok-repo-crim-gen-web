@@ -58,11 +58,16 @@ export function evaluateOpsHealth(
 ): OpsHealth {
   const reasons: string[] = [];
 
-  // Fail-closed env resolution: a supplied env object that omits a
-  // safety-critical key inherits the actual process value, so env:{}
-  // (or an env without NODE_ENV) can never mask a production process
-  // or a requested payments/external-AI gate. An explicit declaration
-  // in the supplied env always wins. Malformed declarations (non-record
+  // Fail-closed env resolution (reporting only): a supplied env
+  // object that omits a safety-critical key inherits the actual
+  // process value, so env:{} (or an env without NODE_ENV) can never
+  // mask a production process or a requested payments/external-AI
+  // gate — here requested-enable inheritance only makes the health
+  // outcome stricter (requested-blocked / not-ready) and grants
+  // nothing. The resolved object is passed explicitly to
+  // resolveCommercialMode, whose own partial-env inheritance is
+  // restrictive-only. An explicit declaration in the supplied env
+  // always wins. Malformed declarations (non-record
   // env, non-string values, truthy strings such as "yes"/"1", bogus
   // commercial mode) report not-ready instead of healthy or throwing.
   let declared: Record<string, unknown> = {};

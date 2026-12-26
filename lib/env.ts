@@ -75,12 +75,16 @@ const KNOWN_ENV_KEYS = [
 ] as const;
 
 /**
- * Effective env fail-closed: omitted known keys (and omitted
- * NEXT_PUBLIC_* keys) inherit the actual process env, so env:{} can
- * never mask production validation, a requested enable gate or a
- * public secret. An explicitly declared key — including explicit
- * undefined — always wins. A malformed (non-record) declaration
- * resolves to null; callers fail closed on that.
+ * Effective env fail-closed (reporting/validation only): omitted
+ * known keys (and omitted NEXT_PUBLIC_* keys) inherit the actual
+ * process env, so env:{} can never mask production validation, a
+ * requested enable gate or a public secret — here inheritance only
+ * makes the validation outcome stricter and grants nothing. Grant
+ * decisions (resolveCommercialMode, resolveFeatureFlags, payment
+ * provider selection, proxy trust) never inherit enabling values
+ * into a partial env object. An explicitly declared key — including
+ * explicit undefined — always wins. A malformed (non-record)
+ * declaration resolves to null; callers fail closed on that.
  */
 function resolveEnv(envInput: unknown): Record<string, unknown> | null {
   const declared = snapshotRecord(envInput);

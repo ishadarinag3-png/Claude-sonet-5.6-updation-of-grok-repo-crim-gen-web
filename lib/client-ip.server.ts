@@ -22,10 +22,14 @@ import net from 'node:net';
  * IPv4-mapped IPv6 folded to IPv4, zone ids rejected) so one client
  * cannot split its rate-limit/quota bucket across representations.
  * Malformed request/header/env declarations fail closed to 'unknown'
- * instead of throwing into request handling. A supplied env object that
- * omits a key inherits the process value (env:{} cannot mask the
- * deployment declaration); an explicitly declared value, including
- * explicit undefined, always wins.
+ * instead of throwing into request handling. Inheritance direction
+ * (grant decision): trust is never inherited into a partial env
+ * object — CLPA_TRUST_PROXY_HEADERS=true and a trusted-hop count
+ * above the default 1 must be explicitly declared in the supplied
+ * env (with no env argument, process.env itself is that
+ * declaration). An omitted key inherits only the restrictive process
+ * value (trust not opted in, hops at the default). An explicitly
+ * declared value, including explicit undefined, always wins.
  */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,15 +37,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function resolveEnvValue(env: unknown, key: string): unknown {
-  // A malformed (non-record) env declaration never enables trust:
-  // only an omitted key in a record env inherits the process value.
+  // A malformed (non-record) env declaration never enables trust.
   if (!isRecord(env)) return undefined;
   try {
     if (key in env) return env[key];
   } catch {
     return undefined;
   }
-  return process.env[key];
+  const processValue = process.env[key];
+  if (key === 'CLPA_TRUST_PROXY_HEADERS') {
+    return processValue === 'true' ? undefined : processValue;
+  }
+  if (key === 'CLPA_TRUSTED_PROXY_HOPS') {
+    return typeof processValue === 'string' && processValue.trim() === '1'
+      ? processValue
+      : undefined;
+  }
+  return processValue;
 }
 
 function headerValue(req: unknown, name: string): string | null {

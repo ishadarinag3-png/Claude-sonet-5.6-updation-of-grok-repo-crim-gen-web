@@ -255,10 +255,15 @@ export function selectPaymentProvider(
   env: Record<string, string | undefined> = process.env
 ): PaymentProvider {
   // Malformed env / non-string mode never throws and never selects a
-  // provider; omitted keys inherit the process env (via the kill-switch
-  // and commercial-mode resolution, and for the sandbox secret here),
-  // so env:{} cannot mask a sandbox process or its kill switch, while
-  // an explicitly declared key — including explicit undefined — wins.
+  // provider. Inheritance direction (grant decision): sandbox mode is
+  // never inherited into a partial env object — selection requires
+  // CLPA_COMMERCIAL_MODE=sandbox explicitly in the supplied env (with
+  // no env argument, process.env itself is that declaration). The
+  // payments kill switch still inherits restrictively, so an omitted
+  // kill key cannot bypass an armed/invalid process kill switch. The
+  // sandbox webhook secret is read from the process only after that
+  // explicit sandbox selection; it never selects a provider by itself.
+  // An explicitly declared key — including explicit undefined — wins.
   if (typeof env !== 'object' || env === null || Array.isArray(env)) {
     return new DisabledProvider();
   }
