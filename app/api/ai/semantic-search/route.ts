@@ -22,6 +22,7 @@ import {
   type QuotaLease,
 } from '@/lib/ai-route-guard.server';
 import { isKillSwitchActive } from '@/lib/staging-readiness.server';
+import { createCorpusEmbeddingCache } from '@/lib/corpus-embeddings.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 
@@ -38,18 +39,6 @@ const searchSchema = z.object({
   topK: z.number().int().min(1).max(15).default(8),
 });
 
-interface EmbeddedDoc {
-  id: string;
-  type: string;
-  title: string;
-  titlePa: string;
-  subtitle: string;
-  href: string;
-  vector: number[];
-}
-
-let cachedCorpusEmbeddings: EmbeddedDoc[] | null = null;
-
 function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length || a.length === 0) return 0;
   let dot = 0;
@@ -64,30 +53,25 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return denom === 0 ? 0 : dot / denom;
 }
 
-async function getOrComputeCorpusEmbeddings(): Promise<EmbeddedDoc[]> {
-  if (cachedCorpusEmbeddings) return cachedCorpusEmbeddings;
-
-  const ai = getGeminiClient();
-  const texts = SEARCHABLE_KNOWLEDGE_CORPUS.map((item) => item.text.slice(0, 1500));
-
-  const result = await ai.models.embedContent({
-    model: 'gemini-embedding-2',
-    contents: texts,
-  });
-
-  const embeddings = result.embeddings ?? [];
-  cachedCorpusEmbeddings = SEARCHABLE_KNOWLEDGE_CORPUS.map((item, idx) => ({
-    id: item.id,
-    type: item.type,
-    title: item.title,
-    titlePa: item.titlePa,
-    subtitle: item.subtitle,
-    href: item.href,
-    vector: embeddings[idx]?.values ?? [],
-  }));
-
-  return cachedCorpusEmbeddings;
-}
+// Shared corpus embedding (BUG-002/003 residual): concurrent first
+// requests share one in-flight provider computation; a request's
+// timeout/disconnect signal only stops that request waiting and never
+// cancels the shared computation; failures and incomplete embedding
+// results are not cached. See lib/corpus-embeddings.server.ts. The
+// Gemini client is constructed inside the embed call so external-AI
+// OFF / missing-key errors surface at request time, not import time,
+// and no per-request abort signal is passed to this shared call.
+const corpusEmbeddings = createCorpusEmbeddingCache(
+  SEARCHABLE_KNOWLEDGE_CORPUS,
+  async (texts) => {
+    const ai = getGeminiClient();
+    const result = await ai.models.embedContent({
+      model: 'gemini-embedding-2',
+      contents: [...texts],
+    });
+    return (result.embeddings ?? []).map((embedding) => embedding.values);
+  }
+);
 
 async function handlePOST(req: NextRequest) {
   let lease: QuotaLease | null = null;
@@ -129,7 +113,7 @@ async function handlePOST(req: NextRequest) {
     const [corpus, queryEmbedRes] = await runAiWorkWithTimeout(
       { lease, timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs, label: 'Semantic legal search', clientSignal: req.signal, usage },
       (signal) => Promise.all([
-        getOrComputeCorpusEmbeddings(),
+        corpusEmbeddings.get(signal),
         ai.models.embedContent({
           model: 'gemini-embedding-2',
           contents: [query],
