@@ -328,14 +328,14 @@ export function PracticeTutorClient() {
                         : 'bg-[var(--bg-paper)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide opacity-90">
+                    <div className="flex items-center justify-between gap-2 text-[12px] font-semibold uppercase tracking-wide opacity-90">
                       <span className="truncate">{formatTutorText(drill.trackTitle, language)}</span>
                       <span className="shrink-0">{score}%</span>
                     </div>
                     <div className="text-sm font-semibold mt-1 leading-snug break-words">
                       {formatTutorText(drill.title, language)}
                     </div>
-                    <div className="text-[11px] mt-1 opacity-85 truncate">
+                    <div className="text-[12px] mt-1 opacity-85 truncate">
                       {drill.statuteFocus}
                     </div>
                   </button>
@@ -647,7 +647,7 @@ export function PracticeTutorClient() {
 
               {/* Weakest Track Callout */}
               <div className="bg-[var(--bg-paper)] border-l-4 border-[var(--accent-burgundy)] p-3 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
                   Priority Focus Area (Weakest Track)
                 </span>
                 <p className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -708,7 +708,7 @@ export function PracticeTutorClient() {
                         <div className="text-xs font-semibold text-[var(--ink-primary)] break-words">
                           {formatTutorText(mod.title, language)}
                         </div>
-                        <div className="text-[11px] text-[var(--ink-muted)] mt-0.5 break-words">
+                        <div className="text-[12px] text-[var(--ink-muted)] mt-0.5 break-words">
                           {formatTutorText(mod.reason, language)}
                         </div>
                       </div>

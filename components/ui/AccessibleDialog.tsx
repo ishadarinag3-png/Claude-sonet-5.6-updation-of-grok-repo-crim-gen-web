@@ -456,7 +456,7 @@ export function GlobalSearchDialog({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[11px] font-medium text-[var(--link-color)]">
+                      <span className="text-[12px] font-medium text-[var(--link-color)]">
                         {hit.category}
                       </span>
                       {hit.status === 'pending' && (

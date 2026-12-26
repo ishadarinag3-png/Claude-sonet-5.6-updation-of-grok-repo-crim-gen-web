@@ -293,7 +293,7 @@ export function CourtWorkflowsClient() {
             key={card.label}
             className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
           >
-            <div className="text-[11px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
+            <div className="text-[12px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
               {card.label}
             </div>
             <div className="text-sm font-semibold text-[var(--ink-primary)] mt-0.5 flex items-center gap-1.5">
@@ -363,7 +363,7 @@ export function CourtWorkflowsClient() {
                   {formatWorkflowText(wf.title, language)}
                 </div>
                 <div
-                  className={`text-[11px] mt-1 ${
+                  className={`text-[12px] mt-1 ${
                     active ? 'text-white/90' : 'text-[var(--ink-muted)]'
                   }`}
                 >
@@ -409,11 +409,11 @@ export function CourtWorkflowsClient() {
                     />
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                           {formatWorkflowText(step.stage, language)}
                         </span>
                         {step.mandatory && (
-                          <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 border border-[var(--border-ornamental)] text-[var(--ink-primary)]">
+                          <span className="text-[12px] font-semibold uppercase px-1.5 py-0.5 border border-[var(--border-ornamental)] text-[var(--ink-primary)]">
                             Mandatory
                           </span>
                         )}
@@ -477,7 +477,7 @@ export function CourtWorkflowsClient() {
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
                     Document-Pack Outline Preview
                   </span>
-                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 bg-[var(--accent-burgundy)] text-white">
+                  <span className="text-[12px] font-bold uppercase px-2 py-0.5 bg-[var(--accent-burgundy)] text-white">
                     FILING-READY: {String(displayedCompiled.documentPack.filingReady).toUpperCase()}
                   </span>
                 </div>
@@ -697,10 +697,10 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)]">
                         {formatWorkflowText(m.title, language)}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[12px] font-semibold uppercase text-[var(--accent-burgundy)]">
                         Correspondence: {m.correspondence}
                       </div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">
+                      <div className="text-[12px] text-[var(--ink-muted)]">
                         Stage: {m.editorialStage}
                       </div>
                     </div>
@@ -727,13 +727,13 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)] break-all">
                         {link.citingCaseId} → {link.targetCaseId}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[12px] font-semibold uppercase text-[var(--accent-burgundy)]">
                         Treatment: {link.relationshipType}
                       </div>
-                      <div className="text-[11px] text-[var(--ink-secondary)]">
+                      <div className="text-[12px] text-[var(--ink-secondary)]">
                         Ref: {link.paragraphOrExcerptRef}
                       </div>
-                      <div className="text-[10px] text-[var(--ink-muted)]">
+                      <div className="text-[12px] text-[var(--ink-muted)]">
                         Verification ID: {link.verificationRecordId} · Reviewer: {link.reviewerId}
                       </div>
                     </div>
@@ -760,10 +760,10 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)]">
                         {formatWorkflowText(upd.headline, language)}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[12px] font-semibold uppercase text-[var(--accent-burgundy)]">
                         Treatment: {upd.precedentTreatment} · Stage: {upd.editorialStage}
                       </div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">
+                      <div className="text-[12px] text-[var(--ink-muted)]">
                         Court: {upd.court} · Date: {upd.draftPreparedDate}
                       </div>
                     </div>

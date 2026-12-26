@@ -92,13 +92,13 @@ function AcademicStudyPhaseBlock({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
+              <span className="font-mono-legal text-[12px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
                 {phase.academicPhase} · CLPAV4 Phase {phaseNo} · Deep Study Companion
               </span>
-              <span className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
+              <span className="text-[12px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {phase.statusBadge}
               </span>
-              <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+              <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                 {phase.sections.length} sections (S01–S25) · {words.toLocaleString()} words ·{' '}
                 {phase.sourceModel}
               </span>
@@ -244,7 +244,7 @@ function AcademicStudyPhaseBlock({
                       className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--bg-canvas)]"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="font-mono-legal text-[11px] font-semibold text-[var(--accent-burgundy)] mt-0.5">
+                        <span className="font-mono-legal text-[12px] font-semibold text-[var(--accent-burgundy)] mt-0.5">
                           {sec.code}
                         </span>
                         <span className="text-sm font-medium text-[var(--ink-primary)]">{sec.title}</span>

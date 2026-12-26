@@ -363,7 +363,7 @@ export function VerificationAuditClient() {
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {rule.detail}
               </p>
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+              <p className="text-[12px] font-medium text-[var(--ink-muted)]">
                 Checks run: {rule.checkedCount} · Violations: {rule.violationCount}
               </p>
             </div>
@@ -506,11 +506,11 @@ export function VerificationAuditClient() {
                     <span className="text-xs font-bold text-[var(--ink-primary)] leading-snug">
                       {item.title}
                     </span>
-                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] shrink-0">
+                    <span className="text-[12px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] shrink-0">
                       {item.editorialStage}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-muted)]">
                     <span>{item.moduleLabel}</span>
                     <span>·</span>
                     <span>Status: {item.currentTreatment}</span>

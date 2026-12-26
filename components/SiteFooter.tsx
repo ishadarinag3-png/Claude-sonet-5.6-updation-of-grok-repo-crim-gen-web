@@ -96,7 +96,7 @@ export function SiteFooter() {
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-[var(--ink-muted)] mt-4">
+          <p className="text-[12px] text-[var(--ink-muted)] mt-4">
             Feedback &amp; Legal Correction Reports: Available inside authenticated learner sessions via the Chamber Notebook and Owner review queue (no unconfigured third-party contact details displayed).
           </p>
         </div>

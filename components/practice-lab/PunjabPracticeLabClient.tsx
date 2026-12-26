@@ -642,7 +642,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 <p className="text-[var(--ink-secondary)] leading-relaxed">
                   {activeStep.beginnerFour.whoHasFile}
                 </p>
-                <p className="font-mono-legal text-[11px] text-[var(--ink-muted)] pt-1">
+                <p className="font-mono-legal text-[12px] text-[var(--ink-muted)] pt-1">
                   In: {activeStep.incomingDocRevision} → Out: {activeStep.outgoingDocRevision}
                 </p>
               </div>
@@ -654,7 +654,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   {activeStep.beginnerFour.whatHappenedAndDisputed}
                 </p>
                 {activeStep.objectionNote && (
-                  <p className="text-[11px] text-[var(--accent-burgundy)] pt-1">
+                  <p className="text-[12px] text-[var(--accent-burgundy)] pt-1">
                     Objection: {activeStep.objectionNote}
                   </p>
                 )}
@@ -670,7 +670,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   href={activeStep.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--link-color)] hover:underline pt-1"
+                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--link-color)] hover:underline pt-1"
                 >
                   <span>Source: {activeStep.sourceRef}</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -683,7 +683,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 <p className="text-[var(--ink-secondary)] leading-relaxed">
                   {activeStep.beginnerFour.verificationClassification}
                 </p>
-                <p className="text-[11px] text-[var(--ink-muted)] pt-1">
+                <p className="text-[12px] text-[var(--ink-muted)] pt-1">
                   Register / Endorsement: {activeStep.registerOrEndorsement}
                 </p>
               </div>
@@ -778,7 +778,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   >
                     <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
                       <p className="text-xs font-semibold text-[var(--ink-primary)]">{lane.label}</p>
-                      <p lang="pa" className="font-gurmukhi text-[11px] text-[var(--link-color)]">
+                      <p lang="pa" className="font-gurmukhi text-[12px] text-[var(--link-color)]">
                         {lane.labelPa}
                       </p>
                     </div>
@@ -798,11 +798,11 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-mono-legal text-[11px] text-[var(--link-color)]">
+                              <span className="font-mono-legal text-[12px] text-[var(--link-color)]">
                                 {st.isAlternativeEnding ? 'Alt Path' : `Step ${st.order}`}
                               </span>
                               {isCurrent && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-[var(--accent-burgundy)] text-white">
+                                <span className="text-[12px] font-semibold px-1.5 py-0.5 bg-[var(--accent-burgundy)] text-white">
                                   CURRENT
                                 </span>
                               )}
@@ -810,7 +810,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                             <p className="font-semibold text-[var(--ink-primary)] leading-snug">
                               {language === 'pa' ? st.titlePa : st.titleEn}
                             </p>
-                            <p className="text-[11px] text-[var(--ink-muted)]">
+                            <p className="text-[12px] text-[var(--ink-muted)]">
                               Scrutiny: {st.scrutinyResult} · {st.verificationStatus}
                             </p>
                           </button>
@@ -868,7 +868,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   <span>Print Workflow Checklist</span>
                 </button>
               </div>
-              <p className="text-[11px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--ink-secondary)]">
+              <p className="text-[12px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--ink-secondary)]">
                 Export Gate: filingReady={String(exportReadiness.filingReady)} · {exportReadiness.disclaimer}
               </p>
               <ul className="divide-y divide-[var(--border-hairline)] text-xs">
@@ -880,7 +880,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                     <p className="text-[var(--ink-secondary)]">
                       Action: {st.availableCorrectiveActions.join(' · ')}
                     </p>
-                    <p className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                    <p className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                       Source: {st.sourceRef} · Status: {st.verificationStatus}
                     </p>
                   </li>
@@ -934,7 +934,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                       <span className="font-medium text-[var(--ink-primary)]">{act.summary}</span>
                       <span className="text-[var(--ink-muted)] ml-2">({act.actorRole})</span>
                     </div>
-                    <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                    <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                       {act.outcome}
                     </span>
                   </li>
@@ -973,14 +973,14 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                         : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-navy)]'
                     }`}
                   >
-                    <span className="font-mono-legal text-[10px] uppercase text-[var(--link-color)] block">
+                    <span className="font-mono-legal text-[12px] uppercase text-[var(--link-color)] block">
                       {tpl.familyKey}
                     </span>
                     <span className="font-semibold text-[var(--ink-primary)] block leading-snug">
                       {language === 'pa' ? tpl.titlePa : tpl.title}
                     </span>
                     <span
-                      className={`text-[10px] block ${
+                      className={`text-[12px] block ${
                         isPending ? 'text-[var(--accent-burgundy)]' : 'text-[var(--ink-muted)]'
                       }`}
                     >
@@ -1083,7 +1083,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                       <span>
                         <strong className="text-[var(--ink-primary)]">{att.code}:</strong>{' '}
                         {language === 'pa' ? att.labelPa : att.label}
-                        <span className="block text-[11px] text-[var(--ink-muted)]">
+                        <span className="block text-[12px] text-[var(--ink-muted)]">
                           {att.description}
                         </span>
                       </span>
@@ -1122,17 +1122,17 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   <button
                     type="button"
                     onClick={() => void handleTestRealFileRejection('harmless-test-substitute.pdf')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--border-hairline)] text-[11px] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--border-hairline)] text-[12px] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)]"
                   >
                     <Upload className="w-3 h-3" aria-hidden="true" />
                     <span>Verify Server Upload Block</span>
                   </button>
                 </div>
-                <p className="text-[11px] text-[var(--ink-muted)]">
+                <p className="text-[12px] text-[var(--ink-muted)]">
                   Do not upload real FIRs, client documents, or privileged records. Both UI and server API reject external uploads.
                 </p>
                 {uploadRejectionMsg && (
-                  <p role="alert" className="text-[11px] font-medium text-[var(--accent-burgundy)]">
+                  <p role="alert" className="text-[12px] font-medium text-[var(--accent-burgundy)]">
                     {uploadRejectionMsg}
                   </p>
                 )}
@@ -1252,11 +1252,11 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                               : `Objection Raised (${rev.validationIssues.length})`}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--ink-muted)]">
+                        <p className="text-[12px] text-[var(--ink-muted)]">
                           Attachments: {rev.attachedIds.length > 0 ? rev.attachedIds.join(', ') : 'None'}
                         </p>
                         {rev.objectionSummary && (
-                          <p className="text-[11px] text-[var(--accent-burgundy)]">
+                          <p className="text-[12px] text-[var(--accent-burgundy)]">
                             Preserved Defect: {rev.objectionSummary}
                           </p>
                         )}
@@ -1316,7 +1316,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
                 <div className="lg:col-span-7 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-4">
                   <div className="space-y-1">
-                    <p className="font-mono-legal text-[11px] text-[var(--link-color)]">
+                    <p className="font-mono-legal text-[12px] text-[var(--link-color)]">
                       Role: {selectedCourtroomEvent.activeRole} · {selectedCourtroomEvent.forum} ·{' '}
                       {selectedCourtroomEvent.scenarioRevision} / {selectedCourtroomEvent.rubricRevision}
                     </p>
@@ -1365,7 +1365,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                             <span className="font-medium text-[var(--ink-primary)] block">
                               {ch.label}
                             </span>
-                            <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                            <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                               {ch.statuteCue}
                             </span>
                           </div>
@@ -1496,7 +1496,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                         ? activeBranch.latestOrder.orderSummaryPa
                         : activeBranch.latestOrder.orderSummary}
                     </p>
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border-hairline)] text-[11px]">
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border-hairline)] text-[12px]">
                       <div>
                         <span className="text-[var(--ink-muted)] block">1. Order</span>
                         <span className="font-semibold text-[var(--ink-primary)]">Dictated</span>
@@ -1588,7 +1588,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                       <p className="font-medium text-[var(--ink-primary)]">
                         {language === 'pa' ? task.titlePa : task.title}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
+                      <p className="text-[12px] text-[var(--ink-muted)]">
                         Owner: {task.ownerRole} · Supporting Doc: {task.supportingDocRef}
                       </p>
                     </div>
@@ -1617,7 +1617,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
             </div>
 
             {/* Mandatory Educational & Non-Affiliation Notices for Printouts (P06.12–P06.13) */}
-            <footer className="p-4 border-t-2 border-[var(--border-ornamental)] bg-[var(--bg-canvas)] text-[11px] text-[var(--ink-muted)] space-y-1">
+            <footer className="p-4 border-t-2 border-[var(--border-ornamental)] bg-[var(--bg-canvas)] text-[12px] text-[var(--ink-muted)] space-y-1">
               <p>
                 <strong className="text-[var(--ink-primary)]">Educational Use Notice:</strong>{' '}
                 {CANONICAL_FICTIONAL_MATTER.disclaimers.educationalUse}
@@ -1729,7 +1729,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono-legal text-[11px] uppercase text-[var(--link-color)]">
+                      <span className="font-mono-legal text-[12px] uppercase text-[var(--link-color)]">
                         {fact.category} · {fact.factId}
                       </span>
                       <StatusIndicator
@@ -1758,7 +1758,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                         Withdrawal Reason: {fact.withdrawalReason}
                       </p>
                     )}
-                    <div className="pt-2 border-t border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] space-y-0.5">
+                    <div className="pt-2 border-t border-[var(--border-hairline)] text-[12px] text-[var(--ink-muted)] space-y-0.5">
                       <p>Issuing Body: {fact.issuingBody}</p>
                       <p>
                         Scope: {fact.scope} · Last Checked:{' '}

@@ -212,7 +212,7 @@ export function LocalityGovernancePanel({
               }`}
             >
               <p className="font-display text-sm">{loc.name}</p>
-              <p lang="pa" className={`font-gurmukhi text-[11px] mt-0.5 ${active ? 'text-white/85' : 'text-[var(--ink-muted)]'}`}>
+              <p lang="pa" className={`font-gurmukhi text-[12px] mt-0.5 ${active ? 'text-white/85' : 'text-[var(--ink-muted)]'}`}>
                 {loc.namePa}
               </p>
             </button>
@@ -235,7 +235,7 @@ export function LocalityGovernancePanel({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                  <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                     {fact.factId} · {fact.category} · Scope: {fact.scope}
                   </p>
                   <h3 className="font-display text-base font-semibold text-[var(--ink-primary)]">
@@ -244,7 +244,7 @@ export function LocalityGovernancePanel({
                   <p className="text-[var(--ink-secondary)] mt-1">{fact.detail}</p>
                 </div>
                 <span
-                  className={`px-2 py-1 text-[11px] font-mono-legal border ${
+                  className={`px-2 py-1 text-[12px] font-mono-legal border ${
                     isWithdrawn
                       ? 'border-[var(--accent-burgundy)] text-[var(--link-color)] font-semibold'
                       : 'border-[var(--border-hairline)] text-[var(--ink-muted)]'

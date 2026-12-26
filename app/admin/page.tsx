@@ -1089,7 +1089,7 @@ export default function OwnerAdminPage() {
                         <button
                           type="button"
                           onClick={() => void handleUpdateJudgmentStatus(j, 'published')}
-                          className="px-2 py-1 text-[11px] font-medium bg-[var(--accent-navy)] text-white"
+                          className="px-2 py-1 text-[12px] font-medium bg-[var(--accent-navy)] text-white"
                         >
                           Publish
                         </button>
@@ -1098,7 +1098,7 @@ export default function OwnerAdminPage() {
                         <button
                           type="button"
                           onClick={() => void handleUpdateJudgmentStatus(j, 'draft')}
-                          className="px-2 py-1 text-[11px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                          className="px-2 py-1 text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
                         >
                           Move to Draft
                         </button>
@@ -1107,7 +1107,7 @@ export default function OwnerAdminPage() {
                         <button
                           type="button"
                           onClick={() => void handleUpdateJudgmentStatus(j, 'archived')}
-                          className="px-2 py-1 text-[11px] font-medium border border-[var(--border-hairline)] text-[var(--ink-muted)]"
+                          className="px-2 py-1 text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--ink-muted)]"
                         >
                           Archive
                         </button>

@@ -189,7 +189,7 @@ export function ReadAloudButton({
           Read-aloud is unavailable in this browser (local speechSynthesis not supported). Please read the text on screen.
         </p>
       )}
-      <p aria-live="polite" className="text-[11px] text-[var(--ink-secondary)]" data-testid={testId + '-status'}>
+      <p aria-live="polite" className="text-[12px] text-[var(--ink-secondary)]" data-testid={testId + '-status'}>
         {status}
       </p>
     </div>

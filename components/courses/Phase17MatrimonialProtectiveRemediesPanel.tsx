@@ -298,7 +298,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {PHASE17_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
-              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">{rec.badge}</span>
+              <span className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">{rec.badge}</span>
               <p className="text-sm font-semibold text-[var(--ink-primary)]">{pick(rec.titleEn, rec.titlePa, rec.titleHi)}</p>
               <p className="text-[var(--ink-muted)]">{rec.localityEn} · {rec.forumEn}</p>
               <p className="text-[var(--ink-secondary)] leading-relaxed">{rec.descriptionEn}</p>
@@ -325,7 +325,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               )}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-legal opacity-90">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-mono-legal opacity-90">
                 <span>Stage 0{stage.stageNumber}</span>
                 <span>{stage.correspondenceCategory}</span>
               </div>
@@ -346,7 +346,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
               <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {activeStage.newLawProvision} ↔ {activeStage.oldLawProvision}
               </span>
-              <span className={'px-2 py-0.5 border text-[11px] font-semibold ' + corrBadge.tone} data-testid="phase17-stage-category">
+              <span className={'px-2 py-0.5 border text-[12px] font-semibold ' + corrBadge.tone} data-testid="phase17-stage-category">
                 {corrBadge.badge}
               </span>
               <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">
@@ -386,7 +386,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -449,14 +449,14 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                   <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
-                <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                   Treatment: {activeStage.precedentTreatmentStatus}
                 </span>
               </div>
               <p className="text-[var(--ink-secondary)]">
                 {activeStage.officialSourceLocator.actTitle} — {activeStage.officialSourceLocator.sectionLocator}
               </p>
-              <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+              <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                 Review status: {activeStage.statutoryReviewStatus}
               </p>
               <a
@@ -468,7 +468,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                 <span>Open Official Bare Act Locator</span>
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
-              <p className="text-[11px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
             </div>
           </div>
         </div>
@@ -546,13 +546,13 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.newLawProvision}</td>
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.oldLawProvision}</td>
                     <td className="py-2.5 pr-3">
-                      <span className={'inline-block px-2 py-0.5 border text-[11px] font-mono-legal ' + badge.tone}>
+                      <span className={'inline-block px-2 py-0.5 border text-[12px] font-mono-legal ' + badge.tone}>
                         {badge.badge}
                       </span>
                     </td>
                     <td className="py-2.5 text-[var(--ink-secondary)] leading-relaxed">
                       {pick(row.practicalDifferenceEn, row.practicalDifferencePa, row.practicalDifferenceHi)}
-                      <span className="block font-mono-legal text-[11px] text-[var(--ink-muted)]">{row.statutoryReviewStatus}</span>
+                      <span className="block font-mono-legal text-[12px] text-[var(--ink-muted)]">{row.statutoryReviewStatus}</span>
                     </td>
                   </tr>
                 );

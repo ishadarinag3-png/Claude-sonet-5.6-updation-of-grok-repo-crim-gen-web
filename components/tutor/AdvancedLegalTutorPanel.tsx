@@ -601,7 +601,7 @@ export function AdvancedLegalTutorPanel({
                       {formatAdvancedTutorText(item.title, language)}
                     </span>
                     <span
-                      className={`text-[11px] font-semibold px-1.5 py-0.5 border shrink-0 ${
+                      className={`text-[12px] font-semibold px-1.5 py-0.5 border shrink-0 ${
                         item.passed
                           ? 'bg-emerald-900/10 text-emerald-900 border-emerald-700/30'
                           : 'bg-amber-900/10 text-amber-900 border-amber-700/30'
@@ -640,7 +640,7 @@ export function AdvancedLegalTutorPanel({
                       : 'bg-[var(--bg-paper)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]'
                   }`}
                 >
-                  <div className="text-[11px] uppercase tracking-wide opacity-80">
+                  <div className="text-[12px] uppercase tracking-wide opacity-80">
                     {drill.courtForum.split('(')[0].trim()}
                   </div>
                   <div className="text-xs sm:text-sm font-semibold mt-0.5 break-words">
@@ -668,7 +668,7 @@ export function AdvancedLegalTutorPanel({
               {activeDrill.primaryStatutes.map((st) => (
                 <span
                   key={st}
-                  className="px-2 py-0.5 text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)]"
+                  className="px-2 py-0.5 text-[12px] font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)]"
                 >
                   {st}
                 </span>
@@ -779,7 +779,7 @@ export function AdvancedLegalTutorPanel({
                       ? 'Recommended Advocacy Track'
                       : 'Needs Statutory Refinement'}
                   </strong>
-                  <span className="text-[11px] font-semibold text-[var(--accent-burgundy)]">
+                  <span className="text-[12px] font-semibold text-[var(--accent-burgundy)]">
                     FILING-READY: FALSE
                   </span>
                 </div>
@@ -884,12 +884,12 @@ export function AdvancedLegalTutorPanel({
                     <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink-primary)] break-words">
                       {formatAdvancedTutorText(entry.term, language)}
                     </h3>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
+                    <p className="text-[12px] text-[var(--ink-muted)]">
                       Pronunciation: {entry.transliteration}
                     </p>
                   </div>
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-semibold border shrink-0 ${CORRESPONDENCE_STYLES[entry.statutoryCrossRef.correspondence]}`}
+                    className={`px-2 py-0.5 text-[12px] font-semibold border shrink-0 ${CORRESPONDENCE_STYLES[entry.statutoryCrossRef.correspondence]}`}
                   >
                     {formatAdvancedTutorText(
                       CORRESPONDENCE_BADGE_LABELS[entry.statutoryCrossRef.correspondence],
@@ -900,7 +900,7 @@ export function AdvancedLegalTutorPanel({
                 <p className="text-xs text-[var(--ink-primary)] leading-relaxed break-words">
                   {formatAdvancedTutorText(entry.definition, language)}
                 </p>
-                <div className="text-[11px] text-[var(--ink-muted)] flex flex-wrap gap-2">
+                <div className="text-[12px] text-[var(--ink-muted)] flex flex-wrap gap-2">
                   <span>
                     <strong>Legacy:</strong> {entry.statutoryCrossRef.legacyRef}
                   </span>
@@ -995,7 +995,7 @@ export function AdvancedLegalTutorPanel({
               <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Printable Study Sheet (FILING-READY: FALSE)
             </h3>
-            <pre tabIndex={0} className="p-3 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
+            <pre tabIndex={0} className="p-3 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[12px] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
               {printableSummary}
             </pre>
             <div className="flex flex-wrap gap-2">

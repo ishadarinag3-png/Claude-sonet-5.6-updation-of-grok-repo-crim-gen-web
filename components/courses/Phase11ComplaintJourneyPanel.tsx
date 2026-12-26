@@ -359,7 +359,7 @@ export function Phase11ComplaintJourneyPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-legal opacity-90">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-mono-legal opacity-90">
                 <span>Stage 0{stage.stageNumber}</span>
                 <span>{stage.bnssProvision}</span>
               </div>
@@ -380,7 +380,7 @@ export function Phase11ComplaintJourneyPanel() {
               <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {activeStage.bnssProvision} ↔ {activeStage.crpcProvision}
               </span>
-              <span className={`px-2 py-0.5 border text-[11px] font-semibold ${corrBadge.tone}`}>
+              <span className={`px-2 py-0.5 border text-[12px] font-semibold ${corrBadge.tone}`}>
                 {corrBadge.badge}
               </span>
             </div>
@@ -423,7 +423,7 @@ export function Phase11ComplaintJourneyPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -480,7 +480,7 @@ export function Phase11ComplaintJourneyPanel() {
                   <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
-                <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                   Treatment: {activeStage.precedentTreatmentStatus}
                 </span>
               </div>
@@ -497,7 +497,7 @@ export function Phase11ComplaintJourneyPanel() {
                 <span>Open Official Bare Act Locator</span>
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
-              <p className="text-[11px] text-[var(--ink-muted)]">
+              <p className="text-[12px] text-[var(--ink-muted)]">
                 {activeStage.officialSourceLocator.note}
               </p>
             </div>
@@ -547,7 +547,7 @@ export function Phase11ComplaintJourneyPanel() {
                       {row.crpcOrIpcProvision}
                     </td>
                     <td className="py-2.5 pr-3">
-                      <span className={`inline-block px-2 py-0.5 border text-[11px] font-mono-legal ${badge.tone}`}>
+                      <span className={`inline-block px-2 py-0.5 border text-[12px] font-mono-legal ${badge.tone}`}>
                         {badge.badge}
                       </span>
                     </td>

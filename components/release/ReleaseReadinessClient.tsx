@@ -269,7 +269,7 @@ export function ReleaseReadinessClient() {
                     </h3>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold uppercase ${
                       isHold
                         ? 'bg-amber-800 text-white'
                         : 'bg-emerald-800 text-white'
@@ -346,7 +346,7 @@ export function ReleaseReadinessClient() {
                   <div className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-burgundy)]">
                     {formatReleaseText(route.title, language)}
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">
+                  <div className="text-[12px] text-[var(--text-secondary)]">
                     {route.groupTitle} · {route.phaseLabel} · {route.href}
                   </div>
                 </div>
@@ -371,7 +371,7 @@ export function ReleaseReadinessClient() {
                   className="flex items-center justify-between rounded-lg border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                 >
                   <span>{col}</span>
-                  <span className="text-[10px] font-bold text-emerald-800">ENFORCED</span>
+                  <span className="text-[12px] font-bold text-emerald-800">ENFORCED</span>
                 </li>
               ))}
             </ul>
@@ -498,7 +498,7 @@ export function ReleaseReadinessClient() {
 
             {dossier && (
               <div data-testid="compiled-staging-dossier" className="space-y-2">
-                <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                <div className="flex flex-wrap gap-2 text-[12px] font-bold">
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-950">
                     FILING-READY: FALSE
                   </span>
@@ -506,7 +506,7 @@ export function ReleaseReadinessClient() {
                     READY-FOR-PRODUCTION-DEPLOY: FALSE
                   </span>
                 </div>
-                <pre tabIndex={0} className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                <pre tabIndex={0} className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] leading-relaxed text-[var(--text-primary)]">
                   {dossier.printableText}
                 </pre>
               </div>

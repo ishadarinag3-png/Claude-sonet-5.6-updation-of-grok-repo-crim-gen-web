@@ -60,7 +60,7 @@ export function LadyJusticeArtwork() {
             <p className="font-display text-sm sm:text-base font-medium leading-tight">
               Lady Justice · Roman Jurisprudential Emblem
             </p>
-            <p className="text-[11px] text-[#EFE0C9] mt-0.5">
+            <p className="text-[12px] text-[#EFE0C9] mt-0.5">
               Original Academy Artwork (CLPA-ART-001) · Developed by Shergill
             </p>
           </div>

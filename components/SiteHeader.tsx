@@ -84,7 +84,7 @@ export function SiteHeader() {
           >
             <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{strings.nav.search}</span>
-            <kbd className="hidden xl:inline font-mono-legal text-[10px] text-[var(--ink-muted)] px-1 border border-[var(--border-hairline)]">
+            <kbd className="hidden xl:inline font-mono-legal text-[12px] text-[var(--ink-muted)] px-1 border border-[var(--border-hairline)]">
               Ctrl K
             </kbd>
           </button>

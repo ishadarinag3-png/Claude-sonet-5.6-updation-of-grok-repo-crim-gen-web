@@ -20,7 +20,7 @@ export function Phase18PracticeSupplement() {
             ਮੋਟਰ ਹਾਦਸਾ ਅਭਿਆਸ ਗਾਈਡ — ਵਾਧੂ ਅਧਿਐਨ ਨੁਕਤੇ
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[11px] font-semibold text-[var(--link-color)]">
+        <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[12px] font-semibold text-[var(--link-color)]">
           {PHASE18_PRACTICE_SUPPLEMENT_STATUS}
           <span lang="pa" className="font-gurmukhi font-normal">· {PHASE18_PRACTICE_SUPPLEMENT_STATUS_PA}</span>
         </span>

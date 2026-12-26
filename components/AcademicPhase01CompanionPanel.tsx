@@ -72,13 +72,13 @@ export function AcademicPhase01CompanionPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
+              <span className="font-mono-legal text-[12px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
                 {AC01_PHASE_META.academicPhase} · Deep Study Companion
               </span>
-              <span className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
+              <span className="text-[12px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {AC01_PHASE_META.statusBadge}
               </span>
-              <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+              <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                 {AC01_PHASE_META.sourcePages} pp · {stats.loadedChapterCount}/
                 {stats.trackerCount} chapters loaded ·{' '}
                 {stats.totalWords.toLocaleString()} words
@@ -167,7 +167,7 @@ export function AcademicPhase01CompanionPanel({
                       }}
                       className={btnClass}
                     >
-                      <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)] mr-1.5">
+                      <span className="font-mono-legal text-[12px] text-[var(--accent-burgundy)] mr-1.5">
                         {ch.proposedChapterId}
                       </span>
                       <span>
@@ -227,7 +227,7 @@ export function AcademicPhase01CompanionPanel({
                           {item.isFlagship ? ' · Flagship' : ''}
                         </span>
                         {item.loadedInCompanion ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--status-success-fg)] font-medium">
+                          <span className="inline-flex items-center gap-1 text-[12px] text-[var(--status-success-fg)] font-medium">
                             <CheckCircle2
                               className="w-3 h-3"
                               aria-hidden="true"
@@ -235,7 +235,7 @@ export function AcademicPhase01CompanionPanel({
                             Loaded
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+                          <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
                             <Clock className="w-3 h-3" aria-hidden="true" />
                             {item.status}
                           </span>
@@ -246,11 +246,11 @@ export function AcademicPhase01CompanionPanel({
                       </p>
                       <p
                         lang="pa"
-                        className="font-gurmukhi text-[11px] text-[var(--ink-secondary)]"
+                        className="font-gurmukhi text-[12px] text-[var(--ink-secondary)]"
                       >
                         {item.titlePa}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
+                      <p className="text-[12px] text-[var(--ink-muted)]">
                         Pa: {item.punjabiStatus} · En: {item.englishStatus}
                       </p>
                     </div>
@@ -314,7 +314,7 @@ export function AcademicPhase01CompanionPanel({
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {activeChapter.practicalLesson.summary}
               </p>
-              <p className="text-[11px] text-[var(--ink-muted)]">
+              <p className="text-[12px] text-[var(--ink-muted)]">
                 {activeChapter.englishCoverageNote}
               </p>
             </div>
@@ -350,10 +350,10 @@ export function AcademicPhase01CompanionPanel({
                     <p className="font-semibold text-[var(--ink-primary)]">
                       Stage Codes &amp; Directories
                     </p>
-                    <p className="font-mono-legal text-[11px] text-[var(--ink-secondary)]">
+                    <p className="font-mono-legal text-[12px] text-[var(--ink-secondary)]">
                       {activeChapter.stageCodes.join(', ')}
                     </p>
-                    <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                    <p className="text-[12px] text-[var(--ink-muted)] mt-1">
                       Directories:{' '}
                       {activeChapter.relatedDirectorySlugs.join(', ')}
                     </p>
@@ -403,8 +403,8 @@ export function AcademicPhase01CompanionPanel({
                       }}
                       className={
                         openSections[sec.code]
-                          ? 'font-mono-legal text-[11px] px-2 py-0.5 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] font-semibold'
-                          : 'font-mono-legal text-[11px] px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          ? 'font-mono-legal text-[12px] px-2 py-0.5 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] font-semibold'
+                          : 'font-mono-legal text-[12px] px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                       }
                     >
                       {sec.code}

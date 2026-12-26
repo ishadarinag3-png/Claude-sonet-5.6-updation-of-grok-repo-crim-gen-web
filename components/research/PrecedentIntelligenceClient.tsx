@@ -235,17 +235,17 @@ export function PrecedentIntelligenceClient() {
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={
-              'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold border ' +
+              'inline-flex items-center px-2 py-0.5 text-[12px] font-semibold border ' +
               getStatusBadgeStyles(link.relationshipType)
             }
           >
             {formatPrecedentLocalizedText(RELATIONSHIP_TYPE_LABELS[link.relationshipType], language)}
           </span>
-          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
+          <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
             Stage: {link.editorialStage}
           </span>
           {link.syntheticDemoRelationship && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
               <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
               SYNTHETIC DEMO — NOT A REAL JUDGMENT
             </span>
@@ -283,7 +283,7 @@ export function PrecedentIntelligenceClient() {
             )}
             {isExpanded ? copy.hideEvidence : copy.expandEvidence}
           </button>
-          <span className="text-[11px] font-mono text-[var(--ink-muted)] break-all">
+          <span className="text-[12px] font-mono text-[var(--ink-muted)] break-all">
             ID: {link.verificationRecordId}
           </span>
         </div>
@@ -481,7 +481,7 @@ export function PrecedentIntelligenceClient() {
       {selectedChain && (
         <section className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">Stage: {selectedChain.editorialStage}</span>
+            <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">Stage: {selectedChain.editorialStage}</span>
             <span
               className={
                 'inline-flex items-center px-2.5 py-0.5 text-xs font-semibold border ' +
@@ -495,7 +495,7 @@ export function PrecedentIntelligenceClient() {
               )}
             </span>
             {selectedChain.syntheticDemoRecord && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
                 <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
                 SYNTHETIC DEMO — NOT A REAL JUDGMENT
               </span>

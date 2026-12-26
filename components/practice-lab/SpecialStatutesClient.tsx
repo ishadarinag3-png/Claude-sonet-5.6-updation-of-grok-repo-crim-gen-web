@@ -197,7 +197,7 @@ export function SpecialStatutesClient() {
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-ornamental)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono-legal">
+                <div className="flex items-center justify-between gap-2 text-[12px] font-mono-legal">
                   <span className="text-[var(--link-color)]">
                     #{String(ws.subjectNumber).padStart(2, '0')} · {ws.territorialScope === 'Punjab State Act / Rules' ? 'Punjab State' : 'Central Act'}
                   </span>
@@ -291,7 +291,7 @@ export function SpecialStatutesClient() {
                 <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
                   Practitioner Lesson Body — Ten Commissioning Fields
                 </h3>
-                <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[11px] font-semibold text-[var(--link-color)]">
+                <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[12px] font-semibold text-[var(--link-color)]">
                   <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Draft — Legal Verification Pending</span>
                   <span lang="pa" className="font-gurmukhi font-normal">
@@ -434,17 +434,17 @@ export function SpecialStatutesClient() {
                           {SPECIAL_STATUTE_REVIEW_FIELD_LABELS[fieldKey]}
                         </p>
                         {task.status === 'fixture-verified' ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Title Checked</span>
                           </span>
                         ) : task.status === 'invalidated-source-changed' ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--link-color)] shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--link-color)] shrink-0">
                             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Invalidated</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)] shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)] shrink-0">
                             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Pending Legal Review</span>
                           </span>
@@ -453,7 +453,7 @@ export function SpecialStatutesClient() {
 
                       <p className="text-[var(--ink-secondary)] leading-relaxed">{task.note}</p>
 
-                      <div className="pt-1.5 border-t border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] space-y-0.5">
+                      <div className="pt-1.5 border-t border-[var(--border-hairline)] text-[12px] text-[var(--ink-muted)] space-y-0.5">
                         <p>Reviewer slot: {task.requestedReviewer}</p>
                         <p>
                           Assignment: <strong>Unassigned (Not Contacted)</strong> · Source:{' '}

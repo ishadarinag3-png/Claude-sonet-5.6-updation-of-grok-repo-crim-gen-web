@@ -654,7 +654,7 @@ export function LessonAuthoringPanel({
               <li key={row.id} className="py-3.5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                    <p className="text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                       {row.status.toUpperCase()} · {row.id}
                     </p>
                     <p className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -689,7 +689,7 @@ export function LessonAuthoringPanel({
                   <button
                     type="button"
                     onClick={() => void handleToggleStatus(row)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-navy)] hover:text-[var(--ink-primary)]"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-navy)] hover:text-[var(--ink-primary)]"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>

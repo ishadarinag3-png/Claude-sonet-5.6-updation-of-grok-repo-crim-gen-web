@@ -316,7 +316,7 @@ export function Phase15TrialAdvocacyPanel() {
         className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3"
         data-testid="phase15-synthetic-record"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal">
           <span className="px-2 py-0.5 border border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)] font-semibold">
             {PHASE15_SYNTHETIC_TRIAL_RECORD.badge}
           </span>
@@ -368,7 +368,7 @@ export function Phase15TrialAdvocacyPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               )}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-legal opacity-90">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-mono-legal opacity-90">
                 <span>Stage {stageLabel(stage.stageNumber)}</span>
                 <span>{stage.legalReviewRequired ? 'LEGAL REVIEW PENDING' : 'DRAFT'}</span>
               </div>
@@ -389,7 +389,7 @@ export function Phase15TrialAdvocacyPanel() {
               <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {activeStage.newLawProvision} ↔ {activeStage.oldLawProvision}
               </span>
-              <span className={'px-2 py-0.5 border text-[11px] font-semibold ' + corrBadge.tone} data-testid="phase15-stage-category">
+              <span className={'px-2 py-0.5 border text-[12px] font-semibold ' + corrBadge.tone} data-testid="phase15-stage-category">
                 {corrBadge.badge}
               </span>
             </div>
@@ -437,7 +437,7 @@ export function Phase15TrialAdvocacyPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -481,7 +481,7 @@ export function Phase15TrialAdvocacyPanel() {
                   );
                 })}
               </ul>
-              <p className="text-[11px] text-[var(--ink-muted)]">Checklist ticks stay in memory only and are cleared on reload.</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">Checklist ticks stay in memory only and are cleared on reload.</p>
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
@@ -490,7 +490,7 @@ export function Phase15TrialAdvocacyPanel() {
                   <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
-                <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                   Treatment: {activeStage.precedentTreatmentStatus}
                 </span>
               </div>
@@ -506,7 +506,7 @@ export function Phase15TrialAdvocacyPanel() {
                 <span>Open Official Bare Act Locator</span>
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
-              <p className="text-[11px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
             </div>
           </div>
         </div>
@@ -639,13 +639,13 @@ export function Phase15TrialAdvocacyPanel() {
                     <td className="py-2.5 pr-3 font-medium text-[var(--ink-primary)]">
                       {row.topic}
                       {row.legalReviewRequired && (
-                        <span className="block text-[10px] font-mono-legal text-[var(--status-warning-fg)]">LEGAL REVIEW PENDING</span>
+                        <span className="block text-[12px] font-mono-legal text-[var(--status-warning-fg)]">LEGAL REVIEW PENDING</span>
                       )}
                     </td>
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.newLawProvision}</td>
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.oldLawProvision}</td>
                     <td className="py-2.5 pr-3">
-                      <span className={'inline-block px-2 py-0.5 border text-[11px] font-mono-legal ' + badge.tone}>
+                      <span className={'inline-block px-2 py-0.5 border text-[12px] font-mono-legal ' + badge.tone}>
                         {badge.badge}
                       </span>
                     </td>
@@ -803,7 +803,7 @@ export function Phase15TrialAdvocacyPanel() {
                         Stage {stageLabel(s.stageNumber)}: {s.titleEn} ({s.newLawProvision} ↔ {s.oldLawProvision} · {s.correspondenceCategory})
                       </strong>
                       {s.legalReviewRequired && (
-                        <span className="block text-[10px] font-mono-legal text-[var(--status-warning-fg)]">LEGAL REVIEW PENDING</span>
+                        <span className="block text-[12px] font-mono-legal text-[var(--status-warning-fg)]">LEGAL REVIEW PENDING</span>
                       )}
                       <span lang="pa" className="block font-gurmukhi text-[var(--link-color)]">{s.titlePa}</span>
                       <span lang="hi" className="block text-[var(--ink-secondary)]">{s.titleHi}</span>

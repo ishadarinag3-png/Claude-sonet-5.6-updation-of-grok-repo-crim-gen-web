@@ -100,11 +100,11 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
                 className="py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
-                  <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                  <p className="text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                     {ev.action.toUpperCase()} · {ev.entityType} / {ev.entityId}
                   </p>
                   <p className="text-sm text-[var(--ink-primary)]">{ev.summary}</p>
-                  <p className="text-[11px] text-[var(--ink-muted)]">
+                  <p className="text-[12px] text-[var(--ink-muted)]">
                     Actor: {ev.actorEmail}
                   </p>
                   {ev.sourceUrl && (
@@ -112,14 +112,14 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
                       href={ev.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-[var(--link-color)] hover:underline break-all"
+                      className="inline-flex items-center gap-1 text-[12px] text-[var(--link-color)] hover:underline break-all"
                     >
                       <span>{ev.sourceUrl}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                     </a>
                   )}
                 </div>
-                <span className="text-[11px] font-mono-legal text-[var(--ink-muted)] shrink-0">
+                <span className="text-[12px] font-mono-legal text-[var(--ink-muted)] shrink-0">
                   {ev.createdAtLabel}
                 </span>
               </div>

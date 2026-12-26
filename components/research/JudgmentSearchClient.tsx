@@ -349,7 +349,7 @@ export function JudgmentSearchClient() {
             const linkedMappings = getLinkedJudgmentStatutoryMappings(record);
             const v = record.fourPartVerification;
             const treatmentClass =
-              'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold border ' +
+              'inline-flex items-center px-2 py-0.5 text-[12px] font-semibold border ' +
               getTreatmentStyles(record.precedentTreatment);
 
             return (
@@ -358,20 +358,20 @@ export function JudgmentSearchClient() {
                 className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 sm:p-5 space-y-3.5 min-w-0"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
+                  <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
                     Stage: {record.editorialStage}
                   </span>
                   <span className={treatmentClass}>
                     {formatJudgmentLocalizedText(TREATMENT_BADGE_LABELS[record.precedentTreatment], language)}
                   </span>
                   {record.syntheticDemoRecord && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide border border-amber-700/50 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
                       <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
                       SYNTHETIC DEMO — NOT A REAL JUDGMENT
                     </span>
                   )}
                   {record.redactedOrConfidential && (
-                    <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold border border-rose-700/40 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+                    <span className="inline-flex items-center px-2 py-0.5 text-[12px] font-semibold border border-rose-700/40 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
                       Redacted / Statutory Confidentiality
                     </span>
                   )}
@@ -427,7 +427,7 @@ export function JudgmentSearchClient() {
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border-ornamental)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)]"
                           >
                             <span>{legacyText} ↔ {newText}</span>
-                            <span className="text-[10px] uppercase opacity-75">({m.correspondence})</span>
+                            <span className="text-[12px] uppercase opacity-75">({m.correspondence})</span>
                           </Link>
                         );
                       })}

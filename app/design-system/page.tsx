@@ -69,7 +69,7 @@ export default function DesignSystemShowcasePage() {
                     </span>
                   </div>
                   <p className="text-xs text-[var(--ink-secondary)]">{swatch.role}</p>
-                  <p className="text-[11px] text-[var(--ink-muted)]">{swatch.contrastNote}</p>
+                  <p className="text-[12px] text-[var(--ink-muted)]">{swatch.contrastNote}</p>
                 </div>
               </div>
             ))}

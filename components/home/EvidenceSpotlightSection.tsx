@@ -52,7 +52,7 @@ export function EvidenceSpotlightSection() {
                   <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors">
                     {topic.title}
                   </h3>
-                  <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                  <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                     {topic.statuteAxis}
                   </p>
                   <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">

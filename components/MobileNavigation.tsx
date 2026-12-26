@@ -100,11 +100,11 @@ export function MobileNavigation() {
                     <div className="px-1 pt-1">
                       <h3
                         id={headingId}
-                        className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]"
+                        className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]"
                       >
                         {group.title}
                       </h3>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
+                      <p className="text-[12px] text-[var(--ink-muted)]">
                         {group.description}
                       </p>
                     </div>
@@ -171,7 +171,7 @@ export function MobileNavigation() {
           <Link
             href="/"
             aria-current={pathname === '/' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               pathname === '/'
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -187,7 +187,7 @@ export function MobileNavigation() {
             onClick={() => setExploreSheetOpen(!exploreSheetOpen)}
             aria-expanded={exploreSheetOpen}
             aria-label="Toggle explore academy navigation drawer"
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               exploreSheetOpen
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -202,7 +202,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
             aria-label="Open global academy search"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
+            className="flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate max-w-full px-0.5">{strings.nav.search}</span>
@@ -211,7 +211,7 @@ export function MobileNavigation() {
           <Link
             href="/notebook"
             aria-current={pathname.startsWith('/notebook') ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium border-t-2 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
               pathname.startsWith('/notebook')
                 ? 'border-[var(--accent-burgundy)] text-[var(--link-color)]'
                 : 'border-transparent text-[var(--ink-muted)]'
@@ -223,7 +223,7 @@ export function MobileNavigation() {
 
           <Link
             href="/#continue-learning"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
+            className="flex flex-col items-center justify-center gap-0.5 text-[12px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate max-w-full px-0.5">Learning</span>

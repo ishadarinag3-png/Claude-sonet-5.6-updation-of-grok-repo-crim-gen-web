@@ -147,7 +147,7 @@ export function JudgmentsHomeSection() {
                 </div>
 
                 <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
-                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
                     <div>
                       <dt className="text-[var(--ink-muted)]">Judgment Date</dt>
                       <dd className="font-mono-legal text-[var(--ink-primary)]">Per Official Order</dd>

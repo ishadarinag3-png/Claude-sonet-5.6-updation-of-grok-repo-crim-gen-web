@@ -120,7 +120,7 @@ export function PracticeDirectoriesSection() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
+                  <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[12px] text-[var(--ink-muted)]">
                     <span className="truncate">{dir.targetPhase}</span>
                     <ArrowRight
                       className="w-3.5 h-3.5 text-[var(--link-color)] shrink-0"

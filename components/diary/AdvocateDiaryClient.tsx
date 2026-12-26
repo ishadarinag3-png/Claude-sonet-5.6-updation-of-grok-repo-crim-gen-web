@@ -285,7 +285,7 @@ export function AdvocateDiaryClient() {
                 {copy.syntheticBadge}
               </p>
               <p className="text-[var(--ink-secondary)]">{copy.privacyBanner}</p>
-              <p className="text-[11px] text-[var(--ink-muted)]">
+              <p className="text-[12px] text-[var(--ink-muted)]">
                 Enforcement active: unencryptedClientNotesAllowed={String(storagePolicy.unencryptedClientNotesAllowed)} ·
                 caseFileNotesAllowed={String(storagePolicy.caseFileNotesAllowed)} ·
                 memoryOnlyPracticeSession={String(storagePolicy.memoryOnlyPracticeSession)}.
@@ -563,7 +563,7 @@ export function AdvocateDiaryClient() {
                           : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent-navy)]/60'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 text-[12px]">
                         <span className="font-mono text-[var(--ink-muted)] truncate">
                           {matter.caseRefPlaceholder}
                         </span>
@@ -598,7 +598,7 @@ export function AdvocateDiaryClient() {
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-burgundy)] border border-[var(--border-subtle)]">
+                    <span className="inline-block text-[12px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-burgundy)] border border-[var(--border-subtle)]">
                       {copy.syntheticBadge}
                     </span>
                     <h2 className="mt-1.5 font-serif text-xl font-bold text-[var(--ink-primary)]">
@@ -609,7 +609,7 @@ export function AdvocateDiaryClient() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Next Date</p>
+                    <p className="text-[12px] uppercase tracking-wider text-[var(--ink-muted)]">Next Date</p>
                     <p className="font-serif text-lg font-bold text-[var(--accent-navy)]">
                       {selectedMatter.nextHearingDate}
                     </p>
@@ -814,7 +814,7 @@ export function AdvocateDiaryClient() {
                         >
                           {task.title}
                         </p>
-                        <p className="text-[11px] text-[var(--ink-muted)]">
+                        <p className="text-[12px] text-[var(--ink-muted)]">
                           Due: {task.dueDate} · Category: {task.category.replace('_', ' ')}
                         </p>
                       </div>

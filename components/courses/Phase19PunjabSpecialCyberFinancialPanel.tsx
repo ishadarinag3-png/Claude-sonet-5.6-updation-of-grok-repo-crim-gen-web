@@ -279,7 +279,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {PHASE19_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
-              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">{rec.badge}</span>
+              <span className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">{rec.badge}</span>
               <p className="text-sm font-semibold text-[var(--ink-primary)]">{pick(rec.titleEn, rec.titlePa)}</p>
               <p className="text-[var(--ink-muted)]">{rec.localityEn} · {rec.forumEn}</p>
               <p className="text-[var(--ink-secondary)] leading-relaxed">{rec.descriptionEn}</p>
@@ -305,14 +305,14 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--ink-muted)]">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-mono-legal text-[var(--ink-muted)]">
                 <span>STAGE {stage.stageNumber}</span>
                 <span>{stage.correspondenceCategory}</span>
               </div>
               <p className="mt-1 text-sm font-semibold text-[var(--ink-primary)] leading-snug">
                 {pick(stage.titleEn, stage.titlePa)}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
+              <p className="mt-1 text-[12px] text-[var(--ink-secondary)]">
                 {pick(TRACK_LABELS[stage.track].en, TRACK_LABELS[stage.track].pa)}
               </p>
             </button>
@@ -343,11 +343,11 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">NEW LAW / CURRENT PROVISION</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">NEW LAW / CURRENT PROVISION</p>
             <p className="font-semibold text-[var(--ink-primary)]">{activeStage.newLawProvision}</p>
           </div>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">OLD LAW / CORRESPONDING PROVISION</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">OLD LAW / CORRESPONDING PROVISION</p>
             <p className="font-semibold text-[var(--ink-primary)]">{activeStage.oldLawProvision}</p>
           </div>
         </div>
@@ -398,7 +398,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
               <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               {pick(activeStage.syntheticFileExcerpt.documentTitleEn, activeStage.syntheticFileExcerpt.documentTitlePa)}
             </h4>
-            <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+            <p className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">
               {activeStage.syntheticFileExcerpt.syntheticMarker}
             </p>
             <p className="text-xs text-[var(--ink-muted)]">
@@ -407,7 +407,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
             <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
               {pick(activeStage.syntheticFileExcerpt.excerptEn, activeStage.syntheticFileExcerpt.excerptPa)}
             </p>
-            <div className="pt-2 border-t border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-[var(--border-hairline)] text-[12px] text-[var(--ink-muted)] flex items-center justify-between gap-2">
               <span>{activeStage.officialSourceLocator.actTitle} · {activeStage.officialSourceLocator.sectionLocator}</span>
               <a
                 href={activeStage.officialSourceLocator.officialSourceUrl}
@@ -448,23 +448,23 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">FORUM</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">FORUM</p>
             <p className="mt-1 text-[var(--ink-primary)]">{activeTrack.forumEn}</p>
           </div>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">LEGAL FOCUS</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">LEGAL FOCUS</p>
             <p className="mt-1 text-[var(--ink-primary)]">{activeTrack.legalFocusEn}</p>
           </div>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">PRIMARY RECORDS</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">PRIMARY RECORDS</p>
             <p className="mt-1 text-[var(--ink-primary)]">{activeTrack.primaryRecordsEn}</p>
           </div>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 md:col-span-2">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">REMEDY</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">REMEDY</p>
             <p className="mt-1 text-[var(--ink-primary)]">{activeTrack.remedyEn}</p>
           </div>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-            <p className="font-mono-legal text-[11px] text-[var(--ink-muted)]">APPEAL / REVISION ROUTE</p>
+            <p className="font-mono-legal text-[12px] text-[var(--ink-muted)]">APPEAL / REVISION ROUTE</p>
             <p className="mt-1 text-[var(--ink-primary)]">{activeTrack.appealRouteEn}</p>
           </div>
         </div>
@@ -480,7 +480,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
             <div key={row.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-[var(--ink-primary)]">{row.topic}</p>
-                <span className={`px-2 py-0.5 font-mono-legal text-[10px] border ${CORRESPONDENCE_LABELS[row.correspondenceCategory].tone}`}>
+                <span className={`px-2 py-0.5 font-mono-legal text-[12px] border ${CORRESPONDENCE_LABELS[row.correspondenceCategory].tone}`}>
                   {row.correspondenceCategory}
                 </span>
               </div>
@@ -588,14 +588,14 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
             {briefError && <p className="text-[var(--status-danger-fg)]">{briefError}</p>}
             {compiledBrief && (
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">
                   COMPILED BRIEF · FILING-READY: {String(compiledBrief.filingReady).toUpperCase()} · {compiledBrief.stagesIncluded.length} STAGES
                 </p>
                 <p className="text-[var(--ink-secondary)]">Synthetic Records: {compiledBrief.syntheticRecordIds.join(', ')}</p>
               </div>
             )}
             {selfTestRows && (
-              <ul className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1 font-mono-legal text-[11px]">
+              <ul className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1 font-mono-legal text-[12px]">
                 {selfTestRows.map((row) => (
                   <li key={row.label} className={row.passed ? 'text-[var(--status-success-fg)]' : 'text-[var(--status-danger-fg)]'}>
                     [{row.passed ? 'PASS' : 'FAIL'} · HTTP {row.status}] {row.label}

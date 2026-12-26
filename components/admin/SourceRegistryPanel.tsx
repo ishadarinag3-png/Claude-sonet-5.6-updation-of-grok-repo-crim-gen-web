@@ -410,7 +410,7 @@ export function SourceRegistryPanel({
             {sources.map((src) => (
               <div key={src.sourceId} className="py-3 flex items-start justify-between gap-3 text-xs">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                  <p className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">
                     {src.sourceClass === 'primary_official' ? 'PRIMARY OFFICIAL' : 'DISCOVERY INDEX'} · {src.status.toUpperCase()} · {src.healthStatus}
                   </p>
                   <p className="font-semibold text-[var(--ink-primary)]">{src.issuer}</p>

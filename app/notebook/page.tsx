@@ -509,7 +509,7 @@ export default function NotebookPage() {
                 >
                   <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-2">
                     <div className="space-y-1">
-                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                      <p className="text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                         {CONTENT_CLASSIFICATION_LABELS[card.contentClassification]} · Locator: {card.passageLocator} · Version {card.sourceVersion} · Accessed {card.accessDate}
                       </p>
                       <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
@@ -549,7 +549,7 @@ export default function NotebookPage() {
                   )}
 
                   <div className="p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-sm">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-1">
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-1">
                       Judicial Proposition (Verified Source Text)
                     </p>
                     <p className="text-[var(--ink-primary)]">{card.proposition}</p>

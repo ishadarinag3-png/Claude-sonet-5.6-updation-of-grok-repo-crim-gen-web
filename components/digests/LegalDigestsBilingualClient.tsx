@@ -438,7 +438,7 @@ export function LegalDigestsBilingualClient() {
                   key={item.id}
                   className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5 min-w-0"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide">
                     <span className="px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]">
                       {compiledDigest.syntheticDemoBadge}
                     </span>
@@ -460,7 +460,7 @@ export function LegalDigestsBilingualClient() {
                       <Link
                         key={mapId}
                         href="/law-comparison"
-                        className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
+                        className="text-[12px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
                       >
                         Statute: {mapId}
                       </Link>
@@ -585,10 +585,10 @@ export function LegalDigestsBilingualClient() {
                 className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 min-w-0"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+                  <span className="text-[12px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
                     {formatDigestBilingualText(LEXICON_CATEGORY_LABELS[entry.category], viewLanguage)}
                   </span>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-ornamental)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)]">
+                  <span className="text-[12px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-ornamental)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)]">
                     {entry.editorialStage} · {entry.verificationStatus}
                   </span>
                 </div>
@@ -628,7 +628,7 @@ export function LegalDigestsBilingualClient() {
                       <Link
                         key={mapping.id}
                         href="/law-comparison"
-                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
+                        className="inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
                       >
                         <Scale className="w-3 h-3 shrink-0" aria-hidden="true" />
                         <span>

@@ -303,10 +303,10 @@ export function LawComparisonClient() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 text-[11px] font-mono-legal font-semibold uppercase bg-[var(--accent-navy)] text-white">
+                    <span className="px-2 py-0.5 text-[12px] font-mono-legal font-semibold uppercase bg-[var(--accent-navy)] text-white">
                       {loc.correspondenceLabel}
                     </span>
-                    <span className="px-2 py-0.5 text-[11px] font-mono-legal border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+                    <span className="px-2 py-0.5 text-[12px] font-mono-legal border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
                       {item.cardinality}
                     </span>
                   </div>
@@ -329,7 +329,7 @@ export function LawComparisonClient() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                    <p className="font-semibold uppercase tracking-wider text-[10px] text-[var(--ink-muted)] mb-1">
+                    <p className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)] mb-1">
                       Legacy Provision(s) — Pre-01.07.2024
                     </p>
                     {item.legacyProvisions.length === 0 ? (
@@ -343,7 +343,7 @@ export function LawComparisonClient() {
                     )}
                   </div>
                   <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                    <p className="font-semibold uppercase tracking-wider text-[10px] text-[var(--ink-muted)] mb-1">
+                    <p className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)] mb-1">
                       New Provision(s) — w.e.f. {item.commencementDate}
                     </p>
                     {item.newProvisions.length === 0 ? (
@@ -373,7 +373,7 @@ export function LawComparisonClient() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-hairline)] text-[11px]">
+                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--border-hairline)] text-[12px]">
                   <span className="font-semibold text-[var(--ink-muted)]">Official Sources:</span>
                   {item.sourceReferences.map((src) => (
                     <a
@@ -490,7 +490,7 @@ export function LawComparisonClient() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-1 text-[11px] font-mono-legal border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+                    <span className="px-2.5 py-1 text-[12px] font-mono-legal border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
                       {RELATIONSHIP_LABELS[entry.relationshipType]}
                     </span>
                     <StatusIndicator
@@ -508,7 +508,7 @@ export function LawComparisonClient() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
+                    <p className="text-[12px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
                       Prior Code ({entry.oldCodeVersion})
                     </p>
                     <p className="font-mono-legal text-sm text-[var(--ink-primary)]">
@@ -516,7 +516,7 @@ export function LawComparisonClient() {
                     </p>
                   </div>
                   <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
+                    <p className="text-[12px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">
                       New Code ({entry.newCodeVersion})
                     </p>
                     <p className="font-mono-legal text-sm text-[var(--ink-primary)]">
@@ -532,7 +532,7 @@ export function LawComparisonClient() {
                   {entry.explanation}
                 </p>
 
-                <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--ink-muted)]">
+                <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[var(--ink-muted)]">
                   <span>
                     Effective date: <strong className="text-[var(--ink-primary)]">{entry.effectiveDate}</strong> ·{' '}
                     {entry.applicableScope}
@@ -572,7 +572,7 @@ export function LawComparisonClient() {
           </p>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <span className="text-[11px] font-semibold text-[var(--ink-muted)] self-center">
+            <span className="text-[12px] font-semibold text-[var(--ink-muted)] self-center">
               Load sample scenario:
             </span>
             <button
@@ -752,7 +752,7 @@ export function LawComparisonClient() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     {title}
                   </p>
                   {isIndeterminate ? (
@@ -782,10 +782,10 @@ export function LawComparisonClient() {
 
                 {result.missingInputs.length > 0 && (
                   <div className="pt-2 border-t border-[var(--border-hairline)] space-y-1">
-                    <p className="text-[11px] font-semibold text-[var(--ink-primary)]">
+                    <p className="text-[12px] font-semibold text-[var(--ink-primary)]">
                       Missing / Required Review Inputs:
                     </p>
-                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
+                    <ul className="list-disc pl-4 space-y-0.5 text-[12px] text-[var(--ink-secondary)]">
                       {result.missingInputs.map((mi) => (
                         <li key={mi}>{mi}</li>
                       ))}

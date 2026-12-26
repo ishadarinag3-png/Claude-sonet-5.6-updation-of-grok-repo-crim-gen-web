@@ -155,14 +155,14 @@ export function PrecedentInspectorPanel() {
                     {step.stepNumber}. {language === 'pa' ? step.titlePa : step.title}
                   </p>
                   {language === 'bilingual' && (
-                    <p lang="pa" className="font-gurmukhi text-[11px] text-[var(--link-color)]">
+                    <p lang="pa" className="font-gurmukhi text-[12px] text-[var(--link-color)]">
                       {step.titlePa}
                     </p>
                   )}
                   <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                     {step.checkQuestion}
                   </p>
-                  <p className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                  <p className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                     Basis: {step.statutoryBasis}
                   </p>
                 </div>

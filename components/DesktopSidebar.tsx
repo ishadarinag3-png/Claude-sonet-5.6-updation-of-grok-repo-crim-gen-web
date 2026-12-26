@@ -78,7 +78,7 @@ export function DesktopSidebar() {
         <div className="space-y-3">
           <div className="flex items-center justify-between px-2 pb-2 border-b border-[var(--border-hairline)]">
             {!sidebarCollapsed && (
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Navigation
               </span>
             )}
@@ -117,7 +117,7 @@ export function DesktopSidebar() {
                     className={
                       sidebarCollapsed
                         ? 'sr-only'
-                        : 'px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]'
+                        : 'px-2.5 pb-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)]'
                     }
                   >
                     {group.title}

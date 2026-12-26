@@ -583,7 +583,7 @@ export function ChamberWorkspaceClient() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
                     {member.permissionLevel.replace('_', ' ')}
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                  <span className="text-[12px] px-2 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
                     Synthetic
                   </span>
                 </div>
@@ -725,7 +725,7 @@ export function ChamberWorkspaceClient() {
                   }`}
                 >
                   <div className="space-y-2">
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-900 text-amber-50">
+                    <span className="inline-block text-[12px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-900 text-amber-50">
                       DEMO — NO PAYMENTS
                     </span>
                     <h2 className="font-serif text-lg font-bold text-[var(--ink-primary)]">

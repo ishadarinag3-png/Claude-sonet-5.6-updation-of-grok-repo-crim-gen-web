@@ -583,7 +583,7 @@ export function PrecedentLibraryClient() {
                             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 hover:border-[var(--accent-navy)]'
                         }`}
                       >
-                        <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                        <p className="text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                           {COLLECTION_TAG_LABELS[item.collectionTag]} · Rev {item.revisionLabel}
                           {item.isSample ? ' · Sample Fixture' : ''}
                           {item.reviewState === 'withdrawn' ? ' · WITHDRAWN' : ''}
@@ -595,7 +595,7 @@ export function PrecedentLibraryClient() {
                           {item.court} · Decided {item.decisionDate}
                         </p>
                         {item.redactedOrConfidential && (
-                          <p className="text-[11px] text-[var(--accent-burgundy)] font-medium">
+                          <p className="text-[12px] text-[var(--accent-burgundy)] font-medium">
                             Confidential / Redacted Safeguard Active
                           </p>
                         )}
@@ -795,7 +795,7 @@ export function PrecedentLibraryClient() {
                                 : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]/40 hover:border-[var(--accent-navy)]'
                             }`}
                           >
-                            <p className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                            <p className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                               {pin.paragraphRef} · {SPEAKER_ROLE_LABELS[pin.speakerRole]} ·{' '}
                               {CONTENT_CLASSIFICATION_LABELS[pin.contentClassification]}
                             </p>
@@ -1096,7 +1096,7 @@ export function PrecedentLibraryClient() {
                         <p className="font-semibold text-[var(--ink-primary)]">{src.issuer}</p>
                         <p className="text-[var(--ink-muted)]">{src.jurisdiction}</p>
                         {src.replacementHistory && (
-                          <p className="text-[11px] font-mono-legal text-[var(--ink-secondary)]">
+                          <p className="text-[12px] font-mono-legal text-[var(--ink-secondary)]">
                             History: {src.replacementHistory}
                           </p>
                         )}
@@ -1112,7 +1112,7 @@ export function PrecedentLibraryClient() {
                       </td>
                       <td className="p-3 space-y-1 max-w-xs">
                         <p className="text-[var(--ink-secondary)]">{src.permissions}</p>
-                        <p className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                        <p className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                           Verified: {src.verificationDate}
                         </p>
                       </td>

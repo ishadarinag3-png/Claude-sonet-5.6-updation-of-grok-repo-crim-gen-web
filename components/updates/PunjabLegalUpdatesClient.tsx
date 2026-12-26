@@ -410,7 +410,7 @@ export function PunjabLegalUpdatesClient() {
               >
                 {/* Top Synthetic Banner + Badges */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide border border-amber-700/40 bg-amber-100/90 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wide border border-amber-700/40 bg-amber-100/90 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
                     <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{formatLegalUpdateText(item.syntheticBanner, language)}</span>
                   </span>

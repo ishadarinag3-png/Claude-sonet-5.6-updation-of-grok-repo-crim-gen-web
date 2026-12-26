@@ -36,7 +36,7 @@ export function PracticalQuestionLauncher() {
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <StatusIndicator kind="available" label="Interactive Punjab Practice Lab · Phase 06" />
-              <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+              <span className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                 MATTER-PB-SYN-001 · Fictional Training Matter
               </span>
             </div>

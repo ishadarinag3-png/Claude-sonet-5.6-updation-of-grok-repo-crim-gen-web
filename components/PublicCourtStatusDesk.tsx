@@ -102,7 +102,7 @@ export function PublicCourtStatusDesk({
               className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
                   <span
                     className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 border ${
                       isDegraded
@@ -141,7 +141,7 @@ export function PublicCourtStatusDesk({
                 </h3>
                 <p className="text-xs text-[var(--ink-muted)]">{item.jurisdiction}</p>
 
-                <dl className="grid grid-cols-2 gap-2 pt-1 text-[11px] border-t border-[var(--border-hairline)]">
+                <dl className="grid grid-cols-2 gap-2 pt-1 text-[12px] border-t border-[var(--border-hairline)]">
                   <div>
                     <dt className="text-[var(--ink-muted)]">Reviewed Published</dt>
                     <dd className="font-mono-legal text-[var(--ink-primary)]">
@@ -155,7 +155,7 @@ export function PublicCourtStatusDesk({
                 </dl>
 
                 {item.reviewedPublishedCount === 0 && (
-                  <p className="text-[11px] text-[var(--ink-secondary)] bg-[var(--bg-canvas)] p-2 border border-[var(--border-hairline)] leading-relaxed">
+                  <p className="text-[12px] text-[var(--ink-secondary)] bg-[var(--bg-canvas)] p-2 border border-[var(--border-hairline)] leading-relaxed">
                     {item.neverAssumeEmptyNotice}
                   </p>
                 )}

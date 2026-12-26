@@ -76,7 +76,7 @@ export function DashboardAndToolsSection() {
                 <p className="font-mono-legal text-2xl font-semibold text-[var(--ink-primary)] mt-1.5">
                   {card.value}
                 </p>
-                <p className="text-[11px] text-[var(--ink-muted)] mt-1.5">{card.note}</p>
+                <p className="text-[12px] text-[var(--ink-muted)] mt-1.5">{card.note}</p>
               </div>
             ))}
           </div>

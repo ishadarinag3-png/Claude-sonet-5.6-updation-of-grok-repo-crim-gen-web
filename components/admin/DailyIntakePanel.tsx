@@ -849,7 +849,7 @@ export function DailyIntakePanel({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-mono-legal text-[var(--link-color)]">
+                    <p className="text-[12px] font-mono-legal text-[var(--link-color)]">
                       {adapter.courtCode} · Lookback {adapter.lookbackDays}d IST
                     </p>
                     <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
@@ -857,7 +857,7 @@ export function DailyIntakePanel({
                     </h4>
                   </div>
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-semibold border ${
+                    className={`px-2 py-0.5 text-[12px] font-semibold border ${
                       alert.alertLevel === 'critical'
                         ? 'border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]'
                         : alert.alertLevel === 'warning'
@@ -1207,7 +1207,7 @@ export function DailyIntakePanel({
           </label>
 
           {lastPreviewMeta && (
-            <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] font-mono-legal space-y-1">
+            <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-mono-legal space-y-1">
               <p>Last Staging Decision: {lastPreviewMeta.decision}</p>
               <p className="truncate">SHA-256: {lastPreviewMeta.contentHash}</p>
               <p className="truncate">Identity Key: {lastPreviewMeta.canonicalKey}</p>
@@ -1253,7 +1253,7 @@ export function DailyIntakePanel({
             <ul className="divide-y divide-[var(--border-hairline)]">
               {intakeItems.map((item) => (
                 <li key={item.intakeId} className="py-4 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal">
                     <span className="text-[var(--accent-burgundy)] font-semibold">
                       {item.intakeStatus.toUpperCase()} · REV {item.revisionNumber} ·{' '}
                       {item.documentClass}
@@ -1268,11 +1268,11 @@ export function DailyIntakePanel({
                     {item.courtName} · {item.citation}
                     {item.caseNumbers.length > 0 ? ` · ${item.caseNumbers.join(', ')}` : ''}
                   </p>
-                  <p className="text-[11px] font-mono-legal text-[var(--ink-muted)] truncate">
+                  <p className="text-[12px] font-mono-legal text-[var(--ink-muted)] truncate">
                     Hash: {item.contentHash}
                   </p>
                   {item.affectedLessonSlugs.length > 0 && (
-                    <p className="text-[11px] text-[var(--link-color)] flex items-center gap-1">
+                    <p className="text-[12px] text-[var(--link-color)] flex items-center gap-1">
                       <Activity className="w-3 h-3 shrink-0" aria-hidden="true" />
                       <span>Flagged chapters: {item.affectedLessonSlugs.join(', ')}</span>
                     </p>
@@ -1284,7 +1284,7 @@ export function DailyIntakePanel({
                           type="button"
                           disabled={busy || !stateReady}
                           onClick={() => void handleApproveAndPublish(item)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-navy)] text-white"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold bg-[var(--accent-navy)] text-white"
                         >
                           <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                           <span>Approve &amp; Publish</span>
@@ -1296,7 +1296,7 @@ export function DailyIntakePanel({
                           type="button"
                           disabled={busy || !stateReady}
                           onClick={() => void handleTransitionIntakeStatus(item, 'rejected')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
                         >
                           <XCircle className="w-3 h-3" aria-hidden="true" />
                           <span>Reject</span>
@@ -1308,7 +1308,7 @@ export function DailyIntakePanel({
                         type="button"
                         disabled={busy || !stateReady}
                         onClick={() => void handleTransitionIntakeStatus(item, 'withdrawn')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]"
                       >
                         <ShieldAlert className="w-3 h-3" aria-hidden="true" />
                         <span>Withdraw</span>
@@ -1320,7 +1320,7 @@ export function DailyIntakePanel({
             </ul>
           )}
 
-          <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--ink-muted)] flex items-start gap-2">
+          <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] text-[var(--ink-muted)] flex items-start gap-2">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-burgundy)]" />
             <span>
               Approving an entry atomically writes the published record to{' '}

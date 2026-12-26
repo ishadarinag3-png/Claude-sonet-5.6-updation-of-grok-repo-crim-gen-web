@@ -185,7 +185,7 @@ export function EvidenceWorkbenchClient() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-legal text-[11px] text-[var(--link-color)]">
+                  <span className="font-mono-legal text-[12px] text-[var(--link-color)]">
                     {item.originalLabel}
                   </span>
                   {item.category === 'electronic-cctv' ? (
@@ -200,7 +200,7 @@ export function EvidenceWorkbenchClient() {
                 <p lang="pa" className="font-gurmukhi text-xs text-[var(--ink-secondary)]">
                   {item.titlePa}
                 </p>
-                <p className="text-[11px] text-[var(--ink-muted)] pt-1">
+                <p className="text-[12px] text-[var(--ink-muted)] pt-1">
                   Ruling: {item.rulingStatus.replace(/-/g, ' ')} · Authenticity:{' '}
                   {item.authenticityStatus.replace(/-/g, ' ')}
                 </p>
@@ -229,7 +229,7 @@ export function EvidenceWorkbenchClient() {
 
             {/* Active Statutory Regime Highlight */}
             <div className="border-l-2 border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] p-4 space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--link-color)]">
+              <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--link-color)]">
                 Governing Provision Under Selected Regime ({regime === 'BSA_2023' ? 'BSA, 2023' : 'IEA, 1872'})
               </p>
               <p className="text-sm font-medium text-[var(--ink-primary)]">
@@ -246,7 +246,7 @@ export function EvidenceWorkbenchClient() {
             {/* Structured Phase-14-Ready Evidence Grid */}
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Disputed Proposition
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -255,7 +255,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Maker / Custodian
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -264,7 +264,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Identification &amp; Authenticity Status
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -275,7 +275,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Proposed Proof Route
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -284,7 +284,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Recorded Objection
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -293,7 +293,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Opposing Response &amp; Ruling Status
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -306,7 +306,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Weight vs Admissibility Assessment
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -315,7 +315,7 @@ export function EvidenceWorkbenchClient() {
               </div>
 
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
-                <dt className="font-semibold uppercase tracking-wider text-[11px] text-[var(--ink-muted)]">
+                <dt className="font-semibold uppercase tracking-wider text-[12px] text-[var(--ink-muted)]">
                   Unresolved Issue &amp; Linked Testimony
                 </dt>
                 <dd className="text-[var(--ink-primary)] leading-relaxed">
@@ -367,7 +367,7 @@ export function EvidenceWorkbenchClient() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[11px]">
+                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[12px]">
                     Recording Device
                   </p>
                   <p className="text-[var(--ink-primary)] mt-1">
@@ -375,7 +375,7 @@ export function EvidenceWorkbenchClient() {
                   </p>
                 </div>
                 <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[11px]">
+                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[12px]">
                     Export Method &amp; Hash Custody
                   </p>
                   <p className="text-[var(--ink-primary)] mt-1">
@@ -383,7 +383,7 @@ export function EvidenceWorkbenchClient() {
                   </p>
                 </div>
                 <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[11px]">
+                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[12px]">
                     Source Integrity Check
                   </p>
                   <p className="text-[var(--ink-primary)] mt-1">
@@ -391,7 +391,7 @@ export function EvidenceWorkbenchClient() {
                   </p>
                 </div>
                 <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[11px]">
+                  <p className="font-semibold text-[var(--ink-muted)] uppercase text-[12px]">
                     Interpretation Caution
                   </p>
                   <p className="text-[var(--ink-primary)] mt-1">
@@ -456,7 +456,7 @@ export function EvidenceWorkbenchClient() {
                           </p>
                           <p className="text-xs text-[var(--ink-secondary)] mt-1">{q.prompt}</p>
                         </div>
-                        <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                        <span className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                           State: {ASSESSMENT_LABELS[val]}
                         </span>
                       </div>

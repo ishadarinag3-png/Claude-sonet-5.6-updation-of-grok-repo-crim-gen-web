@@ -155,7 +155,7 @@ export function CoursesDirectoryClient() {
           <p className="font-mono-legal text-2xl font-semibold text-[var(--ink-primary)] tabular-nums mt-1">
             {completedLessons} / {totalLessons} Lessons
           </p>
-          <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+          <p className="text-[12px] text-[var(--ink-muted)] mt-1">
             {ACADEMY_COURSES.length} Modules Active · Free Educational Access
           </p>
         </div>

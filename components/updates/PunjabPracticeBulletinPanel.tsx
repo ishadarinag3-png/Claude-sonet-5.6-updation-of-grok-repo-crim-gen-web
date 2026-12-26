@@ -219,7 +219,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
               className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide border border-amber-700/40 bg-amber-100/90 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wide border border-amber-700/40 bg-amber-100/90 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{formatBulletinText(bulletin.syntheticBanner, language)}</span>
                 </span>
@@ -256,10 +256,10 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
                     className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent-burgundy)]">
+                      <span className="text-[12px] font-bold uppercase tracking-wide text-[var(--accent-burgundy)]">
                         {entry.statutoryRef}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
+                      <span className="px-2 py-0.5 rounded text-[12px] font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
                         {formatBulletinText(CORRESPONDENCE_BADGE_LABELS[entry.statutoryCorrespondence], language)}
                       </span>
                     </div>

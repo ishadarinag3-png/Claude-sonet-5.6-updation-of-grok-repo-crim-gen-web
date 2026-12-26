@@ -20,7 +20,7 @@ export function EssentialLawBooksReference() {
             ਪੰਜਾਬ ਅਦਾਲਤੀ ਅਭਿਆਸ ਅਤੇ ਨਿਆਂਇਕ ਸੇਵਾ ਲਈ ਜ਼ਰੂਰੀ ਕਾਨੂੰਨੀ ਪੁਸਤਕਾਂ ਅਤੇ ਬੇਅਰ ਐਕਟ
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[11px] font-semibold text-[var(--link-color)]">
+        <span className="inline-flex items-center gap-1 border border-[var(--accent-burgundy)] px-2 py-1 text-[12px] font-semibold text-[var(--link-color)]">
           {ESSENTIAL_BOOKS_STATUS}
           <span lang="pa" className="font-gurmukhi font-normal">· {ESSENTIAL_BOOKS_STATUS_PA}</span>
         </span>

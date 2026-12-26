@@ -786,7 +786,7 @@ export function PrecedentGovernancePanel({
           <div className="divide-y divide-[var(--border-hairline)] max-h-[500px] overflow-y-auto">
             {precedents.map((p) => (
               <div key={p.precedentId} className="py-3 space-y-2 text-xs">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">
                   {p.reviewState.toUpperCase()} · {p.revisionLabel} · {p.court}
                 </p>
                 <p className="font-semibold text-[var(--ink-primary)]">{p.title}</p>
@@ -1025,7 +1025,7 @@ export function PrecedentGovernancePanel({
           <div className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
             {notices.map((n) => (
               <div key={n.noticeId} className="py-3 space-y-1 text-xs">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[12px] text-[var(--accent-burgundy)]">
                   {n.editorialStatus.toUpperCase()} · {n.changeType} · {n.revisionFrom} → {n.revisionTo}
                 </p>
                 <p className="font-semibold text-[var(--ink-primary)]">{n.targetTitle}</p>

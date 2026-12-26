@@ -191,10 +191,10 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
           <p className="text-xs sm:text-sm text-[var(--ink-secondary)] break-words">{t(lang, COPY.intro)}</p>
         </div>
         <div className="flex flex-wrap gap-1.5 shrink-0">
-          <span className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+          <span className="px-2.5 py-1 text-[12px] font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
             EXTERNAL TTS: DISABLED
           </span>
-          <span className="px-2.5 py-1 text-[11px] font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-[#FBF7F0]">
+          <span className="px-2.5 py-1 text-[12px] font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-[#FBF7F0]">
             FILING-READY: FALSE
           </span>
         </div>
@@ -208,13 +208,13 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Gurmukhi (PA) overall</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Gurmukhi (PA) overall</p>
             <p className="font-display text-2xl font-bold text-[var(--accent-burgundy)]" data-testid="phase52-overall-pa">
               {report.overallGurmukhiParityPercent}%
             </p>
           </div>
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Devanagari (HI) overall</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Devanagari (HI) overall</p>
             <p className="font-display text-2xl font-bold text-[var(--accent-burgundy)]" data-testid="phase52-overall-hi">
               {report.overallDevanagariParityPercent}%
             </p>
@@ -236,7 +236,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
                 <tr key={mod.moduleId} className="border-b border-[var(--border-hairline)]" data-testid={'phase52-module-' + mod.moduleId}>
                   <th scope="row" className="text-left p-2 font-medium text-[var(--ink-primary)]">
                     {mod.label}
-                    <span className="block text-[10px] font-normal text-[var(--ink-secondary)] break-words">{mod.notes}</span>
+                    <span className="block text-[12px] font-normal text-[var(--ink-secondary)] break-words">{mod.notes}</span>
                   </th>
                   <td className="text-right p-2">{mod.totalFields}</td>
                   <td className="text-right p-2">
@@ -254,7 +254,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
           {CORRESPONDENCE_ORDER.map((cat) => (
             <span
               key={cat}
-              className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]"
+              className="text-[12px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]"
               data-testid={'phase52-correspondence-' + cat}
             >
               {cat} · {lang === 'bilingual'
@@ -334,22 +334,22 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
         {selectedItem && (
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-2 min-w-0" data-testid="phase52-narration-view">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+              <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                 {t(lang, COPY.correspondence)}:
               </span>
               {selectedItem.correspondence.length === 0 && (
-                <span className="text-[11px] text-[var(--ink-secondary)]">—</span>
+                <span className="text-[12px] text-[var(--ink-secondary)]">—</span>
               )}
               {selectedItem.correspondence.map((cat) => (
                 <span
                   key={cat}
-                  className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)]"
+                  className="text-[12px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)]"
                   data-testid="phase52-item-correspondence"
                 >
                   {cat} · {CORRESPONDENCE_BADGE_LABELS[cat][badgeLang]}
                 </span>
               ))}
-              <span className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+              <span className="text-[12px] font-semibold px-2 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
                 {selectedItem.editorialStage} · unverified draft
               </span>
             </div>
@@ -377,7 +377,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
               ))}
             </div>
             <ReadAloudButton segments={narration.segments} label="selected narration" testId="phase52-read-aloud" />
-            <p className="text-[11px] text-[var(--ink-secondary)] break-words">{narration.speechSynthesisGuidance}</p>
+            <p className="text-[12px] text-[var(--ink-secondary)] break-words">{narration.speechSynthesisGuidance}</p>
           </div>
         )}
 

@@ -192,7 +192,7 @@ export function DraftingStudioClient() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <FileSignature className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
-                  <span className="text-[10px] font-mono-legal uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                  <span className="text-[12px] font-mono-legal uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-muted)]">
                     DRAFT · UNVERIFIED
                   </span>
                 </div>
@@ -385,7 +385,7 @@ export function DraftingStudioClient() {
                 </ul>
               </div>
             ) : (
-              <pre tabIndex={0} className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] font-mono-legal text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-[420px]">
+              <pre tabIndex={0} className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-mono-legal text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-[420px]">
                 {compiled.previewText}
               </pre>
             )}
@@ -416,10 +416,10 @@ export function DraftingStudioClient() {
                       className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs space-y-1"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono-legal text-[10px] font-semibold uppercase px-1.5 py-0.5 bg-[var(--accent-navy)] text-white">
+                        <span className="font-mono-legal text-[12px] font-semibold uppercase px-1.5 py-0.5 bg-[var(--accent-navy)] text-white">
                           {loc.correspondenceLabel}
                         </span>
-                        <span className="font-mono-legal text-[10px] text-[var(--ink-muted)]">
+                        <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                           {m.verificationStatus.toUpperCase()} · w.e.f. {m.commencementDate}
                         </span>
                       </div>

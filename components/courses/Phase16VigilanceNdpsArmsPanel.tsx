@@ -309,9 +309,9 @@ export function Phase16VigilanceNdpsArmsPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               }`}
             >
-              <div className="text-[11px] font-mono-legal opacity-90">{track.syntheticBadge}</div>
+              <div className="text-[12px] font-mono-legal opacity-90">{track.syntheticBadge}</div>
               <p className="text-sm font-semibold mt-1 leading-snug">{pick(track.titleEn, track.titlePa, track.titleHi)}</p>
-              <p className="text-[11px] mt-1 opacity-80">{track.settingEn}</p>
+              <p className="text-[12px] mt-1 opacity-80">{track.settingEn}</p>
             </button>
           );
         })}
@@ -335,7 +335,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               }`}
             >
-              <div className="text-[11px] font-mono-legal text-[var(--ink-muted)]">Stage 0{stage.stageNumber} / 09</div>
+              <div className="text-[12px] font-mono-legal text-[var(--ink-muted)]">Stage 0{stage.stageNumber} / 09</div>
               <p className="text-sm font-semibold mt-1 leading-snug">{pick(stage.titleEn, stage.titlePa, stage.titleHi)}</p>
             </button>
           );
@@ -352,11 +352,11 @@ export function Phase16VigilanceNdpsArmsPanel() {
               <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {activeStage.specialStatuteProvision}
               </span>
-              <span className={`px-2 py-0.5 border text-[11px] font-semibold ${corrBadge.tone}`} data-testid="phase16-stage-category">
+              <span className={`px-2 py-0.5 border text-[12px] font-semibold ${corrBadge.tone}`} data-testid="phase16-stage-category">
                 {corrBadge.badge}
               </span>
               {activeStage.legalReviewRequired && (
-                <span className="px-2 py-0.5 border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)]">
+                <span className="px-2 py-0.5 border border-[var(--border-hairline)] text-[12px] text-[var(--ink-muted)]">
                   LEGAL REVIEW REQUIRED
                 </span>
               )}
@@ -392,7 +392,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -410,7 +410,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                   activeStage.syntheticFileExcerpt.excerptHi
                 )}
               </p>
-              <p className="text-[11px] text-[var(--ink-muted)]">{activeStage.syntheticFileExcerpt.policeStation}</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">{activeStage.syntheticFileExcerpt.policeStation}</p>
             </div>
           </div>
 
@@ -445,7 +445,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                   <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
-                <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
+                <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
                   Treatment: {activeStage.precedentTreatmentStatus}
                 </span>
               </div>
@@ -461,7 +461,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                 <span>Open Official Bare Act Locator</span>
                 <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
-              <p className="text-[11px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">{activeStage.officialSourceLocator.note}</p>
             </div>
           </div>
         </div>
@@ -506,7 +506,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
               <p className="font-mono-legal text-[var(--ink-muted)]">
                 s. 37 additional bail restrictions: {classification.section37RigoursApply ? 'APPLY' : 'do not apply on quantity ground'} · FILING-READY: FALSE
               </p>
-              <p className="text-[11px] text-[var(--ink-muted)]">{classification.thresholdSource}</p>
+              <p className="text-[12px] text-[var(--ink-muted)]">{classification.thresholdSource}</p>
             </div>
           )}
         </div>
@@ -572,8 +572,8 @@ export function Phase16VigilanceNdpsArmsPanel() {
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.specialStatuteProvision}</td>
                     <td className="py-2.5 pr-3 font-mono-legal text-[var(--ink-secondary)]">{row.predecessorOrComparatorProvision}</td>
                     <td className="py-2.5 pr-3">
-                      <span className={`inline-block px-2 py-0.5 border text-[11px] font-mono-legal ${badge.tone}`}>{badge.badge}</span>
-                      {row.legalReviewRequired && <span className="block text-[10px] text-[var(--ink-muted)] mt-1">legal review</span>}
+                      <span className={`inline-block px-2 py-0.5 border text-[12px] font-mono-legal ${badge.tone}`}>{badge.badge}</span>
+                      {row.legalReviewRequired && <span className="block text-[12px] text-[var(--ink-muted)] mt-1">legal review</span>}
                     </td>
                     <td className="py-2.5 text-[var(--ink-secondary)] leading-relaxed">
                       {pick(row.practicalDifferenceEn, row.practicalDifferencePa, row.practicalDifferenceHi)}

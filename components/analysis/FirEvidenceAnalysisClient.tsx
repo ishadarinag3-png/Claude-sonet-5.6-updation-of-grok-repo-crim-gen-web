@@ -263,10 +263,10 @@ export function FirEvidenceAnalysisClient() {
                 ].join(' ')}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                     {d.firSummary.syntheticFirNumber}
                   </span>
-                  <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+                  <span className="text-[12px] font-semibold rounded-full px-2 py-0.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
                     {d.baselineDiscrepancies.length} Baseline Flags
                   </span>
                 </div>
@@ -324,7 +324,7 @@ export function FirEvidenceAnalysisClient() {
               {dossier.firSummary.sectionsInvoked.map((sec) => (
                 <span
                   key={sec}
-                  className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-primary)]"
+                  className="text-[12px] font-medium px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-primary)]"
                 >
                   {sec}
                 </span>
@@ -345,7 +345,7 @@ export function FirEvidenceAnalysisClient() {
               {formatAnalysisText(dossier.chargeSheetSummary.timelineNotes, lang)}
             </p>
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <div className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Challan Witness List
               </div>
               <ul className="space-y-1 text-xs">
@@ -357,7 +357,7 @@ export function FirEvidenceAnalysisClient() {
                     <span className="font-semibold text-[var(--ink-primary)]">
                       {w.code}: {formatAnalysisText(w.role, lang)}
                     </span>
-                    <span className="text-[11px] text-[var(--ink-secondary)]">{w.status}</span>
+                    <span className="text-[12px] text-[var(--ink-secondary)]">{w.status}</span>
                   </li>
                 ))}
               </ul>
@@ -535,18 +535,18 @@ export function FirEvidenceAnalysisClient() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={[
-                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-bold',
                       getSeverityBadgeClass(item.severity),
                     ].join(' ')}
                   >
                     <AlertTriangle className="w-3 h-3 shrink-0" />
                     {formatAnalysisText(SEVERITY_LABELS[item.severity], lang)}
                   </span>
-                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]">
+                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink-primary)]">
                     {formatAnalysisText(CATEGORY_LABELS[item.category], lang)}
                   </span>
                   {item.isCustomNoteFinding && (
-                    <span className="rounded-full border border-emerald-700/40 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <span className="rounded-full border border-emerald-700/40 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
                       Session Practice Note
                     </span>
                   )}
@@ -572,7 +572,7 @@ export function FirEvidenceAnalysisClient() {
                 </div>
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 space-y-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[12px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                     Cross-Examination Preparation Prompts
                   </div>
                   <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--ink-primary)]">
@@ -597,7 +597,7 @@ export function FirEvidenceAnalysisClient() {
                       <Link
                         key={mapId}
                         href="/law-comparison"
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-ornamental)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-ornamental)] bg-[var(--bg-surface)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
                       >
                         <BookOpen className="w-3 h-3 shrink-0" />
                         {mapping.newProvisions.map((p) => p.label).join(', ')} ↔{' '}
@@ -660,7 +660,7 @@ export function FirEvidenceAnalysisClient() {
             </p>
 
             <div className="space-y-1">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+              <div className="text-[12px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                 Mandatory Advocate Checklist
               </div>
               <ul className="space-y-1 text-xs text-[var(--ink-primary)]">

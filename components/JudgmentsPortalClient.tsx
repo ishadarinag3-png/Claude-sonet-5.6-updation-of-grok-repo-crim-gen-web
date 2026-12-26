@@ -1102,7 +1102,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               >
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
                   {j.documentClass && (
-                    <span className="px-2 py-0.5 text-[11px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+                    <span className="px-2 py-0.5 text-[12px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
                       {DOCUMENT_CLASS_LABELS[j.documentClass]}
                     </span>
                   )}

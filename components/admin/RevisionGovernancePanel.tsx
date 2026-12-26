@@ -391,7 +391,7 @@ export function RevisionGovernancePanel({
                 <article key={rev.id} className="py-4 space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                      <p className="text-[12px] font-mono-legal text-[var(--accent-burgundy)]">
                         {rev.status.replace('_', ' ').toUpperCase()} · {rev.versionLabel} ·{' '}
                         {rev.targetType}/{rev.targetId}
                       </p>
@@ -399,7 +399,7 @@ export function RevisionGovernancePanel({
                         {rev.title}
                       </h3>
                     </div>
-                    <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
+                    <span className="text-[12px] font-mono-legal text-[var(--ink-muted)]">
                       {rev.updatedAtLabel}
                     </span>
                   </div>
