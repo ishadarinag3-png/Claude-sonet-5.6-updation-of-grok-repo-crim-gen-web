@@ -1,29 +1,38 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-26 IST · **Canonical:** `b00f094` (merge of
-full-verification evidence docs `baa42b6`; code/scoring head unchanged at
-`a42a3b9`, the `baa42b6`/`b00f094` docs merge earns no points) · **Unit:**
-2298/2298 and **typecheck (tsc):** pass (manager-run at `a42a3b9`);
-security not separately evidenced at `a42a3b9` · **Full verification at
-`6e2bc26`** (worker-run, evidence recorded in `baa42b6`, merged into
-canonical at `b00f094`; `6e2bc26` is an ancestor of `a42a3b9`, three
-merges behind it): unit 2285/2285, security 7/7, typecheck (tsc) pass,
-full lint pass, production build exit 0 (73/73 static pages), production
-integration 116/116 via the documented harness — all exit 0 at that head
-· **Production build and production integration were still NOT run at
-`a42a3b9`**; the `6e2bc26` run is the latest build/integration evidence
-and supersedes the stale "build last exit 0 at `37966a2` / integration
-last 116/116 at `7c10738`" statements in the previous header, Tests/CI
-row and current movement paragraph (those heads' figures remain
-historical in the dated movement paragraphs below) · Caveats carried
-exactly: `node_modules` was symlinked from the canonical tree and the
-standalone artefact's `node_modules` symlinked to the same tree, so the
-integration server ran against the full canonical dependency tree and
-standalone tracing completeness is **not proven**; unqualified evidence
-still needs a real-`node_modules` checkout/CI · **No green CI/emulator
-proof** at a named head; rules undeployed · **Branch:**
-`monkey/infra-scorecard20` (branch only; not merged, not deployed). IBM
-Bob worktree remains at baseline `1bb231a` with 0 commits.
+**Refresh:** 2026-12-26 evening IST · **Canonical:** `085af5c` ·
+**Manager-verified at `085af5c`:** unit **2868/2868 across 320
+files**, security **7/7**, typecheck exit 0 · **Build, lint and
+integration were NOT run this run** and are not claimed for
+`085af5c`; the last full verification remains the worker run at
+`6e2bc26` (unit 2285/2285, security 7/7, typecheck pass, full lint
+pass, production build exit 0 73/73 static pages, production
+integration 116/116 via the documented harness, symlinked
+`node_modules`, standalone tracing completeness not proven) ·
+**Slices merged this run:** renewal/billing `57b46a9`, search-adapter/ledger `af496af`,
+ops-health/staging/observability/ai-guard `61ed956`,
+env/gemini/payment/plans `67461b5`, release-preflight `f3e264e`,
+ops-alerting/observability/client-ip `ee62212`, restrictive-only
+inheritance `dd6f0b7`, backup/ci/privacy/owner `87d3c0c`,
+upload/request-body `38d232c`, owner-uid/content-type `dceacac`,
+search-pagination/grouped/eval `edfd3fc`, rag-gate/citation/embeddings
+`c740340`, semantic-dimension `cd004d9`,
+corpus-freeze/persistence/consent `0baa740` ·
+**Figures held, scoring refresh owed:** implemented 85.9/100 and
+subsystem-verified 56.4/100 below are the internal estimates scored
+at `b00f094`/`a42a3b9`, **held unchanged** in this refresh. Many
+merges have landed since `b00f094` (the fourteen slices above plus
+intermediate merges) and they have not yet been credited
+point-by-point, once each, under frozen method v1; moving the
+figures without that per-slice evidence would invent percentages,
+so no movement is claimed and a scoring refresh is owed. Test-count
+growth alone (2298 -> 2868) earns no movement under method v1 ·
+**No green CI/emulator proof** at a named head; rules undeployed ·
+**Branch:** `monkey/infra-reports2` (branch only; not merged, not
+deployed). IBM Bob worktree remains at baseline `1bb231a` with 0
+commits. Verified phases 0/65, launch gates 0/12, Gate 0 open,
+Level A 0, pilot separate and unintegrated, payments/external
+AI/indexing OFF.
 
 ## Headline — never blended
 
@@ -72,6 +81,44 @@ are exact.
 | Deployment / ops | 5 | 90% | 62% | 4.50 | 3.10 | Health, staging/kill switches, backup drill, observability wired, ops alerting now wired fail-closed to call sites: health/API error paths, quota-store failure, auth-failure spike, webhook failure + signature-rejection spike, search failure, AI provider + RAG gate failure, index-apply partial-failure/validation alerting seam, RAG answer/abstain policy-gate ops alerting (`eb7d0b3`, alerting credited once here, not again in RAG), fail-closed release/staging preflight composition, dry-run only (`2ed6468`, credited once here), mode hardening — owner live approval required for external AI and staging kill switches must be present strict booleans (`f329e55`; its AI-approval config credited once here, the Gemini call-path gate itself credited once in quota/AI guard), payments/uploads/search kill switches wired into call paths fail-closed (`9d53433`, credited once here, not again in entitlements/quota/search), evaluation gates composed into release preflight — optional synthetic RAG/search reports run through the existing gates, absent report/thresholds can never claim a pass, qualifiedBenchmark/launchReady stay false (`63e748b`), plus owner eval-threshold config validation interface — strict fail-closed boundary requiring an owner-approval reference, no defaults chosen (`482d65b`; wired into preflight by `623fa0a` below) (both credited once here as release/eval governance, not again in search/RAG/tests-CI) (all provider OFF/no-send, counts-only, no double-alert); no live staging/monitoring/alert delivery/backup/load, preflight is not a release, validated owner eval-threshold config wired into release preflight — usable config feeds the existing search/RAG eval gates, unusable/missing-approval config fails both gates closed counts-only, no defaults, no owner values chosen (`623fa0a`), owner decision register wired into release preflight as an optional fail-closed input — absent input leaves output unchanged, pending/deferred owed decisions block, malformed input fails closed, all-decided passes that check alone while launchGateClosed stays false (`a54408b`), and the CI/emulator evidence validator wired into staging readiness as an optional input — supplied record shape/consistency-checked only, creates no proof (`0d83eec`) (all three credited once here as release/staging governance wiring, not again in admin/search/RAG/tests-CI; interface-grade composition of existing interfaces, no owner threshold values or decisions supplied, no CI/emulator record supplied), Gate 0 register validator wired into release preflight as an optional fail-closed input — absent input leaves output unchanged, malformed/invalid fails closed, valid not-cleared blocks gate0-open, even all-cleared-claimed stays blocked-owner validator-only with gate0Closed/launchReady false (`b1e3f6e`), and snapshot restore dry-run planner wired into staging readiness as an optional fail-closed input (`3a8a870`) (both credited once here as release/staging wiring, not again in data pipeline/search; optional-input composition only, no Gate 0 record supplied or cleared, no restore performed), async owner-decisions preflight loader composition, fail-closed (`1b9ebce`, credited once here as release/preflight composition, not again in admin — the register/CAS/service credits stay in admin; interface composition only, no live backend, no owner decision supplied or made — implemented now at the 90% method-v1 cap while live staging/monitoring is absent, so no further implemented movement in this row until that live dependency exists), async Gate 0 register preflight loader composition, fail-closed (`acbdace`) and async release-preflight composition loading owner decisions + Gate 0 register fail-closed (`cebb4cb`) (both credited once here as release/preflight composition, not again in admin/data pipeline — the register/validator credits stay there; interface composition of existing interfaces, no live backend, no owner decision or Gate 0 record supplied, cleared or made, Gate 0 stays open and launchReady stays false; implemented held at the 90% cap, subsystem-verified movement discounted to a single point for the pair), ops-alert classification of RAG gate service loader codes (`d74dc42`), Gate 0 register service codes (`36312bd`), privacy disposition service codes (`9b948bf`) and owner-decisions service codes (`623153f`) (all four credited once here as one discounted alerting-classification group, not again in RAG/data pipeline/admin; classification only, no live alert delivery proven — implemented held at the 90% cap, subsystem-verified +1 for the group), ops-alert classification of session-revocation service codes (`171f066`, credited once here, not again in auth/identity; classification only, no live alert delivery proven — implemented held at the 90% cap, subsystem-verified +1) |
 | Data pipeline (infra only) | 5 | 71% | 38% | 3.55 | 1.90 | Corpus freeze/reconciliation/read-only view synthetic, corpus reconciliation manifest verifier (synthetic, counts-only, `3803242`, credited once here, not again in search), fail-closed on conflicting canonical hash for the same caseId (`d8c95b0`, credited once here), Gate 0 register template + per-source evidence pack (12 sources, statuses unchanged, none cleared), privacy hold-out disposition register interface (opaque ids, four-eyes, Level B cap, `c2dcac9`, credited once here, not again in admin; interface only — no hold-out actually dispositioned by this slice), durable CAS persistence interface for that register — injected backend, SHA-256 checksum verified on load, stale writes fail closed, monotonic no-deletion saves, counts/status-only (`8f34143`, credited once here, not again in admin/search; interface/injected backend, no live durable store proven, no hold-out actually dispositioned), async privacy-disposition service over that register + CAS persistence with bounded retry (`bce2f91`, credited once here following the register/CAS credits above, not again in admin/search; interface grade, no live durable store proven, no hold-out actually dispositioned), fail-closed Gate 0 source-register validator interface — strict shape, complete evidence plus counsel and owner/Sim sign-off references required before any Cleared claim can validate, gate0Closed/launchReady literally false (`0a84fad`, credited once here following the Gate 0 register/evidence-pack credit above, not again in deployment/ops — its preflight wiring is credited once there; creates no clearance, contacts nothing, no source cleared); durable CAS persistence interface for the Gate 0 source register — injected backend, checksum/stale-write fail-closed (`307b61a`, credited once here following the Gate 0 validator credit above, not again in admin/deployment-ops; interface/injected backend, no live durable store proven, no source cleared); async Gate 0 register service over CAS persistence, fail-closed, counts-only (`cf88796`, credited once here following the Gate 0 register/validator/CAS credits above, not again in admin/deployment-ops — its ops-alert classification `36312bd` is credited once in deployment/ops; interface/injected backend, no live durable store proven, no source cleared, Gate 0 stays open); Gate 0 open, Level A 0, not integrated, verifier/register prove consistency/process only, not legality/privacy/Level A |
 | **Total** | **100** |  |  | **85.91** | **56.44** | Rounded: **85.9% implemented, 56.4% subsystem-verified** (internal estimates, method v1) |
+
+Movement since `b00f094` (85.9/100 implemented, 56.4/100
+subsystem-verified, internal estimates under frozen method v1):
+**none claimed — figures held, scoring refresh owed.** Canonical has
+advanced to `085af5c`; slices merged this run were renewal/billing `57b46a9`, search-adapter/ledger `af496af`,
+ops-health/staging/observability/ai-guard `61ed956`,
+env/gemini/payment/plans `67461b5`, release-preflight `f3e264e`,
+ops-alerting/observability/client-ip `ee62212`, restrictive-only
+inheritance `dd6f0b7`, backup/ci/privacy/owner `87d3c0c`,
+upload/request-body `38d232c`, owner-uid/content-type `dceacac`,
+search-pagination/grouped/eval `edfd3fc`, rag-gate/citation/embeddings
+`c740340`, semantic-dimension `cd004d9`,
+corpus-freeze/persistence/consent `0baa740`,
+and further intermediate merges also landed between `b00f094` and
+`085af5c`. Those slices have not been credited point-by-point, once
+each in one row, discounted for sandbox/interface/provider-OFF work
+and checked against the method v1 caps (90% implemented / 70%
+subsystem-verified while the live dependency is absent; auth, quota/AI
+guard, admin, i18n, accessibility/performance and deployment/ops are
+already at the 90% implemented cap). Until that per-slice scoring is
+done with evidence, any new implemented/subsystem-verified figure
+would be invented, so the totals below stay at 85.91/56.44
+(85.9/56.4 rounded) and must be read as the `b00f094`-scored internal
+estimates, not as a fresh `085af5c` measurement. Manager-verified at
+`085af5c`: unit 2868/2868 across 320 files, security 7/7, typecheck
+exit 0; build/lint/integration NOT run this run and not claimed for
+`085af5c` (last full verification at `6e2bc26`, with the symlinked
+`node_modules`/standalone-tracing caveats in the header). Tests/CI
+held at 99%/85%: suite growth earns no movement under method v1 while
+build/integration are not current-head results and there is no green
+CI/emulator proof. No launch gate closed (0/12) and verified phases
+remain 0/65 — fail-closed hardening slices close none of Gate 0,
+Level A, privacy disposition, live store/quota, rules emulator-green,
+owner live config, live billing, pricing/conduct, qualified benchmark,
+device/Sim sign-off or staging/owner release. Content counts unchanged
+and separate: Level A 0, live pilot Level B 10,731 / Level D 216,
+in-app 25; pilot separate and unintegrated. Payments/external AI OFF,
+indexing OFF, rules undeployed, Bob at `1bb231a` with 0 commits.
 
 Movement since `46139cd` (85.8/100 implemented, 56.3/100
 subsystem-verified, internal estimates under frozen method v1) is credited
