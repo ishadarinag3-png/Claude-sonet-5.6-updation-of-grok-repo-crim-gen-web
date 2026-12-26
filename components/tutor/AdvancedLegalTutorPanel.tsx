@@ -457,7 +457,7 @@ export function AdvancedLegalTutorPanel({
               </label>
               <input
                 id="phase63-section-query"
-                type="text"
+                type="search"
                 value={verifyQuery}
                 onChange={(e) => setVerifyQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -828,7 +828,7 @@ export function AdvancedLegalTutorPanel({
               </label>
               <input
                 id="phase63-term-search"
-                type="text"
+                type="search"
                 value={termQuery}
                 onChange={(e) => setTermQuery(e.target.value)}
                 placeholder="Search bail, BSA 63, Mens Rea, Audi alteram, ਜ਼ਮਾਨਤ..."

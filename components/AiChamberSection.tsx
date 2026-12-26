@@ -897,7 +897,7 @@ export function AiChamberSection() {
               className="flex flex-col sm:flex-row gap-3 mb-6"
             >
               <input
-                type="text"
+                type="search"
                 suppressHydrationWarning
                 value={semanticQuery}
                 onChange={(e) => setSemanticQuery(e.target.value)}

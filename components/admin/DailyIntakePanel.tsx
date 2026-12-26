@@ -803,7 +803,7 @@ export function DailyIntakePanel({
         </div>
         <form onSubmit={(e) => void handleCheckDestination(e)} className="flex flex-wrap gap-3">
           <input
-            type="text"
+            type="url"
             aria-label="Official destination URL to test"
             value={destUrl}
             onChange={(e) => setDestUrl(e.target.value)}

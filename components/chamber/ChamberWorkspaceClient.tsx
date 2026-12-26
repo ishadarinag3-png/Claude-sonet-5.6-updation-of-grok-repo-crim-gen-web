@@ -797,6 +797,7 @@ export function ChamberWorkspaceClient() {
                 Owner Demo Price (INR / month)
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   max={100000}
                   value={editPrice}
@@ -808,6 +809,7 @@ export function ChamberWorkspaceClient() {
                 Drafting Templates Quota
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={1000}
                   value={editTemplates}
@@ -819,6 +821,7 @@ export function ChamberWorkspaceClient() {
                 Mock AI Practice Credits / Month
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={50000}
                   value={editMockCredits}
