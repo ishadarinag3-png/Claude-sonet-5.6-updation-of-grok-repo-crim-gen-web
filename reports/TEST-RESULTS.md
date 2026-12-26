@@ -622,3 +622,39 @@ separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D
 216, in-app sample/draft 25. Gate 0 open, payments/external AI OFF,
 indexing OFF, rules undeployed, Bob 0 commits. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-26 at 37966a2
+
+This section supersedes the stale current-record implication of the
+`dd6c01d` section above. Verified phases 0/65 = 0%. Commercial launch
+gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure
+implemented 84.5/100, subsystem-verified 55.7/100 — internal estimates
+under frozen method v1 in INFRASTRUCTURE-SCORECARD.md (was 84.2/55.6
+at `dd6c01d`; arithmetic 84.18+0.06 admin+0.16 i18n+0.05 ops=84.45,
+55.56+0.06+0.00 i18n held+0.05=55.67; sensitivity about +/-5).
+Manager-run at `37966a2`: unit 2099/2099 (243 files), security 7/7,
+typecheck (tsc) pass, production build exit 0 at `37966a2`.
+Production integration NOT re-run at `37966a2` — last worker evidence
+116/116 at `7c10738` via harness only after artefact symlink
+correction (pristine symlinked-worktree run failed on cpu-profile, 0
+tests); harness worker at `bf863be` base pristine build+harness
+self-corrected 116/116, second run 116/116, but standalone tracing
+completeness NOT proven (server ran against the full repo tree after
+correction); unqualified evidence still needs a real-`node_modules`
+checkout/CI. Tests/CI held at 99%/85%: current-head build evidence is
+restored, but integration is not a `37966a2` result and there is no
+green CI/emulator proof. Three slices credited once each, discounted
+interface/draft, caps respected: async audit-log service `b87f0d4`
+(admin 89->90/54->55, at the 90% implemented cap; interface,
+fail-closed, no live backend/call-site), deep-research PA/HI
+step/status chrome `64f2282` (i18n 78->80 implemented, verified held
+46; drafts for Sim review, not approved, residual tab chrome
+English), owner-decisions preflight loader `1b9ebce` (deployment/ops
+89->90/58->59, at the 90% implemented cap; interface composition,
+fail-closed, no owner decision made). Emulator/rules: no recorded
+green CI run at a named head, no local Java — gate stays open, no
+proof claimed, rules undeployed. Content separate/unchanged: Level A
+0, live pilot Level B 10,731 / Level D 216, in-app sample/draft 25.
+Gate 0 open, payments/external AI OFF, indexing OFF, rules
+undeployed, Bob baseline `1bb231a`, 0 commits. See
+INFRASTRUCTURE-SCORECARD.md.
