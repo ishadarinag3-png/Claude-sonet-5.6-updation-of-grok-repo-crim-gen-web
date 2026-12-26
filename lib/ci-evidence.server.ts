@@ -94,11 +94,36 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const MAX_TIMESTAMP_MS = 4_102_444_800_000; // 2100-01-01
+/** Freshness windows beyond this are bogus declarations, not policy. */
+const MAX_AGE_MS_CAP = 31 * 24 * 3600 * 1000;
+const SAFE_NAME_RE = /^[\w .,/()'-]{1,128}$/;
+
+/** Echo a declared name in a reason only when it is plainly safe. */
+function safeName(name: string): string {
+  return SAFE_NAME_RE.test(name) ? name : '(unsafe-name)';
+}
+
 function parseTimestamp(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value > 0 && value <= MAX_TIMESTAMP_MS ? value : null;
+  }
   if (typeof value !== 'string' || !ISO_RE.test(value)) return null;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
+  if (!Number.isFinite(ms) || ms <= 0 || ms > MAX_TIMESTAMP_MS) return null;
+  // Refuse impossible calendar dates Date.parse would normalise
+  // (2026-02-30 -> 2026-03-02): wall-clock fields must round-trip.
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!m) return null;
+  const offset = m[7];
+  const offMin = offset === 'Z' ? 0
+    : (offset.startsWith('-') ? -1 : 1) * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4, 6)));
+  const dt = new Date(ms + offMin * 60_000);
+  const roundTrips =
+    dt.getUTCFullYear() === Number(m[1]) && dt.getUTCMonth() + 1 === Number(m[2]) &&
+    dt.getUTCDate() === Number(m[3]) && dt.getUTCHours() === Number(m[4]) &&
+    dt.getUTCMinutes() === Number(m[5]) && dt.getUTCSeconds() === Number(m[6]);
+  return roundTrips ? ms : null;
 }
 
 function flagUnknownKeys(
@@ -117,6 +142,27 @@ function flagUnknownKeys(
 }
 
 export function validateCiEvidence(
+  record: unknown,
+  expectations: CiEvidenceExpectations,
+): CiEvidenceVerdict {
+  try {
+    return validateCiEvidenceInner(record, expectations);
+  } catch {
+    // Throwing getters / proxies fail closed; no proof from a record
+    // that cannot even be read consistently.
+    return {
+      proofAccepted: false,
+      reasons: ['record-malformed'],
+      counts: {
+        jobsTotal: 0, jobsPassed: 0, stepsTotal: 0, stepsPassed: 0,
+        rulesPass: 0, rulesFail: 0, rulesSkipped: 0,
+        markersPresent: 0, markersRequired: CI_EVIDENCE_REQUIRED_MARKERS.length,
+      },
+    };
+  }
+}
+
+function validateCiEvidenceInner(
   record: unknown,
   expectations: CiEvidenceExpectations,
 ): CiEvidenceVerdict {
@@ -145,7 +191,7 @@ export function validateCiEvidence(
   const nowMs = isPlainObject(expectations) ? parseTimestamp(expectations.now) : null;
   if (nowMs === null) reasons.push('now-malformed');
   const maxAgeMs = isPlainObject(expectations) ? expectations.maxAgeMs : undefined;
-  const maxAgeOk = typeof maxAgeMs === 'number' && Number.isFinite(maxAgeMs) && maxAgeMs > 0;
+  const maxAgeOk = typeof maxAgeMs === 'number' && Number.isFinite(maxAgeMs) && maxAgeMs > 0 && maxAgeMs <= MAX_AGE_MS_CAP;
   if (!maxAgeOk) reasons.push('max-age-ms-invalid');
 
   if (!isPlainObject(record)) {
@@ -169,14 +215,15 @@ export function validateCiEvidence(
   // Run identity is opaque: presence/shape only, never echoed.
   const runId = record.runId;
   const runIdOk =
-    (typeof runId === 'string' && runId.trim().length > 0) ||
+    (typeof runId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(runId)) ||
     (typeof runId === 'number' && Number.isSafeInteger(runId) && runId > 0);
   if (!runIdOk) reasons.push('run-id-missing');
 
   let runUrlOk = false;
-  if (typeof record.runUrl === 'string') {
+  const runUrl: unknown = record.runUrl;
+  if (typeof runUrl === 'string' && runUrl.length <= 2048) {
     try {
-      const url = new URL(record.runUrl);
+      const url = new URL(runUrl);
       runUrlOk = url.protocol === 'https:' && !url.username && !url.password;
     } catch {
       runUrlOk = false;
@@ -203,43 +250,63 @@ export function validateCiEvidence(
   // skipped or cancelled job/step anywhere fails closed.
   const seenJobs = new Set<string>();
   const successfulSteps = new Set<string>();
-  if (!Array.isArray(record.jobs)) {
+  const seenSteps = new Set<string>();
+  const jobsRaw: unknown = record.jobs;
+  if (!Array.isArray(jobsRaw) || jobsRaw.length > 100) {
     reasons.push('jobs-malformed');
   } else {
-    for (const job of record.jobs) {
-      if (!isPlainObject(job) || typeof job.name !== 'string' || job.name.length === 0) {
+    for (const job of jobsRaw) {
+      if (!isPlainObject(job)) {
+        reasons.push('job-malformed');
+        continue;
+      }
+      // Snapshot declared fields exactly once: flipping getters cannot
+      // register a required job/step under one name and conclude under
+      // another, and unsafe names are never echoed into reasons.
+      const jobName: unknown = job.name;
+      const jobConclusion: unknown = job.conclusion;
+      const stepsRaw: unknown = job.steps;
+      if (typeof jobName !== 'string' || jobName.length === 0 || jobName.length > 256) {
         reasons.push('job-malformed');
         continue;
       }
       flagUnknownKeys(job, JOB_KEYS, 'jobs.', reasons);
       counts.jobsTotal += 1;
-      if (seenJobs.has(job.name)) reasons.push(`job-duplicate:${job.name}`);
-      seenJobs.add(job.name);
-      if (typeof job.conclusion !== 'string' || !CONCLUSIONS.has(job.conclusion)) {
-        reasons.push(`job-conclusion-unknown:${job.name}`);
-      } else if (job.conclusion === 'success') {
+      if (seenJobs.has(jobName)) reasons.push(`job-duplicate:${safeName(jobName)}`);
+      seenJobs.add(jobName);
+      if (typeof jobConclusion !== 'string' || !CONCLUSIONS.has(jobConclusion)) {
+        reasons.push(`job-conclusion-unknown:${safeName(jobName)}`);
+      } else if (jobConclusion === 'success') {
         counts.jobsPassed += 1;
       } else {
-        reasons.push(`job-not-success:${job.name}:${job.conclusion}`);
+        reasons.push(`job-not-success:${safeName(jobName)}:${jobConclusion}`);
       }
-      if (!Array.isArray(job.steps)) {
-        reasons.push(`job-steps-malformed:${job.name}`);
+      if (!Array.isArray(stepsRaw) || stepsRaw.length > 500) {
+        reasons.push(`job-steps-malformed:${safeName(jobName)}`);
         continue;
       }
-      for (const step of job.steps) {
-        if (!isPlainObject(step) || typeof step.name !== 'string' || step.name.length === 0) {
+      for (const step of stepsRaw) {
+        if (!isPlainObject(step)) {
+          reasons.push('step-malformed');
+          continue;
+        }
+        const stepName: unknown = step.name;
+        const stepConclusion: unknown = step.conclusion;
+        if (typeof stepName !== 'string' || stepName.length === 0 || stepName.length > 256) {
           reasons.push('step-malformed');
           continue;
         }
         flagUnknownKeys(step, STEP_KEYS, 'steps.', reasons);
         counts.stepsTotal += 1;
-        if (typeof step.conclusion !== 'string' || !CONCLUSIONS.has(step.conclusion)) {
-          reasons.push(`step-conclusion-unknown:${step.name}`);
-        } else if (step.conclusion === 'success') {
+        if (seenSteps.has(stepName)) reasons.push(`step-duplicate:${safeName(stepName)}`);
+        seenSteps.add(stepName);
+        if (typeof stepConclusion !== 'string' || !CONCLUSIONS.has(stepConclusion)) {
+          reasons.push(`step-conclusion-unknown:${safeName(stepName)}`);
+        } else if (stepConclusion === 'success') {
           counts.stepsPassed += 1;
-          successfulSteps.add(step.name);
+          successfulSteps.add(stepName);
         } else {
-          reasons.push(`step-not-success:${step.name}:${step.conclusion}`);
+          reasons.push(`step-not-success:${safeName(stepName)}:${stepConclusion}`);
         }
       }
     }
@@ -273,10 +340,13 @@ export function validateCiEvidence(
   }
 
   // Seed/restore markers: every exact marker must be present.
-  if (!Array.isArray(record.markers) || record.markers.some((m) => typeof m !== 'string')) {
+  const markersRaw: unknown = record.markers;
+  const markersSnapshot: unknown[] = Array.isArray(markersRaw) ? [...markersRaw] : [];
+  if (!Array.isArray(markersRaw) || markersRaw.length > 100 ||
+      markersSnapshot.some((m) => typeof m !== 'string')) {
     reasons.push('markers-malformed');
   } else {
-    const present = new Set(record.markers as string[]);
+    const present = new Set(markersSnapshot as string[]);
     for (const marker of CI_EVIDENCE_REQUIRED_MARKERS) {
       if (present.has(marker)) counts.markersPresent += 1;
       else reasons.push(`marker-missing:${marker}`);
