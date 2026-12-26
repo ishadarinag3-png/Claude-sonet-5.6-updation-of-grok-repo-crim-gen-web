@@ -8,6 +8,11 @@ export const metadata: Metadata = {
     'Search educational Indian criminal-law judgment digests (sample and draft records; none official-source-verified yet), neutral citations, statutory sections (BNS, BNSS, BSA, NDPS, NI Act), and multilingual headnotes. Always verify on the official Supreme Court / Punjab & Haryana High Court portal.',
 };
 
+const ALLOWED_JUDGMENT_PARAM_KEYS = [
+  'q', 'title', 'citation', 'case', 'bench', 'section', 'headnote', 'court',
+  'statute', 'tab', 'class', 'verification', 'from', 'to', 'pdf', 'sort',
+] as const;
+
 interface JudgmentsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
@@ -15,11 +20,13 @@ interface JudgmentsPageProps {
 export default async function JudgmentsPage({ searchParams }: JudgmentsPageProps) {
   const resolved = await searchParams;
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(resolved)) {
-    if (typeof value === 'string') {
+  // Forward only the keys the filter parser understands, bounded to its
+  // 500-char cap: unknown/prototype keys and unbounded values never reach it.
+  for (const key of ALLOWED_JUDGMENT_PARAM_KEYS) {
+    const raw = resolved[key];
+    const value = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw[0] : undefined;
+    if (typeof value === 'string' && value.length <= 500) {
       params.set(key, value);
-    } else if (Array.isArray(value) && typeof value[0] === 'string') {
-      params.set(key, value[0]);
     }
   }
   const initialFilter = parseJudgmentFilterFromSearchParams(params);

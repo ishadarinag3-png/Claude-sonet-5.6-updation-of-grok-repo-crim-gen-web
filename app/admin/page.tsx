@@ -1096,7 +1096,7 @@ export default function OwnerAdminPage() {
             </h2>
             {judgments.length === 0 ? (
               <p className="text-sm text-[var(--ink-muted)]">
-                No owner-published judgments in Firestore yet. Publish your first verified judgment on the left.
+                No owner-published judgments in Firestore yet. Publish your first judgment on the left (owner-published; not official-source-verified).
               </p>
             ) : (
               <ul className="divide-y divide-[var(--border-hairline)]">
