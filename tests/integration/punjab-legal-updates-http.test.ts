@@ -129,11 +129,8 @@ describe('Phase 46 — Punjab Legal News & Judgment Intelligence Centre Live HTT
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(valid.status, 200);
+    assert.equal(valid.status, 422, 'an unauthenticated owner claim must be refused');
     assert.equal(valid.headers.get('cache-control'), 'no-store');
-    const validBody = (await valid.json()) as { ok: boolean; resultingStage: string };
-    assert.equal(validBody.ok, true);
-    assert.equal(validBody.resultingStage, 'verified');
   });
 
   test('GET /legal-updates renders the Phase 46 Punjab Legal News & Judgment Intelligence Centre page', async () => {

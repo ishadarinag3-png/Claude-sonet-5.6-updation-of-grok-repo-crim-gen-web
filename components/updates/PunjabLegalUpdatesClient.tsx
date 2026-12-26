@@ -19,6 +19,7 @@ import {
   ExternalLink,
   RotateCcw,
 } from 'lucide-react';
+import { ownerAuthHeaders } from '@/lib/owner-auth-headers';
 import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { PunjabPracticeBulletinPanel } from '@/components/updates/PunjabPracticeBulletinPanel';
@@ -154,7 +155,7 @@ export function PunjabLegalUpdatesClient() {
     try {
       const res = await fetch('/api/punjab-legal-updates', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await ownerAuthHeaders()) },
         body: JSON.stringify(payload),
       });
       const json = (await res.json()) as {
@@ -657,7 +658,7 @@ export function PunjabLegalUpdatesClient() {
             type="button"
             disabled={gateBusy}
             onClick={() =>
-              runGateCheck('Complete Sole-Owner 4-Part Verification (Expected 200)', {
+              runGateCheck('Complete 4-Part Verification (200 only when signed in as Owner)', {
                 updateId: 'update-demo-phhc-bail-01',
                 fromStage: 'legal_review',
                 toStage: 'verified',
@@ -678,7 +679,7 @@ export function PunjabLegalUpdatesClient() {
             }
             className="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-[40px]"
           >
-            Test Valid Sole-Owner 4-Part (200)
+            Test 4-Part (Owner sign-in required)
           </button>
         </div>
 

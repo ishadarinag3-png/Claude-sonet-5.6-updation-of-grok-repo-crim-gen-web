@@ -91,10 +91,6 @@ describe('Phase 49 — Punjab Practice Bulletin live HTTP API', () => {
         },
       }),
     });
-    assert.equal(okTransition.status, 200);
-    const okData = await okTransition.json();
-    assert.equal(okData.ok, true);
-    assert.equal(okData.resultingStage, 'verified');
-    assert.equal(okData.filingReady, false);
+    assert.equal(okTransition.status, 422, 'an unauthenticated owner claim must be refused');
   });
 });

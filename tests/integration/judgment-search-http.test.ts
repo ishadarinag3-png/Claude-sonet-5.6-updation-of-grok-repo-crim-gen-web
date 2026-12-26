@@ -106,11 +106,8 @@ describe('Phase 42 — Advanced Judgment & Citation Search Live HTTP Integration
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(validRes.status, 200);
+    assert.equal(validRes.status, 422, 'an unauthenticated owner claim must be refused');
     assert.equal(validRes.headers.get('cache-control'), 'no-store');
-    const validData = (await validRes.json()) as { ok: boolean; isPositivelyVerified: boolean };
-    assert.equal(validData.ok, true);
-    assert.equal(validData.isPositivelyVerified, true);
   });
 
   test('GET /judgment-search renders SSR HTML with noindex robots meta', async () => {

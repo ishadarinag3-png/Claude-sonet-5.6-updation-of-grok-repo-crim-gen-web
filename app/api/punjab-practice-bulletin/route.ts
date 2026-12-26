@@ -8,6 +8,7 @@ import {
 import { EDITORIAL_STAGES, type EditorialStage, type FourPartVerificationRecord } from '@/lib/legal-verification';
 import type { LanguageMode } from '@/lib/legal-data';
 import { readJsonObject } from '@/lib/json-body.server';
+import { isSoleOwnerRequest } from '@/lib/sole-owner.server';
 
 const VALID_LANGUAGES: readonly LanguageMode[] = ['en', 'pa', 'hi', 'bilingual'];
 
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
     const evaluation = evaluateBulletinStageTransition({
       bulletinId: String(body.bulletinId ?? ''),
       targetStage: body.targetStage,
-      actorIsSoleOwner: Boolean(body.actorIsSoleOwner),
+      actorIsSoleOwner: Boolean(body.actorIsSoleOwner) && (await isSoleOwnerRequest(request)),
       precedentTreatment: String(body.precedentTreatment ?? 'unverified'),
       evidenceCount: typeof body.evidenceCount === 'number' ? body.evidenceCount : 0,
       verification: body.verification,

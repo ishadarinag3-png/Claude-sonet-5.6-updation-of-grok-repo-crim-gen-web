@@ -5,6 +5,7 @@ import {
   type LegalUpdatePublicationPayload,
 } from '@/lib/punjab-legal-updates';
 import { readJsonObject } from '@/lib/json-body.server';
+import { isSoleOwnerRequest } from '@/lib/sole-owner.server';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -54,7 +55,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const evaluation = evaluateLegalUpdatePublication(body);
+  const evaluation = evaluateLegalUpdatePublication({
+    ...body,
+    actorIsSoleOwner: Boolean(body.actorIsSoleOwner) && (await isSoleOwnerRequest(request)),
+  });
   if (!evaluation.ok) {
     return NextResponse.json(
       {

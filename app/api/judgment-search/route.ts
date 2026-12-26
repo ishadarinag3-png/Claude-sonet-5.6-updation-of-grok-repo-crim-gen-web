@@ -9,6 +9,7 @@ import {
 } from '@/lib/judgment-search';
 import type { EditorialStage } from '@/lib/legal-verification';
 import { readJsonObject } from '@/lib/json-body.server';
+import { isSoleOwnerRequest } from '@/lib/sole-owner.server';
 
 const VALID_COURTS = new Set<string>(['all', 'supreme_court', 'phhc', 'district_sessions']);
 const VALID_BENCHES = new Set<string>([
@@ -162,7 +163,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const verdict = validateJudgmentVerificationSubmission(parsed.data);
+  const verdict = validateJudgmentVerificationSubmission({
+    ...parsed.data,
+    actorIsSoleOwner: parsed.data.actorIsSoleOwner && (await isSoleOwnerRequest(request)),
+  });
   return NextResponse.json(
     {
       ...verdict,

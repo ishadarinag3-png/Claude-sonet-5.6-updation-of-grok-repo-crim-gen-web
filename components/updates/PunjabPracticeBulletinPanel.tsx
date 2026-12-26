@@ -12,6 +12,7 @@ import {
   ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
+import { ownerAuthHeaders } from '@/lib/owner-auth-headers';
 import type { LanguageMode } from '@/lib/legal-data';
 import {
   BULLETIN_JURISDICTIONS,
@@ -65,7 +66,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
     try {
       const response = await fetch('/api/punjab-practice-bulletin', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await ownerAuthHeaders()) },
         body: JSON.stringify({
           action: 'evaluate_transition',
           bulletinId,
