@@ -1,5 +1,5 @@
 import { withVerifiedUidApiRateLimit } from '@/lib/authenticated-api-rate-limit.server';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   guardErrorToResponse,
   jsonNoStore,
@@ -19,7 +19,10 @@ async function handleGET(caller: VerifiedAiCaller) {
     return jsonNoStore({
       ok: true,
       commercialMode: commercial.mode,
-      paymentsEnabled: commercial.paymentsEnabled,
+      // No live provider is wired: an env request for live payments must
+      // never report payments as enabled to the paywall UI (checkout
+      // itself stays 503 PAYMENTS_DISABLED outside sandbox).
+      paymentsEnabled: false,
       entitlement: snapshot,
     });
   } catch (error) {
@@ -32,5 +35,14 @@ async function handleGET(caller: VerifiedAiCaller) {
 // Verified uid keys the rate limiter (lib/authenticated-api-rate-limit
 // .server.ts); production fails closed without a durable shared store.
 export async function GET(req: NextRequest) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED' },
+      {
+        status: 405,
+        headers: { 'Cache-Control': 'no-store, max-age=0', Allow: 'GET' },
+      }
+    );
+  }
   return withVerifiedUidApiRateLimit(req, {}, (caller) => handleGET(caller));
 }

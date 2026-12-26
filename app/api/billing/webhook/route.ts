@@ -30,6 +30,19 @@ const eventStore = new BillingEventStore();
 const sandboxStates = new Map<string, BillingState>();
 const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
 const MAX_SANDBOX_SUBSCRIPTIONS = 10_000;
+// Webhook outcomes are per-delivery state: never cacheable.
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+
+/** Alerting must never change acceptance semantics or response codes. */
+async function safeAlert(
+  input: Parameters<typeof alertOnWebhookFailure>[0]
+): Promise<void> {
+  try {
+    await safeAlert(input);
+  } catch {
+    // Provider OFF / no-send: a broken alert sink changes nothing.
+  }
+}
 
 async function handlePOST(request: Request) {
   const { mode } = resolveCommercialMode();
@@ -38,18 +51,22 @@ async function handlePOST(request: Request) {
   if (isKillSwitchActive('payments')) {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled.', mode },
-      { status: 503 }
+      { status: 503, headers: NO_STORE_HEADERS }
     );
   }
   if (mode !== 'sandbox') {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled.', mode },
-      { status: 503 }
+      { status: 503, headers: NO_STORE_HEADERS }
     );
   }
   const secret = process.env.CLPA_SANDBOX_WEBHOOK_SECRET;
-  if (!secret) {
-    return NextResponse.json({ code: 'SANDBOX_NOT_CONFIGURED' }, { status: 503 });
+  // A blank/whitespace secret is no secret: never HMAC with a blank key.
+  if (!secret || !secret.trim()) {
+    return NextResponse.json(
+      { code: 'SANDBOX_NOT_CONFIGURED' },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
   }
   let rawBody: string;
   try {
@@ -59,9 +76,12 @@ async function handlePOST(request: Request) {
     rawBody = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
   } catch (error) {
     if (error instanceof AiGuardError) {
-      return NextResponse.json({ code: 'PAYLOAD_TOO_LARGE' }, { status: error.status });
+      return NextResponse.json({ code: 'PAYLOAD_TOO_LARGE' }, { status: error.status, headers: NO_STORE_HEADERS });
     }
-    return NextResponse.json({ code: 'MALFORMED_BODY' }, { status: 400 });
+    return NextResponse.json(
+      { code: 'MALFORMED_BODY' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
   }
   const signature = request.headers.get('x-clpa-signature');
   // Timestamped headers (t=<unix>,sha256=<hex>) get replay-window
@@ -72,8 +92,14 @@ async function handlePOST(request: Request) {
       ? verifyWebhookSignatureWithTimestamp(rawBody, signature, secret)
       : verifyWebhookSignature(rawBody, signature, secret);
   if (!signatureOk) {
-    await alertOnWebhookFailure({ category: 'signature_rejected' });
-    return NextResponse.json({ code: 'INVALID_SIGNATURE' }, { status: 400 });
+    try {
+      await alertOnWebhookFailure({ category: 'signature_rejected' });
+    } catch {
+      // Alerting never changes acceptance semantics or response codes.
+    }
+    const rejected = NextResponse.json({ code: 'INVALID_SIGNATURE' }, { status: 400 });
+    rejected.headers.set('Cache-Control', 'no-store, max-age=0');
+    return rejected;
   }
   const parsed = parseBillingWebhook(rawBody);
   if (!parsed.ok) {
@@ -82,7 +108,7 @@ async function handlePOST(request: Request) {
       // delivery can never apply or grant.
       try {
         const quarantined = eventStore.quarantine(parsed.eventId, parsed.eventType ?? 'unknown');
-        await alertOnWebhookFailure({
+        await safeAlert({
           category:
             quarantined.outcome === 'duplicate' && quarantined.fingerprintMismatch
               ? 'fingerprint_mismatch'
@@ -92,23 +118,26 @@ async function handlePOST(request: Request) {
         });
         return NextResponse.json(
           { code: parsed.code, applied: false, outcome: quarantined.outcome },
-          { status: 200 }
+          { status: 200, headers: NO_STORE_HEADERS }
         );
       } catch (error) {
         if (error instanceof BillingEventStoreCapacityError) {
-          await alertOnWebhookFailure({ category: 'event_store_capacity', error });
-          return NextResponse.json({ code: error.code }, { status: error.status });
+          await safeAlert({ category: 'event_store_capacity', error });
+          return NextResponse.json({ code: error.code }, { status: error.status, headers: NO_STORE_HEADERS });
         }
         throw error;
       }
     }
-    return NextResponse.json({ code: parsed.code, applied: false }, { status: 400 });
+    return NextResponse.json(
+      { code: parsed.code, applied: false },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
   }
   if (
     !sandboxStates.has(parsed.event.subscriptionId) &&
     sandboxStates.size >= MAX_SANDBOX_SUBSCRIPTIONS
   ) {
-    return NextResponse.json({ code: 'SANDBOX_CAPACITY_FULL' }, { status: 503 });
+    return NextResponse.json({ code: 'SANDBOX_CAPACITY_FULL' }, { status: 503, headers: NO_STORE_HEADERS });
   }
   const current = sandboxStates.get(parsed.event.subscriptionId) ?? { ...INITIAL_BILLING_STATE };
   let result;
@@ -116,8 +145,8 @@ async function handlePOST(request: Request) {
     result = eventStore.process(parsed.event, current);
   } catch (error) {
     if (error instanceof BillingEventStoreCapacityError) {
-      await alertOnWebhookFailure({ category: 'event_store_capacity', error });
-      return NextResponse.json({ code: error.code }, { status: error.status });
+      await safeAlert({ category: 'event_store_capacity', error });
+      return NextResponse.json({ code: error.code }, { status: error.status, headers: NO_STORE_HEADERS });
     }
     throw error;
   }
@@ -127,24 +156,33 @@ async function handlePOST(request: Request) {
     sandboxStates.set(parsed.event.subscriptionId, result.state);
   }
   if (result.outcome === 'duplicate') {
-    await alertOnWebhookFailure({
+    await safeAlert({
       category: result.fingerprintMismatch
         ? 'fingerprint_mismatch'
         : 'duplicate_replay',
     });
   }
-  return NextResponse.json({
-    outcome: result.outcome,
-    status: result.state.status,
-    cancelAtPeriodEnd: result.state.cancelAtPeriodEnd,
-    sandbox: true,
-    entitlementGranted: false,
-  });
+  return NextResponse.json(
+    {
+      outcome: result.outcome,
+      status: result.state.status,
+      cancelAtPeriodEnd: result.state.cancelAtPeriodEnd,
+      sandbox: true,
+      entitlementGranted: false,
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }
 
 // Rate-limit guard wraps every exported handler before handler work
 // (lib/api-rate-limit.server.ts; production fails closed without a
 // durable shared store / trusted proxy identity).
 export async function POST(request: Request) {
+  if (request.method !== 'POST') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED' },
+      { status: 405, headers: { ...NO_STORE_HEADERS, Allow: 'POST' } }
+    );
+  }
   return withApiRateLimit(request, {}, () => handlePOST(request));
 }
