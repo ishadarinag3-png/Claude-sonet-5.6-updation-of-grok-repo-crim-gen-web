@@ -201,6 +201,8 @@ export function FirEvidenceAnalysisClient() {
           <button
             type="button"
             onClick={() => setShowGlossary((prev) => !prev)}
+            aria-expanded={showGlossary}
+            aria-controls="fir-evidence-glossary"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] hover:opacity-90 transition-opacity cursor-pointer"
           >
             <Languages className="w-3.5 h-3.5 shrink-0" />
@@ -212,6 +214,7 @@ export function FirEvidenceAnalysisClient() {
 
       {showGlossary && (
         <section
+          id="fir-evidence-glossary"
           aria-label="Punjabi-English Criminal Practice Glossary"
           className="rounded-2xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 space-y-4"
         >
