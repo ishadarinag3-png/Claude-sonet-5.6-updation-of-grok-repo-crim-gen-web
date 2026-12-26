@@ -4,10 +4,20 @@
  * Later-phase names and classifications reconcile PHASE-AUDIT.md with the
  * routes actually present in this snapshot; none imply legal/live acceptance.
  */
+
+/** Deep-freeze shared constants so roadmap status cannot be rewritten at runtime. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const v of Object.values(value as Record<string, unknown>)) deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export const ROADMAP_PHASE_COUNT = 65;
 type Status = 'Implemented but unverified' | 'Partially implemented' | 'Not implemented' | 'Infrastructure only' | 'Blocked';
 type WorkbenchLink = { href: string; label: string };
-export const FOUNDATION_LINKS: Partial<Record<number, WorkbenchLink>> = {
+export const FOUNDATION_LINKS: Partial<Record<number, WorkbenchLink>> = deepFreeze({
   1: { href: '/', label: 'Academy home' },
   2: { href: '/design-system', label: 'Roman design system' },
   3: { href: '/courses', label: 'Course directory' },
@@ -26,8 +36,8 @@ export const FOUNDATION_LINKS: Partial<Record<number, WorkbenchLink>> = {
   17: { href: '/courses#phase17-matrimonial-protective-remedies', label: 'Matrimonial and protective remedies' },
   18: { href: '/courses#phase18-motor-accidents-mact', label: 'Motor accidents and MACT' },
   19: { href: '/courses#phase19-punjab-special-cyber-financial', label: 'Punjab, cyber and financial files' },
-};
-export const EARLY_PHASE_STATUS: Readonly<Record<number, Status>> = {
+});
+export const EARLY_PHASE_STATUS: Readonly<Record<number, Status>> = deepFreeze({
   1: 'Implemented but unverified', 2: 'Implemented but unverified', 3: 'Partially implemented',
   4: 'Partially implemented', 5: 'Partially implemented', 6: 'Implemented but unverified',
   7: 'Implemented but unverified', 8: 'Implemented but unverified', 9: 'Partially implemented',
@@ -35,13 +45,13 @@ export const EARLY_PHASE_STATUS: Readonly<Record<number, Status>> = {
   13: 'Partially implemented', 14: 'Partially implemented', 15: 'Partially implemented',
   16: 'Partially implemented', 17: 'Partially implemented', 18: 'Partially implemented',
   19: 'Partially implemented',
-};
-export const ENGINEERING_PHASE_STATUS: Readonly<Record<number, Status>> = {
+});
+export const ENGINEERING_PHASE_STATUS: Readonly<Record<number, Status>> = deepFreeze({
   30: 'Partially implemented', 31: 'Infrastructure only', 32: 'Partially implemented',
   33: 'Infrastructure only', 34: 'Infrastructure only', 35: 'Blocked',
   36: 'Infrastructure only', 37: 'Partially implemented', 38: 'Infrastructure only',
   39: 'Infrastructure only', 40: 'Blocked',
-};
+});
 interface ExtensionPhase {
   number: number;
   title: string;
@@ -52,7 +62,7 @@ interface ExtensionPhase {
   acceptance: string;
 }
 
-export const EXTENDED_PHASES: readonly ExtensionPhase[] = [
+export const EXTENDED_PHASES: readonly ExtensionPhase[] = deepFreeze([
   { number: 41, title: 'Bidirectional statutory comparison', pa: 'ਕਾਨੂੰਨੀ ਧਾਰਾਵਾਂ ਦੀ ਦੋ-ਪਾਸੀ ਤੁਲਨਾ', description: 'Compare BNS/IPC, BNSS/CrPC and BSA/IEA; distinguish correspondence from transitional applicability.', href: '/law-comparison', status: 'Partially implemented', acceptance: 'Independent statutory mapping and applicability review pending.' },
   { number: 42, title: 'Advanced judgment and citation search', pa: 'ਫ਼ੈਸਲਿਆਂ ਅਤੇ ਹਵਾਲਿਆਂ ਦੀ ਖੋਜ', description: 'Search sample and synthetic records by court, statute and evidence-gated treatment.', href: '/judgment-search', status: 'Partially implemented', acceptance: 'Official-source corpus and four-part verification pending.' },
   { number: 43, title: 'Evidence-backed precedent intelligence', pa: 'ਨਜ਼ੀਰ ਅਤੇ ਸਬੂਤ-ਅਧਾਰਿਤ ਹਵਾਲੇ', description: 'Inspect cited relationships without inferring a precedent is good law.', href: '/precedent-intelligence', status: 'Partially implemented', acceptance: 'Verified evidence, pinpoints and owner review pending.' },
@@ -78,19 +88,19 @@ export const EXTENDED_PHASES: readonly ExtensionPhase[] = [
   { number: 63, title: 'Advanced legal tutor and verification', pa: 'ਉੱਨਤ ਕਾਨੂੰਨੀ ਅਧਿਆਪਕ ਅਤੇ ਤਸਦੀਕ', description: 'Rehearse issue spotting and verification with the local fictional tutor.', href: '/practice-tutor#phase63-tutor-verifier', status: 'Partially implemented', acceptance: 'Qualified benchmark, legal and language review pending; live AI approval remains open.' },
   { number: 64, title: 'Professional courses and institutional plans', pa: 'ਪੇਸ਼ਾਵਰ ਕੋਰਸ ਅਤੇ ਸੰਸਥਾਗਤ ਯੋਜਨਾਵਾਂ', description: 'Inspect proposed access models and synthetic tier settings.', href: '/chamber-workspace', status: 'Partially implemented', acceptance: 'Commercial, ethics, security and owner approval pending; no live payments.' },
   { number: 65, title: 'Commercial readiness, privacy and quality assurance', pa: 'ਵਪਾਰਕ ਤਿਆਰੀ, ਗੋਪਨੀਯਤਾ ਅਤੇ ਗੁਣਵੱਤਾ ਜਾਂਚ', description: 'Inspect the pre-production acceptance gate and remaining holds.', href: '/release-readiness', status: 'Partially implemented', acceptance: 'Independent evidence and explicit owner release decision required; launch remains blocked.' },
-];
+]);
 
-export const ROADMAP_GROUPS = [
+export const ROADMAP_GROUPS = deepFreeze([
   { first: 41, last: 45, id: 'research', title: 'Legal research and citation tools' },
   { first: 46, last: 50, id: 'updates', title: 'Punjab updates, language and topic hubs' },
   { first: 51, last: 55, id: 'verification', title: 'Academy integration and verification' },
   { first: 56, last: 65, id: 'professional', title: 'Professional practice workspaces and release readiness' },
-] as const;
+] as const);
 
 /** A learning checklist, not a prescribed statutory or local office workflow. */
-export const LEARNING_BENCH_STEPS = [
+export const LEARNING_BENCH_STEPS = deepFreeze([
   { title: 'Identify the record', pa: 'ਰਿਕਾਰਡ ਦੀ ਪਛਾਣ', question: 'Which document or exhibit is being relied on, and what is missing?', href: '/evidence-workbench' },
   { title: 'Compare the accounts', pa: 'ਬਿਆਨਾਂ ਦੀ ਤੁਲਨਾ', question: 'Do the fictional FIR, statements and other records agree? Mark the precise difference.', href: '/fir-evidence-analysis' },
   { title: 'Check the governing law', pa: 'ਲਾਗੂ ਕਾਨੂੰਨ ਦੀ ਜਾਂਚ', question: 'Which statute, version and source need checking before drawing a conclusion?', href: '/law-comparison' },
   { title: 'Rehearse the argument', pa: 'ਬਹਿਸ ਦਾ ਅਭਿਆਸ', question: 'Can you explain the record, its limits and unresolved questions in a fictional hearing?', href: '/courtroom-simulator' },
-] as const;
+] as const);

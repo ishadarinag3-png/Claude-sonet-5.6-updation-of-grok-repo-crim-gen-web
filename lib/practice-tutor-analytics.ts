@@ -24,6 +24,25 @@ export interface LocalizedTutorText {
   hi: string;
 }
 
+
+/** Deep-freeze shared constants so drills/scores/policy cannot be rewritten. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const v of Object.values(value as Record<string, unknown>)) deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
+}
+/** Read each field exactly once; flipping/throwing getters fail closed. */
+function snapshotFields(input: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const k of keys) out[k] = (input as Record<string, unknown>)[k];
+  } catch { return null; }
+  return out;
+}
+
 export const TUTOR_DEMO_BADGE =
   'DRAFT · SYNTHETIC DEMO · DETERMINISTIC LOCAL TUTOR (NO EXTERNAL PAID AI)' as const;
 
@@ -39,19 +58,19 @@ export const PRACTICE_TUTOR_POLICY = Object.freeze({
   ownerOnlyAdmin: true as const,
 });
 
-export const PRACTICE_TUTOR_DISCLAIMER: LocalizedTutorText = {
+export const PRACTICE_TUTOR_DISCLAIMER: LocalizedTutorText = deepFreeze({
   en: 'DRAFT · SYNTHETIC DEMO · DETERMINISTIC LOCAL TUTOR (NO EXTERNAL PAID AI). Strictly educational Punjab criminal-practice issue-spotting & viva rehearsal for Sangrur, Sunam & P&H High Court trainees. Outputs are NEVER filing-ready and must never contain real client identifiers or confidential client notes.',
   pa: 'ਡਰਾਫਟ · ਸਿਨਥੈਟਿਕ ਡੈਮੋ · ਲੋਕਲ ਡਿਟਰਮਿਨਿਸਟਿਕ ਟਿਊਟਰ (ਕੋਈ ਬਾਹਰੀ ਪੇਡ AI ਨਹੀਂ)। ਸੰਗਰੂਰ, ਸੁਨਾਮ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਅਭਿਆਸ ਲਈ ਸਿਰਫ਼ ਸਿੱਖਿਆ-ਆਧਾਰਿਤ ਅਭਿਆਸ। ਨਤੀਜੇ ਕਦੇ ਵੀ ਅਦਾਲਤ ਵਿੱਚ ਫਾਈਲ ਕਰਨ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੁੰਦੇ।',
   hi: 'ड्राफ्ट · सिंथेटिक डेमो · लोकल डिटरमिनिस्टिक ट्यूटर (कोई बाहरी पेड AI नहीं)। संगरूर, सुनाम व पंजाब एवं हरियाणा उच्च न्यायालय अभ्यास हेतु केवल शैक्षणिक पूर्वाभ्यास। कोई भी आउटपुट न्यायालय में दाखिल करने हेतु तैयार नहीं है।',
-};
+});
 
-export const TUTOR_DRILL_IDS = [
+export const TUTOR_DRILL_IDS = deepFreeze([
   'anticipatory-bail-viva',
   'zero-fir-quashing-drill',
   'ndps-recovery-safeguards',
   'electronic-evidence-bsa-63',
   'cross-examination-contradictions',
-] as const;
+] as const);
 
 export type TutorDrillId = (typeof TUTOR_DRILL_IDS)[number];
 
@@ -97,13 +116,16 @@ export function formatTutorText(
   field: LocalizedTutorText,
   mode: TutorLanguageMode
 ): string {
-  if (mode === 'pa') return field.pa;
-  if (mode === 'hi') return field.hi;
-  if (mode === 'en-pa') return `${field.en} · ${field.pa}`;
-  return field.en;
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  if (!snap) return '';
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  if (mode === 'pa') return text(snap.pa);
+  if (mode === 'hi') return text(snap.hi);
+  if (mode === 'en-pa') return `${text(snap.en)} · ${text(snap.pa)}`;
+  return text(snap.en);
 }
 
-const ROUTE_CATALOG: Record<RecommendedModuleRoute['href'], RecommendedModuleRoute> = {
+const ROUTE_CATALOG: Record<RecommendedModuleRoute['href'], RecommendedModuleRoute> = deepFreeze({
   '/law-comparison': {
     href: '/law-comparison',
     title: {
@@ -182,9 +204,9 @@ const ROUTE_CATALOG: Record<RecommendedModuleRoute['href'], RecommendedModuleRou
       hi: 'बरामदगी मीमो की खामियां और बयानों के विरोधाभास पहचानने का अभ्यास करें।',
     },
   },
-};
+});
 
-export const PRACTICE_TUTOR_DRILLS: readonly TutorDrill[] = [
+export const PRACTICE_TUTOR_DRILLS: readonly TutorDrill[] = deepFreeze([
   {
     id: 'anticipatory-bail-viva',
     trackTitle: {
@@ -778,17 +800,18 @@ export const PRACTICE_TUTOR_DRILLS: readonly TutorDrill[] = [
       ROUTE_CATALOG['/practice-hub'],
     ],
   },
-];
+]);
 
-export const DEFAULT_STUDY_TRACK_SCORES: Record<TutorDrillId, number> = {
+export const DEFAULT_STUDY_TRACK_SCORES: Record<TutorDrillId, number> = deepFreeze({
   'anticipatory-bail-viva': 70,
   'zero-fir-quashing-drill': 55,
   'ndps-recovery-safeguards': 35,
   'electronic-evidence-bsa-63': 60,
   'cross-examination-contradictions': 45,
-};
+});
 
 export function getTutorDrill(drillId: string): TutorDrill | undefined {
+  if (typeof drillId !== 'string') return undefined;
   return PRACTICE_TUTOR_DRILLS.find((drill) => drill.id === drillId);
 }
 
@@ -803,37 +826,54 @@ export interface TutorPolicyCheckInput {
   isEncrypted?: boolean;
 }
 
-export function validateTutorPolicyGuards(input: TutorPolicyCheckInput): {
-  ok: boolean;
-  errors: string[];
-} {
+const POLICY_KEYS = [
+  'paidAiEnabled', 'externalAiCallsAllowed', 'paymentProcessingEnabled',
+  'filingReady', 'treatmentStatus', 'recordType',
+  'containsConfidentialClientData', 'isEncrypted',
+] as const;
+
+function policyErrors(snap: Record<string, unknown> | null): string[] {
+  if (!snap) return ['Invalid tutor policy input; evaluation refused.'];
   const errors: string[] = [];
-
-  if (input.paidAiEnabled === true) {
-    errors.push('paidAiEnabled is hard-disabled; only deterministic local tutor evaluation is permitted.');
+  // Anything other than strict false/undefined is a declaration attempt:
+  // truthy strings/objects ("false", 1, {}) never bypass the hard locks.
+  const flag = (key: string, message: string) => {
+    if (snap[key] !== undefined && snap[key] !== false) errors.push(message);
+  };
+  flag('paidAiEnabled', 'paidAiEnabled is hard-disabled; only deterministic local tutor evaluation is permitted.');
+  flag('externalAiCallsAllowed', 'externalAiCallsAllowed is hard-disabled; zero external AI provider calls are allowed.');
+  flag('paymentProcessingEnabled', 'paymentProcessingEnabled is hard-disabled.');
+  flag('filingReady', 'filingReady: true is forbidden; tutor feedback reports are strictly educational and non-filing-ready.');
+  if (snap.treatmentStatus !== undefined) {
+    const normalized = typeof snap.treatmentStatus === 'string'
+      ? snap.treatmentStatus.trim().toLowerCase().replace(/[\s-]+/g, '_')
+      : '';
+    if (!normalized || normalized === 'good_law') {
+      errors.push('Precedent status "good_law" is forbidden; use verified evidence-backed treatment statuses only.');
+    }
   }
-  if (input.externalAiCallsAllowed === true) {
-    errors.push('externalAiCallsAllowed is hard-disabled; zero external AI provider calls are allowed.');
-  }
-  if (input.paymentProcessingEnabled === true) {
-    errors.push('paymentProcessingEnabled is hard-disabled.');
-  }
-  if (input.filingReady === true) {
-    errors.push('filingReady: true is forbidden; tutor feedback reports are strictly educational and non-filing-ready.');
-  }
-  if (input.treatmentStatus === 'good_law') {
-    errors.push('Precedent status "good_law" is forbidden; use verified evidence-backed treatment statuses only.');
-  }
-
   const storageCheck = canPersistToUnencryptedLocalStorage({
-    recordType: input.recordType ?? 'ui_preference',
-    containsConfidentialClientData: Boolean(input.containsConfidentialClientData),
-    isEncrypted: Boolean(input.isEncrypted),
+    recordType: (snap.recordType === undefined
+      ? 'ui_preference'
+      : snap.recordType) as OfflineStorageRecordType,
+    // Non-false confidentiality declarations count as confidential; only a
+    // strict boolean true counts as encrypted.
+    containsConfidentialClientData:
+      snap.containsConfidentialClientData !== undefined &&
+      snap.containsConfidentialClientData !== false,
+    isEncrypted: snap.isEncrypted === true,
   });
   if (!storageCheck.allowed) {
     errors.push(storageCheck.reason);
   }
+  return errors;
+}
 
+export function validateTutorPolicyGuards(input: TutorPolicyCheckInput): {
+  ok: boolean;
+  errors: string[];
+} {
+  const errors = policyErrors(snapshotFields(input, POLICY_KEYS));
   return { ok: errors.length === 0, errors };
 }
 
@@ -879,20 +919,43 @@ export function evaluateTutorResponse(
   advocateNote?: string,
   options: EvaluateTutorOptions = {}
 ): TutorEvaluationResult {
-  const guard = validateTutorPolicyGuards(options);
-  if (!guard.ok) {
-    return { ok: false, errors: guard.errors };
+  // Snapshot options (policy + language) exactly once: no flipping getter
+  // can present a clean policy to the guard and a different one later.
+  const optSnap = snapshotFields(options, [...POLICY_KEYS, 'language']);
+  const guardErrors = policyErrors(optSnap);
+  if (guardErrors.length > 0) {
+    return { ok: false, errors: guardErrors };
+  }
+  const langRaw = optSnap?.language;
+  if (langRaw !== undefined && langRaw !== 'en' && langRaw !== 'pa' &&
+      langRaw !== 'hi' && langRaw !== 'en-pa') {
+    return { ok: false, errors: ['Unknown tutor language mode.'] };
+  }
+  const lang: TutorLanguageMode = (langRaw as TutorLanguageMode | undefined) ?? 'en';
+  if (advocateNote !== undefined && typeof advocateNote !== 'string') {
+    return { ok: false, errors: ['Advocate note must be text.'] };
   }
 
   const drill = getTutorDrill(drillId);
   if (!drill) {
-    return { ok: false, errors: [`Unknown practice tutor drill "${drillId}".`] };
+    return { ok: false, errors: [`Unknown practice tutor drill "${String(drillId)}".`] };
   }
 
-  const lang: TutorLanguageMode = options.language ?? 'en';
-  const selectedSet = new Set(
-    selectedIssueIds.filter((id): id is string => typeof id === 'string')
-  );
+  if (!Array.isArray(selectedIssueIds) || selectedIssueIds.length > 100) {
+    return { ok: false, errors: ['Selected issues must be a list of issue ids.'] };
+  }
+  let selectedRows: unknown[];
+  try { selectedRows = Array.from(selectedIssueIds as unknown[]); }
+  catch { return { ok: false, errors: ['Selected issues must be a list of issue ids.'] }; }
+  if (selectedRows.some((id) => typeof id !== 'string')) {
+    return { ok: false, errors: ['Selected issues must be a list of issue ids.'] };
+  }
+  const selectedSet = new Set(selectedRows as string[]);
+  const knownIssueIds = new Set(drill.issues.map((issue) => issue.id));
+  const unknownIssueIds = [...selectedSet].filter((id) => !knownIssueIds.has(id));
+  if (unknownIssueIds.length > 0) {
+    return { ok: false, errors: [`Unknown practice tutor issue "${unknownIssueIds[0]}".`] };
+  }
 
   const matchedCoreIssues: TutorIssueOption[] = [];
   const missedCoreIssues: TutorIssueOption[] = [];
@@ -1002,19 +1065,25 @@ export function computeGuidedStudyAnalytics(
   completedTrackScores: Partial<Record<string, number>>,
   options: TutorPolicyCheckInput = {}
 ): GuidedStudyAnalyticsResult {
-  const guard = validateTutorPolicyGuards({
-    ...options,
-    recordType: options.recordType ?? 'ui_preference',
-  });
-  if (!guard.ok) {
-    return { ok: false, errors: guard.errors };
+  // Snapshot options and scores exactly once; never re-read a getter.
+  const guardErrors = policyErrors(snapshotFields(options, POLICY_KEYS));
+  if (guardErrors.length > 0) {
+    return { ok: false, errors: guardErrors };
+  }
+  const scoreSnap = snapshotFields(
+    completedTrackScores,
+    PRACTICE_TUTOR_DRILLS.map((drill) => drill.id),
+  );
+  if (!scoreSnap) {
+    return { ok: false, errors: ['Track scores must be an object keyed by drill id.'] };
   }
 
   const tracks: StudyTrackAnalyticsItem[] = PRACTICE_TUTOR_DRILLS.map((drill) => {
-    const raw = completedTrackScores[drill.id];
+    const raw = scoreSnap[drill.id];
+    // Malformed or out-of-range scores count as 0, never clamped up to a pass.
     const clamped =
-      typeof raw === 'number' && Number.isFinite(raw)
-        ? Math.max(0, Math.min(100, Math.round(raw)))
+      typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= 100
+        ? Math.round(raw)
         : 0;
     const status: StudyTrackAnalyticsItem['status'] =
       clamped >= 75 ? 'strong_demo' : clamped >= 45 ? 'in_progress' : 'needs_focus';

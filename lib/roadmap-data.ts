@@ -5,6 +5,16 @@
  * symbols, so existing importers are unchanged.
  */
 
+
+/** Deep-freeze shared constants so roadmap status cannot be rewritten at runtime. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const v of Object.values(value as Record<string, unknown>)) deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export interface RoadmapStageItem {
   id: string;
   stageCode: string;
@@ -25,7 +35,7 @@ export interface RoadmapStageItem {
   practicalTipPa?: string;
 }
 
-export const CRIMINAL_CASE_ROADMAP: RoadmapStageItem[] = [
+export const CRIMINAL_CASE_ROADMAP: RoadmapStageItem[] = deepFreeze([
   {
     id: 'stage-00',
     stageCode: '00',
@@ -368,4 +378,4 @@ export const CRIMINAL_CASE_ROADMAP: RoadmapStageItem[] = [
     practicalTip: 'Once the P&H High Court quashes an FIR or disposes of an appeal, place a certified copy of the High Court order on the Sangrur/Sunam Trial Court Misal so the Ahlmad formally consigns the file (Dakhil Daftar) and releases surety bonds / seized articles.',
     practicalTipPa: 'ਹਾਈ ਕੋਰਟ ਵਿੱਚ ਧਾਰਾ 528 BNSS / 482 CrPC ਅਧੀਨ ਰਾਜ਼ੀਨਾਮੇ ਰਾਹੀਂ FIR ਰੱਦ (Quashing) ਕਰਵਾਉਣ ਤੋਂ ਬਾਅਦ, ਹਾਈ ਕੋਰਟ ਦੇ ਹੁਕਮ ਦੀ ਤਸਦੀਕਸ਼ੁਦਾ ਨਕਲ ਸੰਗਰੂਰ/ਸੁਨਾਮ ਟ੍ਰਾਇਲ ਕੋਰਟ ਵਿੱਚ ਪੇਸ਼ ਕਰਕੇ ਮਿਸਲ ਦਾਖ਼ਲ ਦਫ਼ਤਰ ਅਤੇ ਜ਼ਾਮਿਨ ਬਾਂਡ ਮੁਕਤ ਕਰਵਾਓ.',
   },
-];
+]);
