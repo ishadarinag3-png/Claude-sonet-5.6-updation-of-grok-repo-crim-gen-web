@@ -35,7 +35,7 @@ import {
   signOutUser,
 } from './firebase';
 
-export const academyFirebaseClient = {
+export const academyFirebaseClient = Object.freeze({
   onAuthStateChanged,
   collection,
   doc,
@@ -57,6 +57,6 @@ export const academyFirebaseClient = {
   isSoleOwnerUser,
   signInWithGoogle,
   signOutUser,
-};
+});
 
 export type AcademyFirebaseClient = typeof academyFirebaseClient;
