@@ -48,12 +48,18 @@ describe('consent-retention policy surface', () => {
     assert.equal(isLedgerConsentPurpose(undefined), false);
   });
 
-  it('fails closed in production without a durable adapter', () => {
+  it('fails closed without an injected store in every environment', () => {
     assert.throws(
       () => resolveConsentRetentionLedger({ nodeEnv: 'production' }),
       ConsentRetentionUnavailableError,
     );
-    const ledger = resolveConsentRetentionLedger({ nodeEnv: 'test' });
+    assert.throws(
+      () => resolveConsentRetentionLedger({ nodeEnv: 'test' }),
+      ConsentRetentionUnavailableError,
+    );
+    const injected = createInMemoryConsentRetentionLedger();
+    const ledger = resolveConsentRetentionLedger({ nodeEnv: 'test', store: injected });
+    assert.equal(ledger, injected);
     assert.equal(ledger.kind, 'in-memory');
     assert.equal(ledger.durable, false);
   });

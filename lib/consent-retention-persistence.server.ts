@@ -45,8 +45,14 @@ import {
  * notice version, hashes) — unknown fields anywhere fail closed, so
  * no extra PII/secret field can be smuggled into the record.
  *
+ * Backend injection is required in every environment: the resolver
+ * mints no in-memory fallback, because a silently minted backend
+ * would fork consent history across instances; the in-memory backend
+ * below exists only for explicit injection in dev/test. Production
+ * and `requireDurable` callers refuse volatile state with 503.
+ *
  * Fail closed: missing/malformed backend, kind/durable mismatch,
- * production with a non-durable backend, corrupt records (unknown
+ * production or requireDurable with a non-durable backend, corrupt records (unknown
  * fields, bad checksum, version/headHash/length mismatch, events
  * failing verifyConsentChain or strict shape checks on load), backend
  * errors and persistent CAS contention all throw
@@ -278,6 +284,8 @@ export interface CasConsentRetentionLedgerOptions {
   /** Record identity for separate ledgers. Default 'default'. */
   ledgerId?: string;
   env?: Record<string, string | undefined>;
+  /** Refuse a non-durable backend even outside production. */
+  requireDurable?: boolean;
 }
 
 /**
@@ -297,16 +305,33 @@ export class CasConsentRetentionLedger {
   private readonly key: string;
 
   constructor(backend: ConsentCasBackend, options: CasConsentRetentionLedgerOptions = {}) {
+    if (!options || typeof options !== 'object') {
+      unavailable('A consent ledger CAS backend must be injected; no local fallback exists. Failing closed.');
+    }
+    if (
+      options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean'
+    ) {
+      unavailable('Consent ledger store unavailable: requireDurable must be a boolean; failing closed.');
+    }
     if (!backend || typeof backend.read !== 'function' || typeof backend.compareAndSwap !== 'function') {
       unavailable('A consent ledger CAS backend must be injected; no local fallback exists. Failing closed.');
     }
-    if ((backend.kind === 'durable') !== (backend.durable === true)) {
+    if (
+      (backend.kind !== 'durable' && backend.kind !== 'in-memory') ||
+      (backend.kind === 'durable') !== (backend.durable === true)
+    ) {
       unavailable('Consent ledger backend kind/durable declaration is inconsistent; refusing it.');
     }
     const env = options.env ?? process.env;
     if (env.NODE_ENV === 'production' && !backend.durable) {
       unavailable(
         'Durable consent ledger store is not configured; consent decisions fail closed in production rather than falling back to in-memory state.',
+      );
+    }
+    if (options.requireDurable === true && !backend.durable) {
+      unavailable(
+        'Durable consent ledger store is required but not configured; failing closed rather than falling back to in-memory state.',
       );
     }
     const maxAttempts = options.maxAttempts ?? CONSENT_CAS_DEFAULT_MAX_ATTEMPTS;
@@ -427,25 +452,24 @@ export class CasConsentRetentionLedger {
 
 export interface ResolveCasConsentRetentionLedgerOptions
   extends CasConsentRetentionLedgerOptions {
+  /** Injected backend. Required: no live/default fallback exists. */
   backend?: ConsentCasBackend;
 }
 
 /**
- * Production fails closed without an injected durable backend; outside
- * production a missing backend gets a fresh in-memory CAS backend
- * (kind 'in-memory', durable false — never a production substitute).
+ * An injected backend is required in every environment; naming one in
+ * env text never enables it and no in-memory fallback is minted.
+ * Production / `requireDurable` additionally require the injected
+ * backend to declare durable (enforced by the constructor, together
+ * with malformed-backend and non-boolean `requireDurable` refusal).
  */
 export function resolveCasConsentRetentionLedger(
   options: ResolveCasConsentRetentionLedgerOptions = {},
 ): CasConsentRetentionLedger {
-  const env = options.env ?? process.env;
-  if (!options.backend && env.NODE_ENV === 'production') {
+  if (!options || typeof options !== 'object' || !options.backend) {
     unavailable(
-      'Durable consent ledger store is not configured; consent decisions fail closed in production rather than falling back to in-memory state.',
+      'A consent ledger CAS backend must be injected; no live or preview fallback exists. Failing closed.',
     );
   }
-  return new CasConsentRetentionLedger(
-    options.backend ?? new InMemoryConsentCasBackend(),
-    options,
-  );
+  return new CasConsentRetentionLedger(options.backend, options);
 }

@@ -23,6 +23,13 @@ import { createHash } from 'node:crypto';
  * periods and legal-hold defaults below are preview policy, NOT
  * owner/counsel-approved.
  *
+ * Store injection is required in every environment: there is no
+ * default/fallback store, because a silently minted in-memory ledger
+ * would fork consent history across instances. Production and
+ * `requireDurable` callers refuse volatile state with 503, matching
+ * the user-rights / consent-service boundaries. The in-memory ledger
+ * below exists only for explicit injection in dev/test.
+ *
  * Naming note: purposes here ('account', 'analytics', 'marketing',
  * 'ai-processing') differ from user-rights CONSENT_PURPOSES
  * ('account_service', 'learning_progress', 'external_ai_processing',
@@ -31,16 +38,18 @@ import { createHash } from 'node:crypto';
  * silently conflating them.
  */
 
-export const CONSENT_RETENTION_POLICY = {
+export const CONSENT_RETENTION_POLICY = Object.freeze({
   mode: 'preview',
   ownerApproved: false,
   deletionEnabled: false,
   dryRunOnly: true,
   durableStoreWired: false,
+  requiresInjectedStore: true,
+  fallbackStore: false,
   algorithm: 'sha256',
   version: 1,
   maxEvents: 10_000,
-} as const;
+} as const);
 
 export const CONSENT_LEDGER_GENESIS_HASH = '0'.repeat(64);
 
@@ -462,8 +471,9 @@ export function evaluateDeletionEligibility(
 /* ------------------------------------------------------------------ */
 
 export interface ConsentRetentionLedger {
-  readonly kind: 'in-memory';
-  readonly durable: false;
+  readonly kind: 'durable' | 'in-memory';
+  /** True only for a shared, persistent, transactional store. */
+  readonly durable: boolean;
   append(input: ConsentLedgerEventInput): ConsentLedgerEvent;
   list(): ConsentLedgerEvent[];
   currentConsent(uid: string, purpose: string): CurrentConsent;
@@ -513,16 +523,78 @@ export function createInMemoryConsentRetentionLedger(): ConsentRetentionLedger {
   };
 }
 
+export interface ResolveConsentRetentionLedgerOptions {
+  nodeEnv?: string;
+  env?: Record<string, string | undefined>;
+  /** Injected store. Required: no live/default fallback exists. */
+  store?: ConsentRetentionLedger;
+  /** Refuse a non-durable store even outside production. */
+  requireDurable?: boolean;
+}
+
 /**
- * Production fails closed: no durable adapter is wired, so an in-memory
- * ledger must never silently serve production consent decisions.
+ * An injected store is required in every environment; naming one in
+ * env text never enables it and no in-memory fallback is minted.
+ * Production / `requireDurable` additionally require the injected
+ * store to declare durable. Malformed stores, non-boolean
+ * `requireDurable` and conflicting nodeEnv/env declarations fail
+ * closed with 503.
  */
 export function resolveConsentRetentionLedger(
-  options: { nodeEnv?: string } = {},
+  options: ResolveConsentRetentionLedgerOptions = {},
 ): ConsentRetentionLedger {
-  const nodeEnv = options.nodeEnv ?? process.env.NODE_ENV;
-  if (nodeEnv === 'production') {
-    throw new ConsentRetentionUnavailableError();
+  if (!options || typeof options !== 'object') {
+    throw new ConsentRetentionUnavailableError(
+      'A consent-retention store must be injected; no live or preview fallback exists. Failing closed.',
+    );
   }
-  return createInMemoryConsentRetentionLedger();
+  if (
+    options.requireDurable !== undefined &&
+    typeof options.requireDurable !== 'boolean'
+  ) {
+    throw new ConsentRetentionUnavailableError(
+      'Consent-retention store unavailable: requireDurable must be a boolean; failing closed.',
+    );
+  }
+  if (
+    options.nodeEnv !== undefined &&
+    options.env?.NODE_ENV !== undefined &&
+    options.nodeEnv !== options.env.NODE_ENV
+  ) {
+    throw new ConsentRetentionUnavailableError(
+      'Consent-retention store unavailable: conflicting environment declarations; failing closed.',
+    );
+  }
+  const store = options.store;
+  if (!store) {
+    throw new ConsentRetentionUnavailableError(
+      'A consent-retention store must be injected; no live or preview fallback exists. Failing closed.',
+    );
+  }
+  if (
+    typeof store.append !== 'function' ||
+    typeof store.list !== 'function' ||
+    typeof store.currentConsent !== 'function' ||
+    typeof store.canProcess !== 'function' ||
+    typeof store.verifyChain !== 'function' ||
+    typeof store.evaluateDeletionEligibility !== 'function' ||
+    (store.kind !== 'durable' && store.kind !== 'in-memory') ||
+    (store.kind === 'durable') !== (store.durable === true)
+  ) {
+    throw new ConsentRetentionUnavailableError(
+      'Injected consent-retention store is malformed; failing closed.',
+    );
+  }
+  const nodeEnv = options.nodeEnv ?? options.env?.NODE_ENV ?? process.env.NODE_ENV;
+  if (nodeEnv === 'production' && !store.durable) {
+    throw new ConsentRetentionUnavailableError(
+      'Durable consent-retention store is not configured; consent decisions fail closed in production rather than falling back to in-memory state.',
+    );
+  }
+  if (options.requireDurable === true && !store.durable) {
+    throw new ConsentRetentionUnavailableError(
+      'Durable consent-retention store is required but not configured; failing closed rather than falling back to in-memory state.',
+    );
+  }
+  return store;
 }
