@@ -10,9 +10,19 @@ export type ClientLanguageMode = 'en' | 'pa' | 'hi' | 'bilingual' | 'en-pa';
 type TokenUser = { getIdToken: () => Promise<string> } | null | undefined;
 
 export async function authHeaders(user: TokenUser): Promise<Record<string, string>> {
-  if (!user) return {};
+  // Fail closed on malformed declarations: only a non-array object with a
+  // callable getIdToken (own or prototype-carried, as on Firebase User)
+  // may attach a header, and only a non-blank whitespace-free string
+  // token is ever sent. Anything else is anonymous; the server 401s.
+  if (!user || typeof user !== 'object' || Array.isArray(user)) return {};
   try {
-    return { Authorization: 'Bearer ' + (await user.getIdToken()) };
+    const getIdToken: unknown = user.getIdToken;
+    if (typeof getIdToken !== 'function') return {};
+    const token: unknown = await getIdToken.call(user);
+    if (typeof token !== 'string') return {};
+    const trimmed = token.trim();
+    if (!trimmed || /\s/.test(trimmed)) return {};
+    return { Authorization: 'Bearer ' + trimmed };
   } catch {
     return {};
   }
@@ -63,10 +73,21 @@ export function gatedRequestMessage(
 ): string | null {
   if (status === 401) return localize(SIGN_IN_MESSAGE, language);
   if (status === 403) {
-    const code =
-      payload && typeof payload === 'object' && 'code' in payload
-        ? String((payload as { code?: unknown }).code ?? '')
-        : '';
+    // Only an own, string `code` on a plain payload record is trusted,
+    // read exactly once; arrays, prototype-carried codes, non-string
+    // codes (incl. toString claims) and throwing getters fail closed
+    // to the sole-owner message.
+    let code = '';
+    if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      try {
+        if (Object.prototype.hasOwnProperty.call(payload, 'code')) {
+          const raw: unknown = (payload as { code?: unknown }).code;
+          if (typeof raw === 'string') code = raw;
+        }
+      } catch {
+        code = '';
+      }
+    }
     if (code === 'ENTITLEMENT_REQUIRED' || code === 'INSUFFICIENT_CREDITS') {
       return localize(UPGRADE_MESSAGE, language);
     }

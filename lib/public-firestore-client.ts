@@ -46,7 +46,7 @@ async function readPages(base: Query, size: number, maxPages = 20) {
   throw new Error('Archive exceeds the safe page budget. An indexed server search is required; result completeness is unknown.');
 }
 
-export const publicFirestoreClient = {
+export const publicFirestoreClient = Object.freeze({
   addDoc,
   collection,
   doc,
@@ -62,6 +62,6 @@ export const publicFirestoreClient = {
   OperationType,
   db,
   handleFirestoreError,
-};
+});
 
 export type PublicFirestoreClient = typeof publicFirestoreClient;
