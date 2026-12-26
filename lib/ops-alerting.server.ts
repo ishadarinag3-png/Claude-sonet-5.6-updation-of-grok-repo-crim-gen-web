@@ -50,7 +50,10 @@ import type { OpsHealth } from './ops-health.server';
  * integration point) and the sandbox billing-state persistence
  * failures (lib/commercial/billing-state-persistence.server.ts;
  * likewise no alert call site yet, so its builder below is the
- * integration point).
+ * integration point) and the corpus reconciliation manifest
+ * verifier failures (lib/corpus-reconciliation.server.ts; likewise
+ * no alert call site yet, so its builder below is the integration
+ * point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -87,6 +90,7 @@ export type AlertSignalType =
   | 'user_rights_failure'
   | 'billing_coordinator_failure'
   | 'billing_state_failure'
+  | 'corpus_reconciliation_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -163,6 +167,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'user_rights_failure',
   'billing_coordinator_failure',
   'billing_state_failure',
+  'corpus_reconciliation_failure',
   'health_degradation',
   'generic',
 ];
@@ -184,6 +189,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   user_rights_failure: 'warning',
   billing_coordinator_failure: 'warning',
   billing_state_failure: 'warning',
+  corpus_reconciliation_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -3329,6 +3335,205 @@ export async function alertOnBillingStateFailure(
   try {
     return await dispatchOpsAlert(
       buildBillingStateFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Corpus reconciliation failure reason codes: the
+ * CorpusReconciliationFailureCode vocabulary
+ * lib/corpus-reconciliation.server.ts returns in its counts-only
+ * report `failures` (the verifier throws nothing; every breach is a
+ * coded failure). Only these allowlisted codes and their counts may
+ * reach an alert — never a record/case/chunk id, canonical hash,
+ * official-match evidence reference or judgment text. Unknown
+ * runtime codes bucket as UNCLASSIFIED and are never echoed; normal
+ * dispositions/levels are deliberately not allowlisted, so they can
+ * never be echoed as failures. A non-synthetic manifest reaching
+ * the synthetic-only verifier, a Level D record in the extracted
+ * set, a Level A claim without official-match evidence, a
+ * quarantine leak into the publishable set and a publishable id
+ * that is unknown or not extracted are critical: each is a
+ * possible quarantine/Level A/publication-boundary breach an
+ * operator must see. The remaining malformed/duplicate/arithmetic/
+ * level-consistency/hash-conflict/chunk codes are the fail-closed
+ * verifier working and are warning, cooldown-deduped. Alerting
+ * publishes, quarantines and clears nothing: synthetic only, Gate 0
+ * stays open, Level A stays 0 and no official-verified badge is
+ * granted.
+ */
+export type CorpusReconciliationFailureReasonCode =
+  | 'MALFORMED_INPUT'
+  | 'NOT_SYNTHETIC'
+  | 'MALFORMED_RECORD'
+  | 'DUPLICATE_RECORD_ID'
+  | 'FETCHED_ARITHMETIC_MISMATCH'
+  | 'EXTRACTED_LEVEL_D'
+  | 'QUARANTINED_LEVEL_NOT_D'
+  | 'LEVEL_A_WITHOUT_OFFICIAL_MATCH_EVIDENCE'
+  | 'INCONSISTENT_LEVEL_FOR_JUDGMENT'
+  | 'CONFLICTING_CANONICAL_HASH_FOR_CASE'
+  | 'QUARANTINE_LEAK'
+  | 'PUBLISHABLE_UNKNOWN_ID'
+  | 'PUBLISHABLE_NOT_EXTRACTED'
+  | 'CHUNK_TEXT_LENGTH_MISSING'
+  | 'CHUNK_OFFSET_INVALID'
+  | 'CHUNK_OVERLAP'
+  | 'DUPLICATE_CHUNK_ID'
+  | 'UNCLASSIFIED';
+
+const CORPUS_RECONCILIATION_REASON_CODES: readonly CorpusReconciliationFailureReasonCode[] =
+  [
+    'MALFORMED_INPUT',
+    'NOT_SYNTHETIC',
+    'MALFORMED_RECORD',
+    'DUPLICATE_RECORD_ID',
+    'FETCHED_ARITHMETIC_MISMATCH',
+    'EXTRACTED_LEVEL_D',
+    'QUARANTINED_LEVEL_NOT_D',
+    'LEVEL_A_WITHOUT_OFFICIAL_MATCH_EVIDENCE',
+    'INCONSISTENT_LEVEL_FOR_JUDGMENT',
+    'CONFLICTING_CANONICAL_HASH_FOR_CASE',
+    'QUARANTINE_LEAK',
+    'PUBLISHABLE_UNKNOWN_ID',
+    'PUBLISHABLE_NOT_EXTRACTED',
+    'CHUNK_TEXT_LENGTH_MISSING',
+    'CHUNK_OFFSET_INVALID',
+    'CHUNK_OVERLAP',
+    'DUPLICATE_CHUNK_ID',
+    'UNCLASSIFIED',
+  ];
+
+const CORPUS_RECONCILIATION_CRITICAL_CODES: ReadonlySet<CorpusReconciliationFailureReasonCode> =
+  new Set([
+    'NOT_SYNTHETIC',
+    'EXTRACTED_LEVEL_D',
+    'LEVEL_A_WITHOUT_OFFICIAL_MATCH_EVIDENCE',
+    'QUARANTINE_LEAK',
+    'PUBLISHABLE_UNKNOWN_ID',
+    'PUBLISHABLE_NOT_EXTRACTED',
+  ]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const CORPUS_RECONCILIATION_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw reconciliation failure code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed an id or hash) buckets as UNCLASSIFIED and is
+ * never returned or echoed.
+ */
+export function classifyCorpusReconciliationFailureCode(
+  raw: unknown
+): CorpusReconciliationFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (CORPUS_RECONCILIATION_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as CorpusReconciliationFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface CorpusReconciliationFailureInput {
+  /** Coarse call-site label, e.g. 'verify-manifest'. */
+  operation?: string;
+  /** Verifier failure codes only; ids/hashes must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Verifier report failures, if any: only each allowlisted `code`
+   * and its sanitised count are extracted — never an id or hash.
+   * A non-positive/non-integer count counts once; counts are capped
+   * per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildCorpusReconciliationFailureAlert(
+  input: CorpusReconciliationFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'corpus-reconciliation');
+  const reasonCounts: Partial<
+    Record<CorpusReconciliationFailureReasonCode, number>
+  > = {};
+  let totalRejections = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyCorpusReconciliationFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, CORPUS_RECONCILIATION_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalRejections += n;
+    if (CORPUS_RECONCILIATION_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the verifier.
+  const primary =
+    CORPUS_RECONCILIATION_REASON_CODES.find(
+      (code) =>
+        CORPUS_RECONCILIATION_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    CORPUS_RECONCILIATION_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'corpus_reconciliation_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Corpus reconciliation failure (${primary}) during ${operation}: ${totalRejections} reason(s); reconciliation semantics unchanged, nothing published, quarantined or cleared by alerting, synthetic only, Gate 0 stays open, Level A stays 0, no official-verified badge granted.`,
+    dedupeKey: `corpus-reconciliation:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Corpus reconciliation failure call site (future pipeline/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the verifier report the caller returns is identical
+ * whether or not alerting succeeds, and alerting can never publish
+ * a record, clear quarantine, close Gate 0 or grant a Level A badge.
+ */
+export async function alertOnCorpusReconciliationFailure(
+  input: CorpusReconciliationFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildCorpusReconciliationFailureAlert(input),
       dispatcher
     );
   } catch {
