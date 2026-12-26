@@ -206,6 +206,20 @@ export const SEED_PLANS: readonly PlanConfig[] = [
   },
 ];
 
+// Shared seed catalogue: deep-frozen so no caller can rewrite prices,
+// quotas, features or status (e.g. grant the free plan AI features) by
+// mutating a returned plan. Callers needing a variant clone first.
+for (const plan of SEED_PLANS) {
+  Object.freeze(plan.name);
+  Object.freeze(plan.tagline);
+  for (const price of plan.prices) Object.freeze(price);
+  Object.freeze(plan.prices);
+  Object.freeze(plan.features);
+  Object.freeze(plan.quotas);
+  Object.freeze(plan);
+}
+Object.freeze(SEED_PLANS);
+
 export const FREE_PLAN: PlanConfig = SEED_PLANS[0];
 
 export function getSeedPlan(id: string): PlanConfig | undefined {
@@ -224,7 +238,7 @@ export function cheapestPlanForFeature(feature: FeatureKey): PlanId | undefined 
   // sort and present a bogus plan as cheapest; it prices as most expensive.
   const monthlyPaise = (plan: PlanConfig) => {
     const amount = plan.prices.find((p) => p.interval === 'month')?.amountPaise;
-    return Number.isInteger(amount) && (amount as number) >= 0
+    return Number.isSafeInteger(amount) && (amount as number) >= 0
       ? (amount as number)
       : Number.MAX_SAFE_INTEGER;
   };
@@ -255,25 +269,63 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function validatePlanConfig(plan: PlanConfig): string[] {
   if (!isRecord(plan)) return ['Plan declaration is malformed: expected an object.'];
+  // Snapshot every declared field exactly once, inside a guard: flipping
+  // getters cannot validate as one plan and read as another, and
+  // throwing getters/proxies are a malformed declaration, never a throw.
+  let snap: Record<string, unknown>;
+  try {
+    const raw = plan as unknown as Record<string, unknown>;
+    const snapshotText = (value: unknown): unknown =>
+      isRecord(value) ? { en: value.en, pa: value.pa, hi: value.hi } : value;
+    const prices = raw.prices;
+    const features = raw.features;
+    const quotas = raw.quotas;
+    snap = {
+      id: raw.id,
+      status: raw.status,
+      visibility: raw.visibility,
+      version: raw.version,
+      trialDays: raw.trialDays,
+      seatsIncluded: raw.seatsIncluded,
+      name: snapshotText(raw.name),
+      tagline: snapshotText(raw.tagline),
+      prices: Array.isArray(prices)
+        ? prices.map((price) =>
+            isRecord(price)
+              ? {
+                  currency: price.currency,
+                  interval: price.interval,
+                  taxInclusive: price.taxInclusive,
+                  amountPaise: price.amountPaise,
+                }
+              : price
+          )
+        : prices,
+      features: Array.isArray(features) ? [...features] : features,
+      quotas: isRecord(quotas) ? { ...quotas } : quotas,
+    };
+  } catch {
+    return ['Plan declaration is malformed: expected an object.'];
+  }
   const errors: string[] = [];
-  const label = typeof plan.id === 'string' && PLAN_IDS.includes(plan.id) ? plan.id : 'unknown';
-  if (!PLAN_IDS.includes(plan.id as string)) {
+  const label = typeof snap.id === 'string' && PLAN_IDS.includes(snap.id) ? snap.id : 'unknown';
+  if (!PLAN_IDS.includes(snap.id as string)) {
     errors.push(`Plan ${label}: id must be one of ${PLAN_IDS.join(', ')}.`);
   }
-  if (!PLAN_STATUSES.includes(plan.status as string)) {
+  if (!PLAN_STATUSES.includes(snap.status as string)) {
     errors.push(`Plan ${label}: status must be draft, published or archived.`);
   }
-  if (plan.visibility !== 'public' && plan.visibility !== 'hidden') {
+  if (snap.visibility !== 'public' && snap.visibility !== 'hidden') {
     errors.push(`Plan ${label}: visibility must be public or hidden.`);
   }
-  if (!Number.isInteger(plan.version) || (plan.version as number) < 1) {
+  if (!Number.isSafeInteger(snap.version) || (snap.version as number) < 1) {
     errors.push(`Plan ${label}: version must be a positive integer.`);
   }
-  if (!Number.isInteger(plan.trialDays) || (plan.trialDays as number) < 0) {
+  if (!Number.isSafeInteger(snap.trialDays) || (snap.trialDays as number) < 0) {
     errors.push(`Plan ${label}: trialDays must be a non-negative integer.`);
   }
   for (const field of ['name', 'tagline'] as const) {
-    const text = plan[field];
+    const text = snap[field] as Record<string, unknown> | undefined;
     if (
       !isRecord(text) ||
       (['en', 'pa', 'hi'] as const).some(
@@ -283,11 +335,11 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
       errors.push(`Plan ${label}: ${field} must carry non-empty en, pa and hi text.`);
     }
   }
-  if (!Array.isArray(plan.prices) || plan.prices.length === 0) {
+  if (!Array.isArray(snap.prices) || snap.prices.length === 0) {
     errors.push(`Plan ${label}: prices must be a non-empty array.`);
   } else {
     const intervals = new Set<string>();
-    for (const price of plan.prices) {
+    for (const price of snap.prices as unknown[]) {
       if (!isRecord(price)) {
         errors.push(`Plan ${label}: each price must be an object.`);
         continue;
@@ -305,37 +357,37 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
       if (typeof price.taxInclusive !== 'boolean') {
         errors.push(`Plan ${label}: price taxInclusive must be a boolean.`);
       }
-      if (!Number.isInteger(price.amountPaise) || (price.amountPaise as number) < 0) {
+      if (!Number.isSafeInteger(price.amountPaise) || (price.amountPaise as number) < 0) {
         errors.push(`Plan ${label}: amountPaise must be a non-negative integer.`);
       }
     }
   }
-  if (!Array.isArray(plan.features)) {
+  if (!Array.isArray(snap.features)) {
     errors.push(`Plan ${label}: features must be an array.`);
   } else {
-    for (const feature of plan.features) {
+    for (const feature of snap.features as unknown[]) {
       if (!isFeatureKey(feature)) errors.push(`Plan ${label}: unknown feature key.`);
     }
-    if (new Set(plan.features).size !== plan.features.length) {
+    if (new Set(snap.features as unknown[]).size !== (snap.features as unknown[]).length) {
       errors.push(`Plan ${label}: duplicate feature keys.`);
     }
   }
-  if (!isRecord(plan.quotas)) {
+  if (!isRecord(snap.quotas)) {
     errors.push(`Plan ${label}: quotas must be an object.`);
   } else {
     for (const key of QUOTA_KEYS) {
-      const value = plan.quotas[key];
-      if (!Number.isInteger(value) || (value as number) < 0) {
+      const value = snap.quotas[key];
+      if (!Number.isSafeInteger(value) || (value as number) < 0) {
         errors.push(`Plan ${label}: quota ${key} must be a non-negative integer.`);
       }
     }
-    for (const key of Object.keys(plan.quotas)) {
+    for (const key of Object.keys(snap.quotas)) {
       if (!(QUOTA_KEYS as readonly string[]).includes(key)) {
         errors.push(`Plan ${label}: unknown quota key.`);
       }
     }
   }
-  if (!Number.isInteger(plan.seatsIncluded) || (plan.seatsIncluded as number) < 1) {
+  if (!Number.isSafeInteger(snap.seatsIncluded) || (snap.seatsIncluded as number) < 1) {
     errors.push(`Plan ${label}: seatsIncluded must be a positive integer.`);
   }
   return errors;
@@ -388,9 +440,20 @@ export function resolveCommercialMode(
   // pass the result explicitly. An explicitly declared key — including
   // explicit undefined — always wins. Non-string values are preserved
   // and simply never satisfy the strict comparisons below.
-  const resolved: Record<string, unknown> = { ...env };
+  // Snapshot only the commercial keys, each exactly once, inside a
+  // guard: flipping getters cannot declare one mode and resolve
+  // another, throwing getters/proxies fail closed to off, and an
+  // unrelated throwing key in the env object is never read.
+  const resolved: Record<string, unknown> = {};
+  try {
+    for (const key of COMMERCIAL_ENV_KEYS) {
+      if (key in env) resolved[key] = (env as Record<string, unknown>)[key];
+    }
+  } catch {
+    return { mode: 'off', paymentsEnabled: false, externalAiEnabled: false };
+  }
   for (const key of COMMERCIAL_ENV_KEYS) {
-    if (key in env) continue;
+    if (key in resolved) continue;
     const processValue = process.env[key];
     const restrictive =
       key === 'CLPA_COMMERCIAL_MODE'

@@ -33,6 +33,8 @@ export class PaymentDisabledError extends Error {
   constructor(message = 'Payments are not enabled. No purchase is offered.') {
     super(message);
     this.name = 'PaymentDisabledError';
+    // Status/code are the fail-closed contract: not caller-rewritable.
+    Object.freeze(this);
   }
 }
 
@@ -74,6 +76,10 @@ export interface PaymentProvider {
 
 export class DisabledProvider implements PaymentProvider {
   readonly kind = 'disabled' as const;
+  constructor() {
+    // Kind is not caller-rewritable into 'sandbox'/'live'.
+    Object.freeze(this);
+  }
   private fail(): never {
     throw new PaymentDisabledError();
   }
@@ -88,28 +94,45 @@ function isNonBlankString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-/** Malformed checkout input is refused, never coerced into a session. */
-function assertCheckoutInput(input: CheckoutInput): void {
-  if (
-    typeof input !== 'object' ||
-    input === null ||
-    Array.isArray(input) ||
-    !isNonBlankString(input.uid) ||
-    !isNonBlankString(input.planId)
-  ) {
+/**
+ * Malformed checkout input is refused, never coerced into a session.
+ * uid/planId are snapshotted exactly once: flipping getters cannot
+ * validate as one user/plan and create a session for another, and
+ * throwing getters refuse as PaymentDisabledError, never a raw throw.
+ */
+function assertCheckoutInput(input: CheckoutInput): { uid: string; planId: PlanId } {
+  let uid: unknown;
+  let planId: unknown;
+  try {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+      throw new PaymentDisabledError('Checkout input is malformed; no checkout was created.');
+    }
+    uid = (input as unknown as Record<string, unknown>).uid;
+    planId = (input as unknown as Record<string, unknown>).planId;
+  } catch (error) {
+    if (error instanceof PaymentDisabledError) throw error;
     throw new PaymentDisabledError('Checkout input is malformed; no checkout was created.');
   }
+  if (!isNonBlankString(uid) || !isNonBlankString(planId)) {
+    throw new PaymentDisabledError('Checkout input is malformed; no checkout was created.');
+  }
+  return { uid, planId: planId as PlanId };
 }
 
 export class SandboxProvider implements PaymentProvider {
   readonly kind = 'sandbox' as const;
-  private counter = 0;
-  private readonly subscriptions = new Map<string, ProviderSubscription>();
-  private readonly webhookSecret: string | undefined;
+  // True #private state: callers cannot inject a fake subscription,
+  // rewind the id counter, or read/replace the webhook secret, and the
+  // frozen instance's kind cannot be rewritten to a live provider.
+  #counter = 0;
+  readonly #subscriptions = new Map<string, ProviderSubscription>();
+  readonly #webhookSecret: string | undefined;
+  readonly #alertDispatcher: AlertDispatcher | undefined;
+  readonly #signatureSpikeTracker: WebhookSignatureSpikeTracker | undefined;
 
   constructor(
     webhookSecret?: string,
-    private readonly alertOptions?: {
+    alertOptions?: {
       /** Injectable for tests; defaults to the ops-alerting dispatcher. */
       alertDispatcher?: AlertDispatcher;
       /** Injectable for tests; defaults to the shared spike tracker. */
@@ -118,12 +141,31 @@ export class SandboxProvider implements PaymentProvider {
   ) {
     // A non-string or blank secret is no secret: webhook verification
     // stays unconfigured instead of HMAC-ing with a coerced/blank key.
-    this.webhookSecret = isNonBlankString(webhookSecret) ? webhookSecret : undefined;
+    this.#webhookSecret = isNonBlankString(webhookSecret) ? webhookSecret : undefined;
+    // Snapshot alert options once; flipping/throwing getters resolve to
+    // the defaults, never a throw and never a swapped dispatcher later.
+    try {
+      this.#alertDispatcher =
+        alertOptions && typeof alertOptions === 'object'
+          ? alertOptions.alertDispatcher
+          : undefined;
+    } catch {
+      this.#alertDispatcher = undefined;
+    }
+    try {
+      this.#signatureSpikeTracker =
+        alertOptions && typeof alertOptions === 'object'
+          ? alertOptions.signatureSpikeTracker
+          : undefined;
+    } catch {
+      this.#signatureSpikeTracker = undefined;
+    }
+    Object.freeze(this);
   }
 
-  private nextId(prefix: string): string {
-    this.counter += 1;
-    return `sandbox_${prefix}_${this.counter}`;
+  #nextId(prefix: string): string {
+    this.#counter += 1;
+    return `sandbox_${prefix}_${this.#counter}`;
   }
 
   private priceFor(planId: PlanId): number {
@@ -149,13 +191,13 @@ export class SandboxProvider implements PaymentProvider {
   }
 
   async createCheckout(input: CheckoutInput): Promise<CheckoutSession> {
-    assertCheckoutInput(input);
+    const { uid, planId } = assertCheckoutInput(input);
     return {
-      id: this.nextId('checkout'),
+      id: this.#nextId('checkout'),
       provider: 'sandbox',
-      uid: input.uid,
-      planId: input.planId,
-      amountPaise: this.priceFor(input.planId),
+      uid,
+      planId,
+      amountPaise: this.priceFor(planId),
       currency: 'INR',
       status: 'incomplete',
       entitlementGranted: false,
@@ -163,16 +205,16 @@ export class SandboxProvider implements PaymentProvider {
   }
 
   async createSubscription(input: CheckoutInput): Promise<ProviderSubscription> {
-    assertCheckoutInput(input);
-    this.priceFor(input.planId);
+    const { uid, planId } = assertCheckoutInput(input);
+    this.priceFor(planId);
     const sub: ProviderSubscription = {
-      id: this.nextId('sub'),
+      id: this.#nextId('sub'),
       provider: 'sandbox',
-      uid: input.uid,
-      planId: input.planId,
+      uid,
+      planId,
       state: { ...INITIAL_BILLING_STATE },
     };
-    this.subscriptions.set(sub.id, sub);
+    this.#subscriptions.set(sub.id, sub);
     // Callers get a copy: mutating the returned object must not corrupt
     // the provider's stored lifecycle state.
     return { ...sub, state: { ...sub.state } };
@@ -188,7 +230,7 @@ export class SandboxProvider implements PaymentProvider {
   }
 
   private transition(id: string, event: Parameters<typeof applyBillingEvent>[1]): ProviderSubscription {
-    const sub = typeof id === 'string' ? this.subscriptions.get(id) : undefined;
+    const sub = typeof id === 'string' ? this.#subscriptions.get(id) : undefined;
     if (!sub) throw new PaymentDisabledError('Unknown sandbox subscription.');
     sub.state = applyBillingEvent(sub.state, event);
     return { ...sub, state: { ...sub.state } };
@@ -210,17 +252,17 @@ export class SandboxProvider implements PaymentProvider {
     if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
       throw new PaymentDisabledError('Refund amount must be a positive integer (paise).');
     }
-    return { id: this.nextId('refund'), status: 'sandbox_refunded' };
+    return { id: this.#nextId('refund'), status: 'sandbox_refunded' };
   }
 
   async verifyWebhook(rawBody: string, signature: string | null): Promise<NormalizedBillingEvent> {
     if (typeof rawBody !== 'string' || (signature !== null && typeof signature !== 'string')) {
       throw new PaymentDisabledError('Webhook input is malformed.');
     }
-    if (!this.webhookSecret) {
+    if (!this.#webhookSecret) {
       throw new PaymentDisabledError('Sandbox webhook secret is not configured.');
     }
-    if (!verifyWebhookSignature(rawBody, signature, this.webhookSecret)) {
+    if (!verifyWebhookSignature(rawBody, signature, this.#webhookSecret)) {
       // Defence-in-depth: this verifier is a real boundary distinct
       // from the webhook route (which verifies inline and never calls
       // this provider), so alerting here cannot double-alert a route
@@ -233,8 +275,8 @@ export class SandboxProvider implements PaymentProvider {
       // 503 SANDBOX_NOT_CONFIGURED path).
       await alertOnWebhookFailure(
         { category: 'signature_rejected' },
-        this.alertOptions?.alertDispatcher,
-        { tracker: this.alertOptions?.signatureSpikeTracker }
+        this.#alertDispatcher,
+        { tracker: this.#signatureSpikeTracker }
       );
       throw new PaymentDisabledError('Invalid webhook signature.');
     }
@@ -267,14 +309,36 @@ export function selectPaymentProvider(
   if (typeof env !== 'object' || env === null || Array.isArray(env)) {
     return new DisabledProvider();
   }
-  if (isKillSwitchActive('payments', env)) return new DisabledProvider();
-  const { mode } = resolveCommercialMode(env);
+  // Snapshot every relevant key exactly once, inside a guard: flipping
+  // getters cannot declare sandbox for one check and live for another,
+  // throwing getters/proxies select Disabled, and a bogus declared
+  // provider (CLPA_PAYMENT_PROVIDER=razorpay etc.) is never read — no
+  // live provider exists to enable, whatever the declared data says.
+  const snapshot: Record<string, string | undefined> = {};
+  let secretDeclared = false;
+  let declaredSecret: unknown;
+  try {
+    for (const key of [
+      'CLPA_COMMERCIAL_MODE',
+      'CLPA_PAYMENTS_ENABLED',
+      'CLPA_EXTERNAL_AI_ENABLED',
+      'CLPA_OWNER_LIVE_APPROVAL',
+      'CLPA_KILL_PAYMENTS',
+    ] as const) {
+      if (key in env) snapshot[key] = env[key];
+    }
+    secretDeclared = 'CLPA_SANDBOX_WEBHOOK_SECRET' in env;
+    if (secretDeclared) declaredSecret = env.CLPA_SANDBOX_WEBHOOK_SECRET;
+  } catch {
+    return new DisabledProvider();
+  }
+  if (isKillSwitchActive('payments', snapshot)) return new DisabledProvider();
+  const { mode } = resolveCommercialMode(snapshot);
   if (mode === 'sandbox') {
-    const secret =
-      'CLPA_SANDBOX_WEBHOOK_SECRET' in env
-        ? env.CLPA_SANDBOX_WEBHOOK_SECRET
-        : process.env.CLPA_SANDBOX_WEBHOOK_SECRET;
-    return new SandboxProvider(secret);
+    const secret = secretDeclared
+      ? declaredSecret
+      : process.env.CLPA_SANDBOX_WEBHOOK_SECRET;
+    return new SandboxProvider(secret as string | undefined);
   }
   return new DisabledProvider();
 }
