@@ -1052,6 +1052,23 @@
    ],
    "sectionCount": 25,
    "wordCount": 2733
+  },
+  {
+   "academicPhase": "AC39",
+   "clpavPhase": 39,
+   "titleEn": "AC39 (CLPAV4 Phase 39): Production, Search, Seizure and Attachment: A File Audit",
+   "titlePa": "AC39: ਪੇਸ਼ਕਾਰੀ, ਤਲਾਸ਼ੀ, ਜ਼ਬਤੀ ਅਤੇ ਕੁਰਕੀ: ਮਿਸਲ ਦੀ ਪੜਤਾਲ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 2567
   }
  ]
 }
