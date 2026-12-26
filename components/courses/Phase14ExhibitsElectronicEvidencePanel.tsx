@@ -469,11 +469,11 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
             </div>
             <div>
               <label htmlFor="phase14-recorded-hash" className="block text-xs font-medium text-[var(--ink-primary)] mb-1">Hash recorded at seizure / copying</label>
-              <input id="phase14-recorded-hash" value={recordedHash} onChange={(e) => setRecordedHash(e.target.value)} className={inputCls + ' font-mono-legal'} spellCheck={false} />
+              <input id="phase14-recorded-hash" type="text" value={recordedHash} onChange={(e) => setRecordedHash(e.target.value)} className={inputCls + ' font-mono-legal'} spellCheck={false} />
             </div>
             <div>
               <label htmlFor="phase14-current-hash" className="block text-xs font-medium text-[var(--ink-primary)] mb-1">Hash computed later (laboratory / trial)</label>
-              <input id="phase14-current-hash" value={currentHash} onChange={(e) => setCurrentHash(e.target.value)} className={inputCls + ' font-mono-legal'} spellCheck={false} />
+              <input id="phase14-current-hash" type="text" value={currentHash} onChange={(e) => setCurrentHash(e.target.value)} className={inputCls + ' font-mono-legal'} spellCheck={false} />
             </div>
           </div>
           <button type="button" onClick={handleCheckHash} className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:opacity-95 min-h-11">

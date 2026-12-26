@@ -1366,6 +1366,7 @@ export default function OwnerAdminPage() {
                 </label>
                 <input id="admin-course-module-num"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={20}
                   required

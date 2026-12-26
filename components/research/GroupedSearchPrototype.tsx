@@ -60,7 +60,7 @@ export function GroupedSearchPrototype() {
       <p>{strings.noBadgeNotice} {LEVEL_DEFINITIONS.A}</p>
       <label>
         {strings.searchLabel}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.searchPlaceholder} />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.searchPlaceholder} />
       </label>
       <button type="button" onClick={run} disabled={state === 'loading'}>
         {state === 'loading' ? strings.searchingButton : strings.searchButton}
