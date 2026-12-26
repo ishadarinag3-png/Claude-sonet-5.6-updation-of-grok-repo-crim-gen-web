@@ -245,11 +245,12 @@ describe('production integration harness wiring', () => {
   it('runs the preflight before spawning the standalone server', () => {
     const src = readFileSync('scripts/run-production-integration.mjs', 'utf8');
     const preflight = src.indexOf('ensureStandaloneNodeModules');
-    const spawnServer = src.indexOf("spawn('node', ['.next/standalone/server.js']");
+    const spawnServer = src.indexOf('spawn(process.execPath, [serverEntry]');
     assert.ok(preflight >= 0, 'harness must call the preflight');
     assert.ok(spawnServer > preflight, 'preflight must run before the server spawn');
     assert.ok(src.includes("from './standalone-node-modules.mjs'"));
-    assert.ok(src.includes("standaloneNodeModules: '.next/standalone/node_modules'"));
-    assert.ok(src.includes("repoNodeModules: 'node_modules'"));
+    // Repo-anchored paths (infra-scriptsresidual): never caller-cwd relative.
+    assert.ok(src.includes("standaloneNodeModules: join(standaloneDir, 'node_modules')"));
+    assert.ok(src.includes("repoNodeModules: join(repoRoot, 'node_modules')"));
   });
 });

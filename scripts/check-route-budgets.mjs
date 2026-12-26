@@ -18,11 +18,11 @@
  * measured + ~5% headroom. Lower
  * them when routes slim down; raising one needs a named reason.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertNoArgs, resolveWithinRoot } from './script-guards.mjs';
+import { assertNoArgs, redactForLog, resolveWithinRoot } from './script-guards.mjs';
 
 const BUDGETS_GZIP_KB = {
   '/page': 210,
@@ -62,15 +62,28 @@ if (!existsSync(manifestPath)) {
 
 let manifest;
 try {
+  if (statSync(manifestPath).size > 16 * 1024 * 1024) {
+    throw new Error('manifest over read cap');
+  }
   manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 } catch {
-  console.error('Route budgets: .next/app-build-manifest.json is not parseable JSON.');
+  console.error('Route budgets: .next/app-build-manifest.json is not parseable JSON within the read cap.');
+  process.exit(1);
+}
+if (!manifest || typeof manifest !== 'object' || !manifest.pages || typeof manifest.pages !== 'object') {
+  console.error('Route budgets: .next/app-build-manifest.json has no pages object.');
   process.exit(1);
 }
 let failed = false;
 
 for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
-  const files = (manifest.pages?.[route] ?? []).filter((f) => f.endsWith('.js'));
+  const rawFiles = manifest.pages[route] ?? [];
+  if (!Array.isArray(rawFiles) || rawFiles.some((f) => typeof f !== 'string')) {
+    console.error(`Route budgets: ${route} manifest entry is not a list of chunk paths`);
+    failed = true;
+    continue;
+  }
+  const files = rawFiles.filter((f) => f.endsWith('.js'));
   if (files.length === 0) {
     console.error(`Route budgets: ${route} not found in build manifest`);
     failed = true;
@@ -84,12 +97,17 @@ for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
     try {
       chunkPath = resolveWithinRoot(nextDir, file);
     } catch {
-      console.error(`Route budgets: ${route} chunk path escapes .next: ${file}`);
+      console.error(`Route budgets: ${route} chunk path escapes .next: ${redactForLog(file)}`);
       failed = true;
       continue;
     }
     if (!existsSync(chunkPath)) {
-      console.error(`Route budgets: ${route} chunk missing from build output: ${file}`);
+      console.error(`Route budgets: ${route} chunk missing from build output: ${redactForLog(file)}`);
+      failed = true;
+      continue;
+    }
+    if (statSync(chunkPath).size > 64 * 1024 * 1024) {
+      console.error(`Route budgets: ${route} chunk over the 64 MiB read cap: ${redactForLog(file)}`);
       failed = true;
       continue;
     }

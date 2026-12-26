@@ -26,7 +26,7 @@
  * temp file + rename. Importing this module has no side effects; the CLI
  * runs only when invoked directly.
  */
-import { renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -350,12 +350,23 @@ export function writeGeneratedOutput(outputPath: string, contents: string): void
   if (!contents.endsWith(GLOBAL_SEARCH_INDEX_FREEZE_BLOCK)) {
     throw new Error('Refusing to write generated search index without its freeze block');
   }
+  // A symlinked output file/dir would redirect the write outside the
+  // repo despite the lexical root check; refuse before touching anything.
+  for (const target of [dirname(outputPath), outputPath]) {
+    if (existsSync(target) && lstatSync(target).isSymbolicLink()) {
+      throw new Error(`Refusing to write generated output through symlinked path: ${target}`);
+    }
+  }
   const tmp = join(dirname(outputPath), `.${basename(outputPath)}.tmp-${process.pid}`);
+  // Only remove the temp file if this call created it: on EEXIST the
+  // pre-existing file at the predictable temp path is not ours to delete.
+  let created = false;
   try {
     writeFileSync(tmp, contents, { encoding: 'utf8', flag: 'wx' });
+    created = true;
     renameSync(tmp, outputPath);
   } catch (error) {
-    rmSync(tmp, { force: true });
+    if (created) rmSync(tmp, { force: true });
     throw error;
   }
 }
@@ -374,7 +385,7 @@ function main(): void {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // Unknown arguments refuse: a typo must not silently regenerate.
   if (process.argv.slice(2).length > 0) {
-    console.error(`unknown argument ${JSON.stringify(process.argv[2])} (this generator takes no arguments)`);
+    console.error('unknown argument (value not echoed; this generator takes no arguments)');
     process.exit(2);
   }
   main();

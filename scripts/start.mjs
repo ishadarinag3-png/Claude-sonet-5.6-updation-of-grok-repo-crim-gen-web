@@ -13,22 +13,34 @@
 import { cpSync, existsSync, lstatSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validateBindHost, validatePort } from './script-guards.mjs';
+import { isInvokedDirectly, validateBindHost, validatePort } from './script-guards.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const standaloneDir = join(repoRoot, '.next', 'standalone');
 
-/** Copy `src` into `dest`, refusing a symlinked destination. */
-function copyIntoStandalone(src, dest) {
-  if (existsSync(dest) && lstatSync(dest).isSymbolicLink()) {
-    throw new Error(`refusing to copy through symlinked destination: ${dest}`);
+/** Refuse a symlinked path component that would redirect a copy. */
+function assertNotSymlink(path, label) {
+  if (existsSync(path) && lstatSync(path).isSymbolicLink()) {
+    throw new Error(`refusing to copy through symlinked ${label}: ${path}`);
   }
+}
+
+/**
+ * Copy `src` into `dest`, refusing a symlinked destination, destination
+ * parent or standalone root (a planted symlink at any of those would
+ * write outside the repo even when `dest` itself is a real directory).
+ */
+function copyIntoStandalone(src, dest) {
+  assertNotSymlink(standaloneDir, 'standalone directory');
+  assertNotSymlink(dirname(dest), 'destination parent');
+  assertNotSymlink(dest, 'destination');
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(src, dest, { recursive: true });
 }
 
 async function main() {
-  const host = validateBindHost(process.env.CLPA_HOST || '127.0.0.1');
+  // Set-but-empty CLPA_HOST is malformed, not a request for the default.
+  const host = validateBindHost(process.env.CLPA_HOST ?? '127.0.0.1');
   if (process.env.PORT !== undefined) validatePort(process.env.PORT);
   const serverEntry = join(standaloneDir, 'server.js');
   if (!existsSync(serverEntry)) {
@@ -45,9 +57,7 @@ async function main() {
   await import(pathToFileURL(serverEntry).href);
 }
 
-const invokedDirectly =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invokedDirectly) {
+if (isInvokedDirectly(import.meta.url, process.argv[1])) {
   try {
     await main();
   } catch (err) {

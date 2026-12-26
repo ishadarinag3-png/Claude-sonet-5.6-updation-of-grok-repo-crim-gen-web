@@ -1,7 +1,7 @@
 // Explicit allowlist: never read private owner plans, Firebase data, credentials or private notebooks.
-if(process.argv.slice(2).length>0){console.error('unknown argument '+JSON.stringify(process.argv[2])+' (usage: node scripts/build-safe-demo.cjs)');process.exit(2);}
+if(process.argv.slice(2).length>0){console.error('unknown argument (value not echoed; usage: node scripts/build-safe-demo.cjs)');process.exit(2);}
 const fs=require('node:fs');const path=require('node:path');const ts=require('typescript');
-require.extensions['.ts']=(mod,file)=>{mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,file)};
+require.extensions['.ts']=(mod,file)=>{if(fs.statSync(file).size>16*1024*1024)throw new Error('Refusing to transpile oversized module: '+file);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,file)};
 const {PHASES,CHAPTERS}=require('../lib/advanced-practice/catalogue.ts');
 const {SOURCES}=require('../lib/advanced-practice/sources.ts');
 const {TERMS}=require('../lib/advanced-practice/glossary.ts');
@@ -19,9 +19,9 @@ const records=cases.map((c,i)=>({id:'DEMO-R'+(i+1),title:c.title,text:'Fictional
 const data={...plan,chapters:CHAPTERS.map(({id,phase,title,pa,learning,learningPa,task,taskPa,locator,sources,status})=>({id,phase,title,pa,learning,learningPa,task,taskPa,locator,sources,status})),terms:TERMS.map(({id,term,pa,english,meaningPa,context,source,kind})=>({id,term,pa,meaning:english,meaningPa,usage:context,source,kind})),sources:{...SOURCES,lawlens531:{name:'LawLens indexed text · BNSS section 531; consult original',url:'https://lawlens.in/acts/bharatiya-nagarik-suraksha-sanhita-2023?s=531'}},cases,records,teachingSections:TEACHING_SECTIONS,academicPhases:PHASES.map(({number,title,pa,description})=>({number,title,pa,description}))};
 // Validate before writing anything, then write atomically (exclusive temp
 // file + rename) and refuse a symlinked output/dir that would escape the repo.
-if(!Array.isArray(data.roadmap)||!Array.isArray(data.chapters)||!Array.isArray(data.terms)){throw new Error('Refusing to write demo data: roadmap/chapters/terms missing or malformed');}
+if(!Array.isArray(data.roadmap)||!Array.isArray(data.chapters)||!Array.isArray(data.terms)||!Array.isArray(data.cases)||!Array.isArray(data.records)||!data.sources||typeof data.sources!=='object'){throw new Error('Refusing to write demo data: roadmap/chapters/terms/cases/records/sources missing or malformed');}
 const out=path.join(__dirname,'../public/demo/data.mjs');
 for(const target of [path.dirname(out),out]){if(fs.existsSync(target)&&fs.lstatSync(target).isSymbolicLink()){throw new Error('Refusing to write demo data through symlinked path: '+target);}}
 const tmp=path.join(path.dirname(out),'.data.mjs.tmp-'+process.pid);
-try{fs.writeFileSync(tmp,'// Generated allowlisted demo content; all curriculum workspaces are drafts.\nexport const DATA = '+JSON.stringify(data,null,2)+';\n',{encoding:'utf8',flag:'wx'});fs.renameSync(tmp,out);}catch(error){fs.rmSync(tmp,{force:true});throw error;}
+let created=false;try{fs.writeFileSync(tmp,'// Generated allowlisted demo content; all curriculum workspaces are drafts.\nexport const DATA = '+JSON.stringify(data,null,2)+';\n',{encoding:'utf8',flag:'wx'});created=true;fs.renameSync(tmp,out);}catch(error){if(created)fs.rmSync(tmp,{force:true});throw error;}
 console.log('Demo:',data.roadmap.length,'phases,',data.chapters.length,'chapters,',data.terms.length,'terms,',data.cases.length,'fictional cases');

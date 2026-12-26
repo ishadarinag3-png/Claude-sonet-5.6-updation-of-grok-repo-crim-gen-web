@@ -22,7 +22,24 @@
  * This proves local behaviour only. Staging/production load evidence
  * remains owner-gated; see reports/LOAD-HARNESS.md.
  */
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// Local copies of the script-guards helpers: this harness stays
+// Node-built-ins-only by design (no relative imports either).
+function safeArgLabel(value) {
+  return typeof value === 'string' && /^--[a-z][a-z0-9-]{0,40}$/.test(value)
+    ? value
+    : '(value not echoed)';
+}
+function isInvokedDirectly(importMetaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(importMetaUrl));
+  } catch {
+    return false;
+  }
+}
 
 export const ALLOWED_HOSTS = Object.freeze(['127.0.0.1', 'localhost', '::1']);
 
@@ -32,6 +49,7 @@ export const CAPS = Object.freeze({
   maxRequests: 5_000,
   maxTimeoutMs: 30_000,
   maxPaths: 20,
+  maxResponseBytes: 8 * 1024 * 1024,
 });
 
 export const DEFAULTS = Object.freeze({
@@ -55,7 +73,7 @@ export function assertLocalTarget(rawUrl) {
     throw new Error('refused: target is not a valid absolute URL');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`refused: only http/https targets are allowed, got ${url.protocol}`);
+    throw new Error('refused: only http/https targets are allowed');
   }
   if (url.username || url.password) {
     throw new Error('refused: credentials in the target URL are not allowed');
@@ -64,7 +82,7 @@ export function assertLocalTarget(rawUrl) {
   const host = url.hostname.replace(/^\[(.*)\]$/, '$1').toLowerCase();
   if (!ALLOWED_HOSTS.includes(host)) {
     throw new Error(
-      `refused: target host ${JSON.stringify(url.hostname)} is not localhost; ` +
+      `refused: target host is not localhost; ` +
         `this harness only ever loads ${ALLOWED_HOSTS.join(', ')}`,
     );
   }
@@ -73,7 +91,7 @@ export function assertLocalTarget(rawUrl) {
 
 function requireBoundedInt(name, value, max) {
   if (!Number.isInteger(value) || value < 1 || value > max) {
-    throw new Error(`${name} must be an integer between 1 and ${max}, got ${JSON.stringify(value)}`);
+    throw new Error(`${name} must be an integer between 1 and ${max} (value not echoed)`);
   }
   return value;
 }
@@ -83,13 +101,25 @@ function validatePaths(paths) {
     throw new Error('paths must be a non-empty list');
   }
   if (paths.length > CAPS.maxPaths) {
-    throw new Error(`paths is capped at ${CAPS.maxPaths} entries, got ${paths.length}`);
+    throw new Error(`paths is capped at ${CAPS.maxPaths} entries`);
   }
   for (const path of paths) {
     // Single leading slash only: '//host' is protocol-relative and could
     // escape the guarded origin; absolute URLs and relative paths refuse.
-    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
-      throw new Error(`refused path ${JSON.stringify(path)}: paths must start with a single '/'`);
+    if (
+      typeof path !== 'string' ||
+      path.length > 2048 ||
+      !path.startsWith('/') ||
+      path.startsWith('//') ||
+      path.includes('\\') ||
+      /[\s\u0000-\u001f\u007f]/.test(path)
+    ) {
+      throw new Error("refused path (value not echoed): paths must start with a single '/'");
+    }
+    // Paths are echoed in the JSON report: a credential query parameter
+    // would land in logs, so refuse it instead of redacting silently.
+    if (/[?&#](?:access[_-]?token|refresh[_-]?token|token|client[_-]?secret|secret|password|passwd|api[_-]?key|auth|session|cookie)=/i.test(path)) {
+      throw new Error('refused path (value not echoed): credential query parameters are not allowed');
     }
   }
   return [...paths];
@@ -125,7 +155,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     const key = VALUE_FLAGS[flag];
-    if (!key) throw new Error(`unknown argument ${JSON.stringify(flag)} (see --help)`);
+    if (!key) throw new Error(`unknown argument ${safeArgLabel(flag)} (see --help)`);
     if (key in options) throw new Error(`duplicate argument ${flag}`);
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('--')) {
@@ -137,9 +167,12 @@ export function parseArgs(argv) {
     } else if (key === 'paths') {
       options.paths = value.split(',').map((p) => p.trim()).filter(Boolean);
     } else {
-      const parsed = Number(value);
-      if (!Number.isFinite(parsed)) throw new Error(`${flag} (${key}) must be a number, got ${JSON.stringify(value)}`);
-      options[key] = parsed;
+      // Plain decimal only: Number() would silently accept 0x10, 1e2,
+      // ' 5' and '' (as 0), none of which the operator typed as a count.
+      if (!/^\d+$/.test(value)) {
+        throw new Error(`${flag} (${key}) must be a decimal integer (value not echoed)`);
+      }
+      options[key] = Number(value);
     }
   }
   if (!options.url) throw new Error('--url is required (localhost target, e.g. http://127.0.0.1:3000)');
@@ -196,6 +229,45 @@ export function summarize(results, { durationMs = 0 } = {}) {
 }
 
 /**
+ * Read a response body with a hard byte cap. A localhost server (or a
+ * bug in it) returning an unbounded body must not OOM the harness inside
+ * the per-request timeout; exceeding the cap is a counted error.
+ */
+async function readBodyCapped(res) {
+  const cap = CAPS.maxResponseBytes;
+  const declared = Number(res.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > cap) {
+    await res.body?.cancel?.().catch(() => {});
+    const err = new Error('response_too_large');
+    err.code = 'response_too_large';
+    throw err;
+  }
+  if (res.body?.getReader) {
+    const reader = res.body.getReader();
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value?.byteLength ?? 0;
+      if (total > cap) {
+        await reader.cancel().catch(() => {});
+        const err = new Error('response_too_large');
+        err.code = 'response_too_large';
+        throw err;
+      }
+    }
+    return total;
+  }
+  const body = await res.arrayBuffer();
+  if (body.byteLength > cap) {
+    const err = new Error('response_too_large');
+    err.code = 'response_too_large';
+    throw err;
+  }
+  return body.byteLength;
+}
+
+/**
  * Run the bounded load. `deps.signal` (AbortSignal) stops scheduling new
  * requests; in-flight requests settle within their per-request timeout.
  * `deps.fetchImpl` is injectable for tests; defaults to global fetch.
@@ -225,14 +297,14 @@ export async function runLoad(options, deps = {}) {
           headers: { 'user-agent': 'clpa-load-harness (localhost only)', accept: '*/*' },
           signal: AbortSignal.timeout(opts.timeoutMs),
         });
-        const body = await res.arrayBuffer();
-        results.push({ status: res.status, latencyMs: performance.now() - t0, bytes: body.byteLength });
+        const bytes = await readBodyCapped(res);
+        results.push({ status: res.status, latencyMs: performance.now() - t0, bytes });
       } catch (err) {
         results.push({
           status: null,
           latencyMs: performance.now() - t0,
           bytes: 0,
-          error: err?.cause?.code ?? err?.name ?? 'fetch_failed',
+          error: err?.code ?? err?.cause?.code ?? err?.name ?? 'fetch_failed',
         });
       }
     }
@@ -270,7 +342,9 @@ stdout. Ctrl-C stops scheduling and prints a partial report (exit 130).
 See reports/LOAD-HARNESS.md. Staging/production load stays owner-gated.`;
 
 async function main(argv) {
-  if (argv.includes('--help') || argv.includes('-h')) {
+  // --help only as the sole argument: anywhere else it must not mask a
+  // malformed invocation with a success exit.
+  if (argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
     console.log(HELP);
     return 0;
   }
@@ -298,8 +372,6 @@ async function main(argv) {
   }
 }
 
-const invokedDirectly =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invokedDirectly) {
+if (isInvokedDirectly(import.meta.url, process.argv[1])) {
   process.exitCode = await main(process.argv.slice(2));
 }
