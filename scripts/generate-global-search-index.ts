@@ -352,7 +352,7 @@ export function writeGeneratedOutput(outputPath: string, contents: string): void
   }
   const tmp = join(dirname(outputPath), `.${basename(outputPath)}.tmp-${process.pid}`);
   try {
-    writeFileSync(tmp, contents, 'utf8');
+    writeFileSync(tmp, contents, { encoding: 'utf8', flag: 'wx' });
     renameSync(tmp, outputPath);
   } catch (error) {
     rmSync(tmp, { force: true });
@@ -372,5 +372,10 @@ function main(): void {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Unknown arguments refuse: a typo must not silently regenerate.
+  if (process.argv.slice(2).length > 0) {
+    console.error(`unknown argument ${JSON.stringify(process.argv[2])} (this generator takes no arguments)`);
+    process.exit(2);
+  }
   main();
 }

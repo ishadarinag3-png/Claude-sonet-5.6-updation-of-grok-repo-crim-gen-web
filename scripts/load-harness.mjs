@@ -51,7 +51,8 @@ export function assertLocalTarget(rawUrl) {
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error(`refused: target is not a valid absolute URL: ${JSON.stringify(rawUrl)}`);
+    // Never echo the raw value: an unparseable URL can still carry a password.
+    throw new Error('refused: target is not a valid absolute URL');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new Error(`refused: only http/https targets are allowed, got ${url.protocol}`);
@@ -125,6 +126,7 @@ export function parseArgs(argv) {
     const flag = argv[i];
     const key = VALUE_FLAGS[flag];
     if (!key) throw new Error(`unknown argument ${JSON.stringify(flag)} (see --help)`);
+    if (key in options) throw new Error(`duplicate argument ${flag}`);
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('--')) {
       throw new Error(`${flag} requires a value`);
