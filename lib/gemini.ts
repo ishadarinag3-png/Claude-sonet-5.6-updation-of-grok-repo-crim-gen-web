@@ -34,14 +34,25 @@ export function assertExternalAiEnabled(): void {
   }
 }
 
-export function getGeminiClient(): GoogleGenAI {
-  assertExternalAiEnabled();
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+/**
+ * The configured key, or a refusal. A blank/whitespace or placeholder
+ * key is not configured: no provider client is constructed with it,
+ * even when strict enable + owner approval are both present. The key
+ * value itself is never echoed.
+ */
+function requireGeminiApiKey(): string {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
+  if (!apiKey || apiKey.toLowerCase() === 'my_gemini_api_key') {
     throw new Error(
       'GEMINI_API_KEY is not configured. Please verify your API key in Settings > Secrets.'
     );
   }
+  return apiKey;
+}
+
+export function getGeminiClient(): GoogleGenAI {
+  assertExternalAiEnabled();
+  const apiKey = requireGeminiApiKey();
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
@@ -54,12 +65,7 @@ export function getGeminiClient(): GoogleGenAI {
 
 export function getGeminiBetaImageClient(): GoogleGenAI {
   assertExternalAiEnabled();
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      'GEMINI_API_KEY is not configured. Please verify your API key in Settings > Secrets.'
-    );
-  }
+  const apiKey = requireGeminiApiKey();
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
@@ -75,6 +81,42 @@ export function getGeminiBetaImageClient(): GoogleGenAI {
 /** Stable client-visible code for an empty/unusable provider payload. */
 export const AI_EMPTY_PROVIDER_RESPONSE_CODE = 'AI_EMPTY_PROVIDER_RESPONSE';
 
+/**
+ * Error text for classification only. A malformed error (throwing
+ * message getter, Symbol, hostile toString) yields empty text and the
+ * generic provider-failure outcome — classification never throws and
+ * never echoes the value.
+ */
+function errorText(error: unknown): string {
+  try {
+    if (error instanceof Error) {
+      return typeof error.message === 'string' ? error.message : '';
+    }
+    return typeof error === 'string' ? error : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Well-formed alert routing input; anything else alerts nothing. */
+function isAlertInput(
+  input: unknown
+): input is { operation: string; method: string; pathname: string; status: number } {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return false;
+  const candidate = input as Record<string, unknown>;
+  return (
+    typeof candidate.operation === 'string' &&
+    candidate.operation.trim().length > 0 &&
+    typeof candidate.method === 'string' &&
+    candidate.method.trim().length > 0 &&
+    typeof candidate.pathname === 'string' &&
+    candidate.pathname.trim().length > 0 &&
+    Number.isInteger(candidate.status) &&
+    (candidate.status as number) >= 100 &&
+    (candidate.status as number) <= 599
+  );
+}
+
 export function formatGeminiError(
   error: unknown
 ): { status: number; message: string; code?: string } {
@@ -88,9 +130,14 @@ export function formatGeminiError(
   // vectors are an empty/unusable provider payload (502 with the
   // stable empty-provider code, like the route's empty query vector).
   if (error instanceof CorpusEmbeddingsTimeoutError) {
+    // A malformed timeout declaration must not print NaN/Infinity.
+    const seconds =
+      Number.isFinite(error.timeoutMs) && error.timeoutMs > 0
+        ? ` (${Math.round(error.timeoutMs / 1000)}s)`
+        : '';
     return {
       status: 504,
-      message: `Semantic legal search exceeded the server time budget (${Math.round(error.timeoutMs / 1000)}s). Please narrow your request and retry.`,
+      message: `Semantic legal search exceeded the server time budget${seconds}. Please narrow your request and retry.`,
     };
   }
   if (error instanceof CorpusEmbeddingsIncompleteError) {
@@ -100,7 +147,7 @@ export function formatGeminiError(
       code: AI_EMPTY_PROVIDER_RESPONSE_CODE,
     };
   }
-  const raw = error instanceof Error ? error.message : String(error);
+  const raw = errorText(error);
   if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || /\b403\b/.test(raw)) {
     return {
       status: 403,
@@ -155,11 +202,11 @@ export function classifyAiProviderFailure(
   }
   if (error instanceof AiGuardError) {
     return error.status === 504 &&
-      error.message.includes('exceeded the server time budget')
+      errorText(error).includes('exceeded the server time budget')
       ? 'provider_timeout'
       : null;
   }
-  const raw = error instanceof Error ? error.message : String(error);
+  const raw = errorText(error);
   if (raw.startsWith('GEMINI_API_KEY is not configured')) {
     return 'provider_not_configured';
   }
@@ -191,6 +238,7 @@ export async function alertOnAiRouteProviderFailure(
   alertDispatcher?: AlertDispatcher
 ): Promise<AlertDispatchResult | null> {
   try {
+    if (!isAlertInput(input)) return null;
     const category = classifyAiProviderFailure(error);
     if (!category) return null;
     return await alertOnAiProviderFailure(
@@ -227,6 +275,7 @@ export async function alertOnAiEmptyProviderResponse(
   alertDispatcher?: AlertDispatcher
 ): Promise<AlertDispatchResult | null> {
   try {
+    if (!isAlertInput(input)) return null;
     return await alertOnAiProviderFailure(
       {
         category: 'provider_empty_response',
@@ -272,22 +321,33 @@ export async function requireAiProviderText(
   },
   alertDispatcher?: AlertDispatcher
 ): Promise<AiProviderTextResult> {
-  if (typeof input.text === 'string' && input.text.trim().length > 0) {
-    return { ok: true, text: input.text };
+  // Malformed input is an empty/unusable provider payload outcome
+  // (502), never a throw and never a fabricated answer.
+  const candidate =
+    typeof input === 'object' && input !== null && !Array.isArray(input)
+      ? input
+      : null;
+  if (candidate && typeof candidate.text === 'string' && candidate.text.trim().length > 0) {
+    return { ok: true, text: candidate.text };
   }
-  await alertOnAiEmptyProviderResponse(
-    {
-      operation: input.operation,
-      method: input.method,
-      pathname: input.pathname,
-      status: 502,
-    },
-    alertDispatcher
-  );
+  if (candidate) {
+    await alertOnAiEmptyProviderResponse(
+      {
+        operation: candidate.operation,
+        method: candidate.method,
+        pathname: candidate.pathname,
+        status: 502,
+      },
+      alertDispatcher
+    );
+  }
   return {
     ok: false,
     status: 502,
     code: AI_EMPTY_PROVIDER_RESPONSE_CODE,
-    error: input.error,
+    error:
+      candidate && typeof candidate.error === 'string' && candidate.error.trim()
+        ? candidate.error
+        : 'Unable to generate a response.',
   };
 }

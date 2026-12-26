@@ -209,43 +209,134 @@ export const SEED_PLANS: readonly PlanConfig[] = [
 export const FREE_PLAN: PlanConfig = SEED_PLANS[0];
 
 export function getSeedPlan(id: string): PlanConfig | undefined {
+  if (typeof id !== 'string') return undefined;
   return SEED_PLANS.find((plan) => plan.id === id);
 }
 
 /** Cheapest published seed plan granting a feature, for paywall messaging. */
 export function cheapestPlanForFeature(feature: FeatureKey): PlanId | undefined {
+  if (!isFeatureKey(feature)) return undefined;
   const granting = SEED_PLANS.filter(
     (plan) => plan.status === 'published' && plan.features.includes(feature)
   );
   if (granting.length === 0) return undefined;
-  const monthlyPaise = (plan: PlanConfig) =>
-    plan.prices.find((p) => p.interval === 'month')?.amountPaise ?? Number.MAX_SAFE_INTEGER;
+  // A malformed (NaN/string/negative) monthly price must never win the
+  // sort and present a bogus plan as cheapest; it prices as most expensive.
+  const monthlyPaise = (plan: PlanConfig) => {
+    const amount = plan.prices.find((p) => p.interval === 'month')?.amountPaise;
+    return Number.isInteger(amount) && (amount as number) >= 0
+      ? (amount as number)
+      : Number.MAX_SAFE_INTEGER;
+  };
   return [...granting].sort((a, b) => monthlyPaise(a) - monthlyPaise(b))[0].id;
 }
 
+const PLAN_IDS: readonly string[] = ['free', 'student', 'advocate', 'chamber', 'institutional'];
+const PLAN_STATUSES: readonly string[] = ['draft', 'published', 'archived'];
+const QUOTA_KEYS = [
+  'aiCreditsPerMonth',
+  'draftingTemplates',
+  'researchFolders',
+  'judgmentSearchesPerDay',
+  'exportsPerMonth',
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validate a plan declaration fail-closed: malformed shapes (non-record
+ * plan/prices/quotas, bogus id/status/visibility/currency/interval,
+ * truthy-string taxInclusive, NaN/string/float/negative amounts or
+ * quotas, duplicate price intervals, missing locales) are errors, never
+ * a TypeError and never silently accepted. Error text names fields only;
+ * supplied values are not echoed beyond a well-formed plan id.
+ */
 export function validatePlanConfig(plan: PlanConfig): string[] {
+  if (!isRecord(plan)) return ['Plan declaration is malformed: expected an object.'];
   const errors: string[] = [];
-  if (!Number.isInteger(plan.version) || plan.version < 1) {
-    errors.push(`Plan ${plan.id}: version must be a positive integer.`);
+  const label = typeof plan.id === 'string' && PLAN_IDS.includes(plan.id) ? plan.id : 'unknown';
+  if (!PLAN_IDS.includes(plan.id as string)) {
+    errors.push(`Plan ${label}: id must be one of ${PLAN_IDS.join(', ')}.`);
   }
-  for (const price of plan.prices) {
-    if (!Number.isInteger(price.amountPaise) || price.amountPaise < 0) {
-      errors.push(`Plan ${plan.id}: amountPaise must be a non-negative integer.`);
+  if (!PLAN_STATUSES.includes(plan.status as string)) {
+    errors.push(`Plan ${label}: status must be draft, published or archived.`);
+  }
+  if (plan.visibility !== 'public' && plan.visibility !== 'hidden') {
+    errors.push(`Plan ${label}: visibility must be public or hidden.`);
+  }
+  if (!Number.isInteger(plan.version) || (plan.version as number) < 1) {
+    errors.push(`Plan ${label}: version must be a positive integer.`);
+  }
+  if (!Number.isInteger(plan.trialDays) || (plan.trialDays as number) < 0) {
+    errors.push(`Plan ${label}: trialDays must be a non-negative integer.`);
+  }
+  for (const field of ['name', 'tagline'] as const) {
+    const text = plan[field];
+    if (
+      !isRecord(text) ||
+      (['en', 'pa', 'hi'] as const).some(
+        (locale) => typeof text[locale] !== 'string' || !(text[locale] as string).trim()
+      )
+    ) {
+      errors.push(`Plan ${label}: ${field} must carry non-empty en, pa and hi text.`);
     }
   }
-  for (const feature of plan.features) {
-    if (!isFeatureKey(feature)) errors.push(`Plan ${plan.id}: unknown feature key "${feature}".`);
-  }
-  if (new Set(plan.features).size !== plan.features.length) {
-    errors.push(`Plan ${plan.id}: duplicate feature keys.`);
-  }
-  for (const [key, value] of Object.entries(plan.quotas)) {
-    if (!Number.isInteger(value) || value < 0) {
-      errors.push(`Plan ${plan.id}: quota ${key} must be a non-negative integer.`);
+  if (!Array.isArray(plan.prices) || plan.prices.length === 0) {
+    errors.push(`Plan ${label}: prices must be a non-empty array.`);
+  } else {
+    const intervals = new Set<string>();
+    for (const price of plan.prices) {
+      if (!isRecord(price)) {
+        errors.push(`Plan ${label}: each price must be an object.`);
+        continue;
+      }
+      if (price.currency !== 'INR') {
+        errors.push(`Plan ${label}: price currency must be INR.`);
+      }
+      if (price.interval !== 'month' && price.interval !== 'year') {
+        errors.push(`Plan ${label}: price interval must be month or year.`);
+      } else if (intervals.has(price.interval)) {
+        errors.push(`Plan ${label}: duplicate ${price.interval} price.`);
+      } else {
+        intervals.add(price.interval);
+      }
+      if (typeof price.taxInclusive !== 'boolean') {
+        errors.push(`Plan ${label}: price taxInclusive must be a boolean.`);
+      }
+      if (!Number.isInteger(price.amountPaise) || (price.amountPaise as number) < 0) {
+        errors.push(`Plan ${label}: amountPaise must be a non-negative integer.`);
+      }
     }
   }
-  if (!Number.isInteger(plan.seatsIncluded) || plan.seatsIncluded < 1) {
-    errors.push(`Plan ${plan.id}: seatsIncluded must be a positive integer.`);
+  if (!Array.isArray(plan.features)) {
+    errors.push(`Plan ${label}: features must be an array.`);
+  } else {
+    for (const feature of plan.features) {
+      if (!isFeatureKey(feature)) errors.push(`Plan ${label}: unknown feature key.`);
+    }
+    if (new Set(plan.features).size !== plan.features.length) {
+      errors.push(`Plan ${label}: duplicate feature keys.`);
+    }
+  }
+  if (!isRecord(plan.quotas)) {
+    errors.push(`Plan ${label}: quotas must be an object.`);
+  } else {
+    for (const key of QUOTA_KEYS) {
+      const value = plan.quotas[key];
+      if (!Number.isInteger(value) || (value as number) < 0) {
+        errors.push(`Plan ${label}: quota ${key} must be a non-negative integer.`);
+      }
+    }
+    for (const key of Object.keys(plan.quotas)) {
+      if (!(QUOTA_KEYS as readonly string[]).includes(key)) {
+        errors.push(`Plan ${label}: unknown quota key.`);
+      }
+    }
+  }
+  if (!Number.isInteger(plan.seatsIncluded) || (plan.seatsIncluded as number) < 1) {
+    errors.push(`Plan ${label}: seatsIncluded must be a positive integer.`);
   }
   return errors;
 }
@@ -268,21 +359,45 @@ export interface CommercialModeResolution {
  * CLPA_EXTERNAL_AI_ENABLED=true AND CLPA_OWNER_LIVE_APPROVAL=true — the
  * enable flag alone never resolves AI on, in any mode (fail-closed).
  */
+const COMMERCIAL_ENV_KEYS = [
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+] as const;
+
 export function resolveCommercialMode(
   env: Record<string, string | undefined> = process.env
 ): CommercialModeResolution {
-  const raw = (env.CLPA_COMMERCIAL_MODE ?? '').trim().toLowerCase();
+  // A malformed (non-record) env declaration fails closed to off; it can
+  // neither throw nor mask the process posture into an enabled state.
+  if (!isRecord(env)) {
+    return { mode: 'off', paymentsEnabled: false, externalAiEnabled: false };
+  }
+  // Omitted safety keys inherit the actual process env, so env:{} can
+  // never mask a live/sandbox process declaration (or a requested
+  // enable gate) as preview/off. An explicitly declared key — including
+  // explicit undefined — always wins. Non-string values are preserved
+  // and simply never satisfy the strict comparisons below.
+  const resolved: Record<string, unknown> = { ...env };
+  for (const key of COMMERCIAL_ENV_KEYS) {
+    if (!(key in env)) resolved[key] = process.env[key];
+  }
+  const rawMode = resolved.CLPA_COMMERCIAL_MODE;
+  const raw = typeof rawMode === 'string' ? rawMode.trim().toLowerCase() : '';
   const mode: CommercialMode =
     raw === 'off' || raw === 'sandbox' || raw === 'live' ? raw : 'preview';
-  const ownerLiveApproval = env.CLPA_OWNER_LIVE_APPROVAL === 'true';
+  // Strict 'true' only: truthy strings ('yes', '1', 'TRUE', ' true ') and
+  // non-string truthy values never enable payments or external AI.
+  const ownerLiveApproval = resolved.CLPA_OWNER_LIVE_APPROVAL === 'true';
   const paymentsEnabled =
     mode === 'live' &&
-    env.CLPA_PAYMENTS_ENABLED === 'true' &&
+    resolved.CLPA_PAYMENTS_ENABLED === 'true' &&
     ownerLiveApproval;
   return {
     mode,
     paymentsEnabled,
     externalAiEnabled:
-      env.CLPA_EXTERNAL_AI_ENABLED === 'true' && ownerLiveApproval,
+      resolved.CLPA_EXTERNAL_AI_ENABLED === 'true' && ownerLiveApproval,
   };
 }
