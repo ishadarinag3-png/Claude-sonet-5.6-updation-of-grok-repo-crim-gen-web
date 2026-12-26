@@ -1577,3 +1577,33 @@ export const CANONICAL_LOCALITY_PROFILES = [
     "jurisdictionSummary": "High Court criminal jurisdiction: CRM-M (Bail / Sec. 528 BNSS Quashing), CRA-S / CRA-D Appeals, CRR Revisions, and Criminal Writ Petitions (CRWP)."
   }
 ];
+
+// Fail-closed (infra-searchidx2): the generated index is shared, read-only
+// search data. Deep-freeze every export so no caller can mutate a record
+// in place (e.g. flip a sample judgment's isSample flag) or inject hits.
+// NOTE: scripts/generate-global-search-index.ts must retain this block on
+// regeneration, or the freeze is lost.
+function deepFreezeIndex<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreezeIndex((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+for (const indexExport of [
+  ACADEMY_COURSES,
+  PUNJAB_COURT_GLOSSARY,
+  STATUTE_TRANSITION_TABLE,
+  CRIMINAL_CASE_ROADMAP,
+  SAMPLE_JUDGMENTS,
+  PRACTICAL_QUESTIONS,
+  PRACTICE_DIRECTORIES,
+  PUNJAB_CRIMINAL_LAWS,
+  PUNJAB_POLICE_REGISTERS,
+  SPECIAL_STATUTE_WORKSPACES,
+  CANONICAL_LOCALITY_PROFILES,
+]) {
+  deepFreezeIndex(indexExport);
+}

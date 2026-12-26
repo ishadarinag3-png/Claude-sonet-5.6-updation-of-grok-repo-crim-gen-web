@@ -200,14 +200,56 @@ export interface TopicHubStudyPackResult {
   policy: typeof PRACTICE_HUB_POLICY;
 }
 
+
+// --- Fail-closed snapshot helpers (infra-searchidx2) ---
+// Options/inputs may be caller-controlled: read each field once, own
+// properties only, strict booleans/enums, bounded queries, and a throwing
+// getter is invalid rather than a second, flipped read. Level A is 0 and
+// Gate 0 is open: no hub item may claim verified/positive status.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const HUB_LANGUAGES: readonly string[] = ['en', 'pa', 'hi', 'bilingual', 'en-pa'];
+const STORAGE_RECORD_TYPES: readonly string[] = [
+  'public_bookmark', 'folder_id', 'ui_preference', 'client_note', 'case_file_note',
+];
+const MAX_HUB_QUERY_CHARS = 500;
+const MAX_HUB_TOKENS = 32;
+
 export function formatHubLocalizedText(
   text: LocalizedHubText,
   language: HubLanguageMode = 'bilingual'
 ): string {
-  if (language === 'en') return text.en;
-  if (language === 'pa') return text.pa;
-  if (language === 'hi') return text.hi;
-  return text.en + ' · ' + text.pa;
+  const snap = ownSnapshot(text, ['en', 'pa', 'hi']);
+  if (!snap || typeof language !== 'string' || !HUB_LANGUAGES.includes(language)) return '';
+  const en = typeof snap.en === 'string' ? snap.en : '';
+  const pa = typeof snap.pa === 'string' ? snap.pa : '';
+  const hi = typeof snap.hi === 'string' ? snap.hi : '';
+  if (language === 'en') return en;
+  if (language === 'pa') return pa;
+  if (language === 'hi') return hi;
+  return en + ' · ' + pa;
 }
 
 function normalizeTokenText(input: string): string {
@@ -219,26 +261,20 @@ function normalizeTokenText(input: string): string {
 }
 
 function safeVerificationStatus(raw: string | undefined): PrecedentTreatmentStatus {
-  if (!raw || raw === 'good_law') {
+  // Never fabricate evidence: without an evidence record, positive and
+  // no-negative claims are unverified; only the validator (with a real
+  // zero count) may pass negative-treatment statuses.
+  if (typeof raw !== 'string' || !raw || raw === 'good_law') return 'unverified';
+  if (raw === 'positively_verified_with_evidence' || raw === 'no_negative_treatment_found') {
     return 'unverified';
   }
-  const check = validatePrecedentTreatment({
-    status: raw,
-    evidenceCount: 1,
-  });
-  if (raw === 'positively_verified_with_evidence') {
-    return 'no_negative_treatment_found';
-  }
+  const check = validatePrecedentTreatment({ status: raw, evidenceCount: 0 });
   return check.ok ? (raw as PrecedentTreatmentStatus) : 'unverified';
 }
 
 function makeStatusBadge(stage: EditorialStage, isSyntheticDemo: boolean): string {
-  const stageLabel =
-    stage === 'legal_review'
-      ? 'LEGAL REVIEW'
-      : stage === 'verified'
-        ? 'VERIFIED'
-        : 'DRAFT';
+  // A self-declared verified stage is never badged VERIFIED (Level A 0).
+  const stageLabel = stage === 'legal_review' || stage === 'verified' ? 'LEGAL REVIEW' : 'DRAFT';
   return isSyntheticDemo ? stageLabel + ' · SYNTHETIC DEMO' : stageLabel + ' · UNVERIFIED';
 }
 
@@ -640,7 +676,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: m.substantiveChange,
       href: '/law-comparison?q=' + encodeURIComponent(querySection),
       verificationStatus: safeVerificationStatus(m.verificationStatus),
-      editorialStage: m.editorialStage,
+      editorialStage: m.editorialStage === 'verified' ? 'legal_review' : m.editorialStage,
       isSyntheticDemo: false,
       statusBadge: makeStatusBadge(m.editorialStage, false),
       correspondenceType: m.correspondence,
@@ -680,7 +716,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: j.headnote,
       href: '/judgment-search?q=' + encodeURIComponent(j.statutes[0] || j.id),
       verificationStatus: safeVerificationStatus(j.precedentTreatment),
-      editorialStage: j.editorialStage,
+      editorialStage: j.editorialStage === 'verified' ? 'legal_review' : j.editorialStage,
       isSyntheticDemo: Boolean(j.syntheticDemoRecord),
       statusBadge: makeStatusBadge(j.editorialStage, Boolean(j.syntheticDemoRecord)),
       statuteRefs: j.statutes,
@@ -715,7 +751,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: p.summaryNote,
       href: '/precedent-intelligence',
       verificationStatus: safeVerificationStatus(p.relationshipType),
-      editorialStage: p.editorialStage,
+      editorialStage: p.editorialStage === 'verified' ? 'legal_review' : p.editorialStage,
       isSyntheticDemo: Boolean(p.syntheticDemoRelationship),
       statusBadge: makeStatusBadge(p.editorialStage, Boolean(p.syntheticDemoRelationship)),
       statuteRefs: [p.citingCaseId, p.targetCaseId],
@@ -751,7 +787,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: u.practiceSummary,
       href: '/legal-updates',
       verificationStatus: safeVerificationStatus(u.precedentTreatment),
-      editorialStage: u.editorialStage,
+      editorialStage: u.editorialStage === 'verified' ? 'legal_review' : u.editorialStage,
       isSyntheticDemo: Boolean(u.syntheticDemoRecord),
       statusBadge: makeStatusBadge(u.editorialStage, Boolean(u.syntheticDemoRecord)),
       statuteRefs: u.linkedStatutoryMappingIds,
@@ -792,7 +828,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: b.meaning,
       href: '/legal-digests',
       verificationStatus: safeVerificationStatus(b.verificationStatus),
-      editorialStage: b.editorialStage,
+      editorialStage: b.editorialStage === 'verified' ? 'legal_review' : b.editorialStage,
       isSyntheticDemo: Boolean(b.syntheticDemoRecord),
       statusBadge: makeStatusBadge(b.editorialStage, Boolean(b.syntheticDemoRecord)),
       statuteRefs: b.linkedStatutoryMappingIds,
@@ -823,7 +859,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: d.subtitle,
       href: '/drafting-studio',
       verificationStatus: safeVerificationStatus(d.verificationStatus),
-      editorialStage: d.editorialStage,
+      editorialStage: d.editorialStage === 'verified' ? 'legal_review' : d.editorialStage,
       isSyntheticDemo: true,
       statusBadge: makeStatusBadge(d.editorialStage, true),
       statuteRefs: d.linkedStatutoryIds,
@@ -853,7 +889,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: f.practiceFocus,
       href: '/fir-evidence-analysis',
       verificationStatus: safeVerificationStatus(f.verificationStatus),
-      editorialStage: f.editorialStage,
+      editorialStage: f.editorialStage === 'verified' ? 'legal_review' : f.editorialStage,
       isSyntheticDemo: Boolean(f.syntheticCaseFile),
       statusBadge: makeStatusBadge(f.editorialStage, Boolean(f.syntheticCaseFile)),
       statuteRefs: f.firSummary.sectionsInvoked,
@@ -882,7 +918,7 @@ function buildCrossAcademyIndex(): CrossAcademySearchItem[] {
       summary: s.caseFactSummary,
       href: '/courtroom-simulator',
       verificationStatus: safeVerificationStatus(s.verificationStatus),
-      editorialStage: s.editorialStage,
+      editorialStage: s.editorialStage === 'verified' ? 'legal_review' : s.editorialStage,
       isSyntheticDemo: Boolean(s.fictionalSimulation),
       statusBadge: makeStatusBadge(s.editorialStage, Boolean(s.fictionalSimulation)),
       statuteRefs: s.linkedStatutoryIds,
@@ -899,23 +935,55 @@ const CROSS_ACADEMY_INDEX: readonly CrossAcademySearchItem[] = buildCrossAcademy
 export function searchCrossAcademy(
   options: CrossAcademySearchOptions = {}
 ): CrossAcademySearchResult {
-  const activeQuery = (options.query ?? '').trim();
+  const emptyResult = (): CrossAcademySearchResult => ({
+    items: [],
+    totalIndexed: CROSS_ACADEMY_INDEX.length,
+    totalMatched: 0,
+    facetCounts: {
+      all: 0,
+      statutory_mapping: 0,
+      judgment: 0,
+      precedent: 0,
+      punjab_update: 0,
+      bilingual_term: 0,
+      drafting_template: 0,
+      fir_checklist: 0,
+      courtroom_scenario: 0,
+    },
+    activeQuery: '',
+    activeDomain: 'all',
+    activeHub: 'all',
+    policy: PRACTICE_HUB_POLICY,
+  });
+  const opts = ownSnapshot(options, ['query', 'domain', 'hub', 'language']);
+  if (!opts) return emptyResult();
+  if (
+    (opts.query !== undefined &&
+      (typeof opts.query !== 'string' || opts.query.length > MAX_HUB_QUERY_CHARS)) ||
+    (opts.domain !== undefined &&
+      opts.domain !== 'all' &&
+      (typeof opts.domain !== 'string' ||
+        !(PRACTICE_HUB_DOMAINS as readonly string[]).includes(opts.domain))) ||
+    (opts.hub !== undefined &&
+      opts.hub !== 'all' &&
+      (typeof opts.hub !== 'string' ||
+        !(TOPIC_HUB_SLUGS as readonly string[]).includes(opts.hub))) ||
+    (opts.language !== undefined &&
+      (typeof opts.language !== 'string' || !HUB_LANGUAGES.includes(opts.language)))
+  ) {
+    // A bogus domain/hub/language must never silently widen to "all".
+    return emptyResult();
+  }
+  const activeQuery = (typeof opts.query === 'string' ? opts.query : '').trim();
   const activeDomain: PracticeHubDomain | 'all' =
-    options.domain &&
-    options.domain !== 'all' &&
-    (PRACTICE_HUB_DOMAINS as readonly string[]).includes(options.domain)
-      ? options.domain
-      : 'all';
+    opts.domain && opts.domain !== 'all' ? (opts.domain as PracticeHubDomain) : 'all';
   const activeHub: TopicHubSlug | 'all' =
-    options.hub &&
-    options.hub !== 'all' &&
-    (TOPIC_HUB_SLUGS as readonly string[]).includes(options.hub)
-      ? options.hub
-      : 'all';
+    opts.hub && opts.hub !== 'all' ? (opts.hub as TopicHubSlug) : 'all';
 
   const tokens = normalizeTokenText(activeQuery)
     .split(' ')
     .filter((t) => t.length > 0);
+  if (tokens.length > MAX_HUB_TOKENS) return emptyResult();
 
   const hubAndQueryMatched = CROSS_ACADEMY_INDEX.filter((item) => {
     if (activeHub !== 'all' && !item.topicHubs.includes(activeHub)) {
@@ -1010,6 +1078,7 @@ export function listCriminalPracticeTopicHubs(): CriminalPracticeTopicHubSummary
 export function getCriminalPracticeTopicHub(
   slug: string
 ): CriminalPracticeTopicHubDetail | null {
+  if (typeof slug !== 'string') return null;
   const bp = TOPIC_HUB_BLUEPRINTS.find((h) => h.slug === slug);
   if (!bp) return null;
   return buildHubDetail(bp);
@@ -1018,7 +1087,41 @@ export function getCriminalPracticeTopicHub(
 export function compileTopicHubStudyPack(
   input: TopicHubStudyPackInput
 ): TopicHubStudyPackResult {
-  if (input.paidAiEnabled === true) {
+  const snap = ownSnapshot(input, [
+    'hubSlug', 'language', 'recordType', 'containsConfidentialClientData',
+    'isEncrypted', 'paidAiEnabled', 'paymentProcessingEnabled', 'filingReady',
+    'assertGoodLaw', 'treatmentStatus',
+  ]);
+  if (!snap) {
+    return { ok: false, error: 'Study pack input is malformed.', policy: PRACTICE_HUB_POLICY };
+  }
+  // Strict booleans only: a truthy non-boolean flag is malformed, never
+  // silently treated as disabled.
+  for (const flag of [
+    'containsConfidentialClientData', 'isEncrypted', 'paidAiEnabled',
+    'paymentProcessingEnabled', 'filingReady', 'assertGoodLaw',
+  ]) {
+    if (snap[flag] !== undefined && typeof snap[flag] !== 'boolean') {
+      return {
+        ok: false,
+        error: `Study pack flag "${flag}" must be a boolean.`,
+        policy: PRACTICE_HUB_POLICY,
+      };
+    }
+  }
+  if (
+    typeof snap.hubSlug !== 'string' ||
+    snap.hubSlug.trim().length === 0 ||
+    snap.hubSlug.length > 200 ||
+    (snap.language !== undefined &&
+      (typeof snap.language !== 'string' || !HUB_LANGUAGES.includes(snap.language))) ||
+    (snap.recordType !== undefined &&
+      (typeof snap.recordType !== 'string' || !STORAGE_RECORD_TYPES.includes(snap.recordType))) ||
+    (snap.treatmentStatus !== undefined && typeof snap.treatmentStatus !== 'string')
+  ) {
+    return { ok: false, error: 'Study pack input is malformed.', policy: PRACTICE_HUB_POLICY };
+  }
+  if (snap.paidAiEnabled === true) {
     return {
       ok: false,
       error: 'Paid AI providers are hard-disabled (paidAiEnabled: false) across CLPAV4.',
@@ -1026,7 +1129,7 @@ export function compileTopicHubStudyPack(
     };
   }
 
-  if (input.paymentProcessingEnabled === true) {
+  if (snap.paymentProcessingEnabled === true) {
     return {
       ok: false,
       error: 'Payment processing is hard-disabled (paymentProcessingEnabled: false) across CLPAV4.',
@@ -1034,7 +1137,7 @@ export function compileTopicHubStudyPack(
     };
   }
 
-  if (input.filingReady === true) {
+  if (snap.filingReady === true) {
     return {
       ok: false,
       error: 'Study packs and courtroom briefs are never filing-ready (filingReady must remain false).',
@@ -1042,7 +1145,7 @@ export function compileTopicHubStudyPack(
     };
   }
 
-  if (input.assertGoodLaw === true || input.treatmentStatus === 'good_law') {
+  if (snap.assertGoodLaw === true || snap.treatmentStatus === 'good_law' || snap.treatmentStatus === 'positively_verified_with_evidence') {
     return {
       ok: false,
       error:
@@ -1052,9 +1155,9 @@ export function compileTopicHubStudyPack(
   }
 
   const storageCheck = canPersistToUnencryptedLocalStorage({
-    recordType: input.recordType ?? 'ui_preference',
-    containsConfidentialClientData: Boolean(input.containsConfidentialClientData),
-    isEncrypted: Boolean(input.isEncrypted),
+    recordType: (snap.recordType as OfflineStorageRecordType | undefined) ?? 'ui_preference',
+    containsConfidentialClientData: snap.containsConfidentialClientData === true,
+    isEncrypted: snap.isEncrypted === true,
   });
   if (!storageCheck.allowed) {
     return {
@@ -1064,11 +1167,11 @@ export function compileTopicHubStudyPack(
     };
   }
 
-  const hub = getCriminalPracticeTopicHub(input.hubSlug);
+  const hub = getCriminalPracticeTopicHub(snap.hubSlug);
   if (!hub) {
     return {
       ok: false,
-      error: 'Unknown criminal-practice topic hub "' + input.hubSlug + '".',
+      error: 'Unknown criminal-practice topic hub "' + snap.hubSlug + '".',
       policy: PRACTICE_HUB_POLICY,
     };
   }
@@ -1077,11 +1180,11 @@ export function compileTopicHubStudyPack(
     hub.allItems.map((item) => ({
       id: item.id,
       title: item.title.en,
-      editorialStage: item.editorialStage,
+      editorialStage: item.editorialStage === 'verified' ? 'legal_review' : item.editorialStage,
     }))
   );
 
-  const language: HubLanguageMode = input.language ?? 'bilingual';
+  const language: HubLanguageMode = (snap.language as HubLanguageMode | undefined) ?? 'bilingual';
 
   return {
     ok: true,
@@ -1097,3 +1200,12 @@ export function compileTopicHubStudyPack(
     },
   };
 }
+
+// Shared constants/index/blueprints are read-only: no caller may mutate
+// labels, the disclaimer, domain/slug lists or indexed items in place.
+deepFreeze(PRACTICE_HUB_DOMAINS);
+deepFreeze(TOPIC_HUB_SLUGS);
+deepFreeze(DOMAIN_LABELS);
+deepFreeze(PRACTICE_HUB_DISCLAIMER);
+deepFreeze(TOPIC_HUB_BLUEPRINTS);
+deepFreeze(CROSS_ACADEMY_INDEX);

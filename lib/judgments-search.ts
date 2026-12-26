@@ -72,7 +72,7 @@ export interface ActiveFilterDescriptor {
 export const BNS_CUTOFF_ISO_DATE = '2024-07-01';
 export const PRE_BNS_END_ISO_DATE = '2024-06-30';
 
-export const DEFAULT_JUDGMENT_FILTER: JudgmentSearchFilter = {
+export const DEFAULT_JUDGMENT_FILTER: JudgmentSearchFilter = Object.freeze({
   query: '',
   titleQuery: '',
   citationQuery: '',
@@ -89,13 +89,189 @@ export const DEFAULT_JUDGMENT_FILTER: JudgmentSearchFilter = {
   dateTo: '',
   hasPdfOnly: false,
   sortBy: 'date-desc',
-};
+});
+
+
+// --- Fail-closed snapshot helpers (infra-searchidx2) ---
+// Filters and records may be caller-/storage-controlled: read each field
+// once, own properties only, strict booleans/enums, bounded sizes, and a
+// throwing getter is invalid rather than a second, flipped read.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function snapshotArray(value: unknown, max: number): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 0 || length > max) return null;
+    const out: unknown[] = [];
+    for (let i = 0; i < length; i += 1) out.push(value[i]);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const FILTER_KEYS = [
+  'query', 'titleQuery', 'citationQuery', 'caseNumberQuery', 'benchQuery',
+  'statuteQuery', 'headnoteQuery', 'courtTab', 'courtFilter', 'statuteFilter',
+  'docClassFilter', 'verificationFilter', 'dateFrom', 'dateTo', 'hasPdfOnly',
+  'sortBy',
+] as const;
+const COURT_TABS: readonly string[] = ['all', 'sci', 'phhc', 'sangrur', 'statutes'];
+const DOC_CLASSES: readonly string[] = [
+  'all', 'judgment', 'daily_order', 'circular', 'statutory_amendment',
+  'commencement_notification',
+];
+const VERIFICATION_FILTERS: readonly string[] = ['all', 'verified', 'sample'];
+const SORT_OPTIONS: readonly string[] = [
+  'date-desc', 'publication-desc', 'date-asc', 'title-asc', 'relevance',
+];
+const RECORD_STATUSES: readonly string[] = ['draft', 'published', 'archived'];
+const MAX_QUERY_CHARS = 500;
+const MAX_TOKENS = 64;
+const MAX_RECORDS = 100000;
+
+/** Strict filter validation; null (with reason) on any malformed field.
+ * A bogus enum must never silently widen to "all". */
+function checkedFilter(raw: unknown): { filter: JudgmentSearchFilter } | { error: string } {
+  const f = ownSnapshot(raw, FILTER_KEYS);
+  if (!f) return { error: 'Judgment search filter is malformed.' };
+  const stringKeys = [
+    'query', 'titleQuery', 'citationQuery', 'caseNumberQuery', 'benchQuery',
+    'statuteQuery', 'headnoteQuery', 'courtFilter', 'statuteFilter', 'dateFrom',
+    'dateTo',
+  ] as const;
+  for (const key of stringKeys) {
+    if (typeof f[key] !== 'string' || (f[key] as string).length > MAX_QUERY_CHARS) {
+      return { error: `Judgment search filter field "${key}" is malformed or too long.` };
+    }
+  }
+  if (typeof f.courtTab !== 'string' || !COURT_TABS.includes(f.courtTab)) {
+    return { error: 'Unsupported court desk filter.' };
+  }
+  if (typeof f.docClassFilter !== 'string' || !DOC_CLASSES.includes(f.docClassFilter)) {
+    return { error: 'Unsupported document class filter.' };
+  }
+  if (
+    typeof f.verificationFilter !== 'string' ||
+    !VERIFICATION_FILTERS.includes(f.verificationFilter)
+  ) {
+    return { error: 'Unsupported verification filter.' };
+  }
+  if (typeof f.sortBy !== 'string' || !SORT_OPTIONS.includes(f.sortBy)) {
+    return { error: 'Unsupported sort option.' };
+  }
+  if (typeof f.hasPdfOnly !== 'boolean') {
+    return { error: 'PDF-only filter must be a boolean.' };
+  }
+  return { filter: f as unknown as JudgmentSearchFilter };
+}
+
+/** Lenient field snapshot for descriptor/serialize helpers: wrong-typed
+ * fields fall back to defaults and are never emitted. */
+function lenientFilter(raw: unknown): JudgmentSearchFilter | null {
+  const f = ownSnapshot(raw, FILTER_KEYS);
+  if (!f) return null;
+  const str = (v: unknown, fallback: string) =>
+    typeof v === 'string' && v.length <= MAX_QUERY_CHARS ? v : fallback;
+  const oneOf = (v: unknown, allowed: readonly string[], fallback: string) =>
+    typeof v === 'string' && allowed.includes(v) ? v : fallback;
+  return {
+    query: str(f.query, ''),
+    titleQuery: str(f.titleQuery, ''),
+    citationQuery: str(f.citationQuery, ''),
+    caseNumberQuery: str(f.caseNumberQuery, ''),
+    benchQuery: str(f.benchQuery, ''),
+    statuteQuery: str(f.statuteQuery, ''),
+    headnoteQuery: str(f.headnoteQuery, ''),
+    courtTab: oneOf(f.courtTab, COURT_TABS, 'all') as JudgmentSearchFilter['courtTab'],
+    courtFilter: str(f.courtFilter, 'All Courts'),
+    statuteFilter: str(f.statuteFilter, 'All'),
+    docClassFilter: oneOf(f.docClassFilter, DOC_CLASSES, 'all') as JudgmentSearchFilter['docClassFilter'],
+    verificationFilter: oneOf(
+      f.verificationFilter,
+      VERIFICATION_FILTERS,
+      'all'
+    ) as JudgmentSearchFilter['verificationFilter'],
+    dateFrom: str(f.dateFrom, ''),
+    dateTo: str(f.dateTo, ''),
+    hasPdfOnly: f.hasPdfOnly === true,
+    sortBy: oneOf(f.sortBy, SORT_OPTIONS, 'date-desc') as JudgmentSearchFilter['sortBy'],
+  };
+}
+
+const RECORD_KEYS = [
+  'id', 'slug', 'caseTitle', 'citation', 'courtName', 'bench', 'decisionDate',
+  'statutes', 'headnote', 'headnotePa', 'headnoteHi', 'fullSummary', 'pdfUrl',
+  'officialSourceUrl', 'status', 'isSample', 'documentClass', 'caseNumbers',
+  'orderSeries', 'sourcePostingDate', 'academyPublicationDate',
+  'gazettePublicationDate', 'commencementDate', 'effectiveDate', 'contentHash',
+  'revisionNumber', 'affectedLessonSlugs', 'withdrawalReason',
+] as const;
+
+function sanitizeRecord(raw: unknown): JudgmentRecord | null {
+  const r = ownSnapshot(raw, RECORD_KEYS);
+  if (!r) return null;
+  const statutes = snapshotArray(r.statutes, 256);
+  const caseNumbers =
+    r.caseNumbers === undefined ? undefined : snapshotArray(r.caseNumbers, 256);
+  const requiredStrings = [
+    'slug', 'caseTitle', 'citation', 'courtName', 'bench', 'decisionDate',
+    'headnote', 'headnotePa', 'headnoteHi', 'fullSummary', 'officialSourceUrl',
+  ] as const;
+  if (
+    typeof r.id !== 'string' ||
+    r.id.trim().length === 0 ||
+    r.id.length > 500 ||
+    requiredStrings.some((k) => typeof r[k] !== 'string') ||
+    !statutes ||
+    !statutes.every((v) => typeof v === 'string') ||
+    (r.caseNumbers !== undefined &&
+      (!caseNumbers || !caseNumbers.every((v) => typeof v === 'string'))) ||
+    (r.pdfUrl !== undefined && typeof r.pdfUrl !== 'string') ||
+    (r.orderSeries !== undefined && typeof r.orderSeries !== 'string') ||
+    typeof r.status !== 'string' ||
+    !RECORD_STATUSES.includes(r.status) ||
+    typeof r.isSample !== 'boolean' ||
+    (r.documentClass !== undefined &&
+      (typeof r.documentClass !== 'string' || !DOC_CLASSES.includes(r.documentClass))) ||
+    (r.revisionNumber !== undefined &&
+      (typeof r.revisionNumber !== 'number' ||
+        !Number.isSafeInteger(r.revisionNumber) ||
+        r.revisionNumber < 0))
+  ) {
+    return null;
+  }
+  return {
+    ...(r as unknown as JudgmentRecord),
+    statutes: statutes as string[],
+    caseNumbers: caseNumbers as string[] | undefined,
+  };
+}
+
+/** Only a published, non-sample record may pass as owner-reviewed. */
+function isOwnerReviewed(j: JudgmentRecord): boolean {
+  return j.status === 'published' && j.isSample === false;
+}
 
 /**
  * Strictly validates an ISO calendar date string (YYYY-MM-DD),
  * rejecting impossible calendar dates such as 2024-02-30 or 2023-02-29.
  */
 export function isStrictIsoDate(value: string): boolean {
+  if (typeof value !== 'string' || value.length > 32) return false;
   const trimmed = value.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
   if (!match) return false;
@@ -117,6 +293,7 @@ export function isStrictIsoDate(value: string): boolean {
  * Indian DD-MM-YYYY / DD/MM/YYYY formats; returns null when unparseable.
  */
 export function normalizeJudgmentDecisionDate(rawDate: string): string | null {
+  if (typeof rawDate !== 'string' || rawDate.length > 32) return null;
   const trimmed = rawDate.trim();
   if (!trimmed) return null;
 
@@ -137,6 +314,7 @@ export function normalizeJudgmentDecisionDate(rawDate: string): string | null {
  * Formats a UTC Date object into YYYY-MM-DD.
  */
 export function formatDateToIso(date: Date): string {
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return '';
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
@@ -150,6 +328,16 @@ export function resolveDatePresetRange(
   preset: JudgmentDatePresetId,
   referenceDate: Date = new Date()
 ): { dateFrom: string; dateTo: string } {
+  // Bogus preset / invalid reference: an impossible range that the date
+  // validator rejects, never a silently widened "all dates" range.
+  const impossible = { dateFrom: '9999-12-31', dateTo: '0001-01-01' };
+  if (
+    !['all', 'pre-bns-cutoff', 'post-bns-cutoff', 'last-30-days', 'last-90-days', 'current-year'].includes(preset) ||
+    !(referenceDate instanceof Date) ||
+    !Number.isFinite(referenceDate.getTime())
+  ) {
+    return impossible;
+  }
   const refUtc = new Date(
     Date.UTC(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate())
   );
@@ -172,8 +360,9 @@ export function resolveDatePresetRange(
       return { dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` };
     }
     case 'all':
-    default:
       return { dateFrom: '', dateTo: '' };
+    default:
+      return impossible;
   }
 }
 
@@ -182,6 +371,7 @@ export function resolveDatePresetRange(
  * Example: `"Section 531" BNSS bail` -> ['section 531', 'bnss', 'bail']
  */
 export function tokenizeSearchTerms(input: string): string[] {
+  if (typeof input !== 'string' || input.length > 10000) return [];
   const trimmed = input.trim().toLowerCase();
   if (!trimmed) return [];
 
@@ -191,7 +381,7 @@ export function tokenizeSearchTerms(input: string): string[] {
 
   while ((match = regex.exec(trimmed)) !== null) {
     const phrase = (match[1] || match[2] || '').trim();
-    if (phrase.length > 0) {
+    if (phrase.length > 0 && tokens.length < MAX_TOKENS) {
       tokens.push(phrase);
     }
   }
@@ -206,6 +396,9 @@ function matchesAllTokens(haystack: string, tokens: string[]): boolean {
 }
 
 export function validateDateRangeFilter(dateFrom: string, dateTo: string): string | null {
+  if (typeof dateFrom !== 'string' || typeof dateTo !== 'string') {
+    return 'Decision date range is malformed.';
+  }
   const from = dateFrom.trim();
   const to = dateTo.trim();
 
@@ -226,9 +419,31 @@ export function validateDateRangeFilter(dateFrom: string, dateTo: string): strin
  * PDF availability, and sorting across an archive of JudgmentRecord items.
  */
 export function filterAndSortJudgments(
-  judgments: JudgmentRecord[],
-  filter: JudgmentSearchFilter
+  judgmentsInput: JudgmentRecord[],
+  filterInput: JudgmentSearchFilter
 ): JudgmentFilterEvaluation {
+  const rawRecords = snapshotArray(judgmentsInput, MAX_RECORDS);
+  const seenIds = new Set<string>();
+  const judgments: JudgmentRecord[] = [];
+  if (rawRecords) {
+    for (const raw of rawRecords) {
+      const record = sanitizeRecord(raw);
+      if (!record || seenIds.has(record.id)) continue;
+      seenIds.add(record.id);
+      judgments.push(record);
+    }
+  }
+  const checked = checkedFilter(filterInput);
+  if (!rawRecords || 'error' in checked) {
+    return {
+      items: [],
+      totalCount: judgments.length,
+      dateRangeError: !rawRecords
+        ? 'Judgment records are malformed or too many.'
+        : (checked as { error: string }).error,
+    };
+  }
+  const filter = checked.filter;
   const dateRangeError = validateDateRangeFilter(filter.dateFrom, filter.dateTo);
   if (dateRangeError) {
     return {
@@ -309,10 +524,10 @@ export function filterAndSortJudgments(
     }
 
     // 5. Verification status filter
-    if (filter.verificationFilter === 'verified' && (j.isSample || j.status === 'draft')) {
+    if (filter.verificationFilter === 'verified' && !isOwnerReviewed(j)) {
       continue;
     }
-    if (filter.verificationFilter === 'sample' && !j.isSample) {
+    if (filter.verificationFilter === 'sample' && j.isSample !== true) {
       continue;
     }
 
@@ -337,7 +552,7 @@ export function filterAndSortJudgments(
 
     // 8. Dedicated multi-field checks
     const matchedFieldsSet = new Set<JudgmentMatchField>();
-    let relevanceScore = j.isSample ? 0 : 15;
+    let relevanceScore = isOwnerReviewed(j) ? 15 : 0;
 
     if (titleTokens.length > 0) {
       if (!matchesAllTokens(j.caseTitle, titleTokens)) continue;
@@ -488,8 +703,10 @@ export function filterAndSortJudgments(
  * Returns a list of human-readable active filter descriptors for removable filter controls.
  */
 export function getActiveFilterDescriptors(
-  filter: JudgmentSearchFilter
+  filterInput: JudgmentSearchFilter
 ): ActiveFilterDescriptor[] {
+  const filter = lenientFilter(filterInput);
+  if (!filter) return [];
   const active: ActiveFilterDescriptor[] = [];
 
   if (filter.courtTab !== 'all') {
@@ -551,7 +768,9 @@ export function getActiveFilterDescriptors(
 /**
  * Counts how many advanced-panel-specific filters (multi-field inputs, date bounds, PDF) are active.
  */
-export function countAdvancedFilters(filter: JudgmentSearchFilter): number {
+export function countAdvancedFilters(filterInput: JudgmentSearchFilter): number {
+  const filter = lenientFilter(filterInput);
+  if (!filter) return 0;
   let count = 0;
   if (filter.titleQuery.trim()) count += 1;
   if (filter.citationQuery.trim()) count += 1;
@@ -572,8 +791,23 @@ export function parseJudgmentFilterFromSearchParams(
   params: URLSearchParams
 ): Partial<JudgmentSearchFilter> {
   const next: Partial<JudgmentSearchFilter> = {};
-
-  const str = (key: string) => (params.get(key) || '').trim();
+  if (!params || typeof params.get !== 'function') return next;
+  const cache = new Map<string, string>();
+  const str = (key: string): string => {
+    if (!cache.has(key)) {
+      let value: unknown;
+      try {
+        value = params.get(key);
+      } catch {
+        value = null;
+      }
+      cache.set(
+        key,
+        typeof value === 'string' && value.length <= MAX_QUERY_CHARS ? value.trim() : ''
+      );
+    }
+    return cache.get(key) as string;
+  };
 
   if (str('q')) next.query = str('q');
   if (str('title')) next.titleQuery = str('title');
@@ -638,9 +872,11 @@ export function parseJudgmentFilterFromSearchParams(
  * Serializes non-default JudgmentSearchFilter values into URLSearchParams.
  */
 export function serializeJudgmentFilterToSearchParams(
-  filter: JudgmentSearchFilter
+  filterInput: JudgmentSearchFilter
 ): URLSearchParams {
   const params = new URLSearchParams();
+  const filter = lenientFilter(filterInput);
+  if (!filter) return params;
   if (filter.courtTab !== 'all') params.set('tab', filter.courtTab);
   if (filter.query.trim()) params.set('q', filter.query.trim());
   if (filter.titleQuery.trim()) params.set('title', filter.titleQuery.trim());

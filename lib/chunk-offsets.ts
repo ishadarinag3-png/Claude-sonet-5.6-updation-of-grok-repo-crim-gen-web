@@ -17,7 +17,31 @@
  * for client-side highlight rendering.
  */
 
+
+// --- Fail-closed snapshot helpers (infra-searchidx2) ---
+// Boundary inputs may be caller-/storage-controlled: read each field
+// once, own properties only, and treat a throwing getter as invalid
+// rather than crashing or trusting a second, flipped read.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+const MAX_HIGHLIGHT_PASSAGE_CHARS = 200000;
+const MAX_HIGHLIGHT_TERMS = 64;
+const MAX_HIGHLIGHT_TERM_CHARS = 256;
+
 export function codePointLength(text: string): number {
+  if (typeof text !== 'string') return 0;
   let n = 0;
   for (const _ch of text) n += 1;
   return n;
@@ -29,6 +53,7 @@ export function codePointLength(text: string): number {
  * Such text is rejected by chunk validation rather than highlighted.
  */
 export function hasLoneSurrogate(text: string): boolean {
+  if (typeof text !== 'string') return true;
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
     if (cp >= 0xd800 && cp <= 0xdfff) return true;
@@ -50,6 +75,7 @@ export function codePointOffsetToUtf16Index(
   text: string,
   codePointOffset: number
 ): number | null {
+  if (typeof text !== 'string') return null;
   if (!isValidOffsetValue(codePointOffset) || codePointOffset < 0) return null;
   if (codePointOffset === 0) return 0;
   let cp = 0;
@@ -68,6 +94,7 @@ export function sliceByCodePointOffsets(
   startCp: number,
   endCp: number
 ): string | null {
+  if (typeof text !== 'string') return null;
   if (!isValidOffsetValue(startCp) || !isValidOffsetValue(endCp)) return null;
   if (startCp < 0 || endCp < startCp) return null;
   const start16 = codePointOffsetToUtf16Index(text, startCp);
@@ -101,7 +128,13 @@ export function verifyChunkAgainstCanonical(
   canonicalText: string,
   chunk: { text: unknown; char_start: unknown; char_end: unknown }
 ): ChunkValidation {
-  const { char_start: start, char_end: end } = chunk;
+  const snap = ownSnapshot(chunk, ['text', 'char_start', 'char_end']);
+  if (!snap || typeof canonicalText !== 'string') {
+    return { ok: false, code: 'TEXT_NOT_A_STRING' };
+  }
+  const start = snap.char_start;
+  const end = snap.char_end;
+  const chunkText = snap.text;
   if (typeof start !== 'number' || typeof end !== 'number') {
     return { ok: false, code: 'OFFSET_NOT_A_NUMBER' };
   }
@@ -110,8 +143,8 @@ export function verifyChunkAgainstCanonical(
   }
   if (start < 0 || end < 0) return { ok: false, code: 'NEGATIVE_OFFSET' };
   if (start >= end) return { ok: false, code: 'EMPTY_OR_REVERSED_RANGE' };
-  if (typeof chunk.text !== 'string') return { ok: false, code: 'TEXT_NOT_A_STRING' };
-  if (hasLoneSurrogate(canonicalText) || hasLoneSurrogate(chunk.text)) {
+  if (typeof chunkText !== 'string') return { ok: false, code: 'TEXT_NOT_A_STRING' };
+  if (hasLoneSurrogate(canonicalText) || hasLoneSurrogate(chunkText)) {
     return { ok: false, code: 'LONE_SURROGATE' };
   }
   const utf16Start = codePointOffsetToUtf16Index(canonicalText, start);
@@ -119,7 +152,7 @@ export function verifyChunkAgainstCanonical(
   if (utf16Start === null || utf16End === null) {
     return { ok: false, code: 'OFFSET_OUT_OF_RANGE' };
   }
-  if (canonicalText.slice(utf16Start, utf16End) !== chunk.text) {
+  if (canonicalText.slice(utf16Start, utf16End) !== chunkText) {
     return { ok: false, code: 'TEXT_MISMATCH' };
   }
   return { ok: true, utf16Start, utf16End };
@@ -143,6 +176,14 @@ export function findTermHighlightUtf16(
   passage: string,
   terms: string[]
 ): HighlightRangeUtf16 | null {
+  if (typeof passage !== 'string' || passage.length > MAX_HIGHLIGHT_PASSAGE_CHARS) return null;
+  if (!Array.isArray(terms) || terms.length > MAX_HIGHLIGHT_TERMS) return null;
+  let termSnapshot: unknown[];
+  try {
+    termSnapshot = terms.slice();
+  } catch {
+    return null;
+  }
   if (hasLoneSurrogate(passage)) return null;
   // Flatten case-folded code points, remembering the original cp index
   // each folded cp came from (e.g. 'İ'.toLowerCase() is 2 code points).
@@ -159,7 +200,8 @@ export function findTermHighlightUtf16(
   const totalCp = cpIndex;
 
   let best: { startCp: number; endCp: number } | null = null;
-  for (const term of terms) {
+  for (const term of termSnapshot) {
+    if (typeof term !== 'string' || term.length > MAX_HIGHLIGHT_TERM_CHARS) continue;
     const needle = [...term.toLowerCase()];
     if (needle.length === 0) continue;
     outer: for (let i = 0; i + needle.length <= folded.length; i += 1) {
@@ -184,8 +226,11 @@ export function isValidHighlightRange(
   passage: string,
   range: unknown
 ): range is HighlightRangeUtf16 {
-  if (!range || typeof range !== 'object') return false;
-  const { start, end } = range as { start?: unknown; end?: unknown };
+  if (typeof passage !== 'string') return false;
+  const snap = ownSnapshot(range, ['start', 'end']);
+  if (!snap) return false;
+  const start = snap.start;
+  const end = snap.end;
   return (
     isValidOffsetValue(start) &&
     isValidOffsetValue(end) &&
