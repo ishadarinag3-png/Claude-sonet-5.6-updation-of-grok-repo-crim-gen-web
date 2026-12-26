@@ -1,12 +1,29 @@
 import type { LanguageMode } from '@/lib/legal-data';
 import {
   canTransitionEditorialStage,
+  snapshotFields,
   validateFourPartVerification,
   validateStatutoryCorrespondence,
   type EditorialStage,
   type FourPartVerificationRecord,
   type StatutoryCorrespondenceCategory,
 } from '@/lib/legal-verification';
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function localizedText(field: unknown, key: 'en' | 'pa' | 'hi'): string {
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const value = snap?.[key];
+  return typeof value === 'string' ? value : '';
+}
 
 export type StatuteAxis = 'ipc-bns' | 'crpc-bnss' | 'iea-bsa';
 export type LookupDirection = 'both' | 'legacy-to-new' | 'new-to-legacy';
@@ -419,11 +436,39 @@ export interface StatutorySearchOptions {
 export function searchStatutoryMappings(
   options: StatutorySearchOptions = {}
 ): StatutoryMappingRecord[] {
-  const q = (options.query || '').trim().toLowerCase();
-  const axis = options.axis || 'all';
-  const correspondence = options.correspondence || 'all';
-  const direction = options.direction || 'both';
-  const onlyVerified = Boolean(options.onlyVerified);
+  const snap = snapshotFields(options, [
+    'query',
+    'axis',
+    'correspondence',
+    'direction',
+    'onlyVerified',
+  ]);
+  if (!snap) return [];
+  if (snap.query !== undefined && typeof snap.query !== 'string') return [];
+  if (typeof snap.query === 'string' && snap.query.length > 500) return [];
+  const axes: readonly unknown[] = ['all', 'ipc-bns', 'crpc-bnss', 'iea-bsa'];
+  const correspondences: readonly unknown[] = [
+    'all',
+    'equivalent',
+    'partial_correspondence',
+    'newly_introduced',
+    'repealed',
+  ];
+  const directions: readonly unknown[] = ['both', 'legacy-to-new', 'new-to-legacy'];
+  if (snap.axis !== undefined && !axes.includes(snap.axis)) return [];
+  if (snap.correspondence !== undefined && !correspondences.includes(snap.correspondence)) {
+    return [];
+  }
+  if (snap.direction !== undefined && !directions.includes(snap.direction)) return [];
+  // A truthy non-boolean onlyVerified declaration is malformed, never
+  // silently widened to an unverified-inclusive result set.
+  if (snap.onlyVerified !== undefined && typeof snap.onlyVerified !== 'boolean') return [];
+  const q = (typeof snap.query === 'string' ? snap.query : '').trim().toLowerCase();
+  const axis = (snap.axis as StatutorySearchOptions['axis']) || 'all';
+  const correspondence =
+    (snap.correspondence as StatutorySearchOptions['correspondence']) || 'all';
+  const direction = (snap.direction as LookupDirection) || 'both';
+  const onlyVerified = snap.onlyVerified === true;
 
   return STATUTORY_MAPPINGS.filter((item) => {
     if (axis !== 'all' && item.axis !== axis) return false;
@@ -463,41 +508,52 @@ export function getLocalizedMappingText(
   correspondenceLabel: string;
   unverifiedBadge: string;
 } {
-  const corr = CORRESPONDENCE_BADGE_LABELS[mapping.correspondence];
+  const snap = snapshotFields(mapping, [
+    'correspondence',
+    'title',
+    'substantiveChange',
+    'transitionalProvision',
+  ]);
+  const corr =
+    typeof snap?.correspondence === 'string' &&
+    Object.prototype.hasOwnProperty.call(CORRESPONDENCE_BADGE_LABELS, snap.correspondence)
+      ? CORRESPONDENCE_BADGE_LABELS[snap.correspondence as StatutoryCorrespondenceCategory]
+      : null;
+  const corrText = (key: 'en' | 'pa' | 'hi') => (corr ? localizedText(corr, key) : '');
   if (language === 'pa') {
     return {
-      title: mapping.title.pa,
-      substantiveChange: mapping.substantiveChange.pa,
-      transitionalProvision: mapping.transitionalProvision.pa,
-      correspondenceLabel: corr.pa,
+      title: localizedText(snap?.title, 'pa'),
+      substantiveChange: localizedText(snap?.substantiveChange, 'pa'),
+      transitionalProvision: localizedText(snap?.transitionalProvision, 'pa'),
+      correspondenceLabel: corrText('pa'),
       unverifiedBadge: UNVERIFIED_BADGE_LABELS.pa,
     };
   }
   if (language === 'hi') {
     return {
-      title: mapping.title.hi,
-      substantiveChange: mapping.substantiveChange.hi,
-      transitionalProvision: mapping.transitionalProvision.hi,
-      correspondenceLabel: corr.hi,
+      title: localizedText(snap?.title, 'hi'),
+      substantiveChange: localizedText(snap?.substantiveChange, 'hi'),
+      transitionalProvision: localizedText(snap?.transitionalProvision, 'hi'),
+      correspondenceLabel: corrText('hi'),
       unverifiedBadge: UNVERIFIED_BADGE_LABELS.hi,
     };
   }
   if (language === 'bilingual') {
     return {
-      title: mapping.title.en,
-      secondaryTitle: mapping.title.pa,
-      substantiveChange: mapping.substantiveChange.en,
-      secondarySubstantiveChange: mapping.substantiveChange.pa,
-      transitionalProvision: mapping.transitionalProvision.en,
-      correspondenceLabel: `${corr.en} · ${corr.pa}`,
+      title: localizedText(snap?.title, 'en'),
+      secondaryTitle: localizedText(snap?.title, 'pa'),
+      substantiveChange: localizedText(snap?.substantiveChange, 'en'),
+      secondarySubstantiveChange: localizedText(snap?.substantiveChange, 'pa'),
+      transitionalProvision: localizedText(snap?.transitionalProvision, 'en'),
+      correspondenceLabel: corr ? `${corrText('en')} · ${corrText('pa')}` : '',
       unverifiedBadge: `${UNVERIFIED_BADGE_LABELS.en} · ${UNVERIFIED_BADGE_LABELS.pa}`,
     };
   }
   return {
-    title: mapping.title.en,
-    substantiveChange: mapping.substantiveChange.en,
-    transitionalProvision: mapping.transitionalProvision.en,
-    correspondenceLabel: corr.en,
+    title: localizedText(snap?.title, 'en'),
+    substantiveChange: localizedText(snap?.substantiveChange, 'en'),
+    transitionalProvision: localizedText(snap?.transitionalProvision, 'en'),
+    correspondenceLabel: corrText('en'),
     unverifiedBadge: UNVERIFIED_BADGE_LABELS.en,
   };
 }
@@ -512,25 +568,44 @@ export function validateStatutoryMappingSubmission(input: {
   actorIsSoleOwner: boolean;
   verification?: FourPartVerificationRecord;
 }): { ok: boolean; errors: string[] } {
+  const snap = snapshotFields(input, [
+    'correspondence',
+    'editorialStage',
+    'previousStage',
+    'actorIsSoleOwner',
+    'verification',
+  ]);
+  if (!snap) return { ok: false, errors: ['Invalid statutory mapping submission.'] };
   const errors: string[] = [];
+  const stages: readonly unknown[] = ['draft', 'legal_review', 'verified'];
+  // A bogus stage declaration (e.g. "published"/"Verified") must never
+  // skip the verified-transition checks by simply not matching.
+  if (!stages.includes(snap.editorialStage)) {
+    errors.push('Invalid editorial stage.');
+  }
+  if (snap.previousStage !== undefined && !stages.includes(snap.previousStage)) {
+    errors.push('Invalid previous editorial stage.');
+  }
 
-  const corrCheck = validateStatutoryCorrespondence(input.correspondence);
+  const corrCheck = validateStatutoryCorrespondence(snap.correspondence as string);
   if (!corrCheck.ok && corrCheck.error) {
     errors.push(corrCheck.error);
   }
 
-  if (input.editorialStage === 'verified') {
+  if (snap.editorialStage === 'verified') {
     const stageCheck = canTransitionEditorialStage({
-      from: input.previousStage ?? 'legal_review',
+      from: (snap.previousStage as EditorialStage | undefined) ?? 'legal_review',
       to: 'verified',
-      actorIsSoleOwner: input.actorIsSoleOwner,
-      verification: input.verification,
+      actorIsSoleOwner: snap.actorIsSoleOwner as boolean,
+      verification: snap.verification as FourPartVerificationRecord | undefined,
     });
     if (!stageCheck.allowed) {
       errors.push(...stageCheck.reasons);
     }
 
-    const fourPart = validateFourPartVerification(input.verification);
+    const fourPart = validateFourPartVerification(
+      snap.verification as FourPartVerificationRecord | undefined
+    );
     if (!fourPart.ok) {
       for (const e of fourPart.errors) {
         if (!errors.includes(e)) errors.push(e);
@@ -540,3 +615,9 @@ export function validateStatutoryMappingSubmission(input: {
 
   return { ok: errors.length === 0, errors };
 }
+
+// Shared curated records are immutable: no consumer may flip a mapping
+// to verified or rewrite badge labels at runtime (Level A remains 0).
+deepFreeze(CORRESPONDENCE_BADGE_LABELS);
+deepFreeze(UNVERIFIED_BADGE_LABELS);
+deepFreeze(STATUTORY_MAPPINGS);

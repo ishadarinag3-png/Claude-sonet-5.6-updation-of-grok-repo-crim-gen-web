@@ -1,6 +1,7 @@
 import type { LanguageMode } from '@/lib/legal-data';
 import {
   canPersistToUnencryptedLocalStorage,
+  snapshotFields,
   evaluateBriefExportReadiness,
   type BriefExportReadiness,
   type EditorialStage,
@@ -10,6 +11,22 @@ import {
   type LocalizedField,
   type StatutoryMappingRecord,
 } from '@/lib/statutory-comparison';
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function localizedText(field: unknown, key: 'en' | 'pa' | 'hi'): string {
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const value = snap?.[key];
+  return typeof value === 'string' ? value : '';
+}
 
 export type DraftingTemplateId = 'anticipatory-bail' | 'regular-bail' | 'quashing-petition';
 export type CourtForumId = 'sangrur-sessions' | 'sunam-sdjm' | 'phhc-chandigarh';
@@ -247,7 +264,8 @@ export function assertDraftStorageSafety(): {
     isEncrypted: false,
   });
   return {
-    unencryptedDraftStorageAllowed: check.allowed as false,
+    // Hard-disable is literal, never a cast of a downstream verdict.
+    unencryptedDraftStorageAllowed: false,
     storageMode: 'memory-only',
     reason: check.reason,
   };
@@ -264,63 +282,137 @@ export function getLocalizedDraftingTemplate(
   transitionalCue: string;
   checklist: string[];
 } {
+  const snap = snapshotFields(tpl, [
+    'title',
+    'subtitle',
+    'statutoryHeading',
+    'transitionalCue',
+    'advocateChecklist',
+  ]);
+  const rawChecklist = Array.isArray(snap?.advocateChecklist)
+    ? snap.advocateChecklist.slice(0, 100)
+    : [];
+  const checklistFor = (key: 'en' | 'pa' | 'hi') =>
+    rawChecklist.map((c) => localizedText(c, key));
   if (language === 'pa') {
     return {
-      title: tpl.title.pa,
-      subtitle: tpl.subtitle.pa,
-      statutoryHeading: tpl.statutoryHeading.pa,
-      transitionalCue: tpl.transitionalCue.pa,
-      checklist: tpl.advocateChecklist.map((c) => c.pa),
+      title: localizedText(snap?.title, 'pa'),
+      subtitle: localizedText(snap?.subtitle, 'pa'),
+      statutoryHeading: localizedText(snap?.statutoryHeading, 'pa'),
+      transitionalCue: localizedText(snap?.transitionalCue, 'pa'),
+      checklist: checklistFor('pa'),
     };
   }
   if (language === 'hi') {
     return {
-      title: tpl.title.hi,
-      subtitle: tpl.subtitle.hi,
-      statutoryHeading: tpl.statutoryHeading.hi,
-      transitionalCue: tpl.transitionalCue.hi,
-      checklist: tpl.advocateChecklist.map((c) => c.hi),
+      title: localizedText(snap?.title, 'hi'),
+      subtitle: localizedText(snap?.subtitle, 'hi'),
+      statutoryHeading: localizedText(snap?.statutoryHeading, 'hi'),
+      transitionalCue: localizedText(snap?.transitionalCue, 'hi'),
+      checklist: checklistFor('hi'),
     };
   }
   if (language === 'bilingual') {
     return {
-      title: tpl.title.en,
-      secondaryTitle: tpl.title.pa,
-      subtitle: `${tpl.subtitle.en} · ${tpl.subtitle.pa}`,
-      statutoryHeading: `${tpl.statutoryHeading.en}\n${tpl.statutoryHeading.pa}`,
-      transitionalCue: `${tpl.transitionalCue.en} (${tpl.transitionalCue.pa})`,
-      checklist: tpl.advocateChecklist.map((c) => `${c.en} — ${c.pa}`),
+      title: localizedText(snap?.title, 'en'),
+      secondaryTitle: localizedText(snap?.title, 'pa'),
+      subtitle: `${localizedText(snap?.subtitle, 'en')} · ${localizedText(snap?.subtitle, 'pa')}`,
+      statutoryHeading: `${localizedText(snap?.statutoryHeading, 'en')}\n${localizedText(snap?.statutoryHeading, 'pa')}`,
+      transitionalCue: `${localizedText(snap?.transitionalCue, 'en')} (${localizedText(snap?.transitionalCue, 'pa')})`,
+      checklist: rawChecklist.map(
+        (c) => `${localizedText(c, 'en')} — ${localizedText(c, 'pa')}`
+      ),
     };
   }
   return {
-    title: tpl.title.en,
-    subtitle: tpl.subtitle.en,
-    statutoryHeading: tpl.statutoryHeading.en,
-    transitionalCue: tpl.transitionalCue.en,
-    checklist: tpl.advocateChecklist.map((c) => c.en),
+    title: localizedText(snap?.title, 'en'),
+    subtitle: localizedText(snap?.subtitle, 'en'),
+    statutoryHeading: localizedText(snap?.statutoryHeading, 'en'),
+    transitionalCue: localizedText(snap?.transitionalCue, 'en'),
+    checklist: checklistFor('en'),
   };
 }
 
 export function compilePracticeDraft(
   input: PracticeDraftInput
 ): CompiledPracticeDraft | { ok: false; errors: string[] } {
+  // Snapshot every field exactly once: flipping/throwing getters can
+  // neither bypass the PII/required checks nor crash compilation.
+  const snap = snapshotFields(input, [
+    'templateId',
+    'forumId',
+    'language',
+    'petitionerAlias',
+    'respondentAlias',
+    'firReference',
+    'policeStation',
+    'briefFacts',
+    'reliefGrounds',
+    'checkedChecklistIndices',
+  ]);
+  if (!snap) return { ok: false, errors: ['Invalid practice draft input.'] };
   const errors: string[] = [];
-  const template = DRAFTING_TEMPLATES_PHASE56.find((t) => t.id === input.templateId);
-  if (!template) {
-    errors.push(`Unknown drafting template "${input.templateId}".`);
+  const textField = (key: string, maxLength: number): string => {
+    const value = snap[key];
+    if (typeof value !== 'string') {
+      errors.push(`Field "${key}" must be text.`);
+      return '';
+    }
+    if (value.length > maxLength) {
+      errors.push(`Field "${key}" exceeds the ${maxLength}-character practice limit.`);
+      return '';
+    }
+    return value;
+  };
+  const templateId = textField('templateId', 100);
+  const forumId = textField('forumId', 100);
+  const petitionerAlias = textField('petitionerAlias', 500);
+  const respondentAlias = textField('respondentAlias', 500);
+  const firReference = textField('firReference', 500);
+  const policeStation = textField('policeStation', 500);
+  const briefFacts = textField('briefFacts', 20000);
+  const reliefGrounds = textField('reliefGrounds', 20000);
+  const languages: readonly unknown[] = ['en', 'pa', 'hi', 'bilingual'];
+  if (!languages.includes(snap.language)) {
+    errors.push('Unknown language mode.');
   }
-  const forum = COURT_FORUM_PROFILES.find((f) => f.id === input.forumId);
+  const language = snap.language as LanguageMode;
+
+  const template = DRAFTING_TEMPLATES_PHASE56.find((t) => t.id === templateId);
+  if (!template) {
+    errors.push(`Unknown drafting template "${templateId}".`);
+  }
+  const forum = COURT_FORUM_PROFILES.find((f) => f.id === forumId);
   if (!forum) {
-    errors.push(`Unknown court forum "${input.forumId}".`);
+    errors.push(`Unknown court forum "${forumId}".`);
+  }
+
+  if (snap.checkedChecklistIndices !== undefined) {
+    const indices = snap.checkedChecklistIndices;
+    const checklistLength = template?.advocateChecklist.length ?? 0;
+    if (
+      !Array.isArray(indices) ||
+      indices.length > 100 ||
+      indices.some(
+        (idx) =>
+          typeof idx !== 'number' ||
+          !Number.isInteger(idx) ||
+          idx < 0 ||
+          idx >= checklistLength
+      ) ||
+      new Set(indices).size !== indices.length
+    ) {
+      errors.push('Checked checklist indices must be unique in-range integers.');
+    }
   }
 
   const combinedInput = [
-    input.petitionerAlias,
-    input.respondentAlias,
-    input.firReference,
-    input.policeStation,
-    input.briefFacts,
-    input.reliefGrounds,
+    petitionerAlias,
+    respondentAlias,
+    firReference,
+    policeStation,
+    briefFacts,
+    reliefGrounds,
   ].join(' ');
 
   if (POTENTIAL_PII_PATTERN.test(combinedInput)) {
@@ -329,9 +421,9 @@ export function compilePracticeDraft(
     );
   }
 
-  if (!input.petitionerAlias.trim()) errors.push('Synthetic petitioner/applicant placeholder is required.');
-  if (!input.briefFacts.trim()) errors.push('Brief synthetic facts summary is required.');
-  if (!input.reliefGrounds.trim()) errors.push('Draft grounds / relief points are required.');
+  if (!petitionerAlias.trim()) errors.push('Synthetic petitioner/applicant placeholder is required.');
+  if (!briefFacts.trim()) errors.push('Brief synthetic facts summary is required.');
+  if (!reliefGrounds.trim()) errors.push('Draft grounds / relief points are required.');
 
   if (errors.length > 0 || !template || !forum) {
     return { ok: false, errors };
@@ -357,11 +449,11 @@ export function compilePracticeDraft(
   ]);
 
   const storageCheck = assertDraftStorageSafety();
-  const loc = getLocalizedDraftingTemplate(template, input.language);
+  const loc = getLocalizedDraftingTemplate(template, language);
   const forumTitle =
-    input.language === 'pa'
+    language === 'pa'
       ? forum.heading.pa
-      : input.language === 'hi'
+      : language === 'hi'
         ? forum.heading.hi
         : forum.heading.en;
 
@@ -382,15 +474,15 @@ export function compilePracticeDraft(
     '',
     loc.statutoryHeading,
     '',
-    `IN THE MATTER OF: ${input.petitionerAlias.trim()} ... Petitioner / Applicant (Synthetic)`,
-    `VERSUS:           ${input.respondentAlias.trim() || 'State of Punjab (Practice Placeholder)'} ... Respondent`,
-    `REFERENCE:        ${input.firReference.trim() || '[Synthetic FIR / Case Ref]'} · ${input.policeStation.trim() || '[Synthetic Police Station]'}`,
+    `IN THE MATTER OF: ${petitionerAlias.trim()} ... Petitioner / Applicant (Synthetic)`,
+    `VERSUS:           ${respondentAlias.trim() || 'State of Punjab (Practice Placeholder)'} ... Respondent`,
+    `REFERENCE:        ${firReference.trim() || '[Synthetic FIR / Case Ref]'} · ${policeStation.trim() || '[Synthetic Police Station]'}`,
     '',
     '1. BRIEF SYNTHETIC FACTS:',
-    input.briefFacts.trim(),
+    briefFacts.trim(),
     '',
     '2. GROUNDS & RELIEF SOUGHT (DRAFT FOR COUNSEL REVIEW):',
-    input.reliefGrounds.trim(),
+    reliefGrounds.trim(),
     '',
     '3. TRANSITIONAL & STATUTORY CROSS-CHECK CUES:',
     loc.transitionalCue,
@@ -410,3 +502,7 @@ export function compilePracticeDraft(
     storageNotice: `Memory-only practice session (${storageCheck.reason})`,
   };
 }
+
+// Shared practice templates/forums are immutable at runtime.
+deepFreeze(COURT_FORUM_PROFILES);
+deepFreeze(DRAFTING_TEMPLATES_PHASE56);

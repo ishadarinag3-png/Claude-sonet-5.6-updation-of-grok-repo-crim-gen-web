@@ -13,6 +13,7 @@ import {
 import {
   canPersistToUnencryptedLocalStorage,
   isOfficialLegalDomainUrl,
+  snapshotFields,
   validateFourPartVerification,
   validatePrecedentTreatment,
   type OfflineStorageRecordType,
@@ -28,6 +29,41 @@ import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
  * zero assumed good_law labels, zero filing-ready outputs, and zero unencrypted
  * confidential/client PII localStorage writes.
  */
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function localizedText(field: unknown, key: 'en' | 'pa' | 'hi'): string {
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const value = snap?.[key];
+  return typeof value === 'string' ? value : '';
+}
+
+/** Hard-disable flags: only an absent flag or strict false is clean.
+ *  Any other declaration ("yes", 1, {}, "false") is a violation. */
+function hardFlagDeclared(value: unknown): boolean {
+  return value !== undefined && value !== false;
+}
+
+/** Sensitive-data flags: any present non-false value counts as sensitive. */
+function sensitiveFlagDeclared(value: unknown): boolean {
+  return value !== undefined && value !== false;
+}
+
+const TUTOR_LANGUAGES: readonly string[] = ['en', 'pa', 'hi', 'en-pa', 'bilingual'];
+
+function safeLanguage(value: unknown): AdvancedTutorLanguage {
+  return typeof value === 'string' && TUTOR_LANGUAGES.includes(value)
+    ? (value as AdvancedTutorLanguage)
+    : 'en';
+}
 
 export type AdvancedTutorLanguage = 'en' | 'pa' | 'hi' | 'en-pa' | 'bilingual';
 
@@ -52,10 +88,12 @@ export function formatAdvancedTutorText(
   field: LocalizedField,
   language: AdvancedTutorLanguage
 ): string {
-  if (language === 'pa') return field.pa;
-  if (language === 'hi') return field.hi;
-  if (language === 'en-pa' || language === 'bilingual') return `${field.en} / ${field.pa}`;
-  return field.en;
+  if (language === 'pa') return localizedText(field, 'pa');
+  if (language === 'hi') return localizedText(field, 'hi');
+  if (language === 'en-pa' || language === 'bilingual') {
+    return `${localizedText(field, 'en')} / ${localizedText(field, 'pa')}`;
+  }
+  return localizedText(field, 'en');
 }
 
 export function buildTutorNarrationSegments(
@@ -63,18 +101,18 @@ export function buildTutorNarrationSegments(
   language: AdvancedTutorLanguage
 ): NarrationSegment[] {
   if (language === 'pa') {
-    return [{ lang: 'pa-IN', text: field.pa }];
+    return [{ lang: 'pa-IN', text: localizedText(field, 'pa') }];
   }
   if (language === 'hi') {
-    return [{ lang: 'hi-IN', text: field.hi }];
+    return [{ lang: 'hi-IN', text: localizedText(field, 'hi') }];
   }
   if (language === 'en-pa' || language === 'bilingual') {
     return [
-      { lang: 'en-IN', text: field.en },
-      { lang: 'pa-IN', text: field.pa },
+      { lang: 'en-IN', text: localizedText(field, 'en') },
+      { lang: 'pa-IN', text: localizedText(field, 'pa') },
     ];
   }
-  return [{ lang: 'en-IN', text: field.en }];
+  return [{ lang: 'en-IN', text: localizedText(field, 'en') }];
 }
 
 export interface AdvancedTutorStorageCheckInput {
@@ -87,14 +125,23 @@ export interface AdvancedTutorStorageCheckInput {
 export function checkUnencryptedTutorStorage(
   input: AdvancedTutorStorageCheckInput
 ): { allowed: boolean; reason: string } {
+  const snap = snapshotFields(input, [
+    'recordType',
+    'containsConfidentialClientData',
+    'containsClientPii',
+    'isEncrypted',
+  ]);
+  if (!snap) {
+    return { allowed: false, reason: 'Invalid storage-policy input; persistence refused.' };
+  }
   const hasSensitive =
-    input.containsConfidentialClientData === true || input.containsClientPii === true;
-  const base = canPersistToUnencryptedLocalStorage({
-    recordType: input.recordType,
+    sensitiveFlagDeclared(snap.containsConfidentialClientData) ||
+    sensitiveFlagDeclared(snap.containsClientPii);
+  return canPersistToUnencryptedLocalStorage({
+    recordType: snap.recordType as OfflineStorageRecordType,
     containsConfidentialClientData: hasSensitive,
-    isEncrypted: input.isEncrypted === true,
+    isEncrypted: snap.isEncrypted === true,
   });
-  return base;
 }
 
 export interface AdvancedTutorValidationInput {
@@ -121,39 +168,80 @@ export interface AdvancedTutorValidationResult {
 export function validateAdvancedTutorRequest(
   input: AdvancedTutorValidationInput
 ): AdvancedTutorValidationResult {
+  const snap = snapshotFields(input, [
+    'action',
+    'query',
+    'paidAiEnabled',
+    'externalAiEnabled',
+    'externalAiCallsAllowed',
+    'filingReady',
+    'treatmentStatus',
+    'recordType',
+    'containsConfidentialClientData',
+    'containsConfidentialClientNotes',
+    'containsClientPii',
+    'isEncrypted',
+  ]);
+  if (!snap) {
+    return { ok: false, status: 422, errors: ['Invalid tutor request.'] };
+  }
   const errors: string[] = [];
 
-  if (input.paidAiEnabled === true) {
+  if (hardFlagDeclared(snap.paidAiEnabled)) {
     errors.push(
       'Hard-lock violation: paidAiEnabled cannot be enabled. Phase 63 runs strictly with zero paid AI.'
     );
   }
-  if (input.externalAiEnabled === true || input.externalAiCallsAllowed === true) {
+  if (hardFlagDeclared(snap.externalAiEnabled) || hardFlagDeclared(snap.externalAiCallsAllowed)) {
     errors.push(
       'Hard-lock violation: externalAiEnabled cannot be enabled. Phase 63 runs strictly as a deterministic local engine.'
     );
   }
-  if (input.filingReady === true) {
+  if (hardFlagDeclared(snap.filingReady)) {
     errors.push(
       'Hard-lock violation: filingReady cannot be set to true. All tutor outputs are educational only (FILING-READY: FALSE).'
     );
   }
+  if (snap.treatmentStatus !== undefined) {
+    const normalized =
+      typeof snap.treatmentStatus === 'string'
+        ? snap.treatmentStatus.trim().toLowerCase().replace(/[-_\s]+/g, '')
+        : '';
+    if (normalized === 'goodlaw') {
+      errors.push(
+        'Hard-lock violation: treatmentStatus="good_law" is forbidden. Never classify a judgment as good_law from absent negative treatment.'
+      );
+    } else if (typeof snap.treatmentStatus !== 'string') {
+      errors.push('Invalid treatmentStatus.');
+    }
+  }
   if (
-    typeof input.treatmentStatus === 'string' &&
-    input.treatmentStatus.trim().toLowerCase() === 'good_law'
+    (snap.action !== undefined && typeof snap.action !== 'string') ||
+    (snap.query !== undefined && typeof snap.query !== 'string')
   ) {
-    errors.push(
-      'Hard-lock violation: treatmentStatus="good_law" is forbidden. Never classify a judgment as good_law from absent negative treatment.'
-    );
+    errors.push('Invalid tutor request fields.');
   }
 
   const containsSensitive =
-    input.containsConfidentialClientData === true ||
-    input.containsConfidentialClientNotes === true ||
-    input.containsClientPii === true;
+    sensitiveFlagDeclared(snap.containsConfidentialClientData) ||
+    sensitiveFlagDeclared(snap.containsConfidentialClientNotes) ||
+    sensitiveFlagDeclared(snap.containsClientPii);
+  const knownRecordTypes: readonly string[] = [
+    'public_bookmark',
+    'folder_id',
+    'ui_preference',
+    'client_note',
+    'case_file_note',
+  ];
+  if (
+    snap.recordType !== undefined &&
+    (typeof snap.recordType !== 'string' || !knownRecordTypes.includes(snap.recordType))
+  ) {
+    errors.push('Unknown record type; persistence refused.');
+  }
   const recordType =
-    typeof input.recordType === 'string'
-      ? (input.recordType as OfflineStorageRecordType)
+    typeof snap.recordType === 'string' && knownRecordTypes.includes(snap.recordType)
+      ? (snap.recordType as OfflineStorageRecordType)
       : containsSensitive
         ? 'client_note'
         : 'ui_preference';
@@ -162,8 +250,8 @@ export function validateAdvancedTutorRequest(
     const storageCheck = checkUnencryptedTutorStorage({
       recordType,
       containsConfidentialClientData: containsSensitive,
-      containsClientPii: input.containsClientPii === true,
-      isEncrypted: input.isEncrypted === true,
+      containsClientPii: sensitiveFlagDeclared(snap.containsClientPii),
+      isEncrypted: snap.isEncrypted === true,
     });
     if (!storageCheck.allowed) {
       errors.push(`Privacy lock violation: ${storageCheck.reason}`);
@@ -1002,9 +1090,38 @@ export interface TerminologyLookupResult {
 export function lookupLegalTerminology(
   input: TerminologyLookupInput = {}
 ): TerminologyLookupResult {
-  const q = (input.query ?? '').trim().toLowerCase();
-  const category = input.category ?? 'all';
-  const correspondence = input.correspondence ?? 'all';
+  const snap = snapshotFields(input, ['query', 'category', 'correspondence', 'language']);
+  const empty: TerminologyLookupResult = {
+    ok: true,
+    totalCount: 0,
+    entries: [],
+    policy: ADVANCED_LEGAL_TUTOR_POLICY,
+  };
+  if (!snap) return empty;
+  if (snap.query !== undefined && typeof snap.query !== 'string') return empty;
+  if (typeof snap.query === 'string' && snap.query.length > 500) return empty;
+  const categories: readonly unknown[] = [
+    'all',
+    'criminal_procedure',
+    'evidence',
+    'substantive_offence',
+    'latin_maxim',
+  ];
+  const correspondences: readonly unknown[] = [
+    'all',
+    'equivalent',
+    'partial_correspondence',
+    'newly_introduced',
+    'repealed',
+  ];
+  if (snap.category !== undefined && !categories.includes(snap.category)) return empty;
+  if (snap.correspondence !== undefined && !correspondences.includes(snap.correspondence)) {
+    return empty;
+  }
+  const q = (typeof snap.query === 'string' ? snap.query : '').trim().toLowerCase();
+  const category = (snap.category as TerminologyLookupInput['category']) ?? 'all';
+  const correspondence =
+    (snap.correspondence as TerminologyLookupInput['correspondence']) ?? 'all';
 
   const entries = ADVANCED_LEGAL_GLOSSARY.filter((entry) => {
     if (category !== 'all' && entry.category !== category) return false;
@@ -1118,14 +1235,23 @@ export function verifySectionOrCitation(input: {
   officialUrl?: string;
   language?: AdvancedTutorLanguage;
 }): VerifySectionOrCitationResult {
-  const rawQuery = (input.query ?? '').trim();
+  const snap = snapshotFields(input, ['query', 'officialUrl', 'language']);
+  const rawQuery =
+    typeof snap?.query === 'string' ? snap.query.slice(0, 500).trim() : '';
+  const officialUrl =
+    typeof snap?.officialUrl === 'string' && snap.officialUrl.length <= 2000
+      ? snap.officialUrl.trim()
+      : '';
   const normalized = normalizeSectionQuery(rawQuery);
   const tokens = normalized.toLowerCase().split(/\s+/).filter(Boolean);
 
   // 1. Match against Phase 41 STATUTORY_MAPPINGS
-  const directSearch = searchStatutoryMappings({ query: normalized, direction: 'both' });
-  const fallbackSearch =
-    directSearch.length > 0
+  const directSearch = rawQuery
+    ? searchStatutoryMappings({ query: normalized, direction: 'both' })
+    : [];
+  const fallbackSearch = !rawQuery
+    ? []
+    : directSearch.length > 0
       ? directSearch
       : STATUTORY_MAPPINGS.filter((rec) => {
           const allText = [
@@ -1205,12 +1331,12 @@ export function verifySectionOrCitation(input: {
 
   // 3. Official URL check (official domain URL alone NEVER verifies a legal claim)
   const officialUrlCheck =
-    input.officialUrl && input.officialUrl.trim().length > 0
+    officialUrl.length > 0
       ? {
-          url: input.officialUrl.trim(),
-          isOfficialDomain: isOfficialLegalDomainUrl(input.officialUrl.trim()),
+          url: officialUrl,
+          isOfficialDomain: isOfficialLegalDomainUrl(officialUrl),
           verifiesClaimAlone: false as const,
-          warning: isOfficialLegalDomainUrl(input.officialUrl.trim())
+          warning: isOfficialLegalDomainUrl(officialUrl)
             ? 'Official domain recognized, but an official-domain URL alone does NOT verify a legal claim. Complete all 4 verification pillars (official record, case identity, relevant paragraphs, subsequent treatment).'
             : 'Non-official or unrecognized domain. Verify against official IndiaCode, eCourts, Supreme Court, or Punjab & Haryana High Court records.',
         }
@@ -1222,7 +1348,8 @@ export function verifySectionOrCitation(input: {
   const hasOfficialSource =
     (firstStat?.sourceReferences.length ?? 0) > 0 &&
     firstStat.sourceReferences.some((r) => isOfficialLegalDomainUrl(r.url));
-  const hasCaseOrProvisionIdentity = statutoryMatches.length > 0 || precQueryRes.chains.length > 0;
+  const hasCaseOrProvisionIdentity =
+    rawQuery.length > 0 && (statutoryMatches.length > 0 || precQueryRes.chains.length > 0);
   const hasParagraphs =
     precedentMatches.some((p) => p.evidenceParagraphs.trim().length > 0) ||
     Boolean(firstStat?.verification?.relevantParagraphsVerified);
@@ -1859,50 +1986,71 @@ export type EvaluateSocraticStepResult =
 export function evaluateSocraticStep(
   input: EvaluateSocraticStepInput
 ): EvaluateSocraticStepResult {
-  const drill = ADVANCED_SOCRATIC_DRILLS.find((d) => d.id === input.drillId);
+  const snap = snapshotFields(input, [
+    'drillId',
+    'stepIndex',
+    'selectedOptionId',
+    'learnerReasoning',
+    'language',
+  ]);
+  if (!snap || typeof snap.drillId !== 'string' || !snap.drillId.trim()) {
+    return { ok: false, status: 404, errors: ['Unknown Socratic drillId.'] };
+  }
+  const drill = ADVANCED_SOCRATIC_DRILLS.find((d) => d.id === snap.drillId);
   if (!drill) {
     return {
       ok: false,
       status: 404,
-      errors: [`Unknown Socratic drillId: "${input.drillId}".`],
+      errors: [`Unknown Socratic drillId: "${snap.drillId.slice(0, 100)}".`],
     };
   }
 
-  const step = drill.steps[input.stepIndex];
-  if (!step) {
+  if (
+    typeof snap.stepIndex !== 'number' ||
+    !Number.isInteger(snap.stepIndex) ||
+    snap.stepIndex < 0 ||
+    snap.stepIndex >= drill.steps.length
+  ) {
     return {
       ok: false,
       status: 400,
-      errors: [`Invalid stepIndex ${input.stepIndex} for drill "${drill.id}".`],
+      errors: [`Invalid stepIndex for drill "${drill.id}".`],
     };
   }
+  const stepIndex = snap.stepIndex;
+  const step = drill.steps[stepIndex];
 
-  const option = step.options.find((o) => o.id === input.selectedOptionId);
+  const option =
+    typeof snap.selectedOptionId === 'string'
+      ? step.options.find((o) => o.id === snap.selectedOptionId)
+      : undefined;
   if (!option) {
     return {
       ok: false,
       status: 400,
-      errors: [`Unknown option "${input.selectedOptionId}" for step ${input.stepIndex}.`],
+      errors: [`Unknown option for step ${stepIndex}.`],
     };
   }
 
-  const lang: AdvancedTutorLanguage = input.language ?? 'en';
-  const hasReasoning = Boolean(input.learnerReasoning && input.learnerReasoning.trim().length >= 8);
-  const nextStepIndex =
-    input.stepIndex + 1 < drill.steps.length ? input.stepIndex + 1 : null;
+  const lang = safeLanguage(snap.language);
+  const hasReasoning =
+    typeof snap.learnerReasoning === 'string' &&
+    snap.learnerReasoning.trim().length >= 8 &&
+    snap.learnerReasoning.length <= 20000;
+  const nextStepIndex = stepIndex + 1 < drill.steps.length ? stepIndex + 1 : null;
 
   return {
     ok: true,
     drillId: drill.id,
-    stepIndex: input.stepIndex,
+    stepIndex,
     selectedOptionId: option.id,
     isRecommendedChoice: option.isRecommended,
     stepScore: option.score,
     rubricFeedback: option.rubricFeedback,
     formattedFeedback: formatAdvancedTutorText(option.rubricFeedback, lang),
     socraticProbe: step.socraticProbe,
-    statutoryCrossLinks: step.statutoryCrossLinks,
-    precedentCrossLinks: step.precedentCrossLinks,
+    statutoryCrossLinks: [...step.statutoryCrossLinks],
+    precedentCrossLinks: [...step.precedentCrossLinks],
     nextStepIndex,
     isDrillComplete: nextStepIndex === null,
     filingReady: false,
@@ -1916,34 +2064,75 @@ export function buildPrintableTutorStudySummary(input: {
   completedSteps: ReadonlyArray<{ stepIndex: number; selectedOptionId: string; score: number }>;
   language?: AdvancedTutorLanguage;
 }): string {
-  const drill =
-    ADVANCED_SOCRATIC_DRILLS.find((d) => d.id === input.drillId) ??
-    ADVANCED_SOCRATIC_DRILLS[0];
-  const lang: AdvancedTutorLanguage = input.language ?? 'en';
-  const avgScore =
-    input.completedSteps.length > 0
-      ? Math.round(
-          input.completedSteps.reduce((acc, s) => acc + s.score, 0) /
-            input.completedSteps.length
-        )
-      : 0;
-
-  const lines = [
+  const header = [
     '====================================================================',
     'CRIMINAL LAW PRACTICE ACADEMY (CLPAV4) — PHASE 63 STUDY SUMMARY',
     'FILING-READY: FALSE | NOT LEGAL ADVICE | PAID AI: DISABLED',
     'EXTERNAL AI: DISABLED | GOOD_LAW ASSUMPTION: BLOCKED',
     '====================================================================',
+  ];
+  const snap = snapshotFields(input, ['drillId', 'completedSteps', 'language']);
+  const lang = safeLanguage(snap?.language);
+  // Never substitute another drill for an unknown id, and never trust
+  // caller-supplied scores: recompute from the drill rubric, dropping
+  // duplicate/out-of-range/bogus-option steps.
+  const drill =
+    typeof snap?.drillId === 'string'
+      ? ADVANCED_SOCRATIC_DRILLS.find((d) => d.id === snap.drillId)
+      : undefined;
+  if (!drill) {
+    return [
+      ...header,
+      'Scenario: Unknown Socratic drill — no study summary generated.',
+      '',
+      'MANDATORY ADVOCATE VERIFICATION DISCLAIMER:',
+      formatAdvancedTutorText(ADVANCED_TUTOR_DISCLAIMER, lang),
+      '====================================================================',
+    ].join('\n');
+  }
+
+  const rawSteps = Array.isArray(snap?.completedSteps)
+    ? (snap.completedSteps as unknown[]).slice(0, 100)
+    : [];
+  const seenSteps = new Set<number>();
+  const validSteps: Array<{ stepIndex: number; selectedOptionId: string; score: number }> = [];
+  for (const raw of rawSteps) {
+    const stepSnap = snapshotFields(raw, ['stepIndex', 'selectedOptionId', 'score']);
+    if (!stepSnap) continue;
+    const idx = stepSnap.stepIndex;
+    if (
+      typeof idx !== 'number' ||
+      !Number.isInteger(idx) ||
+      idx < 0 ||
+      idx >= drill.steps.length ||
+      seenSteps.has(idx) ||
+      typeof stepSnap.selectedOptionId !== 'string'
+    ) {
+      continue;
+    }
+    const option = drill.steps[idx].options.find((o) => o.id === stepSnap.selectedOptionId);
+    if (!option) continue;
+    seenSteps.add(idx);
+    validSteps.push({ stepIndex: idx, selectedOptionId: option.id, score: option.score });
+  }
+  validSteps.sort((a, b) => a.stepIndex - b.stepIndex);
+  const avgScore =
+    validSteps.length > 0
+      ? Math.round(validSteps.reduce((acc, step) => acc + step.score, 0) / validSteps.length)
+      : 0;
+
+  const lines = [
+    ...header,
     `Scenario: ${formatAdvancedTutorText(drill.title, lang)}`,
     `Forum: ${drill.courtForum}`,
     `Notice: ${drill.demoNotice}`,
     `Primary Statutes: ${drill.primaryStatutes.join('; ')}`,
-    `Steps Completed: ${input.completedSteps.length} / ${drill.steps.length} (Average Rubric Score: ${avgScore}%)`,
+    `Steps Completed: ${validSteps.length} / ${drill.steps.length} (Average Rubric Score: ${avgScore}%)`,
     '',
     'Step Breakdown:',
-    ...input.completedSteps.map(
-      (s) =>
-        `- Step ${s.stepIndex + 1}: option=${s.selectedOptionId} | rubricScore=${s.score}%`
+    ...validSteps.map(
+      (step) =>
+        `- Step ${step.stepIndex + 1}: option=${step.selectedOptionId} | rubricScore=${step.score}%`
     ),
     '',
     'MANDATORY ADVOCATE VERIFICATION DISCLAIMER:',
@@ -1954,3 +2143,8 @@ export function buildPrintableTutorStudySummary(input: {
 
   return lines.join('\n');
 }
+
+// Shared tutor disclaimer/glossary/drills are immutable at runtime.
+deepFreeze(ADVANCED_TUTOR_DISCLAIMER);
+deepFreeze(ADVANCED_LEGAL_GLOSSARY);
+deepFreeze(ADVANCED_SOCRATIC_DRILLS);

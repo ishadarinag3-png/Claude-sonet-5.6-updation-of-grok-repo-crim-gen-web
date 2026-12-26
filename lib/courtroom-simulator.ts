@@ -1,6 +1,7 @@
 import type { LanguageMode } from './legal-data';
 import {
   canPersistToUnencryptedLocalStorage,
+  snapshotFields,
   type EditorialStage,
 } from './legal-verification';
 import {
@@ -8,6 +9,26 @@ import {
   type LocalizedField,
   type StatutoryMappingRecord,
 } from './statutory-comparison';
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function localizedText(field: unknown, key: 'en' | 'pa' | 'hi'): string {
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const value = snap?.[key];
+  return typeof value === 'string' ? value : '';
+}
+
+function idField(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() && value.length <= 200 ? value : null;
+}
 
 export type SimulatorForumId = 'sangrur-sessions' | 'sunam-sdjm' | 'ph-high-court-practice';
 
@@ -940,8 +961,9 @@ export const SIMULATOR_SCENARIOS: SimulatorScenario[] = [
 ];
 
 export function getLinkedSimulatorStatutoryMapping(mappingId?: string): StatutoryMappingRecord | null {
-  if (!mappingId) return null;
-  return STATUTORY_MAPPINGS.find((m) => m.id === mappingId) ?? null;
+  const id = idField(mappingId);
+  if (!id) return null;
+  return STATUTORY_MAPPINGS.find((m) => m.id === id) ?? null;
 }
 
 export function assertSimulatorStorageSafety(): {
@@ -972,19 +994,26 @@ export function evaluateSimulatorDecision(input: {
   stepId: string;
   choiceId: string;
 }): DecisionEvaluationResult {
-  const scenario = SIMULATOR_SCENARIOS.find((s) => s.id === input.scenarioId);
+  const snap = snapshotFields(input, ['scenarioId', 'stepId', 'choiceId']);
+  const scenarioId = idField(snap?.scenarioId);
+  const stepId = idField(snap?.stepId);
+  const choiceId = idField(snap?.choiceId);
+  if (!scenarioId || !stepId || !choiceId) {
+    return { ok: false, error: 'Invalid simulator decision input.' };
+  }
+  const scenario = SIMULATOR_SCENARIOS.find((sc) => sc.id === scenarioId);
   if (!scenario) {
-    return { ok: false, error: `Unknown scenarioId: "${input.scenarioId}".` };
+    return { ok: false, error: `Unknown scenarioId: "${scenarioId}".` };
   }
 
-  const step = scenario.steps.find((st) => st.id === input.stepId);
+  const step = scenario.steps.find((st) => st.id === stepId);
   if (!step) {
-    return { ok: false, error: `Unknown stepId: "${input.stepId}" for scenario "${scenario.id}".` };
+    return { ok: false, error: `Unknown stepId: "${stepId}" for scenario "${scenario.id}".` };
   }
 
-  const choice = step.choices.find((c) => c.id === input.choiceId);
+  const choice = step.choices.find((c) => c.id === choiceId);
   if (!choice) {
-    return { ok: false, error: `Unknown choiceId: "${input.choiceId}" for step "${step.id}".` };
+    return { ok: false, error: `Unknown choiceId: "${choiceId}" for step "${step.id}".` };
   }
 
   const maxStepPoints = Math.max(...step.choices.map((c) => c.points));
@@ -1009,15 +1038,21 @@ export function evaluateSimulatorDebrief(input: {
   scenarioId: string;
   selections: ReadonlyArray<StepSelectionInput>;
 }): DebriefEvaluationResult {
-  const scenario = SIMULATOR_SCENARIOS.find((s) => s.id === input.scenarioId);
+  const snap = snapshotFields(input, ['scenarioId', 'selections']);
+  const scenarioId = idField(snap?.scenarioId);
+  if (!scenarioId || !Array.isArray(snap?.selections)) {
+    return { ok: false, error: 'Invalid simulator debrief input.' };
+  }
+  const selections = snap.selections as unknown[];
+  const scenario = SIMULATOR_SCENARIOS.find((sc) => sc.id === scenarioId);
   if (!scenario) {
-    return { ok: false, error: `Unknown scenarioId: "${input.scenarioId}".` };
+    return { ok: false, error: `Unknown scenarioId: "${scenarioId}".` };
   }
 
-  if (input.selections.length !== scenario.steps.length) {
+  if (selections.length !== scenario.steps.length) {
     return {
       ok: false,
-      error: `Expected ${scenario.steps.length} step selections for scenario "${scenario.id}", received ${input.selections.length}.`,
+      error: `Expected ${scenario.steps.length} step selections for scenario "${scenario.id}", received ${selections.length}.`,
     };
   }
 
@@ -1033,7 +1068,14 @@ export function evaluateSimulatorDebrief(input: {
   let totalScore = 0;
   let maxScore = 0;
 
-  for (const sel of input.selections) {
+  for (const rawSel of selections) {
+    const selSnap = snapshotFields(rawSel, ['stepId', 'choiceId']);
+    const selStepId = idField(selSnap?.stepId);
+    const selChoiceId = idField(selSnap?.choiceId);
+    if (!selStepId || !selChoiceId) {
+      return { ok: false, error: 'Invalid step selection in debrief.' };
+    }
+    const sel = { stepId: selStepId, choiceId: selChoiceId };
     if (seenStepIds.has(sel.stepId)) {
       return { ok: false, error: `Duplicate stepId "${sel.stepId}" in debrief selections.` };
     }
@@ -1084,10 +1126,12 @@ export function evaluateSimulatorDebrief(input: {
 }
 
 export function formatSimulatorText(field: LocalizedField, language: LanguageMode): string {
-  if (language === 'pa') return field.pa;
-  if (language === 'hi') return field.hi;
-  if (language === 'bilingual') return `${field.en} · ${field.pa}`;
-  return field.en;
+  if (language === 'pa') return localizedText(field, 'pa');
+  if (language === 'hi') return localizedText(field, 'hi');
+  if (language === 'bilingual') {
+    return `${localizedText(field, 'en')} · ${localizedText(field, 'pa')}`;
+  }
+  return localizedText(field, 'en');
 }
 
 export function getLocalizedSimulatorStrings(language: LanguageMode) {
@@ -1191,3 +1235,8 @@ export function getLocalizedSimulatorStrings(language: LanguageMode) {
   }
   return dict.en;
 }
+
+// Shared simulator forums/scenarios are immutable at runtime: no
+// consumer may flip filingReady/verificationStatus or rewrite scores.
+deepFreeze(SIMULATOR_FORUMS);
+deepFreeze(SIMULATOR_SCENARIOS);
