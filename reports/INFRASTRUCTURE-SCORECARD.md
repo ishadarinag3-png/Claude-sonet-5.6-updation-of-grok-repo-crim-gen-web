@@ -1,58 +1,36 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-27 IST · **Canonical:** `de60b30` ·
-**Manager-verified at `de60b30`:** unit **3593/3593 across 367
-files**, security **7/7**, typecheck (`tsc`) exit 0 · **Build, lint
-and integration are NOT claimed for `de60b30`** and were not run in
-this reports refresh; the last full verification was worker-run at
-`6b7a03f` (record `587549c`): unit 3450/3450, security 7/7, `tsc`
-exit 0, lint exit 0, build exit 0, production integration **116/116**
-exit 0 via the documented harness (see TEST-RESULTS.md) ·
-**Slices merged since the `5fa0c05` refresh** (24 commits
-`5fa0c05..de60b30`, incl. that reports merge `0df4336`/`f493407`):
-a11y next16 input type/inputMode semantics `56136be`, lib/server
-residual audit `66424d8` (fail-closed clocks, prototype keys,
-bounded canonical/echo), client residual safety `8ad9ec5`
-(guarded data-driven hrefs, noopener, console error leakage),
-a11y next17 `02b11a4` (named generic labelled groups, diagram
-img, single main), ops-scripts residual audit `37a2417` (no
-argv/secret echo, bounded reads, symlink-safe invocation/writes,
-fail-closed pilot tools), config residual audit `6ca0ca2`
-(no-store api/admin, picsum remote dropped, no
-powered-by/sourcemaps, CI telemetry off), firestore/storage
-rules static residual audit `ed9c7af` (static only; rules remain
-undeployed, no emulator proof), lib/client+hooks residual audit
-`e40dcd8` (bounded storage/URL, prototype keys, ReDoS, quota
-arithmetic) — canonical `3380358` after that batch — then deps
-residual `413a4d1` (`check:deps` fail-closed supply-chain guards;
-pinning/unused-dependency decisions still owed), pwa/ci residual
-`cd7d233` (network-first validated service-worker shell, honest
-offline readiness, Java 21 CI assertion; green CI/emulator proof
-still owed, rules undeployed), app residual `7b4fa5c` (judgments
-searchParams allowlist with 500 cap, theme-init preference
-allowlists, admin "verified" wording removed while Level A is 0) ·
+**Refresh:** 2026-12-27 IST · **Canonical:** `98df642` ·
+**Worker-verified at `98df642`** in worktree `CLPAV4-infra-reports7`
+(symlinked `node_modules`, not committed): unit **3652/3652 across
+377 files** (`bun test tests/unit`, exit 0), security **7/7**
+(`bun test tests/security`, exit 0), typecheck (`npx tsc --noEmit`)
+exit 0 · **Build, lint and integration are NOT claimed for
+`98df642`** and were not run in this reports refresh; the last full
+verification was worker-run at `35a11c8` (record `b4154c0`): unit
+3607/3607, security 7/7, `tsc`/lint/build exit 0, production
+integration **116/116** exit 0 via the documented harness (see
+TEST-RESULTS.md) ·
+**Slices merged since `de60b30`** (25 commits `de60b30..98df642`):
+data registries residual `334874a` (media registry dimensions, draft verified claim fixed), a11y next18 `8c6fb42` (prefers-reduced-motion honoured), reports refresh at `de60b30` `57efc67` (docs only, figures held), a11y next19 `da28fb4` (forced-colors, prefers-contrast, 24px target floor, contenteditable focus), components2 residual `15ac128` (AiChamber API hrefs guarded, notebook double-submit), full-verification record at `35a11c8` `b4154c0` (docs only), ops2 doc-drift `8736db5` (doc-consistency guard), perf2 `b403991` (root loading boundary, code-split below-fold panels, priority gate), testsresidual `af0474b` (strict AC source check, env/mock isolation guard), home dynamic count `c55462c` (count 10 after perf2 EvidenceSpotlight split), i18n parity `2e33dd4` (danda is not Devanagari proof; residual parity guard), api residual2 `7824526` (in-handler 405 method guard on all remaining route handlers), a11y next20 `31adbd8` (title-only names, duplicate alt, menu/live-region misuse) ·
 **Figures held, scoring refresh still owed:** implemented 85.9/100
 and subsystem-verified 56.4/100 below are the internal estimates
 scored at `b00f094`/`a42a3b9`, **held unchanged** again in this
 refresh — do not move without a point-by-point audit; no invented
-movement. 227 commits have landed since `b00f094` and have not
+movement. 252 commits have landed since `b00f094` and have not
 been credited point-by-point, once each, under frozen method v1;
-the slices since `5fa0c05` are residual hardening, a11y guards
-and docs of already-scored subsystems, so no row movement is
-evidenced without that per-slice audit and moving the figures
-would invent percentages. Test-count growth alone (3461 -> 3593)
-earns no movement under method v1 ·
+the slices since `de60b30` are residual hardening, a11y guards,
+perf/test/i18n/api guards and docs of already-scored subsystems,
+so no row movement is evidenced without that per-slice audit and
+moving the figures would invent percentages. Test-count growth
+alone (3593 -> 3652) earns no movement under method v1 ·
 **No green CI/emulator proof** at a named head; the storage-rules
 emulator suite `24498a1` has no local emulator proof (no Java on
 this host) and no recorded green CI run; firestore and storage
 rules undeployed ·
-**Branch:** `monkey/infra-reports6` (branch only; not merged, not
+**Branch:** `monkey/infra-reports7` (branch only; not merged, not
 deployed). IBM Bob worktree remains at baseline `1bb231a` with 0
-commits. Verified phases 0/65, launch gates 0/12, Gate 0 open,
-Level A 0, content separate (live pilot Level B 10,731 / Level D
-216, in-app sample/draft 25; pilot separate and unintegrated),
-payments/external AI/indexing OFF. Owner decisions pending (all
-ten, none made; see BLOCKERS.md / OWNER-DECISION-PACK-2026-12-25.md).
+commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
 
 ## Headline — never blended
 

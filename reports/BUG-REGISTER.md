@@ -121,3 +121,16 @@ for `5fa0c05` (last full verification worker-run at `6b7a03f`: unit
 via harness). Phases 0/65 verified; gates 0/12; Gate 0 open; Level A
 0; pilot separate/unintegrated; rules undeployed; no green
 CI/emulator proof; Bob baseline `1bb231a`, 0 commits.
+
+## Refresh 2026-12-27 IST at canonical `98df642` — BUG-001…BUG-010 statuses unchanged
+
+Slices merged since `de60b30` (25 commits): data registries residual `334874a` (media registry dimensions, draft verified claim fixed), a11y next18 `8c6fb42` (prefers-reduced-motion honoured), reports refresh at `de60b30` `57efc67` (docs only, figures held), a11y next19 `da28fb4` (forced-colors, prefers-contrast, 24px target floor, contenteditable focus), components2 residual `15ac128` (AiChamber API hrefs guarded, notebook double-submit), full-verification record at `35a11c8` `b4154c0` (docs only), ops2 doc-drift `8736db5` (doc-consistency guard), perf2 `b403991` (root loading boundary, code-split below-fold panels, priority gate), testsresidual `af0474b` (strict AC source check, env/mock isolation guard), home dynamic count `c55462c` (count 10 after perf2 EvidenceSpotlight split), i18n parity `2e33dd4` (danda is not Devanagari proof; residual parity guard), api residual2 `7824526` (in-handler 405 method guard on all remaining route handlers), a11y next20 `31adbd8` (title-only names, duplicate alt, menu/live-region misuse).
+No BUG-001…BUG-010 status change is evidenced by these slices
+(residual a11y/perf/test/i18n/api/docs hardening; api residual2
+adds in-handler 405 guards but closes no registered bug); the
+operative status note remains as previously recorded (BUG-001/
+002/003/004/006 partial/open, BUG-007/008 open for the app,
+BUG-005/009/010 implemented in canonical, not live-closed).
+Worker-verified at `98df642`: unit 3652/3652 (377 files), security
+7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
+`98df642`. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
