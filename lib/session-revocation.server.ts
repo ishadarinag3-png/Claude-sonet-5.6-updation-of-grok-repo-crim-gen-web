@@ -82,6 +82,31 @@ export const SESSION_DEFAULT_MAX_AUTH_AGE_SECONDS: Record<SessionRole, number | 
 
 const UID_MAX_LENGTH = 128;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A store declaration is only trusted when kind/durable agree exactly:
+ * a bogus kind ('volatile') or a non-boolean durable ('yes', 0) must
+ * never read as durable (or as safely non-durable) on any direct path.
+ */
+function assertStoreDeclaration(store: unknown): asserts store is SessionRevocationStore {
+  const candidate = store as Partial<SessionRevocationStore> | null;
+  if (
+    !candidate ||
+    typeof candidate.getRevokedBeforeSeconds !== 'function' ||
+    typeof candidate.revokeSessionsIssuedBefore !== 'function' ||
+    (candidate.kind !== 'durable' && candidate.kind !== 'in-memory') ||
+    typeof candidate.durable !== 'boolean' ||
+    (candidate.kind === 'durable') !== candidate.durable
+  ) {
+    throw new SessionRevocationUnavailableError(
+      'Injected session revocation store is malformed; failing closed.'
+    );
+  }
+}
+
 function isEpochSeconds(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
@@ -181,7 +206,20 @@ export class InMemorySessionRevocationStore implements SessionRevocationStore {
   private readonly maxEntries: number;
 
   constructor(options: { maxEntries?: number } = {}) {
-    this.maxEntries = options.maxEntries ?? IN_MEMORY_REVOCATION_MAX_ENTRIES;
+    if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+      throw new SessionRevocationUnavailableError(
+        'In-memory session revocation store options are malformed; failing closed.'
+      );
+    }
+    const maxEntries = options.maxEntries ?? IN_MEMORY_REVOCATION_MAX_ENTRIES;
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) {
+      // A NaN/unbounded capacity would never trip the exhaustion guard
+      // and would grow (then lose) watermarks without bound.
+      throw new SessionRevocationUnavailableError(
+        'In-memory session revocation store capacity is invalid; failing closed.'
+      );
+    }
+    this.maxEntries = maxEntries;
   }
 
   private assertUid(uid: string): void {
@@ -224,10 +262,27 @@ export class InMemorySessionRevocationStore implements SessionRevocationStore {
 
 let registeredStore: SessionRevocationStore | undefined;
 
-/** Registry for the future durable adapter; unset = not wired. */
+/**
+ * Registry for the future durable adapter; unset = not wired. Direct
+ * registration is a composition-root entry point, so it carries the
+ * same guards as the service/persistence paths: a malformed store is
+ * refused anywhere, and a non-durable store is refused when the
+ * process environment is production — volatile watermarks would
+ * silently un-revoke sessions on restart / across instances. A
+ * refused registration leaves the registry untouched. Passing
+ * undefined clears the registry (unregister/test reset).
+ */
 export function registerSessionRevocationStore(
   store: SessionRevocationStore | undefined
 ): void {
+  if (store !== undefined) {
+    assertStoreDeclaration(store);
+    if (process.env.NODE_ENV === 'production' && !store.durable) {
+      throw new SessionRevocationUnavailableError(
+        'Durable session revocation store is not configured; refusing to register a non-durable store in production.'
+      );
+    }
+  }
   registeredStore = store;
 }
 
@@ -253,6 +308,22 @@ function boundedInt(raw: string | undefined, min: number, max: number): number |
 export function sessionPolicyFromEnv(
   env: Record<string, string | undefined>
 ): SessionPolicyFromEnv {
+  if (
+    !isRecord(env) ||
+    [
+      'CLPA_REQUIRE_SESSION_REVOCATION',
+      'CLPA_SESSION_CLOCK_SKEW_SECONDS',
+      'CLPA_OWNER_MAX_AUTH_AGE_SECONDS',
+      'CLPA_DELEGATED_ADMIN_MAX_AUTH_AGE_SECONDS',
+      'CLPA_USER_MAX_AUTH_AGE_SECONDS',
+    ].some((key) => env[key] !== undefined && typeof env[key] !== 'string')
+  ) {
+    // A malformed env declaration must fail closed with 503, never
+    // crash with a TypeError or read as "not required" preview.
+    throw new SessionRevocationUnavailableError(
+      'Session revocation env declaration is malformed; failing closed.'
+    );
+  }
   return {
     required:
       env.CLPA_REQUIRE_SESSION_REVOCATION === 'true' ||
@@ -275,6 +346,10 @@ export interface CheckSessionRevocationOptions extends SessionFreshnessPolicy {
   store?: SessionRevocationStore;
   /** When true, a missing/non-durable (production) store fails closed. */
   required?: boolean;
+  /**
+   * Production declaration; defaults to process.env.NODE_ENV. Omitting
+   * it never bypasses the production durable-store check.
+   */
   production?: boolean;
 }
 
@@ -296,7 +371,27 @@ export async function checkSessionRevocation(
   caller: SessionCaller,
   options: CheckSessionRevocationOptions
 ): Promise<SessionRevocationCheckResult> {
+  if (!isRecord(options as unknown) || !isRecord(caller as unknown)) {
+    throw new SessionRevocationUnavailableError(
+      'Session revocation check options are malformed; failing closed.'
+    );
+  }
+  if (
+    (options.required !== undefined && typeof options.required !== 'boolean') ||
+    (options.production !== undefined && typeof options.production !== 'boolean')
+  ) {
+    throw new SessionRevocationUnavailableError(
+      'Session revocation check flags must be booleans; failing closed.'
+    );
+  }
+  if ('store' in options && options.store === null) {
+    throw new SessionRevocationUnavailableError(
+      'Injected session revocation store is malformed; failing closed.'
+    );
+  }
+  const production = options.production ?? (process.env.NODE_ENV === 'production');
   const store = options.store ?? registeredStore;
+  if (store) assertStoreDeclaration(store);
   if (!store) {
     if (options.required) {
       throw new SessionRevocationUnavailableError(
@@ -312,7 +407,7 @@ export async function checkSessionRevocation(
       checked: false,
     };
   }
-  if (options.required && options.production && !store.durable) {
+  if (options.required && production && !store.durable) {
     throw new SessionRevocationUnavailableError(
       'Session revocation check is required in production but the configured store is not durable; failing closed.'
     );

@@ -100,6 +100,10 @@ export interface RevocationIssuanceRequest {
 export interface RevocationIssuanceDeps {
   store: RevocationIssuanceStore;
   auditStore: AuditLogStore;
+  /**
+   * Production declaration; defaults to process.env.NODE_ENV. Omitting
+   * it never bypasses the durable store + audit requirement.
+   */
   production?: boolean;
   alertHook?: RevocationAlertHook;
 }
@@ -166,6 +170,9 @@ interface ValidatedRequest {
 }
 
 function validate(request: RevocationIssuanceRequest): ValidatedRequest {
+  if (typeof request !== 'object' || request === null || Array.isArray(request)) {
+    throw new RevocationIssuanceValidationError(['request-invalid']);
+  }
   const reasons: string[] = [];
   const now = request.nowSeconds ?? Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(now) || now <= 0) reasons.push('clock-invalid');
@@ -266,6 +273,25 @@ function metadataOf(entry: AuditLogEntry): Record<string, unknown> {
     : {};
 }
 
+function assertStoreDeclaration(
+  store: unknown,
+  methods: string[],
+  label: string,
+): void {
+  const candidate = store as Record<string, unknown> | null;
+  if (
+    !candidate ||
+    methods.some((method) => typeof candidate[method] !== 'function') ||
+    (candidate.kind !== 'durable' && candidate.kind !== 'in-memory') ||
+    typeof candidate.durable !== 'boolean' ||
+    (candidate.kind === 'durable') !== candidate.durable
+  ) {
+    throw new RevocationIssuanceUnavailableError(
+      `Injected ${label} store is malformed; failing closed.`,
+    );
+  }
+}
+
 export async function issueSessionRevocation(
   request: RevocationIssuanceRequest,
   deps: RevocationIssuanceDeps,
@@ -274,6 +300,39 @@ export async function issueSessionRevocation(
   if (!deps?.store || !deps?.auditStore) {
     throw new RevocationIssuanceUnavailableError(
       'Revocation store and audit store must be injected; failing closed.',
+    );
+  }
+  if (
+    (deps.production !== undefined && typeof deps.production !== 'boolean') ||
+    (deps.alertHook !== undefined && typeof deps.alertHook !== 'function')
+  ) {
+    throw new RevocationIssuanceUnavailableError(
+      'Revocation issuance dependencies are malformed; failing closed.',
+    );
+  }
+  assertStoreDeclaration(
+    deps.store,
+    ['getRevokedBeforeSeconds', 'revokeSessionsIssuedBefore'],
+    'revocation',
+  );
+  assertStoreDeclaration(deps.auditStore, ['append', 'list', 'headHash'], 'audit');
+
+  // --- Durability / capability gates, before authorisation, audit or
+  // issuance: a misconfigured production process must not append even
+  // a denial entry to a volatile audit store. ---
+  const production = deps.production ?? (process.env.NODE_ENV === 'production');
+  if (production && (!deps.store.durable || !deps.auditStore.durable)) {
+    throw new RevocationIssuanceUnavailableError(
+      'Production revocation issuance requires a durable revocation store and a durable audit store; failing closed.',
+    );
+  }
+  if (
+    v.scope === 'global' &&
+    (typeof deps.store.revokeAllUsersSessionsIssuedBefore !== 'function' ||
+      typeof deps.store.getGlobalRevokedBeforeSeconds !== 'function')
+  ) {
+    throw new RevocationIssuanceUnavailableError(
+      'Revocation store does not support global revocation; failing closed.',
     );
   }
 
@@ -307,22 +366,6 @@ export async function issueSessionRevocation(
       // Denied regardless; a missing denial entry is a visible chain gap.
     }
     throw new RevocationIssuanceDeniedError([denyReason]);
-  }
-
-  // --- Durability / capability gates, before any audit or issuance ---
-  if (deps.production && (!deps.store.durable || !deps.auditStore.durable)) {
-    throw new RevocationIssuanceUnavailableError(
-      'Production revocation issuance requires a durable revocation store and a durable audit store; failing closed.',
-    );
-  }
-  if (
-    v.scope === 'global' &&
-    (typeof deps.store.revokeAllUsersSessionsIssuedBefore !== 'function' ||
-      typeof deps.store.getGlobalRevokedBeforeSeconds !== 'function')
-  ) {
-    throw new RevocationIssuanceUnavailableError(
-      'Revocation store does not support global revocation; failing closed.',
-    );
   }
 
   // --- Idempotency replay / crash-resume scan ---
