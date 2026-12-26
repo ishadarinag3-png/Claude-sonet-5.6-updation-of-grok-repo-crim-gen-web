@@ -359,7 +359,9 @@ export function ChamberWorkspaceClient() {
       <div className="flex flex-wrap gap-2" role="tablist" onKeyDown={handleTabListKeyDown} aria-label="Chamber workspace sections">
         <button
           type="button"
+          id="chamber-tab-folders"
           role="tab"
+          aria-controls="chamber-panel-folders"
           aria-selected={activeTab === 'folders'}
                   tabIndex={activeTab === 'folders' ? 0 : -1}
           onClick={() => setActiveTab('folders')}
@@ -374,7 +376,9 @@ export function ChamberWorkspaceClient() {
         </button>
         <button
           type="button"
+          id="chamber-tab-chamber"
           role="tab"
+          aria-controls="chamber-panel-chamber"
           aria-selected={activeTab === 'chamber'}
                   tabIndex={activeTab === 'chamber' ? 0 : -1}
           onClick={() => setActiveTab('chamber')}
@@ -389,7 +393,9 @@ export function ChamberWorkspaceClient() {
         </button>
         <button
           type="button"
+          id="chamber-tab-tiers"
           role="tab"
+          aria-controls="chamber-panel-tiers"
           aria-selected={activeTab === 'tiers'}
                   tabIndex={activeTab === 'tiers' ? 0 : -1}
           onClick={() => setActiveTab('tiers')}
@@ -406,7 +412,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 1: PHASE 45 RESEARCH FOLDERS & PRINTABLE BRIEF BUILDER */}
       {activeTab === 'folders' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" role="tabpanel" id="chamber-panel-folders" aria-labelledby="chamber-tab-folders">
           <div className="lg:col-span-5 space-y-4">
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
               <h2 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
@@ -585,7 +591,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 2: PHASE 61 SYNTHETIC CHAMBER MANAGEMENT */}
       {activeTab === 'chamber' && (
-        <div className="space-y-6">
+        <div className="space-y-6" role="tabpanel" id="chamber-panel-chamber" aria-labelledby="chamber-tab-chamber">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {SEEDED_CHAMBER_MEMBERS.map((member) => (
               <div
@@ -724,7 +730,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 3: PHASE 64 OWNER-CONFIGURABLE 5-TIER ENTITLEMENTS */}
       {activeTab === 'tiers' && (
-        <div className="space-y-6">
+        <div className="space-y-6" role="tabpanel" id="chamber-panel-tiers" aria-labelledby="chamber-tab-tiers">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {tiers.map((tier) => {
               const isSelected = tier.id === selectedTier.id;
