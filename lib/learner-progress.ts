@@ -30,6 +30,54 @@ export interface CanonicalProgressSummary {
   retiredCompletedIds: string[];
 }
 
+
+// --- Fail-closed snapshot helpers (infra-learner2) ---
+// Inputs may be caller-/storage-controlled: read each field once, own
+// properties only (prototype-carried values never count), and treat a
+// throwing getter as an invalid/absent value rather than crashing or
+// trusting a second, flipped read.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function snapshotArray(value: unknown): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 100000) return null;
+    const out: unknown[] = [];
+    for (let i = 0; i < length; i += 1) out.push(value[i]);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function isValidId(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 200 && ID_RE.test(value);
+}
+
+function ownValue(record: unknown, key: string): unknown {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return undefined;
+  try {
+    const source = record as Record<string, unknown>;
+    return Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Evaluates a chamber self-assessment submission independently of completion.
  * Blank or incomplete submissions never pass; scoring 0 on a non-empty quiz
@@ -39,7 +87,8 @@ export function evaluateLessonAssessment(
   mcqs: ReadonlyArray<AssessmentQuestionRef>,
   answers: Readonly<Record<string, number | undefined>>
 ): AssessmentEvaluation {
-  const total = mcqs.length;
+  const questions = snapshotArray(mcqs) ?? [];
+  const total = questions.length;
   if (total === 0) {
     return {
       answeredCount: 0,
@@ -54,11 +103,26 @@ export function evaluateLessonAssessment(
 
   let answeredCount = 0;
   let score = 0;
-  for (const q of mcqs) {
-    const picked = answers[q.id];
-    if (typeof picked === 'number') {
+  const seenIds = new Set<string>();
+  for (const rawQuestion of questions) {
+    const question = ownSnapshot(rawQuestion, ['id', 'correctIndex']);
+    // A malformed or duplicate question still counts toward the total but
+    // can never be answered, so it can never inflate a pass.
+    if (
+      !question ||
+      !isValidId(question.id) ||
+      seenIds.has(question.id) ||
+      !Number.isSafeInteger(question.correctIndex) ||
+      (question.correctIndex as number) < 0 ||
+      (question.correctIndex as number) > 1000
+    ) {
+      continue;
+    }
+    seenIds.add(question.id);
+    const picked = ownValue(answers, question.id);
+    if (Number.isSafeInteger(picked) && (picked as number) >= 0 && (picked as number) <= 1000) {
       answeredCount += 1;
-      if (picked === q.correctIndex) {
+      if (picked === question.correctIndex) {
         score += 1;
       }
     }
@@ -88,29 +152,42 @@ export function summarizeCanonicalProgress(
   progressMap: Readonly<Record<string, LessonProgressEntryLike | undefined>>
 ): CanonicalProgressSummary {
   const eligibleIds = new Set<string>();
-  for (const course of courses) {
-    for (const lesson of course.lessons) {
-      if (lesson.id) {
+  for (const rawCourse of snapshotArray(courses) ?? []) {
+    const course = ownSnapshot(rawCourse, ['lessons']);
+    if (!course) continue;
+    for (const rawLesson of snapshotArray(course.lessons) ?? []) {
+      const lesson = ownSnapshot(rawLesson, ['id']);
+      if (lesson && isValidId(lesson.id)) {
         eligibleIds.add(lesson.id);
       }
+    }
+  }
+
+  // Snapshot the progress map once: own keys only, each entry read once,
+  // and only a strict boolean `completed: true` counts (truthy strings /
+  // numbers and prototype-carried flags never mark a lesson complete).
+  const completedIds = new Set<string>();
+  if (typeof progressMap === 'object' && progressMap !== null && !Array.isArray(progressMap)) {
+    let keys: string[] = [];
+    try {
+      keys = Object.keys(progressMap);
+    } catch {
+      keys = [];
+    }
+    for (const id of keys.slice(0, 100000)) {
+      if (!isValidId(id)) continue;
+      const entry = ownSnapshot(ownValue(progressMap, id), ['completed']);
+      if (entry && entry.completed === true) completedIds.add(id);
     }
   }
 
   const totalLessons = eligibleIds.size;
   let completedLessons = 0;
   for (const id of eligibleIds) {
-    if (progressMap[id]?.completed) {
-      completedLessons += 1;
-    }
+    if (completedIds.has(id)) completedLessons += 1;
   }
 
-  const retiredCompletedIds: string[] = [];
-  for (const [id, entry] of Object.entries(progressMap)) {
-    if (entry?.completed && !eligibleIds.has(id)) {
-      retiredCompletedIds.push(id);
-    }
-  }
-  retiredCompletedIds.sort();
+  const retiredCompletedIds = [...completedIds].filter((id) => !eligibleIds.has(id)).sort();
 
   const remainingLessons = Math.max(0, totalLessons - completedLessons);
   const progressPct =

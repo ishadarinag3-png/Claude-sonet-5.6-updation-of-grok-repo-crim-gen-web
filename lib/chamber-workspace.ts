@@ -11,13 +11,103 @@ import { STATUTORY_MAPPINGS } from '@/lib/statutory-comparison';
 import { INDEXED_JUDGMENT_RECORDS } from '@/lib/judgment-search';
 import { PRODUCT_IDEAS } from '@/lib/revenue-preview';
 
+
+// --- Fail-closed snapshot helpers (infra-learner2) ---
+// Inputs may be caller-/storage-controlled: read each field once, own
+// properties only (prototype-carried declarations never count), strict
+// booleans/enums/counts only, and unknown declared fields (status, owner,
+// uid, role...) are rejected rather than silently carried through.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function snapshotArray(value: unknown): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 100000) return null;
+    const out: unknown[] = [];
+    for (let i = 0; i < length; i += 1) out.push(value[i]);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function unknownKey(record: unknown, allowed: readonly string[]): string | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return '<invalid>';
+  try {
+    for (const key of Object.keys(record)) {
+      if (!allowed.includes(key)) return key;
+    }
+    return null;
+  } catch {
+    return '<invalid>';
+  }
+}
+
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function isValidId(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 200 && ID_RE.test(value);
+}
+
+function cleanString(value: unknown, min: number, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length >= min && trimmed.length <= max ? trimmed : null;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** Deep-clone (JSON-safe seed data) then deep-freeze, so nested objects
+ *  shared with other modules are never frozen as a side effect. */
+function frozenClone<T>(value: T): T {
+  return deepFreeze(JSON.parse(JSON.stringify(value)) as T);
+}
+
+function sanitizeLocalized(raw: unknown): LocalizedText | null {
+  const snap = ownSnapshot(raw, ['en', 'pa', 'hi']);
+  if (!snap) return null;
+  const en = cleanString(snap.en, 1, 2000);
+  if (!en) return null;
+  return {
+    en,
+    pa: cleanString(snap.pa, 1, 2000) ?? en,
+    hi: cleanString(snap.hi, 1, 2000) ?? en,
+  };
+}
+
+const STORAGE_RECORD_TYPES: readonly string[] = [
+  'public_bookmark', 'folder_id', 'ui_preference', 'client_note', 'case_file_note',
+];
+const TASK_PRIORITIES: readonly string[] = ['high', 'medium', 'normal'];
+const EDITORIAL_STAGE_VALUES: readonly string[] = ['draft', 'legal_review', 'verified'];
+
 export interface LocalizedText {
   en: string;
   pa: string;
   hi: string;
 }
 
-export const COMMERCIAL_SAFETY_POLICY = {
+export const COMMERCIAL_SAFETY_POLICY = deepFreeze({
   paymentProcessingEnabled: false as const,
   paidAiEnabled: false as const,
   realClientDataProcessingEnabled: false as const,
@@ -41,7 +131,7 @@ export const COMMERCIAL_SAFETY_POLICY = {
     pa: 'ਡੈਮੋ — ਭੁਗਤਾਨ ਬੰਦ ਹਨ · ਸਿਰਫ਼ ਮਾਲਕ-ਸੰਰਚਨਾਯੋਗ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪ੍ਰੀਵਿਊ। ਲਾਈਵ ਭੁਗਤਾਨ, ਭੁਗਤਾਨ-ਅਧਾਰਤ AI, ਅਤੇ ਅਸਲ ਕਲਾਇੰਟ ਡੇਟਾ ਪ੍ਰੋਸੈਸਿੰਗ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਹਨ।',
     hi: 'डेमो — भुगतान निष्क्रिय · केवल स्वामी-कॉन्फ़िगर करने योग्य सब्सक्रिप्शन पूर्वावलोकन। लाइव भुगतान, सशुल्क AI और वास्तविक क्लाइंट डेटा प्रोसेसिंग पूर्णतः निष्क्रिय हैं।',
   } as LocalizedText,
-} as const;
+} as const);
 
 export type ResearchBookmarkKind = 'statute' | 'judgment';
 
@@ -123,10 +213,17 @@ export interface CommercialTierConfig {
 }
 
 export function formatChamberText(field: LocalizedText, lang: LanguageMode): string {
-  if (lang === 'pa') return field.pa;
-  if (lang === 'hi') return field.hi;
-  if (lang === 'bilingual') return `${field.en} · ${field.pa}`;
-  return field.en;
+  const snap = ownSnapshot(field, ['en', 'pa', 'hi']);
+  if (!snap) return '';
+  const pick = (value: unknown) => (typeof value === 'string' ? value : '');
+  if (lang === 'pa') return pick(snap.pa) || pick(snap.en);
+  if (lang === 'hi') return pick(snap.hi) || pick(snap.en);
+  if (lang === 'bilingual') {
+    const en = pick(snap.en);
+    const pa = pick(snap.pa);
+    return en && pa ? `${en} · ${pa}` : en || pa;
+  }
+  return pick(snap.en);
 }
 
 function resolveStatuteTitle(id: string, fallback: LocalizedText): LocalizedText {
@@ -140,7 +237,7 @@ function resolveJudgmentTitle(id: string, fallback: LocalizedText): LocalizedTex
   return { en: found.caseTitle, pa: found.caseTitle, hi: found.caseTitle };
 }
 
-export const SEEDED_RESEARCH_FOLDERS: ResearchFolder[] = [
+export const SEEDED_RESEARCH_FOLDERS: ResearchFolder[] = frozenClone([
   {
     id: 'folder-sangrur-anticipatory-bail',
     name: {
@@ -239,9 +336,9 @@ export const SEEDED_RESEARCH_FOLDERS: ResearchFolder[] = [
       },
     ],
   },
-];
+]);
 
-export const SEEDED_CHAMBER_MEMBERS: ChamberMember[] = [
+export const SEEDED_CHAMBER_MEMBERS: ChamberMember[] = frozenClone([
   {
     id: 'member-senior-demo',
     roleTitle: {
@@ -287,9 +384,9 @@ export const SEEDED_CHAMBER_MEMBERS: ChamberMember[] = [
     permissionLevel: 'junior_demo',
     syntheticPracticeRecord: true,
   },
-];
+]);
 
-export const SEEDED_CHAMBER_TASKS: ChamberDelegationTask[] = [
+export const SEEDED_CHAMBER_TASKS: ChamberDelegationTask[] = frozenClone([
   {
     id: 'task-demo-sangrur-bail-brief',
     title: {
@@ -349,12 +446,12 @@ export const SEEDED_CHAMBER_TASKS: ChamberDelegationTask[] = [
     dueLabel: 'Weekly Chamber Audit',
     syntheticPracticeRecord: true,
   },
-];
+]);
 
 // Extends Phase 33 PRODUCT_IDEAS (lib/revenue-preview.ts) into the reconciled 5-tier owner-configurable matrix.
-export const PHASE33_BASELINE_PRODUCTS = PRODUCT_IDEAS;
+export const PHASE33_BASELINE_PRODUCTS = frozenClone(PRODUCT_IDEAS);
 
-export const DEFAULT_COMMERCIAL_TIERS: CommercialTierConfig[] = [
+export const DEFAULT_COMMERCIAL_TIERS: CommercialTierConfig[] = frozenClone([
   {
     id: 'free',
     name: { en: 'Free', pa: 'ਮੁਫ਼ਤ', hi: 'निःशुल्क' },
@@ -520,18 +617,30 @@ export const DEFAULT_COMMERCIAL_TIERS: CommercialTierConfig[] = [
       },
     ],
   },
-];
+]);
 
 export function validateFolderStoragePolicy(input: {
   recordType: OfflineStorageRecordType;
   containsConfidentialClientData: boolean;
   isEncrypted?: boolean;
 }): { allowed: boolean; reason: string } {
-  return canPersistToUnencryptedLocalStorage({
-    recordType: input.recordType,
-    containsConfidentialClientData: input.containsConfidentialClientData,
-    isEncrypted: input.isEncrypted ?? false,
+  const snap = ownSnapshot(input, ['recordType', 'containsConfidentialClientData', 'isEncrypted']);
+  if (
+    !snap ||
+    typeof snap.recordType !== 'string' ||
+    !STORAGE_RECORD_TYPES.includes(snap.recordType)
+  ) {
+    return { allowed: false, reason: 'Unknown record type; persistence refused.' };
+  }
+  const decision = canPersistToUnencryptedLocalStorage({
+    recordType: snap.recordType as OfflineStorageRecordType,
+    // Anything other than strict false is treated as confidential, and
+    // only strict true counts as encrypted: truthy declarations such as
+    // "no"/"yes" never widen storage.
+    containsConfidentialClientData: snap.containsConfidentialClientData !== false,
+    isEncrypted: snap.isEncrypted === true,
   });
+  return { allowed: decision.allowed === true, reason: decision.reason };
 }
 
 export function createResearchFolder(input: {
@@ -541,18 +650,31 @@ export function createResearchFolder(input: {
   courtFocusEn?: string;
   containsConfidentialClientData?: boolean;
 }): { ok: true; folder: ResearchFolder } | { ok: false; error: string } {
+  const keys = ['nameEn', 'namePa', 'nameHi', 'courtFocusEn', 'containsConfidentialClientData'] as const;
+  const extra = unknownKey(input, keys);
+  if (extra) return { ok: false, error: `Unexpected field "${extra}" in folder request.` };
+  const snap = ownSnapshot(input, keys);
+  if (!snap) return { ok: false, error: 'Invalid folder request.' };
+
   const storageCheck = validateFolderStoragePolicy({
     recordType: 'folder_id',
-    containsConfidentialClientData: Boolean(input.containsConfidentialClientData),
+    containsConfidentialClientData:
+      snap.containsConfidentialClientData !== undefined &&
+      snap.containsConfidentialClientData !== false,
     isEncrypted: false,
   });
   if (!storageCheck.allowed) {
     return { ok: false, error: storageCheck.reason };
   }
 
-  const trimmed = input.nameEn.trim();
-  if (trimmed.length < 3 || trimmed.length > 120) {
+  const trimmed = cleanString(snap.nameEn, 3, 120);
+  if (!trimmed) {
     return { ok: false, error: 'Folder name must be between 3 and 120 characters.' };
+  }
+  for (const key of ['namePa', 'nameHi', 'courtFocusEn'] as const) {
+    if (snap[key] !== undefined && cleanString(snap[key], 0, 200) === null) {
+      return { ok: false, error: `${key} must be a string of at most 200 characters.` };
+    }
   }
 
   const slug = trimmed
@@ -561,7 +683,7 @@ export function createResearchFolder(input: {
     .replace(/(^-|-$)/g, '')
     .slice(0, 48);
 
-  const courtEn = (input.courtFocusEn ?? 'Punjab Criminal Practice (Demo)').trim();
+  const courtEn = cleanString(snap.courtFocusEn, 1, 200) ?? 'Punjab Criminal Practice (Demo)';
 
   return {
     ok: true,
@@ -569,8 +691,8 @@ export function createResearchFolder(input: {
       id: `folder-custom-${slug || 'practice'}`,
       name: {
         en: trimmed,
-        pa: input.namePa?.trim() || trimmed,
-        hi: input.nameHi?.trim() || trimmed,
+        pa: cleanString(snap.namePa, 1, 200) ?? trimmed,
+        hi: cleanString(snap.nameHi, 1, 200) ?? trimmed,
       },
       description: {
         en: 'Non-sensitive public research folder created in local demo session.',
@@ -588,6 +710,33 @@ export function createResearchFolder(input: {
   };
 }
 
+function sanitizeBookmark(raw: unknown): ResearchBookmark | null {
+  const bm = ownSnapshot(raw, [
+    'id', 'kind', 'targetId', 'title', 'citationOrRef', 'href', 'editorialStage',
+    'isPublicReference',
+  ]);
+  if (!bm || !isValidId(bm.id) || !isValidId(bm.targetId)) return null;
+  if (bm.kind !== 'statute' && bm.kind !== 'judgment') return null;
+  if (bm.isPublicReference !== true) return null;
+  if (typeof bm.editorialStage !== 'string' || !EDITORIAL_STAGE_VALUES.includes(bm.editorialStage)) {
+    return null;
+  }
+  const title = sanitizeLocalized(bm.title);
+  const citationOrRef = cleanString(bm.citationOrRef, 1, 300);
+  const href = cleanString(bm.href, 1, 300);
+  if (!title || !citationOrRef || !href || !href.startsWith('/')) return null;
+  return {
+    id: bm.id,
+    kind: bm.kind,
+    targetId: bm.targetId,
+    title,
+    citationOrRef,
+    href,
+    editorialStage: bm.editorialStage as EditorialStage,
+    isPublicReference: true,
+  };
+}
+
 export function compilePrintableResearchBrief(
   folder: ResearchFolder,
   options?: {
@@ -595,15 +744,52 @@ export function compilePrintableResearchBrief(
     customPracticeNote?: string;
   }
 ): PrintableResearchBrief {
-  const lang: LanguageMode = options?.language ?? 'en';
-  const candidates: BriefCandidateItem[] = folder.bookmarks.map((bm) => ({
+  const folderSnap = ownSnapshot(folder, [
+    'id', 'name', 'description', 'courtFocus', 'syntheticPracticeRecord', 'bookmarks',
+  ]);
+  const optionsSnap = ownSnapshot(options ?? {}, ['language', 'customPracticeNote']);
+  const lang: LanguageMode =
+    optionsSnap &&
+    (optionsSnap.language === 'pa' ||
+      optionsSnap.language === 'hi' ||
+      optionsSnap.language === 'bilingual' ||
+      optionsSnap.language === 'en')
+      ? optionsSnap.language
+      : 'en';
+  const customPracticeNote =
+    optionsSnap && typeof optionsSnap.customPracticeNote === 'string'
+      ? optionsSnap.customPracticeNote.trim().slice(0, 1000)
+      : '';
+
+  const folderId =
+    folderSnap && folderSnap.syntheticPracticeRecord === true && isValidId(folderSnap.id)
+      ? folderSnap.id
+      : '';
+  const folderNameText = folderSnap ? sanitizeLocalized(folderSnap.name) : null;
+  const courtFocusText = folderSnap ? sanitizeLocalized(folderSnap.courtFocus) : null;
+
+  const seen = new Set<string>();
+  const bookmarks: ResearchBookmark[] = [];
+  if (folderId) {
+    for (const raw of snapshotArray(folderSnap?.bookmarks) ?? []) {
+      const bm = sanitizeBookmark(raw);
+      if (!bm || seen.has(bm.id)) continue;
+      seen.add(bm.id);
+      bookmarks.push(bm);
+    }
+  }
+
+  const candidates: BriefCandidateItem[] = bookmarks.map((bm) => ({
     id: bm.id,
     title: bm.title.en,
     editorialStage: bm.editorialStage,
   }));
 
+  // A declared 'verified' stage alone never makes a brief filing-ready:
+  // evaluateBriefExportReadiness excludes it without 4-part verification,
+  // and filingReady is hard-false below regardless of caller declarations.
   const readiness = evaluateBriefExportReadiness(candidates);
-  const folderName = formatChamberText(folder.name, lang);
+  const folderName = folderNameText ? formatChamberText(folderNameText, lang) : '';
   const mandatoryBanner: LocalizedText = {
     en: 'NOT FILING-READY · EDUCATIONAL & RESEARCH COMPILATION ONLY · INDEPENDENT ADVOCATE VERIFICATION AGAINST OFFICIAL GAZETTE & COURT RECORDS MANDATORY.',
     pa: 'ਅਦਾਲਤੀ ਦਾਇਰੀ ਲਈ ਤਿਆਰ ਨਹੀਂ · ਸਿਰਫ਼ ਸਿੱਖਿਆ ਅਤੇ ਖੋਜ ਸੰਗ੍ਰਹਿ · ਅਧਿਕਾਰਤ ਗਜ਼ਟ ਅਤੇ ਅਦਾਲਤੀ ਰਿਕਾਰਡ ਨਾਲ ਵਕੀਲ ਦੀ ਸੁਤੰਤਰ ਪੁਸ਼ਟੀ ਲਾਜ਼ਮੀ ਹੈ।',
@@ -614,33 +800,33 @@ export function compilePrintableResearchBrief(
     'CRIMINAL LAW PRACTICE ACADEMY — PUNJAB RESEARCH BRIEF COMPILATION',
     formatChamberText(mandatoryBanner, lang),
     `Folder: ${folderName}`,
-    `Court Focus: ${formatChamberText(folder.courtFocus, lang)}`,
+    `Court Focus: ${courtFocusText ? formatChamberText(courtFocusText, lang) : ''}`,
     `Filing-Ready Status: FALSE (requiresAdvocateVerification: true)`,
     `Excluded Draft/Unverified Records (${readiness.excludedUnverifiedIds.length}): ${readiness.excludedUnverifiedIds.join(', ') || 'None'}`,
     '',
     'BOOKMARKED PUBLIC REFERENCES:',
-    ...(folder.bookmarks.length > 0
-      ? folder.bookmarks.map(
+    ...(bookmarks.length > 0
+      ? bookmarks.map(
           (bm, idx) =>
             `${idx + 1}. [${bm.kind.toUpperCase()} · ${bm.editorialStage.toUpperCase()}] ${formatChamberText(bm.title, lang)} (${bm.citationOrRef})`
         )
       : ['(No public bookmarks added yet.)']),
   ];
 
-  if (options?.customPracticeNote?.trim()) {
-    lines.push('', 'PRACTICE RESEARCH NOTE (SESSION MEMORY ONLY):', options.customPracticeNote.trim());
+  if (customPracticeNote) {
+    lines.push('', 'PRACTICE RESEARCH NOTE (SESSION MEMORY ONLY):', customPracticeNote);
   }
 
   lines.push('', 'MANDATORY ADVOCATE CHECKLIST:', ...readiness.mandatoryChecklist.map((item) => `- ${item}`));
 
   return {
-    folderId: folder.id,
+    folderId,
     folderName,
     filingReady: false,
     requiresAdvocateVerification: true,
     readiness,
     mandatoryBanner,
-    bookmarkCount: folder.bookmarks.length,
+    bookmarkCount: bookmarks.length,
     printableText: lines.join('\n'),
     generatedAt: new Date().toISOString(),
   };
@@ -656,117 +842,165 @@ export function createChamberDelegationTask(input: {
   dueLabel?: string;
   containsRealClientPii?: boolean;
 }): { ok: true; task: ChamberDelegationTask } | { ok: false; error: string } {
-  if (input.containsRealClientPii) {
+  const keys = [
+    'titleEn', 'assignedMemberId', 'courtVenueEn', 'linkedFolderId', 'linkedStatuteId',
+    'priority', 'dueLabel', 'containsRealClientPii',
+  ] as const;
+  const extra = unknownKey(input, keys);
+  if (extra) return { ok: false, error: `Unexpected field "${extra}" in task request.` };
+  const snap = ownSnapshot(input, keys);
+  if (!snap) return { ok: false, error: 'Invalid task request.' };
+
+  if (snap.containsRealClientPii !== undefined && snap.containsRealClientPii !== false) {
     return {
       ok: false,
       error: 'Real client PII is hard-disabled in Chamber Workspace demo mode. Use fictional practice records only.',
     };
   }
-  const title = input.titleEn.trim();
-  if (title.length < 4 || title.length > 180) {
+  const title = cleanString(snap.titleEn, 4, 180);
+  if (!title) {
     return { ok: false, error: 'Task title must be between 4 and 180 characters.' };
   }
-  const memberExists = SEEDED_CHAMBER_MEMBERS.some((m) => m.id === input.assignedMemberId);
-  if (!memberExists) {
+  // The assigned role must be a real seeded chamber member; a declared
+  // bogus role/owner id is rejected.
+  if (
+    !isValidId(snap.assignedMemberId) ||
+    !SEEDED_CHAMBER_MEMBERS.some((m) => m.id === snap.assignedMemberId)
+  ) {
     return { ok: false, error: 'Assigned chamber role does not exist.' };
   }
-  const venue = input.courtVenueEn.trim() || 'Sangrur District Courts (Synthetic)';
+  if (
+    snap.priority !== undefined &&
+    (typeof snap.priority !== 'string' || !TASK_PRIORITIES.includes(snap.priority))
+  ) {
+    return { ok: false, error: 'Task priority must be high, medium or normal.' };
+  }
+  if (snap.linkedFolderId !== undefined && !isValidId(snap.linkedFolderId)) {
+    return { ok: false, error: 'Linked folder id is invalid.' };
+  }
+  if (
+    snap.linkedStatuteId !== undefined &&
+    (!isValidId(snap.linkedStatuteId) ||
+      !STATUTORY_MAPPINGS.some((m) => m.id === snap.linkedStatuteId))
+  ) {
+    return { ok: false, error: 'Linked statutory mapping does not exist.' };
+  }
+  if (snap.courtVenueEn !== undefined && cleanString(snap.courtVenueEn, 0, 200) === null) {
+    return { ok: false, error: 'Court venue must be a string of at most 200 characters.' };
+  }
+  if (snap.dueLabel !== undefined && cleanString(snap.dueLabel, 0, 120) === null) {
+    return { ok: false, error: 'Due label must be a string of at most 120 characters.' };
+  }
+  const venue = cleanString(snap.courtVenueEn, 1, 200) ?? 'Sangrur District Courts (Synthetic)';
 
   return {
     ok: true,
     task: {
       id: `task-custom-${Date.now()}`,
       title: { en: title, pa: title, hi: title },
-      assignedMemberId: input.assignedMemberId,
+      assignedMemberId: snap.assignedMemberId,
       courtVenue: { en: venue, pa: venue, hi: venue },
-      linkedFolderId: input.linkedFolderId,
-      linkedStatuteId: input.linkedStatuteId,
-      priority: input.priority ?? 'medium',
+      linkedFolderId: snap.linkedFolderId as string | undefined,
+      linkedStatuteId: snap.linkedStatuteId as string | undefined,
+      priority: (snap.priority as ChamberTaskPriority | undefined) ?? 'medium',
       status: 'pending',
-      dueLabel: (input.dueLabel ?? 'Upcoming Mock Hearing').trim(),
+      dueLabel: cleanString(snap.dueLabel, 1, 120) ?? 'Upcoming Mock Hearing',
       syntheticPracticeRecord: true,
     },
   };
 }
+
+const TIER_FLAG_KEYS = [
+  'paymentProcessingEnabled',
+  'paidAiEnabled',
+  'realClientDataProcessingEnabled',
+  'paidClientReferralsAllowed',
+  'advocateAdvertisingAllowed',
+] as const;
+
+const TIER_COUNT_BOUNDS: ReadonlyArray<readonly [string, number]> = [
+  ['monthlyPriceInr', 100000],
+  ['draftingTemplatesQuota', 1000],
+  ['courseBundlesIncluded', 100],
+  ['mockAiCreditsPerMonth', 50000],
+  ['institutionalAdminSeats', 500],
+  ['researchFolderLimit', 10000],
+  ['chamberSeatsIncluded', 1000],
+];
 
 export function validateCommercialTierConfig(
   input: Record<string, unknown>
 ):
   | { ok: true; tier: CommercialTierConfig; policyNotice: string }
   | { ok: false; errors: string[] } {
+  const allowedKeys = [
+    'id',
+    ...TIER_FLAG_KEYS,
+    ...TIER_COUNT_BOUNDS.map(([key]) => key),
+  ] as const;
+  const extra = unknownKey(input, allowedKeys);
+  if (extra) {
+    return { ok: false, errors: [`Unexpected field "${extra}" in tier config.`] };
+  }
+  const snap = ownSnapshot(input, allowedKeys);
+  if (!snap) return { ok: false, errors: ['Invalid tier config.'] };
   const errors: string[] = [];
 
-  if (input.paymentProcessingEnabled === true) {
-    errors.push('Payment processing is hard-disabled (paymentProcessingEnabled must remain false).');
-  }
-  if (input.paidAiEnabled === true) {
-    errors.push('External paid AI providers are hard-disabled (paidAiEnabled must remain false).');
-  }
-  if (input.realClientDataProcessingEnabled === true) {
-    errors.push('Real client-data processing is hard-disabled (realClientDataProcessingEnabled must remain false).');
-  }
-  if (input.paidClientReferralsAllowed === true) {
-    errors.push('Bar Council of India Rule 36 prohibition: paidClientReferralsAllowed must remain false.');
-  }
-  if (input.advocateAdvertisingAllowed === true) {
-    errors.push('Bar Council of India Rule 36 prohibition: advocateAdvertisingAllowed must remain false.');
+  // Hard-disabled flags must be strict false (or absent): truthy/falsy
+  // non-boolean declarations such as "false", 0 or 1 are rejected.
+  const flagMessages: Record<string, string> = {
+    paymentProcessingEnabled:
+      'Payment processing is hard-disabled (paymentProcessingEnabled must remain false).',
+    paidAiEnabled:
+      'External paid AI providers are hard-disabled (paidAiEnabled must remain false).',
+    realClientDataProcessingEnabled:
+      'Real client-data processing is hard-disabled (realClientDataProcessingEnabled must remain false).',
+    paidClientReferralsAllowed:
+      'Bar Council of India Rule 36 prohibition: paidClientReferralsAllowed must remain false.',
+    advocateAdvertisingAllowed:
+      'Bar Council of India Rule 36 prohibition: advocateAdvertisingAllowed must remain false.',
+  };
+  for (const key of TIER_FLAG_KEYS) {
+    if (snap[key] !== undefined && snap[key] !== false) errors.push(flagMessages[key]);
   }
 
-  const tierId = typeof input.id === 'string' ? input.id : '';
+  const tierId = typeof snap.id === 'string' ? snap.id : '';
   const baseTier = DEFAULT_COMMERCIAL_TIERS.find((t) => t.id === tierId);
   if (!baseTier) {
     errors.push('Tier id must be one of: free, student, advocate, chamber, institutional.');
   }
 
-  const monthlyPriceInr =
-    typeof input.monthlyPriceInr === 'number' ? input.monthlyPriceInr : baseTier?.monthlyPriceInr ?? -1;
-  if (!Number.isFinite(monthlyPriceInr) || monthlyPriceInr < 0 || monthlyPriceInr > 100000) {
-    errors.push('monthlyPriceInr must be a finite number between 0 and 100000.');
-  }
-
-  const draftingTemplatesQuota =
-    typeof input.draftingTemplatesQuota === 'number'
-      ? input.draftingTemplatesQuota
-      : baseTier?.draftingTemplatesQuota ?? 0;
-  if (!Number.isInteger(draftingTemplatesQuota) || draftingTemplatesQuota < 0 || draftingTemplatesQuota > 1000) {
-    errors.push('draftingTemplatesQuota must be an integer between 0 and 1000.');
-  }
-
-  const courseBundlesIncluded =
-    typeof input.courseBundlesIncluded === 'number'
-      ? input.courseBundlesIncluded
-      : baseTier?.courseBundlesIncluded ?? 0;
-  if (!Number.isInteger(courseBundlesIncluded) || courseBundlesIncluded < 0 || courseBundlesIncluded > 100) {
-    errors.push('courseBundlesIncluded must be an integer between 0 and 100.');
-  }
-
-  const mockAiCreditsPerMonth =
-    typeof input.mockAiCreditsPerMonth === 'number'
-      ? input.mockAiCreditsPerMonth
-      : baseTier?.mockAiCreditsPerMonth ?? 0;
-  if (!Number.isInteger(mockAiCreditsPerMonth) || mockAiCreditsPerMonth < 0 || mockAiCreditsPerMonth > 50000) {
-    errors.push('mockAiCreditsPerMonth must be an integer between 0 and 50000.');
-  }
-
-  const institutionalAdminSeats =
-    typeof input.institutionalAdminSeats === 'number'
-      ? input.institutionalAdminSeats
-      : baseTier?.institutionalAdminSeats ?? 0;
-  if (!Number.isInteger(institutionalAdminSeats) || institutionalAdminSeats < 0 || institutionalAdminSeats > 500) {
-    errors.push('institutionalAdminSeats must be an integer between 0 and 500.');
+  const counts: Record<string, number> = {};
+  for (const [key, max] of TIER_COUNT_BOUNDS) {
+    const value = snap[key];
+    if (value === undefined) {
+      counts[key] = baseTier
+        ? (baseTier as unknown as Record<string, number>)[key]
+        : 0;
+      continue;
+    }
+    if (!Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > max) {
+      errors.push(`${key} must be an integer between 0 and ${max}.`);
+      counts[key] = 0;
+    } else {
+      counts[key] = value as number;
+    }
   }
 
   if (errors.length > 0 || !baseTier) {
     return { ok: false, errors };
   }
 
+  // Clone the frozen seed so callers cannot mutate shared tier data.
   const validated: CommercialTierConfig = {
-    ...baseTier,
-    monthlyPriceInr,
-    draftingTemplatesQuota,
-    courseBundlesIncluded,
-    mockAiCreditsPerMonth,
-    institutionalAdminSeats,
+    ...(JSON.parse(JSON.stringify(baseTier)) as CommercialTierConfig),
+    monthlyPriceInr: counts.monthlyPriceInr,
+    draftingTemplatesQuota: counts.draftingTemplatesQuota,
+    courseBundlesIncluded: counts.courseBundlesIncluded,
+    mockAiCreditsPerMonth: counts.mockAiCreditsPerMonth,
+    institutionalAdminSeats: counts.institutionalAdminSeats,
+    researchFolderLimit: counts.researchFolderLimit,
+    chamberSeatsIncluded: counts.chamberSeatsIncluded,
     paymentProcessingEnabled: false,
     paidAiEnabled: false,
     realClientDataProcessingEnabled: false,
