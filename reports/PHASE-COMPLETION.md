@@ -70,3 +70,34 @@ sample/draft 25, pilot unintegrated. Gate 0 open, payments/external
 AI/indexing OFF, firestore/storage rules undeployed, no green
 CI/emulator proof, Bob baseline `1bb231a` 0 commits. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `de60b30` — counts unchanged
+
+Verified phases **0/65 = 0%**; distribution unchanged (implemented-
+unverified 2/65, partial 53/65, placeholder/sample/infrastructure
+6/65, blocked 3/65, not implemented 1/65). This supersedes the
+`5fa0c05` refresh above as the current head. Slices merged since
+`5fa0c05` (24 commits, incl. that reports merge): a11y next16
+`56136be`, lib/server residual `66424d8`, client residual safety
+`8ad9ec5`, a11y next17 `02b11a4`, ops-scripts residual `37a2417`,
+config residual `6ca0ca2`, rules static residual `ed9c7af`,
+lib/client+hooks residual `e40dcd8` (canonical `3380358`), deps
+residual `413a4d1` (`check:deps` fail-closed supply-chain guards;
+pinning/unused-dependency decisions owed), pwa/ci residual
+`cd7d233` (network-first validated service-worker shell, honest
+offline readiness, Java 21 CI assertion), app residual `7b4fa5c`
+(judgments searchParams allowlist + 500 cap, theme-init preference
+allowlists, admin "verified" wording removed, Level A 0).
+Manager-verified at `de60b30`: unit 3593/3593 (367 files),
+security 7/7, `tsc` exit 0; build/lint/integration not claimed for
+`de60b30` (last full verification worker-run at `6b7a03f`,
+integration 116/116 via harness). Infrastructure figures **held**
+at 85.9/100 implemented and 56.4/100 subsystem-verified (internal
+estimates scored at `b00f094`/`a42a3b9`; 227 commits since, not yet
+credited point-by-point under method v1 — no invented movement).
+Commercial launch gates 0/12 closed. Content separate: Level A 0,
+live pilot Level B 10,731 / Level D 216, in-app sample/draft 25,
+pilot unintegrated. Gate 0 open, payments/external AI/indexing
+OFF, firestore/storage rules undeployed, no green CI/emulator
+proof, Bob baseline `1bb231a` 0 commits, owner decisions pending.
+See INFRASTRUCTURE-SCORECARD.md.
