@@ -19,6 +19,13 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
+import { isSafeHttpUrl } from '@/lib/governance';
+
+// Semantic-search matches must stay on internal routes; an API-derived
+// href must never become javascript:/data:/protocol-relative navigation.
+function isSafeInternalHref(href: string): boolean {
+  return href.startsWith('/') && !href.startsWith('//');
+}
 
 type ChamberTab = 'tutor' | 'research' | 'documents' | 'semantic';
 
@@ -82,6 +89,7 @@ export function AiChamberSection() {
 
   // Save to notebook indicator
   const [savedNotice, setSavedNotice] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -90,10 +98,12 @@ export function AiChamberSection() {
   }, []);
 
   const saveTextToNotebook = async (title: string, content: string) => {
+    if (savingNote) return;
     if (!user) {
       await signIn();
       return;
     }
+    setSavingNote(true);
     try {
       await addDoc(collection(db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
@@ -108,6 +118,8 @@ export function AiChamberSection() {
       setTimeout(() => setSavedNotice(false), 3000);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -202,7 +214,11 @@ export function AiChamberSection() {
 
       if (data.mode === 'grounded-search') {
         setResearchReport(data.report || '');
-        setResearchSources(Array.isArray(data.sources) ? data.sources : []);
+        setResearchSources(
+          (Array.isArray(data.sources) ? data.sources : [])
+            .filter((src: { title: string; url: string }) => src && typeof src.url === 'string' && isSafeHttpUrl(src.url))
+            .slice(0, 20)
+        );
         setResearchSteps(
           (Array.isArray(data.steps) ? data.steps : []).map(
             (fallback: unknown, idx: number): ResearchStep => {
@@ -358,7 +374,7 @@ export function AiChamberSection() {
         setSemanticError(data.error || 'Semantic search failed.');
         return;
       }
-      setSemanticMatches(Array.isArray(data.matches) ? data.matches : []);
+      setSemanticMatches((Array.isArray(data.matches) ? data.matches : []).slice(0, 20));
     } catch (err) {
       setSemanticError(err instanceof Error ? err.message : 'Network error.');
     } finally {
@@ -533,6 +549,7 @@ export function AiChamberSection() {
                 {tutorAnswer && (
                   <button
                     type="button"
+                    disabled={savingNote}
                     onClick={() =>
                       void saveTextToNotebook(
                         `Tutor Note: ${tutorQuestion.slice(0, 120)}`,
@@ -683,6 +700,7 @@ export function AiChamberSection() {
                 {researchReport && (
                   <button
                     type="button"
+                    disabled={savingNote}
                     onClick={() =>
                       void saveTextToNotebook(
                         `Research Memo: ${researchTopic.slice(0, 120)}`,
@@ -716,8 +734,8 @@ export function AiChamberSection() {
                         )}
                       </h3>
                       <ul className="space-y-2">
-                        {researchSources.map((src, i) => (
-                          <li key={i} className="text-xs">
+                        {researchSources.map((src) => (
+                          <li key={src.url} className="text-xs">
                             <a
                               href={src.url}
                               target="_blank"
@@ -852,6 +870,7 @@ export function AiChamberSection() {
                 {docResult && (
                   <button
                     type="button"
+                    disabled={savingNote}
                     onClick={() =>
                       void saveTextToNotebook(
                         `File Audit: ${selectedFile?.name || 'Document'}`,
@@ -941,7 +960,7 @@ export function AiChamberSection() {
 
             {semanticMatches.length > 0 ? (
               <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
-                {semanticMatches.map((m) => (
+                {semanticMatches.filter((m) => isSafeInternalHref(m.href)).map((m) => (
                   <Link
                     key={m.id}
                     href={m.href}
