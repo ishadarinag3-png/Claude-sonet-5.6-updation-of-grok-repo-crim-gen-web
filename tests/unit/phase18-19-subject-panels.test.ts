@@ -33,7 +33,7 @@ const GURMUKHI = /[\u0A00-\u0A7F]/;
 const DEVANAGARI = /[\u0900-\u097F]/;
 
 describe('Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordination', () => {
-  it('provides 7 bilingual (EN + PA only, 0 Devanagari) draft stages with synthetic excerpts and hard locks', () => {
+  it('provides 7 EN + PA draft stages (Devanagari only in Hindi draft fields) with synthetic excerpts and hard locks', () => {
     assert.equal(MOTOR_ACCIDENT_MACT_JOURNEY_STAGES.length, 7);
     assert.equal(PHASE18_SYNTHETIC_RECORDS.length, 4);
     assert.equal(PHASE18_PRACTICE_TRACKS.length, 4);
@@ -54,7 +54,11 @@ describe('Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordina
       PHASE18_ASSESSMENT_QUESTIONS,
     });
     assert.equal(/"good_law"/.test(serialized), false);
-    assert.equal(DEVANAGARI.test(serialized), false);
+    // Devanagari is confined to staged Hindi draft fields (titleHi/summaryHi).
+    const withoutHindiDraft = JSON.stringify(JSON.parse(serialized), (key, value) =>
+      key === 'titleHi' || key === 'summaryHi' || key === 'hindiDraft' ? undefined : value,
+    );
+    assert.equal(DEVANAGARI.test(withoutHindiDraft), false);
     assert.equal(/PENDING LOCAL VERIFICATION/.test(serialized), true);
     assert.equal(/VERIFICATION PENDING/.test(serialized), true);
     assert.equal(/\b(19|20)\d\d\s*(SCC|SCR|AIR)\b|\(\d{4}\)\s*\d+\s*SCC/.test(serialized), false);
@@ -134,7 +138,7 @@ describe('Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordina
 });
 
 describe('Phase 19 — Punjab Special Statutes, Cyber & Financial Crime Files', () => {
-  it('provides 7 bilingual (EN + PA only, 0 Devanagari) draft stages with synthetic excerpts and hard locks', () => {
+  it('provides 7 EN + PA draft stages (Devanagari only in Hindi draft fields) with synthetic excerpts and hard locks', () => {
     assert.equal(PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES.length, 7);
     assert.equal(PHASE19_SYNTHETIC_RECORDS.length, 4);
     assert.equal(PHASE19_PRACTICE_TRACKS.length, 4);
@@ -155,7 +159,11 @@ describe('Phase 19 — Punjab Special Statutes, Cyber & Financial Crime Files', 
       PHASE19_ASSESSMENT_QUESTIONS,
     });
     assert.equal(/"good_law"/.test(serialized), false);
-    assert.equal(DEVANAGARI.test(serialized), false);
+    // Devanagari is confined to staged Hindi draft fields (titleHi/summaryHi).
+    const withoutHindiDraft = JSON.stringify(JSON.parse(serialized), (key, value) =>
+      key === 'titleHi' || key === 'summaryHi' || key === 'hindiDraft' ? undefined : value,
+    );
+    assert.equal(DEVANAGARI.test(withoutHindiDraft), false);
     assert.equal(/PENDING LOCAL VERIFICATION/.test(serialized), true);
     assert.equal(/VERIFICATION PENDING/.test(serialized), true);
     assert.equal(/\b(19|20)\d\d\s*(SCC|SCR|AIR)\b|\(\d{4}\)\s*\d+\s*SCC/.test(serialized), false);

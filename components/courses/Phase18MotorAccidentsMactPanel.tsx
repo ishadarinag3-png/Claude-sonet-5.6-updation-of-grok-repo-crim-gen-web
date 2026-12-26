@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
+import { resolvePanelHindiField } from '@/lib/panel-hindi-draft';
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import {
   MOTOR_ACCIDENT_MACT_JOURNEY_STAGES,
@@ -65,11 +66,16 @@ const TRACK_LABELS: Record<Phase18TrackId, { en: string; pa: string }> = {
 
 /**
  * Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordination panel.
- * Bilingual English + Punjabi Gurmukhi ONLY. All interactive state is memory-only.
+ * English + Punjabi; Hindi title/summary draft staging with honest fallback label.
+ * All interactive state is memory-only.
  */
 export function Phase18MotorAccidentsMactPanel() {
   const { language } = useAcademy();
   const pick = (en: string, pa: string) => (language === 'pa' ? pa : en);
+  const stageTitle = (stage: (typeof MOTOR_ACCIDENT_MACT_JOURNEY_STAGES)[number]) =>
+    resolvePanelHindiField(language, { en: stage.titleEn, pa: stage.titlePa, hi: stage.titleHi });
+  const stageSummary = (stage: (typeof MOTOR_ACCIDENT_MACT_JOURNEY_STAGES)[number]) =>
+    resolvePanelHindiField(language, { en: stage.summaryEn, pa: stage.summaryPa, hi: stage.summaryHi });
 
   const [activeStageId, setActiveStageId] = useState<string>(MOTOR_ACCIDENT_MACT_JOURNEY_STAGES[0].id);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
@@ -313,7 +319,7 @@ export function Phase18MotorAccidentsMactPanel() {
                 <span>{stage.correspondenceCategory}</span>
               </div>
               <p className="mt-1 text-sm font-semibold text-[var(--ink-primary)] leading-snug">
-                {pick(stage.titleEn, stage.titlePa)}
+                {stageTitle(stage).text}
               </p>
               <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
                 {pick(TRACK_LABELS[stage.track].en, TRACK_LABELS[stage.track].pa)}
@@ -330,8 +336,8 @@ export function Phase18MotorAccidentsMactPanel() {
             <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
               STAGE {activeStage.stageNumber} OF {MOTOR_ACCIDENT_MACT_JOURNEY_STAGES.length} · {activeStage.editorialStage.toUpperCase()} · PRECEDENT: {activeStage.precedentTreatmentStatus.toUpperCase()}
             </p>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
-              {pick(activeStage.titleEn, activeStage.titlePa)}
+            <h3 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+              {stageTitle(activeStage).text}
             </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
@@ -356,7 +362,13 @@ export function Phase18MotorAccidentsMactPanel() {
         </div>
 
         <div className="space-y-3 text-sm text-[var(--ink-secondary)] leading-relaxed">
-          <p>{pick(activeStage.summaryEn, activeStage.summaryPa)}</p>
+          <p lang={stageSummary(activeStage).lang}>{stageSummary(activeStage).text}</p>
+          {stageSummary(activeStage).label && (
+            <p className="text-xs font-semibold text-[var(--accent-burgundy)]">
+              {stageSummary(activeStage).label}
+              {activeStage.hindiDraft ? ` · ${activeStage.hindiDraft.sourceUnitId}` : ''}
+            </p>
+          )}
           {language === 'bilingual' && (
             <p lang="pa" className="font-gurmukhi text-[var(--ink-primary)] bg-[var(--bg-canvas)] p-3 border border-[var(--border-hairline)]">
               {activeStage.summaryPa}

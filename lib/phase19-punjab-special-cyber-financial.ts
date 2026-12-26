@@ -6,11 +6,13 @@ import {
   type StatutoryCorrespondenceCategory,
 } from '@/lib/legal-verification';
 import { detectConfidentialOrPiiContent } from '@/lib/storage-privacy-guard';
+import type { PanelHindiDraftMeta } from '@/lib/panel-hindi-draft';
 
 /**
  * Phase 19 — Punjab Special Statutes, Cyber & Financial Crime Files (Subject Phase)
  *
- * Bilingual (English + Punjabi Gurmukhi ONLY) interactive training module covering Punjab
+ * English + Punjabi Gurmukhi interactive training module, with Hindi (Devanagari)
+ * title/summary staged as unverified draft only (titleHi/summaryHi + hindiDraft meta) covering Punjab
  * special statutes (Excise, Gambling, Arms, Travel Professionals Regulation), cyber fraud FIRs,
  * Sec. 63 BSA electronic records, Sec. 94 / 106 / 107 BNSS bank-freeze and property attachment,
  * and Punjab & Haryana High Court remedies.
@@ -87,6 +89,8 @@ export interface PunjabSpecialCyberJourneyStage {
   track: Phase19TrackId;
   titleEn: string;
   titlePa: string;
+  /** Hindi draft (unverified); absent = English fallback, labelled. */
+  titleHi?: string;
   newLawProvision: string;
   oldLawProvision: string;
   correspondenceCategory: StatutoryCorrespondenceCategory;
@@ -94,6 +98,9 @@ export interface PunjabSpecialCyberJourneyStage {
   statutoryReviewStatus: Phase19StatutoryReviewStatus;
   summaryEn: string;
   summaryPa: string;
+  /** Hindi draft summary staged from QP-PNL first learning outcome; unverified. */
+  summaryHi?: string;
+  hindiDraft?: PanelHindiDraftMeta;
   practicalRecordEn: string;
   practicalRecordPa: string;
   checklistEn: string[];
@@ -363,6 +370,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'punjab_special_statutes',
     titleEn: 'Punjab Excise, Gambling & Arms Act Files — Recovery, Seals & Sanction',
     titlePa: 'ਪੰਜਾਬ ਆਬਕਾਰੀ, ਜੂਆ ਅਤੇ ਅਸਲਾ ਐਕਟ ਫਾਈਲਾਂ — ਬਰਾਮਦਗੀ, ਸੀਲ ਅਤੇ ਮਨਜ਼ੂਰੀ',
+    titleHi: "पंजाब आबकारी अधिनियम, सार्वजनिक जुआ अधिनियम एवं शस्त्र अधिनियम: बरामदगी (Recovery), सील/लिंक एविडेंस (Seals & Link Evidence) और अभियोजन स्वीकृति (Prosecution Sanction) की व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 105 BNSS 2023 (Audio-video search/seizure — Gazette verified) & Special Acts (VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 100 CrPC 1973, Punjab Excise Act 1914 (s. 61), Public Gambling Act 1867, Arms Act 1959 (s. 25/39)',
     correspondenceCategory: 'partial_correspondence',
@@ -373,6 +381,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'District-court dockets in Sunam and Sangrur carry heavy volumes of Punjab Excise Act (s. 61 — VERIFICATION PENDING), Public Gambling Act, and Arms Act (s. 25) files. Every defence or prosecution audit turns on link evidence: whether the raiding officer recorded search/seizure under Sec. 105 BNSS, joined independent witnesses, preserved Form M-29 seal impressions intact until chemical/ballistic testing, and obtained mandatory District Magistrate sanction under Sec. 39 Arms Act.',
     summaryPa:
       'ਸੁਨਾਮ ਅਤੇ ਸੰਗਰੂਰ ਦੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ ਪੰਜਾਬ ਆਬਕਾਰੀ ਐਕਟ (ਧਾਰਾ 61 — VERIFICATION PENDING), ਜੂਆ ਐਕਟ ਅਤੇ ਅਸਲਾ ਐਕਟ (ਧਾਰਾ 25) ਦੇ ਬਹੁਤ ਕੇਸ ਚੱਲਦੇ ਹਨ. ਹਰ ਫਾਈਲ ਦੀ ਜਾਂਚ ਲਿੰਕ-ਸਬੂਤ ਉੱਤੇ ਟਿਕਦੀ ਹੈ: ਧਾਰਾ 105 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਵੀਡੀਓਗ੍ਰਾਫੀ, ਸੁਤੰਤਰ ਗਵਾਹ, ਫਾਰਮ M-29 ਸੀਲ ਦੀ ਸੁਰੱਖਿਆ ਅਤੇ ਅਸਲਾ ਐਕਟ ਧਾਰਾ 39 ਹੇਠ ਜ਼ਿਲ੍ਹਾ ਮੈਜਿਸਟ੍ਰੇਟ ਦੀ ਮਨਜ਼ੂਰੀ.',
+    summaryHi: "तीनों स्थानीय व विशेष अधिनियमों की मूल बरामदगी शर्तों में भेद करना: पंजाब आबकारी अधिनियम, 1914 (अवैध शराब/लाहन), सार्वजनिक जुआ अधिनियम, 1867 — पंजाब संशोधनों सहित (सार्वजनिक स्थान बनाम कॉमन गेमिंग हाउस), और शस्त्र अधिनियम, 1959 (अवैध आग्नेयास्त्र/कारतूस) के तलाशी एवं ज़ब्ती मानकों को अलग-अलग परखना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG01-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Check the exact seal handover note (whether the seal after use was handed to an independent witness or retained by a subordinate police official) and compare the malkhana register No. 19 entry date with the chemical examiner dispatch date.',
     practicalRecordPa:
@@ -424,6 +434,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'cyber_electronic_evidence',
     titleEn: 'Cyber Fraud FIRs — Zero FIR / e-FIR, IT Act & Sec. 318 BNS',
     titlePa: 'ਸਾਇਬਰ ਧੋਖਾਧੜੀ ਐਫ.ਆਈ.ਆਰ. — ਜ਼ੀਰੋ ਐਫ.ਆਈ.ਆਰ. / ਈ-ਐਫ.ਆਈ.ਆਰ., ਆਈ.ਟੀ. ਐਕਟ ਅਤੇ ਧਾਰਾ 318 ਬੀ.ਐਨ.ਐਸ.',
+    titleHi: "साइबर धोखाधड़ी एफ.आई.आर. (Cyber Fraud FIRs), ज़ीरो एफ.आई.आर. (Zero FIR), ई-एफ.आई.आर. (e-FIR), सूचना प्रौद्योगिकी अधिनियम, 2000 (IT Act) और बी.एन.एस. (BNS) छल प्रावधान: पंजाब व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 173 BNSS 2023 & Sec. 318 BNS 2023 (Gazette verified); IT Act ss. 43, 66C, 66D (VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 154 CrPC 1973 & Sec. 420 IPC 1860; IT Act ss. 43, 66C, 66D',
     correspondenceCategory: 'partial_correspondence',
@@ -434,6 +445,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'Cyber financial frauds (UPI/QR phishing, fake investment apps, digital-arrest impersonation, SIM-swap) start with an NCRP (1930) report and a Zero FIR or e-FIR under Sec. 173 BNSS. Counsel must distinguish pure IT Act offences (Sec. 66C identity theft, Sec. 66D cheating by personation using computer resource — VERIFICATION PENDING) from BNS Sec. 318 (cheating) and verify whether an Inspector-rank officer is required under Sec. 78 IT Act.',
     summaryPa:
       'ਸਾਇਬਰ ਵਿੱਤੀ ਧੋਖਾਧੜੀ (ਯੂ.ਪੀ.ਆਈ. ਠੱਗੀ, ਨਕਲੀ ਨਿਵੇਸ਼ ਐਪ, ਡਿਜੀਟਲ ਅਰੈਸਟ) ਦੀ ਸ਼ੁਰੂਆਤ 1930/NCRP ਸ਼ਿਕਾਇਤ ਅਤੇ ਧਾਰਾ 173 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਜ਼ੀਰੋ/ਈ-ਐਫ.ਆਈ.ਆਰ. ਨਾਲ ਹੁੰਦੀ ਹੈ. ਆਈ.ਟੀ. ਐਕਟ ਧਾਰਾ 66C/66D (VERIFICATION PENDING) ਅਤੇ ਧਾਰਾ 318 ਬੀ.ਐਨ.ਐਸ. ਦੇ ਤੱਤਾਂ ਵਿੱਚ ਫ਼ਰਕ ਕਰੋ ਅਤੇ ਧਾਰਾ 78 ਆਈ.ਟੀ. ਐਕਟ ਹੇਠ ਇੰਸਪੈਕਟਰ ਰੈਂਕ ਅਧਿਕਾਰੀ ਦੀ ਯੋਗਤਾ ਜਾਂਚੋ.',
+    summaryHi: "गोल्डन आवर रिपोर्टिंग और औपचारिक FIR में भेद करना: राष्ट्रीय साइबर क्राइम हेल्पलाइन 1930 / एन.सी.आर.पी. (NCRP) पोर्टल शिकायत और भारतीय नागरिक सुरक्षा संहिता, 2023 (BNSS) की धारा 173 के अंतर्गत दर्ज औपचारिक FIR के विधिक अंतर को समझना। [GetNyay]",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG02-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Check if the FIR invokes repealed/struck-down Sec. 66A IT Act or charges an innocent mule/merchant account holder without proving dishonest mens rea or knowledge of the upstream fraud.',
     practicalRecordPa:
@@ -485,6 +498,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'cyber_electronic_evidence',
     titleEn: 'Sec. 63 BSA Certificates, Sec. 94 BNSS Telecom/Bank Orders & Deepfake Checks',
     titlePa: 'ਧਾਰਾ 63 ਬੀ.ਐਸ.ਏ. ਸਰਟੀਫਿਕੇਟ, ਧਾਰਾ 94 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਰਿਕਾਰਡ ਅਤੇ ਡੀਪਫੇਕ ਜਾਂਚ',
+    titleHi: "भारतीय साक्ष्य अधिनियम, 2023 (BSA) धारा 63 प्रमाण-पत्र, बी.एन.एस.एस. (BNSS) धारा 94 टेलीकॉम व बैंक आदेश और डीपफेक/डिजिटल हेरफेर जांच: पंजाब व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 63 BSA 2023 & Sec. 94 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'Sec. 65B Indian Evidence Act, 1872 & Sec. 91 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
@@ -495,6 +509,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'Bank statements, UPI UTR logs, telecom CDR/IPDR/tower-location sheets, WhatsApp chats, and CCTV/voice clips are inadmissible as secondary electronic records unless backed by a compliant Sec. 63 BSA certificate (for post-01-07-2024 trials) or Sec. 65B IEA certificate (for pre-01-07-2024 trials). Use Sec. 94 BNSS early to preserve telecom CDRs and bank CCTV before automatic deletion windows expire, and challenge unverified audio/video clips where AI voice-cloning or deepfake manipulation is alleged.',
     summaryPa:
       'ਬੈਂਕ ਸਟੇਟਮੈਂਟ, ਯੂ.ਪੀ.ਆਈ. ਲੌਗ, ਟੈਲੀਕਾਮ ਸੀ.ਡੀ.ਆਰ./ਆਈ.ਪੀ.ਡੀ.ਆਰ., ਵਟਸਐਪ ਚੈਟ ਅਤੇ ਸੀ.ਸੀ.ਟੀ.ਵੀ. ਕਲਿੱਪ ਧਾਰਾ 63 ਬੀ.ਐਸ.ਏ. ਸਰਟੀਫਿਕੇਟ ਤੋਂ ਬਿਨਾਂ ਸਬੂਤ ਵਜੋਂ ਮੰਨਣਯੋਗ ਨਹੀਂ ਹੁੰਦੇ. ਟੈਲੀਕਾਮ ਅਤੇ ਬੈਂਕ ਰਿਕਾਰਡ ਮਿਟਣ ਤੋਂ ਪਹਿਲਾਂ ਧਾਰਾ 94 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਸੁਰੱਖਿਅਤ ਕਰਵਾਓ ਅਤੇ ਸ਼ੱਕੀ ਆਡੀਓ/ਵੀਡੀਓ ਉੱਤੇ ਡੀਪਫੇਕ ਜਾਂਚ ਦੀ ਮੰਗ ਕਰੋ.',
+    summaryHi: "प्राथमिक बनाम द्वितीयक इलेक्ट्रॉनिक साक्ष्य में भेद करना: BSA धारा 57 (स्पष्टीकरणों सहित), धारा 61, धारा 62 और धारा 63 [VERIFY against bare Act] के अंतर्गत यह तय करना कि कब मूल उपकरण पर्याप्त है और कब अनिवार्य धारा 63 प्रमाण-पत्र चाहिए।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG03-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Audit every Sec. 63 BSA Schedule certificate for: (1) device description and unique identifier, (2) SHA-256 / cryptographic hash value, (3) Part A signature by the person in control of the device, and (4) Part B signature by a designated expert.',
     practicalRecordPa:
@@ -546,6 +562,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'financial_bank_attachment',
     titleEn: 'Bank Account Freezing (Sec. 106 BNSS) & De-Freezing Remedies',
     titlePa: 'ਬੈਂਕ ਖਾਤਾ ਫ੍ਰੀਜ਼ (ਧਾਰਾ 106 ਬੀ.ਐਨ.ਐਸ.ਐਸ.) ਅਤੇ ਡੀ-ਫ੍ਰੀਜ਼ ਉਪਚਾਰ',
+    titleHi: "बैंक खाता फ्रीज़िंग (BNSS धारा 106 बनाम धारा 107) और डी-फ्रीज़िंग के विधिक उपाय (De-Freezing Remedies): पंजाब व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 106 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'Sec. 102 CrPC 1973',
     correspondenceCategory: 'equivalent',
@@ -556,6 +573,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'Cyber-police freeze notices routinely place a blanket debit freeze on downstream merchant or salaried accounts even when only a small disputed sum entered at Layer-2 or Layer-3. Under Sec. 106 BNSS, the police officer must report the seizure forthwith to the jurisdictional Magistrate. Affected account holders can apply to the Magistrate (or seek writ/inherent relief where cross-state notices paralyze livelihood) to restrict the hold to the disputed lien amount and release the remaining balance.',
     summaryPa:
       'ਸਾਇਬਰ ਪੁਲਿਸ ਦੇ ਨੋਟਿਸ ਅਕਸਰ ਲੇਅਰ-2 ਜਾਂ ਲੇਅਰ-3 ਦੇ ਵਪਾਰੀ/ਤਨਖ਼ਾਹ ਖਾਤਿਆਂ ਉੱਤੇ ਪੂਰਾ ਡੈਬਿਟ-ਫ੍ਰੀਜ਼ ਲਗਾ ਦਿੰਦੇ ਹਨ, ਭਾਵੇਂ ਵਿਵਾਦਤ ਰਕਮ ਬਹੁਤ ਛੋਟੀ ਹੋਵੇ. ਧਾਰਾ 106 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਪੁਲਿਸ ਨੂੰ ਤੁਰੰਤ ਮੈਜਿਸਟ੍ਰੇਟ ਨੂੰ ਰਿਪੋਰਟ ਕਰਨੀ ਹੁੰਦੀ ਹੈ. ਪ੍ਰਭਾਵਿਤ ਖਾਤਾਧਾਰਕ ਸਿਰਫ਼ ਵਿਵਾਦਤ ਰਕਮ ਉੱਤੇ ਲੀਅਨ ਰੱਖ ਕੇ ਬਾਕੀ ਖਾਤਾ ਖੋਲ੍ਹਣ (ਡੀ-ਫ੍ਰੀਜ਼) ਦੀ ਅਰਜ਼ੀ ਦੇ ਸਕਦਾ ਹੈ.',
+    summaryHi: "खाता फ्रीज़िंग के तीन अलग-अलग स्रोतों में भेद करना: 1930/NCRP पोर्टल का त्वरित होल्ड/लियन (Lien), BNSS धारा 106 (पूर्व CrPC धारा 102) के तहत पुलिस द्वारा एकतरफा ज़ब्ती/फ्रीज़, और BNSS धारा 107 के तहत मजिस्ट्रेट के न्यायिक आदेश से अपराध की आय की कुर्की (Attachment) के बीच विधिक अंतर पहचानना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG04-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Always collect from the bank branch: (1) NCRP acknowledgment number, (2) investigating police station & state, (3) exact disputed lien amount, and (4) copy of the police Sec. 106 BNSS / Sec. 102 CrPC requisition email before drafting the de-freezing plea.',
     practicalRecordPa:
@@ -607,6 +626,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'financial_bank_attachment',
     titleEn: 'Economic Offences & Newly Introduced Sec. 107 BNSS Property Attachment',
     titlePa: 'ਆਰਥਿਕ ਅਪਰਾਧ ਅਤੇ ਨਵੀਂ ਧਾਰਾ 107 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਸੰਪਤੀ ਕੁਰਕੀ',
+    titleHi: "आर्थिक अपराध (Economic Offences) और बी.एन.एस.एस. (BNSS) धारा 107 के अंतर्गत संपत्ति कुर्की, समपहरण एवं पीड़ित वितरण: पंजाब व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 107 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'No general CrPC 1973 equivalent (distinct from PMLA 2002 special attachment — VERIFICATION PENDING)',
     correspondenceCategory: 'newly_introduced',
@@ -617,6 +637,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'For the first time in general criminal procedure, Sec. 107 BNSS allows an Investigating Officer—strictly with prior approval of the Superintendent of Police or Commissioner of Police—to apply to the Magistrate for attachment of property derived directly or indirectly from criminal activity. The Magistrate must issue a 14-day show-cause notice before confirming attachment (unless ex parte interim attachment is justified to prevent disposal), and may later order rateable distribution to victims.',
     summaryPa:
       'ਆਮ ਫ਼ੌਜਦਾਰੀ ਪ੍ਰਕਿਰਿਆ ਵਿੱਚ ਪਹਿਲੀ ਵਾਰ ਧਾਰਾ 107 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਤਫ਼ਤੀਸ਼ੀ ਅਧਿਕਾਰੀ ਨੂੰ—ਸਿਰਫ਼ ਐਸ.ਪੀ. ਜਾਂ ਸੀ.ਪੀ. ਦੀ ਅਗਾਊਂ ਮਨਜ਼ੂਰੀ ਨਾਲ—ਅਪਰਾਧ ਤੋਂ ਬਣੀ ਸੰਪਤੀ ਕੁਰਕ ਕਰਨ ਲਈ ਮੈਜਿਸਟ੍ਰੇਟ ਕੋਲ ਅਰਜ਼ੀ ਦੇਣ ਦੀ ਸ਼ਕਤੀ ਦਿੰਦੀ ਹੈ. ਮੈਜਿਸਟ੍ਰੇਟ 14 ਦਿਨਾਂ ਦਾ ਕਾਰਨ-ਦੱਸੋ ਨੋਟਿਸ ਜਾਰੀ ਕਰਦਾ ਹੈ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਪੀੜਤਾਂ ਨੂੰ ਰਕਮ ਵੰਡਣ ਦਾ ਹੁਕਮ ਦੇ ਸਕਦਾ ਹੈ.',
+    summaryHi: "आर्थिक अपराध की प्रमुख बी.एन.एस. (BNS) धाराओं में सूक्ष्म भेद करना: आपराधिक न्यास भंग (BNS धारा 316), छल (BNS धारा 318(4)), कूट रचना (BNS धाराएँ 336, 338, 340) और नए संगठित आर्थिक अपराध प्रावधान (BNS धारा 111) के तत्वों व दंड सीमाओं का सही ऑडिट करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG05-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Always audit three jurisdictional prerequisites under Sec. 107 BNSS: (1) written SP/CP prior approval, (2) nexus showing the specific asset was derived from the alleged offence rather than pre-existing lawful income, and (3) statutory 14-day show-cause opportunity.',
     practicalRecordPa:
@@ -668,6 +690,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'punjab_special_statutes',
     titleEn: 'Punjab Travel Professionals Regulation, Mining & Food/Drug Inspector Files',
     titlePa: 'ਪੰਜਾਬ ਟਰੈਵਲ ਪ੍ਰੋਫੈਸ਼ਨਲਜ਼ ਐਕਟ, ਮਾਈਨਿੰਗ ਅਤੇ ਫੂਡ/ਡਰੱਗ ਇੰਸਪੈਕਟਰ ਫਾਈਲਾਂ',
+    titleHi: "पंजाब ट्रैवल प्रोफेशनल्स विनियमन, खनन (Mining), खाद्य सुरक्षा (Food Safety) और औषधि निरीक्षक (Drug Inspector) फाइलें: विशेष विनियामक अभियोजन, संज्ञान प्रतिबंध एवं नमूनाकरण की व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Punjab Travel Professionals’ Regulation Act, 2014 & Sectoral Regulatory Acts (VERIFICATION PENDING)',
     oldLawProvision: 'Emigration Act, 1983; Mines & Minerals (DR) Act, 1957; Drugs & Cosmetics Act, 1940; FSSA 2006 (VERIFICATION PENDING)',
     correspondenceCategory: 'partial_correspondence',
@@ -678,6 +701,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'Punjab district courts frequently encounter three specialized regulatory clusters: (1) immigration / travel-agent disputes under the Punjab Travel Professionals’ Regulation Act, 2014 (distinguishing state licence violations from central Emigration Act offences and bona fide visa refusals) [Title note: official Sangrur district (Government of Punjab) material states that the Punjab Prevention of Human Smuggling Act, 2012 (Punjab Act No. 2 of 2013) was renamed the Punjab Travel Professionals Regulation Act, 2014, and a 16 September 2014 notification renamed the 2013 Rules as the Travel Professionals’ Regulation Rules. A reference to a "2012 (Act 2 of 2013)" travel law therefore points to the earlier title and to the Act number of the predecessor Act. The renaming amendment of the Act itself was not retrieved: VERIFICATION PENDING — official primary source retrieval pending. Draft — Legal Verification Pending.], (2) illegal mining complaints under the MMDR Act (where cognizance restrictions on police reports vs authorized-officer complaints require careful audit), and (3) Food Safety / Drugs & Cosmetics inspector files turning on statutory sampling timelines and re-testing rights.',
     summaryPa:
       'ਪੰਜਾਬ ਦੀਆਂ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ ਵਿੱਚ ਤਿੰਨ ਵਿਸ਼ੇਸ਼ ਰੈਗੂਲੇਟਰੀ ਮਾਮਲੇ ਆਮ ਹਨ: (1) ਪੰਜਾਬ ਟਰੈਵਲ ਪ੍ਰੋਫੈਸ਼ਨਲਜ਼ ਰੈਗੂਲੇਸ਼ਨ ਐਕਟ, 2014 (ਸਟੇਟ ਲਾਇਸੰਸ ਅਤੇ ਕੇਂਦਰੀ ਇਮੀਗ੍ਰੇਸ਼ਨ ਐਕਟ ਵਿੱਚ ਫ਼ਰਕ), (2) [ਨਾਂ ਬਾਰੇ ਨੋਟ: ਸੰਗਰੂਰ ਜ਼ਿਲ੍ਹੇ (ਪੰਜਾਬ ਸਰਕਾਰ) ਦੀ ਅਧਿਕਾਰਤ ਸਮੱਗਰੀ ਦੱਸਦੀ ਹੈ ਕਿ ਪੰਜਾਬ ਪ੍ਰੀਵੈਨਸ਼ਨ ਆਫ਼ ਹਿਊਮਨ ਸਮਗਲਿੰਗ ਐਕਟ, 2012 (ਪੰਜਾਬ ਐਕਟ ਨੰ. 2 ਆਫ਼ 2013) ਦਾ ਨਾਂ ਬਦਲ ਕੇ ਪੰਜਾਬ ਟਰੈਵਲ ਪ੍ਰੋਫੈਸ਼ਨਲਜ਼ ਰੈਗੂਲੇਸ਼ਨ ਐਕਟ, 2014 ਰੱਖਿਆ ਗਿਆ. ਇਸ ਲਈ "2012 (ਐਕਟ 2 ਆਫ਼ 2013)" ਦਾ ਹਵਾਲਾ ਪਹਿਲਾਂ ਵਾਲੇ ਨਾਂ ਅਤੇ ਪਹਿਲੇ ਐਕਟ ਦੇ ਨੰਬਰ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ. ਨਾਂ ਬਦਲਣ ਵਾਲੀ ਸੋਧ ਦੀ ਅਧਿਕਾਰਤ ਕਾਪੀ ਨਹੀਂ ਮਿਲੀ: VERIFICATION PENDING — official primary source retrieval pending. ਖਰੜਾ — ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਬਾਕੀ.] ਗ਼ੈਰ-ਕਾਨੂੰਨੀ ਮਾਈਨਿੰਗ (ਅਧਿਕਾਰਤ ਅਧਿਕਾਰੀ ਦੀ ਸ਼ਿਕਾਇਤ ਬਨਾਮ ਪੁਲਿਸ ਰਿਪੋਰਟ), ਅਤੇ (3) ਫੂਡ ਸੇਫ਼ਟੀ/ਡਰੱਗ ਇੰਸਪੈਕਟਰ ਫਾਈਲਾਂ ਵਿੱਚ ਸੈਂਪਲਿੰਗ ਸਮਾਂ-ਸੀਮਾ ਅਤੇ ਰੀ-ਟੈਸਟਿੰਗ ਅਧਿਕਾਰ.',
+    summaryHi: "पुलिस FIR बनाम सांविधिक लिखित परिवाद (Statutory Complaint Bar) में सटीक भेद करना: यह पहचानना कि किन विनियामक अपराधों में पुलिस FIR दर्ज कर सकती है (जैसे पंजाब ट्रैवल प्रोफेशनल्स अधिनियम व सह-संबद्ध BNS अपराध) और किनमें केवल अधिकृत अधिकारी के लिखित परिवाद पर ही न्यायालय संज्ञान ले सकता है (जैसे MMDR अधिनियम धारा 22 और औषधि एवं प्रसाधन सामग्री अधिनियम धारा 32)।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG06-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'In every special regulatory file, check first whether the statute requires a written complaint by an authorized officer (rather than a routine police FIR/challan) before the Magistrate can take cognizance (VERIFICATION PENDING).',
     practicalRecordPa:
@@ -729,6 +754,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     track: 'jurisdiction_high_court',
     titleEn: 'Bail, Territorial Jurisdiction & P&H High Court Remedies (Sec. 528 BNSS)',
     titlePa: 'ਜ਼ਮਾਨਤ, ਖੇਤਰੀ ਅਧਿਕਾਰ-ਖੇਤਰ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਉਪਚਾਰ (ਧਾਰਾ 528 ਬੀ.ਐਨ.ਐਸ.ਐਸ.)',
+    titleHi: "जमानत (Bail), क्षेत्रीय अधिकारिता (Territorial Jurisdiction) और पंजाब एवं हरियाणा उच्च न्यायालय के उपाय (BNSS धारा 528, पुनरीक्षण एवं रिट): व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 482, Sec. 483 & Sec. 528 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'Sec. 438, Sec. 439 & Sec. 482 CrPC 1973',
     correspondenceCategory: 'equivalent',
@@ -739,6 +765,8 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
       'Cyber and economic-offence files frequently span multiple districts and states. Map territorial jurisdiction, check whether custodial interrogation is genuinely required when all evidence is documentary/electronic (bank ledgers and CDRs already with the police), and prepare structured petitions before the Sessions Court (Sangrur) or Punjab & Haryana High Court (Chandigarh) for anticipatory bail (Sec. 482 BNSS), regular bail (Sec. 483 BNSS), or quashing of civil disputes dressed as criminal offences (Sec. 528 BNSS).',
     summaryPa:
       'ਸਾਇਬਰ ਅਤੇ ਆਰਥਿਕ ਅਪਰਾਧਾਂ ਦੀਆਂ ਫਾਈਲਾਂ ਅਕਸਰ ਕਈ ਜ਼ਿਲ੍ਹਿਆਂ ਤੇ ਰਾਜਾਂ ਵਿੱਚ ਫੈਲੀਆਂ ਹੁੰਦੀਆਂ ਹਨ. ਖੇਤਰੀ ਅਧਿਕਾਰ-ਖੇਤਰ ਦੀ ਜਾਂਚ ਕਰੋ, ਵੇਖੋ ਕਿ ਜਿੱਥੇ ਸਾਰਾ ਸਬੂਤ ਦਸਤਾਵੇਜ਼ੀ/ਇਲੈਕਟ੍ਰਾਨਿਕ ਹੈ ਉੱਥੇ ਹਿਰਾਸਤੀ ਪੁੱਛਗਿੱਛ ਜ਼ਰੂਰੀ ਹੈ ਜਾਂ ਨਹੀਂ, ਅਤੇ ਸੰਗਰੂਰ ਸੈਸ਼ਨ ਕੋਰਟ ਜਾਂ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਵਿੱਚ ਧਾਰਾ 482, 483 ਜਾਂ 528 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਅਰਜ਼ੀ ਤਿਆਰ ਕਰੋ.',
+    summaryHi: "बी.एन.एस.एस. (BNSS) 2023 के जमानत ढांचे का सटीक चयन करना: जमानती अपराध (धारा 478), विचाराधीन कैदी की अधिकतम हिरासत (धारा 479), मजिस्ट्रेट गैर-जमानती जमानत (धारा 480), अग्रिम जमानत (धारा 482), सत्र/उच्च न्यायालय नियमित जमानत (धारा 483), तथा वैधानिक/डिफ़ॉल्ट जमानत (धारा 187(3)) के बीच अंतर करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH19-STG07-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'PENDING LOCAL VERIFICATION: Confirm current Punjab & Haryana High Court e-filing checklist, Sangrur Sessions anticipatory-bail roster, and transit-bail practice for out-of-state cyber FIRs before filing.',
     practicalRecordPa:
