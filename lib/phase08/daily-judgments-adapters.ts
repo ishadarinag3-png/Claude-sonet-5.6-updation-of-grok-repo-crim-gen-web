@@ -89,20 +89,43 @@ export interface AdapterExecutionLock {
   expiresAtMs: number;
 }
 
-export const APPROVED_OFFICIAL_DESTINATION_HOSTS: readonly string[] = [
+// Exact official hosts only. An arbitrary subdomain of an official domain
+// (attacker.sci.gov.in, other.dcourts.gov.in) is not an official source, and
+// a suffix match must never be used to claim one.
+export const APPROVED_OFFICIAL_DESTINATION_HOSTS: readonly string[] = Object.freeze([
   'sci.gov.in',
+  'www.sci.gov.in',
+  'api.sci.gov.in',
+  'main.sci.gov.in',
+  'digiscr.sci.gov.in',
   'highcourtchd.gov.in',
   'ecourts.gov.in',
+  'judgments.ecourts.gov.in',
+  'sangrur.dcourts.gov.in',
   'dcourts.gov.in',
   'indiacode.nic.in',
+  'www.indiacode.nic.in',
   'egazette.gov.in',
   'mha.gov.in',
+  'www.mha.gov.in',
   'punjab.gov.in',
+  'www.punjab.gov.in',
   'legislative.gov.in',
-];
+  'www.legislative.gov.in',
+]);
+
+const OFFICIAL_HOST_SET: ReadonlySet<string> = new Set(APPROVED_OFFICIAL_DESTINATION_HOSTS);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function boundedText(value: unknown, max: number): string | null {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max ? value : null;
+}
 
 export function isPrivateOrLoopbackHostname(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (typeof hostname !== 'string') return true;
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (!host) return true;
   if (
     host === 'localhost' ||
@@ -126,6 +149,12 @@ export function isPrivateOrLoopbackHostname(hostname: string): boolean {
     return true;
   }
 
+  // Encoded IPv4 forms (hex, octal, single-integer) are raw IP destinations.
+  if (/^0x[0-9a-f]+$/.test(host) || /^\d+$/.test(host) ||
+      /^[0-9]+(\.[0-9]+)+$/.test(host) || /^[0-9a-f]*:[0-9a-f:]*$/.test(host)) {
+    return true;
+  }
+
   // IPv6 loopback / link-local / ULA / IPv4-mapped
   if (
     host.includes(':') &&
@@ -143,10 +172,9 @@ export function isPrivateOrLoopbackHostname(hostname: string): boolean {
 }
 
 export function isHostAllowlisted(hostname: string): boolean {
-  const normalized = hostname.trim().toLowerCase();
-  return APPROVED_OFFICIAL_DESTINATION_HOSTS.some(
-    (allowed) => normalized === allowed || normalized.endsWith(`.${allowed}`)
-  );
+  if (typeof hostname !== 'string') return false;
+  const normalized = hostname.trim().toLowerCase().replace(/\.$/, '');
+  return OFFICIAL_HOST_SET.has(normalized);
 }
 
 export function verifyOfficialDestination(rawUrl: string): {
@@ -155,6 +183,9 @@ export function verifyOfficialDestination(rawUrl: string): {
   hostname?: string;
   reason?: string;
 } {
+  if (typeof rawUrl !== 'string') {
+    return { ok: false, reason: 'URL is required and must be 600 characters or fewer.' };
+  }
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > 600) {
     return { ok: false, reason: 'URL is required and must be 600 characters or fewer.' };
@@ -204,18 +235,34 @@ export function verifyOfficialDestination(rawUrl: string): {
 }
 
 export function canAutomateSourceAdapter(adapter: OfficialCourtAdapter): boolean {
-  return (
-    adapter.enabled === true &&
-    adapter.allowAutomation === true &&
-    adapter.mode !== 'link_manual' &&
-    adapter.circuitState !== 'open'
-  );
+  try {
+    if (!isRecord(adapter)) return false;
+    const enabled = adapter.enabled;
+    const allowAutomation = adapter.allowAutomation;
+    const mode = adapter.mode;
+    const circuitState = adapter.circuitState;
+    const baseUrl = adapter.baseUrl;
+    return (
+      enabled === true &&
+      allowAutomation === true &&
+      (mode === 'official_feed' || mode === 'manual_manifest') &&
+      (circuitState === 'closed' || circuitState === 'half_open') &&
+      typeof baseUrl === 'string' &&
+      verifyOfficialDestination(baseUrl).ok
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function computeIstLookbackWindow(
   referenceDate: Date = new Date(),
   lookbackDays = 2
 ): { fromDateIst: string; toDateIst: string; istTimestampLabel: string; midnightRolloverSafe: boolean } {
+  if (!(referenceDate instanceof Date) || !Number.isFinite(referenceDate.getTime()) ||
+      typeof lookbackDays !== 'number' || !Number.isFinite(lookbackDays)) {
+    throw new RangeError('Invalid lookback window input');
+  }
   const clampedDays = Math.max(1, Math.min(30, Math.floor(lookbackDays)));
   const istOffsetMs = 330 * 60 * 1000; // Asia/Kolkata UTC+05:30
   const istNow = new Date(referenceDate.getTime() + istOffsetMs);
@@ -235,8 +282,9 @@ export function computeIstLookbackWindow(
 }
 
 export function computeBackoffDelaySeconds(consecutiveFailures: number): number {
-  if (consecutiveFailures <= 0) return 0;
-  return Math.min(3600, 30 * 2 ** Math.max(0, consecutiveFailures - 1));
+  if (typeof consecutiveFailures !== 'number' || !Number.isFinite(consecutiveFailures) ||
+      consecutiveFailures <= 0) return 0;
+  return Math.min(3600, 30 * 2 ** Math.max(0, Math.floor(consecutiveFailures) - 1));
 }
 
 export function acquireAdapterLock(
@@ -246,18 +294,37 @@ export function acquireAdapterLock(
   nowMs: number = Date.now(),
   ttlMs = 300_000
 ): { acquired: boolean; reason?: string } {
-  const existing = locks.get(adapterId);
-  if (existing && existing.expiresAtMs > nowMs && existing.holderId !== holderId) {
-    return {
-      acquired: false,
-      reason: `Adapter "${adapterId}" is already locked by "${existing.holderId}" until ${new Date(existing.expiresAtMs).toISOString()}.`,
-    };
+  if (!(locks instanceof Map) || !boundedText(adapterId, 128) || !boundedText(holderId, 128) ||
+      typeof nowMs !== 'number' || !Number.isFinite(nowMs) || nowMs < 0 ||
+      typeof ttlMs !== 'number' || !Number.isFinite(ttlMs) || ttlMs <= 0) {
+    return { acquired: false, reason: 'Invalid adapter lock request.' };
+  }
+  const boundedTtlMs = Math.min(ttlMs, 3_600_000);
+  let existing: AdapterExecutionLock | undefined;
+  try {
+    existing = locks.get(adapterId);
+  } catch {
+    return { acquired: false, reason: 'Adapter lock store is unavailable.' };
+  }
+  if (existing !== undefined) {
+    // A malformed stored lock is never silently stolen.
+    if (!isRecord(existing) ||
+        typeof existing.expiresAtMs !== 'number' || !Number.isFinite(existing.expiresAtMs) ||
+        typeof existing.holderId !== 'string' || existing.holderId.trim().length === 0) {
+      return { acquired: false, reason: 'Existing adapter lock is malformed; refusing to overwrite it.' };
+    }
+    if (existing.expiresAtMs > nowMs && existing.holderId !== holderId) {
+      return {
+        acquired: false,
+        reason: 'Adapter is already locked by another holder.',
+      };
+    }
   }
   locks.set(adapterId, {
     adapterId,
     holderId,
     acquiredAtMs: nowMs,
-    expiresAtMs: nowMs + ttlMs,
+    expiresAtMs: nowMs + boundedTtlMs,
   });
   return { acquired: true };
 }
@@ -266,24 +333,57 @@ export function evaluateAdapterHealthAlert(adapter: OfficialCourtAdapter): {
   alertLevel: 'ok' | 'warning' | 'critical';
   message: string;
 } {
-  if (adapter.circuitState === 'open' || adapter.healthStatus === 'circuit_open' || adapter.consecutiveFailures >= adapter.maxRetries) {
+  let circuitState: unknown;
+  let healthStatus: unknown;
+  let consecutiveFailures: unknown;
+  let maxRetries: unknown;
+  let shortLabel: string;
+  let mode: unknown;
+  try {
+    if (!isRecord(adapter)) throw new Error('malformed');
+    circuitState = adapter.circuitState;
+    healthStatus = adapter.healthStatus;
+    consecutiveFailures = adapter.consecutiveFailures;
+    maxRetries = adapter.maxRetries;
+    shortLabel = boundedText(adapter.shortLabel, 120) ?? 'Court adapter';
+    mode = adapter.mode;
+  } catch {
+    return { alertLevel: 'critical', message: 'Court adapter status is malformed.' };
+  }
+  const failuresValid = typeof consecutiveFailures === 'number' &&
+    Number.isInteger(consecutiveFailures) && consecutiveFailures >= 0;
+  const retriesValid = typeof maxRetries === 'number' &&
+    Number.isInteger(maxRetries) && maxRetries >= 0;
+  const failures = failuresValid ? (consecutiveFailures as number) : 0;
+  const knownHealth = healthStatus === 'healthy' || healthStatus === 'degraded' ||
+    healthStatus === 'offline' || healthStatus === 'circuit_open';
+  const knownCircuit = circuitState === 'closed' || circuitState === 'half_open' ||
+    circuitState === 'open';
+  if (!knownHealth || !knownCircuit || !failuresValid || !retriesValid) {
     return {
       alertLevel: 'critical',
-      message: `${adapter.shortLabel}: Circuit breaker open after ${adapter.consecutiveFailures} consecutive failure(s). Next retry in ${computeBackoffDelaySeconds(adapter.consecutiveFailures)}s.`,
+      message: `${shortLabel}: Connector status is malformed and cannot be reported healthy.`,
     };
   }
-  if (adapter.healthStatus === 'degraded' || adapter.healthStatus === 'offline' || adapter.consecutiveFailures > 0) {
+  if (circuitState === 'open' || healthStatus === 'circuit_open' ||
+      (maxRetries as number) > 0 && failures >= (maxRetries as number)) {
+    return {
+      alertLevel: 'critical',
+      message: `${shortLabel}: Circuit breaker open after ${failures} consecutive failure(s). Next retry in ${computeBackoffDelaySeconds(failures)}s.`,
+    };
+  }
+  if (healthStatus === 'degraded' || healthStatus === 'offline' || failures > 0) {
     return {
       alertLevel: 'warning',
-      message: `${adapter.shortLabel}: Connector status "${adapter.healthStatus}" (${adapter.consecutiveFailures} failure(s)).`,
+      message: `${shortLabel}: Connector status "${healthStatus}" (${failures} failure(s)).`,
     };
   }
   return {
     alertLevel: 'ok',
     message:
-      adapter.mode === 'link_manual'
-        ? `${adapter.shortLabel}: Manual verification desk active (automation disabled by default).`
-        : `${adapter.shortLabel}: Connector healthy.`,
+      mode === 'link_manual'
+        ? `${shortLabel}: Manual verification desk active (automation disabled by default).`
+        : `${shortLabel}: Connector healthy.`,
   };
 }
 
@@ -300,6 +400,9 @@ const SHA256_K = new Uint32Array([
 ]);
 
 export function computeCanonicalSha256Hex(input: string): string {
+  if (typeof input !== 'string' || input.length > 1_000_000) {
+    throw new RangeError('Canonical hash input is malformed or oversized');
+  }
   const bytes = new TextEncoder().encode(input);
   const bitLen = bytes.length * 8;
   const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
@@ -361,6 +464,16 @@ export function computeCanonicalSha256Hex(input: string): string {
     .join('');
 }
 
+const DOCUMENT_CLASSES: ReadonlySet<string> = new Set([
+  'judgment', 'daily_order', 'circular', 'statutory_amendment', 'commencement_notification',
+]);
+
+function validCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+}
+
 export function buildCanonicalIdentityKey(input: {
   courtCode: string;
   documentClass: JudgmentDocumentClass;
@@ -368,12 +481,41 @@ export function buildCanonicalIdentityKey(input: {
   caseNumbers?: string[];
   decisionDate: string;
 }): string {
-  const norm = (s: string) => s.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
-  const primaryRef =
-    input.caseNumbers && input.caseNumbers.length > 0 && input.caseNumbers[0].trim()
-      ? norm(input.caseNumbers[0])
-      : norm(input.citation);
-  return `${norm(input.courtCode)}|${input.documentClass}|${primaryRef}|${input.decisionDate.trim()}`;
+  let courtCode: unknown;
+  let documentClass: unknown;
+  let citation: unknown;
+  let caseNumbers: unknown;
+  let decisionDate: unknown;
+  try {
+    if (!isRecord(input)) throw new Error('malformed');
+    courtCode = input.courtCode;
+    documentClass = input.documentClass;
+    citation = input.citation;
+    caseNumbers = input.caseNumbers;
+    decisionDate = input.decisionDate;
+  } catch {
+    throw new RangeError('Malformed canonical identity input');
+  }
+  if (!boundedText(courtCode, 64) || typeof documentClass !== 'string' ||
+      !DOCUMENT_CLASSES.has(documentClass) || !validCalendarDate(decisionDate) ||
+      (citation !== undefined && (typeof citation !== 'string' || citation.length > 512)) ||
+      (caseNumbers !== undefined &&
+        (!Array.isArray(caseNumbers) || caseNumbers.length > 20 ||
+         !caseNumbers.every((c) => typeof c === 'string' && c.length <= 256)))) {
+    throw new RangeError('Malformed canonical identity input');
+  }
+  const norm = (value: string) => value.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  const firstCaseNumber = Array.isArray(caseNumbers)
+    ? caseNumbers.find((c) => typeof c === 'string' && c.trim().length > 0)
+    : undefined;
+  const primaryRef = firstCaseNumber
+    ? norm(firstCaseNumber as string)
+    : norm(typeof citation === 'string' ? citation : '');
+  // A blank primary reference would collide unrelated decisions on one key.
+  if (!primaryRef || !norm(courtCode as string)) {
+    throw new RangeError('Canonical identity requires a citation or case number');
+  }
+  return `${norm(courtCode as string)}|${documentClass}|${primaryRef}|${decisionDate}`;
 }
 
 export function flagAffectedLessonsForReview(input: {
@@ -381,15 +523,35 @@ export function flagAffectedLessonsForReview(input: {
   caseTitle: string;
   headnote: string;
 }): string[] {
-  const haystack = `${input.caseTitle} ${input.headnote} ${input.statutes.join(' ')}`.toLowerCase();
+  let statutes: string[];
+  let caseTitle: string;
+  let headnote: string;
+  try {
+    if (!isRecord(input)) return [];
+    const rawStatutes = input.statutes;
+    const rawTitle = input.caseTitle;
+    const rawHeadnote = input.headnote;
+    if (!Array.isArray(rawStatutes) || rawStatutes.length > 20 ||
+        !rawStatutes.every((v) => typeof v === 'string' && v.length <= 300) ||
+        typeof rawTitle !== 'string' || rawTitle.length > 2000 ||
+        typeof rawHeadnote !== 'string' || rawHeadnote.length > 20000) {
+      return [];
+    }
+    statutes = [...rawStatutes];
+    caseTitle = rawTitle;
+    headnote = rawHeadnote;
+  } catch {
+    return [];
+  }
+  const haystack = `${caseTitle} ${headnote} ${statutes.join(' ')}`.toLowerCase();
+  const statuteTokens = statutes
+    .flatMap((statute) => statute.toLowerCase().split(/[^a-z0-9]+/))
+    .filter((tok) => tok.length >= 2 && !['sec', 'section', 'act', 'of', 'the', 'and'].includes(tok));
   const matchedSlugs: string[] = [];
 
   for (const course of ACADEMY_COURSES) {
     for (const lesson of course.lessons) {
       const lessonCorpus = `${lesson.title} ${lesson.governingStatute} ${lesson.summary}`.toLowerCase();
-      const statuteTokens = input.statutes
-        .flatMap((s) => s.toLowerCase().split(/[^a-z0-9]+/))
-        .filter((tok) => tok.length >= 2 && !['sec', 'section', 'act', 'of', 'the', 'and'].includes(tok));
 
       const hits = statuteTokens.filter((tok) => lessonCorpus.includes(tok));
       const keywordBoost =
@@ -437,34 +599,119 @@ export interface RawIntakeEntryInput {
 export function academyDay(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 }
+// Exact hosts each adapter may claim as its official source. A URL on some
+// other official host (e.g. eGazette under the SCI adapter) must not be
+// relabelled as that court's judgment source.
+const ADAPTER_OFFICIAL_HOSTS: Readonly<Record<string, ReadonlySet<string>>> = {
+  'sci-daily-judgments': new Set(['sci.gov.in', 'www.sci.gov.in', 'api.sci.gov.in', 'main.sci.gov.in', 'digiscr.sci.gov.in']),
+  'phhc-orders-judgments': new Set(['highcourtchd.gov.in']),
+  'ecourts-sangrur-sunam': new Set(['sangrur.dcourts.gov.in', 'ecourts.gov.in', 'judgments.ecourts.gov.in', 'dcourts.gov.in']),
+  'indiacode-central-acts': new Set(['indiacode.nic.in', 'www.indiacode.nic.in']),
+  'egazette-india-notifications': new Set(['egazette.gov.in']),
+  'mha-bns-bnss-circulars': new Set(['mha.gov.in', 'www.mha.gov.in']),
+};
+
 export function normalizeIntakeEntrySync(
   raw: RawIntakeEntryInput
 ): { ok: true; item: NormalizedIntakePayload } | { ok: false; error: string } {
-  const adapter = OFFICIAL_COURT_ADAPTERS.find((a) => a.adapterId === raw.adapterId);
+  // Snapshot every declared field exactly once; flipping getters must not
+  // make the content hash, sample flag and stored item disagree.
+  let f: Record<string, unknown>;
+  try {
+    if (!isRecord(raw)) return { ok: false, error: 'Intake entry is malformed.' };
+    f = {
+      adapterId: raw.adapterId, documentClass: raw.documentClass, caseTitle: raw.caseTitle,
+      citation: raw.citation, caseNumbers: raw.caseNumbers, orderSeries: raw.orderSeries,
+      bench: raw.bench, decisionDate: raw.decisionDate,
+      sourcePostingDate: raw.sourcePostingDate, academyPublicationDate: raw.academyPublicationDate,
+      gazettePublicationDate: raw.gazettePublicationDate, commencementDate: raw.commencementDate,
+      effectiveDate: raw.effectiveDate, statutes: raw.statutes, headnote: raw.headnote,
+      headnotePa: raw.headnotePa, headnoteHi: raw.headnoteHi, fullSummary: raw.fullSummary,
+      officialSourceUrl: raw.officialSourceUrl, pdfUrl: raw.pdfUrl,
+      isSample: raw.isSample, revisionNumber: raw.revisionNumber,
+    };
+  } catch {
+    return { ok: false, error: 'Intake entry is malformed.' };
+  }
+
+  const adapter = typeof f.adapterId === 'string'
+    ? OFFICIAL_COURT_ADAPTERS.find((a) => a.adapterId === f.adapterId)
+    : undefined;
   if (!adapter) {
-    return { ok: false, error: `Unknown adapter ID "${raw.adapterId}".` };
+    return { ok: false, error: 'Unknown adapter ID.' };
+  }
+  if (typeof f.documentClass !== 'string' || !DOCUMENT_CLASSES.has(f.documentClass) ||
+      !adapter.documentClasses.includes(f.documentClass as JudgmentDocumentClass)) {
+    return { ok: false, error: 'Document class is not valid for this adapter.' };
+  }
+  const documentClass = f.documentClass as JudgmentDocumentClass;
+
+  const adapterHosts = ADAPTER_OFFICIAL_HOSTS[adapter.adapterId];
+  const destCheck = verifyOfficialDestination(f.officialSourceUrl as string);
+  if (!destCheck.ok || !destCheck.normalizedUrl || !destCheck.hostname ||
+      !adapterHosts?.has(destCheck.hostname)) {
+    return { ok: false, error: 'Official source URL host does not match this adapter.' };
   }
 
-  const destCheck = verifyOfficialDestination(raw.officialSourceUrl);
-  if (!destCheck.ok || !destCheck.normalizedUrl) {
-    return { ok: false, error: destCheck.reason || 'Invalid officialSourceUrl.' };
-  }
-
-  if (raw.pdfUrl?.trim()) {
-    const pdfCheck = verifyOfficialDestination(raw.pdfUrl);
-    if (!pdfCheck.ok) {
-      return { ok: false, error: `PDF URL rejected: ${pdfCheck.reason}` };
+  let pdfUrl: string | undefined;
+  if (f.pdfUrl !== undefined && f.pdfUrl !== null && f.pdfUrl !== '') {
+    if (typeof f.pdfUrl !== 'string') return { ok: false, error: 'PDF URL is malformed.' };
+    if (f.pdfUrl.trim()) {
+      const pdfCheck = verifyOfficialDestination(f.pdfUrl);
+      if (!pdfCheck.ok || !pdfCheck.normalizedUrl || !pdfCheck.hostname ||
+          !adapterHosts.has(pdfCheck.hostname)) {
+        return { ok: false, error: 'PDF URL host does not match this adapter.' };
+      }
+      pdfUrl = pdfCheck.normalizedUrl;
     }
   }
 
-  const caseTitle = raw.caseTitle.trim().slice(0, 240);
-  const citation = raw.citation.trim().slice(0, 160);
-  const bench = raw.bench.trim().slice(0, 200);
-  const decisionDate = raw.decisionDate.trim().slice(0, 32);
-  const headnote = raw.headnote.trim().slice(0, 4000);
-  const fullSummary = raw.fullSummary.trim().slice(0, 16000);
-  const statutes = raw.statutes.map((s) => s.trim()).filter(Boolean).slice(0, 10);
-  const caseNumbers = (raw.caseNumbers || []).map((c) => c.trim()).filter(Boolean).slice(0, 10);
+  const requiredText = (value: unknown, maxInput: number): string | null =>
+    typeof value === 'string' && value.length <= maxInput ? value.trim() : null;
+  const optionalText = (value: unknown, maxInput: number): string | undefined | null => {
+    if (value === undefined || value === null) return undefined;
+    return typeof value === 'string' && value.length <= maxInput ? value.trim() : null;
+  };
+  const caseTitleRaw = requiredText(f.caseTitle, 10000);
+  const citationRaw = requiredText(f.citation, 10000);
+  const benchRaw = requiredText(f.bench, 10000);
+  const decisionDateRaw = requiredText(f.decisionDate, 64);
+  const headnoteRaw = requiredText(f.headnote, 50000);
+  const fullSummaryRaw = requiredText(f.fullSummary, 100000);
+  const orderSeriesRaw = optionalText(f.orderSeries, 1000);
+  const headnotePaRaw = optionalText(f.headnotePa, 50000);
+  const headnoteHiRaw = optionalText(f.headnoteHi, 50000);
+  if (caseTitleRaw === null || citationRaw === null || benchRaw === null ||
+      decisionDateRaw === null || headnoteRaw === null || fullSummaryRaw === null ||
+      orderSeriesRaw === null || headnotePaRaw === null || headnoteHiRaw === null) {
+    return { ok: false, error: 'Intake text fields are malformed or oversized.' };
+  }
+  const caseTitle = caseTitleRaw.slice(0, 240);
+  const citation = citationRaw.slice(0, 160);
+  const bench = benchRaw.slice(0, 200);
+  const decisionDate = decisionDateRaw;
+  const headnote = headnoteRaw.slice(0, 4000);
+  const fullSummary = fullSummaryRaw.slice(0, 16000);
+  const orderSeries = orderSeriesRaw ? orderSeriesRaw.slice(0, 80) : undefined;
+  const headnotePa = headnotePaRaw ? headnotePaRaw.slice(0, 4000) : undefined;
+  const headnoteHi = headnoteHiRaw ? headnoteHiRaw.slice(0, 4000) : undefined;
+
+  const stringList = (value: unknown, maxEntry: number): string[] | null => {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value) || value.length > 50) return null;
+    const out: string[] = [];
+    for (const entry of value) {
+      if (typeof entry !== 'string' || entry.length > maxEntry) return null;
+      const trimmed = entry.trim();
+      if (trimmed && !out.includes(trimmed)) out.push(trimmed);
+    }
+    return out.slice(0, 10);
+  };
+  const statutes = stringList(f.statutes, 300);
+  const caseNumbers = stringList(f.caseNumbers, 160);
+  if (statutes === null || caseNumbers === null) {
+    return { ok: false, error: 'Statutes and case numbers must be bounded text lists.' };
+  }
 
   if (caseTitle.length < 3 || citation.length < 3 || bench.length < 2 || decisionDate.length < 4) {
     return {
@@ -479,14 +726,39 @@ export function normalizeIntakeEntrySync(
     };
   }
 
-  for(const date of [decisionDate,raw.sourcePostingDate,raw.academyPublicationDate,raw.gazettePublicationDate,raw.commencementDate,raw.effectiveDate]){
-    if(date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date))
-      return {ok:false,error:'Enter a valid calendar date (YYYY-MM-DD).'};
+  const optionalDate = (value: unknown): string | undefined | null => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return validCalendarDate(trimmed) ? trimmed : null;
+  };
+  const sourcePostingDate = optionalDate(f.sourcePostingDate);
+  const academyPublicationDate = optionalDate(f.academyPublicationDate);
+  const gazettePublicationDate = optionalDate(f.gazettePublicationDate);
+  const commencementDate = optionalDate(f.commencementDate);
+  const effectiveDate = optionalDate(f.effectiveDate);
+  if (!validCalendarDate(decisionDate) || sourcePostingDate === null ||
+      academyPublicationDate === null || gazettePublicationDate === null ||
+      commencementDate === null || effectiveDate === null) {
+    return { ok: false, error: 'Enter a valid calendar date (YYYY-MM-DD).' };
   }
+  // A source cannot post a decision before the decision exists.
+  if (sourcePostingDate !== undefined && sourcePostingDate < decisionDate) {
+    return { ok: false, error: 'Source posting date cannot precede the decision date.' };
+  }
+
+  if (f.revisionNumber !== undefined &&
+      (typeof f.revisionNumber !== 'number' || !Number.isInteger(f.revisionNumber) ||
+       f.revisionNumber < 1 || f.revisionNumber > 1000000)) {
+    return { ok: false, error: 'Revision number must be a positive integer.' };
+  }
+  const revisionNumber = f.revisionNumber ?? 1;
+  const isSample = Boolean(f.isSample);
+
   const canonicalPayload = JSON.stringify({
-    editorial:[caseTitle,citation,bench,fullSummary,headnote,statutes,raw.pdfUrl,raw.headnotePa,raw.headnoteHi,raw.orderSeries,raw.sourcePostingDate,raw.gazettePublicationDate,raw.commencementDate,raw.effectiveDate,Boolean(raw.isSample)],
+    editorial: [caseTitle, citation, bench, fullSummary, headnote, statutes, pdfUrl, headnotePa, headnoteHi, orderSeries, sourcePostingDate, gazettePublicationDate, commencementDate, effectiveDate, isSample],
     courtCode: adapter.courtCode,
-    documentClass: raw.documentClass,
+    documentClass,
     caseTitle: caseTitle.toLowerCase(),
     citation: citation.toLowerCase(),
     caseNumbers: caseNumbers.map((c) => c.toUpperCase()),
@@ -499,16 +771,15 @@ export function normalizeIntakeEntrySync(
   const contentHash = computeCanonicalSha256Hex(canonicalPayload);
   const baseKey = buildCanonicalIdentityKey({
     courtCode: adapter.courtCode,
-    documentClass: raw.documentClass,
+    documentClass,
     citation,
     caseNumbers,
     decisionDate,
   });
 
-  const canonicalKey = raw.orderSeries?.trim() ? baseKey+"|"+computeCanonicalSha256Hex(raw.orderSeries.trim()).slice(0,16) : baseKey;
-  const revisionNumber = Math.max(1, raw.revisionNumber ?? 1);
+  const canonicalKey = orderSeries ? baseKey + '|' + computeCanonicalSha256Hex(orderSeries).slice(0, 16) : baseKey;
 
-  const slug = 'decision-'+computeCanonicalSha256Hex(JSON.stringify([canonicalKey,raw.orderSeries?.trim() || '']));
+  const slug = 'decision-' + computeCanonicalSha256Hex(JSON.stringify([canonicalKey, orderSeries || '']));
   const intakeId = sanitizeFirestoreId(`intake-${slug.slice(0, 48)}-${contentHash.slice(0, 10)}`, 'intake');
   const affectedLessonSlugs = flagAffectedLessonsForReview({
     statutes,
@@ -524,30 +795,30 @@ export function normalizeIntakeEntrySync(
       tabKey: adapter.tabKey,
       courtCode: adapter.courtCode,
       courtName: adapter.courtName,
-      documentClass: raw.documentClass,
+      documentClass,
       slug,
       caseTitle,
       citation,
       caseNumbers,
-      orderSeries: raw.orderSeries?.trim() ? raw.orderSeries.trim().slice(0, 80) : undefined,
+      orderSeries,
       bench,
       decisionDate,
-      sourcePostingDate: raw.sourcePostingDate?.trim() || undefined,
-      academyPublicationDate: raw.academyPublicationDate?.trim() || undefined,
-      gazettePublicationDate: raw.gazettePublicationDate?.trim() || undefined,
-      commencementDate: raw.commencementDate?.trim() || undefined,
-      effectiveDate: raw.effectiveDate?.trim() || undefined,
+      sourcePostingDate,
+      academyPublicationDate,
+      gazettePublicationDate,
+      commencementDate,
+      effectiveDate,
       statutes,
       headnote,
-      headnotePa: raw.headnotePa?.trim() ? raw.headnotePa.trim().slice(0, 4000) : undefined,
-      headnoteHi: raw.headnoteHi?.trim() ? raw.headnoteHi.trim().slice(0, 4000) : undefined,
+      headnotePa,
+      headnoteHi,
       fullSummary,
       officialSourceUrl: destCheck.normalizedUrl,
-      pdfUrl: raw.pdfUrl?.trim() || undefined,
+      pdfUrl,
       contentHash,
       canonicalKey,
       revisionNumber,
-      isSample: Boolean(raw.isSample),
+      isSample,
       affectedLessonSlugs,
       intakeStatus: 'staged_pending_review',
     },
@@ -561,7 +832,41 @@ export function deduplicateOrQueueIntakeRevision(
   decision: 'new' | 'duplicate_skipped' | 'revision_queued';
   stagedItem: NormalizedIntakePayload;
 } {
-  const exactHashMatch = existingItems.find((e) => e.contentHash === incoming.contentHash);
+  const snapshotIdentity = (value: unknown) => {
+    try {
+      if (!isRecord(value)) return null;
+      const contentHash = value.contentHash;
+      const canonicalKey = value.canonicalKey;
+      const revisionNumber = value.revisionNumber;
+      const intakeId = value.intakeId;
+      const slug = value.slug;
+      if (!boundedText(contentHash, 256) || !boundedText(canonicalKey, 1024) ||
+          !boundedText(intakeId, 256) || !boundedText(slug, 512) ||
+          typeof revisionNumber !== 'number' || !Number.isInteger(revisionNumber) ||
+          revisionNumber < 1 || revisionNumber > 1000000) {
+        return null;
+      }
+      return {
+        contentHash: contentHash as string, canonicalKey: canonicalKey as string,
+        revisionNumber: revisionNumber as number, intakeId: intakeId as string,
+        slug: slug as string,
+      };
+    } catch {
+      return null;
+    }
+  };
+  if (!Array.isArray(existingItems) || existingItems.length > 10000) {
+    throw new RangeError('Malformed intake revision input');
+  }
+  const incomingIdentity = snapshotIdentity(incoming);
+  if (!incomingIdentity) throw new RangeError('Malformed intake revision input');
+  const existingIdentities = existingItems.map((item) => {
+    const identity = snapshotIdentity(item);
+    if (!identity) throw new RangeError('Malformed intake revision input');
+    return identity;
+  });
+
+  const exactHashMatch = existingIdentities.find((e) => e.contentHash === incomingIdentity.contentHash);
   if (exactHashMatch) {
     return {
       decision: 'duplicate_skipped',
@@ -573,17 +878,16 @@ export function deduplicateOrQueueIntakeRevision(
     };
   }
 
-  const sameIdentity = existingItems
-    .filter((e) => e.canonicalKey === incoming.canonicalKey)
+  const sameIdentity = existingIdentities
+    .filter((e) => e.canonicalKey === incomingIdentity.canonicalKey)
     .sort((a, b) => b.revisionNumber - a.revisionNumber)[0];
 
   if (sameIdentity) {
-    const nextRevision = sameIdentity.revisionNumber + 1;
     return {
       decision: 'revision_queued',
       stagedItem: {
         ...incoming,
-        revisionNumber: nextRevision,
+        revisionNumber: sameIdentity.revisionNumber + 1,
         slug: sameIdentity.slug,
         intakeStatus: 'revision_queued',
         supersededIntakeId: sameIdentity.intakeId,
@@ -600,7 +904,16 @@ export function deduplicateOrQueueIntakeRevision(
   };
 }
 
-export const SYNTHETIC_PHASE08_FIXTURES: readonly RawIntakeEntryInput[] = [
+/** Synthetic fixtures are immutable shared constants. */
+function deepFreezeFixtures<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value as Record<string, unknown>)) deepFreezeFixtures(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const SYNTHETIC_PHASE08_FIXTURES: readonly RawIntakeEntryInput[] = deepFreezeFixtures([
   {
     adapterId: 'sci-daily-judgments',
     documentClass: 'judgment',
@@ -659,7 +972,7 @@ export const SYNTHETIC_PHASE08_FIXTURES: readonly RawIntakeEntryInput[] = [
     officialSourceUrl: 'https://egazette.gov.in/',
     isSample: true,
   },
-];
+]);
 
 export function runIntakeDryRun(adapterId: string): {
   ok: boolean;
@@ -669,15 +982,17 @@ export function runIntakeDryRun(adapterId: string): {
   stagedFixtures: NormalizedIntakePayload[];
   reason?: string;
 } {
-  const adapter = OFFICIAL_COURT_ADAPTERS.find((a) => a.adapterId === adapterId);
+  const adapter = typeof adapterId === 'string'
+    ? OFFICIAL_COURT_ADAPTERS.find((a) => a.adapterId === adapterId)
+    : undefined;
   if (!adapter) {
     return {
       ok: false,
-      adapterId,
+      adapterId: typeof adapterId === 'string' ? adapterId.slice(0, 128) : '',
       lookbackWindow: computeIstLookbackWindow(),
       automationAllowed: false,
       stagedFixtures: [],
-      reason: `Adapter "${adapterId}" does not exist.`,
+      reason: 'Adapter does not exist.',
     };
   }
 
@@ -685,7 +1000,7 @@ export function runIntakeDryRun(adapterId: string): {
   if (!dest.ok) {
     return {
       ok: false,
-      adapterId,
+      adapterId: adapter.adapterId,
       lookbackWindow: computeIstLookbackWindow(),
       automationAllowed: false,
       stagedFixtures: [],
@@ -727,24 +1042,57 @@ export function evaluateReaderAlertEligibility(
   subscription: ReaderAlertSubscription | null,
   item: Pick<NormalizedIntakePayload, 'tabKey' | 'documentClass' | 'caseTitle' | 'headnote' | 'statutes'>
 ): { eligible: boolean; matchedReasons: string[] } {
-  if (!subscription || subscription.optedIn !== true) {
+  let optedIn: unknown;
+  let courtTabs: unknown;
+  let topics: unknown;
+  let includeStatutes: unknown;
+  let tabKey: unknown;
+  let documentClass: unknown;
+  let corpus: string;
+  try {
+    if (!isRecord(subscription) || !isRecord(item)) return { eligible: false, matchedReasons: [] };
+    optedIn = subscription.optedIn;
+    courtTabs = subscription.courtTabs;
+    topics = subscription.topics;
+    includeStatutes = subscription.includeStatutes;
+    tabKey = item.tabKey;
+    documentClass = item.documentClass;
+    const caseTitle = item.caseTitle;
+    const headnote = item.headnote;
+    const statutes = item.statutes;
+    if (typeof caseTitle !== 'string' || caseTitle.length > 2000 ||
+        typeof headnote !== 'string' || headnote.length > 20000 ||
+        !Array.isArray(statutes) || statutes.length > 20 ||
+        !statutes.every((v) => typeof v === 'string' && v.length <= 300)) {
+      return { eligible: false, matchedReasons: [] };
+    }
+    corpus = `${caseTitle} ${headnote} ${statutes.join(' ')}`.toLowerCase();
+  } catch {
+    return { eligible: false, matchedReasons: [] };
+  }
+  if (optedIn !== true) {
     return { eligible: false, matchedReasons: [] };
   }
 
   const reasons: string[] = [];
-  if (subscription.courtTabs.includes(item.tabKey)) {
-    reasons.push(`Subscribed court desk: ${item.tabKey}`);
+  const validTabs = Array.isArray(courtTabs) && courtTabs.length <= 20
+    ? courtTabs.filter((t) => t === 'sci' || t === 'phhc' || t === 'sangrur' || t === 'statutes')
+    : [];
+  if (typeof tabKey === 'string' && validTabs.includes(tabKey as never)) {
+    reasons.push(`Subscribed court desk: ${tabKey}`);
   }
 
   if (
-    subscription.includeStatutes &&
-    (item.documentClass === 'statutory_amendment' || item.documentClass === 'commencement_notification')
+    includeStatutes === true &&
+    (documentClass === 'statutory_amendment' || documentClass === 'commencement_notification')
   ) {
     reasons.push('Subscribed statutory/commencement updates');
   }
 
-  const corpus = `${item.caseTitle} ${item.headnote} ${item.statutes.join(' ')}`.toLowerCase();
-  for (const topic of subscription.topics) {
+  const validTopics = Array.isArray(topics) && topics.length <= 50
+    ? topics.filter((t): t is string => typeof t === 'string' && t.length <= 128)
+    : [];
+  for (const topic of validTopics) {
     if (topic === 'bail-anticipatory' && (corpus.includes('bail') || corpus.includes('480') || corpus.includes('482') || corpus.includes('483'))) {
       reasons.push('Topic: Bail & Anticipatory Bail');
     } else if (topic === 'ndps-52a' && (corpus.includes('ndps') || corpus.includes('52a'))) {
@@ -768,10 +1116,29 @@ export function evaluateReaderAlertEligibility(
 
 export function compactOptionalFields<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v === undefined || v === null) continue;
-    if (typeof v === 'string' && v.trim() === '') continue;
-    out[k] = v;
+  if (!isRecord(obj)) return out;
+  let keys: string[];
+  try {
+    keys = Object.keys(obj);
+  } catch {
+    return out;
+  }
+  if (keys.length > 1000) return out;
+  for (const key of keys) {
+    if (key.length > 256) continue;
+    let value: unknown;
+    try {
+      value = obj[key];
+    } catch {
+      continue;
+    }
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    // Define rather than assign so __proto__/constructor keys become plain
+    // own properties and can never mutate the result's prototype.
+    Object.defineProperty(out, key, {
+      value, enumerable: true, writable: true, configurable: true,
+    });
   }
   return out;
 }
@@ -781,34 +1148,106 @@ export function intakeItemToJudgmentPayload(
   authorUid: string,
   options: { publishImmediately?: boolean; academyPublicationDate?: string } = {}
 ): Record<string, unknown> {
-  const publishDate = options.academyPublicationDate || academyDay();
+  let f: Record<string, unknown>;
+  let publishImmediately: unknown;
+  let academyPublicationDate: unknown;
+  try {
+    if (!isRecord(item) || !isRecord(options)) throw new Error('malformed');
+    f = {
+      slug: item.slug, caseTitle: item.caseTitle, citation: item.citation,
+      courtName: item.courtName, bench: item.bench, decisionDate: item.decisionDate,
+      statutes: item.statutes, headnote: item.headnote, headnotePa: item.headnotePa,
+      headnoteHi: item.headnoteHi, fullSummary: item.fullSummary, pdfUrl: item.pdfUrl,
+      officialSourceUrl: item.officialSourceUrl, documentClass: item.documentClass,
+      caseNumbers: item.caseNumbers, orderSeries: item.orderSeries,
+      sourcePostingDate: item.sourcePostingDate,
+      gazettePublicationDate: item.gazettePublicationDate,
+      commencementDate: item.commencementDate, effectiveDate: item.effectiveDate,
+      contentHash: item.contentHash, revisionNumber: item.revisionNumber,
+      affectedLessonSlugs: item.affectedLessonSlugs, isSample: item.isSample,
+    };
+    publishImmediately = options.publishImmediately;
+    academyPublicationDate = options.academyPublicationDate;
+  } catch {
+    throw new RangeError('Malformed intake item');
+  }
+  if (!boundedText(authorUid, 256)) {
+    throw new RangeError('Author identity is required');
+  }
+  const publishDate = academyPublicationDate === undefined || academyPublicationDate === ''
+    ? academyDay()
+    : academyPublicationDate;
+  if (!validCalendarDate(publishDate)) {
+    throw new RangeError('Academy publication date must be a valid calendar date');
+  }
+  const text = (value: unknown, max: number): string | undefined =>
+    typeof value === 'string' && value.length <= 100000 ? value.slice(0, max) : undefined;
+  const required = (value: unknown, max: number): string => {
+    const result = text(value, max);
+    if (result === undefined || result.trim().length === 0) {
+      throw new RangeError('Malformed intake item');
+    }
+    return result;
+  };
+  const stringList = (value: unknown): string[] => {
+    if (!Array.isArray(value) || value.length > 50 ||
+        !value.every((v) => typeof v === 'string' && v.length <= 1000)) {
+      throw new RangeError('Malformed intake item');
+    }
+    return [...value].slice(0, 10);
+  };
+  const optionalDate = (value: unknown): string | undefined => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (!validCalendarDate(value)) throw new RangeError('Malformed intake item date');
+    return value as string;
+  };
+  const officialCheck = verifyOfficialDestination(f.officialSourceUrl as string);
+  if (!officialCheck.ok || !officialCheck.normalizedUrl) {
+    throw new RangeError('Official source URL is not an approved official destination');
+  }
+  let pdfUrl: string | undefined;
+  if (f.pdfUrl !== undefined && f.pdfUrl !== null && f.pdfUrl !== '') {
+    const pdfCheck = verifyOfficialDestination(f.pdfUrl as string);
+    if (!pdfCheck.ok || !pdfCheck.normalizedUrl) {
+      throw new RangeError('PDF URL is not an approved official destination');
+    }
+    pdfUrl = pdfCheck.normalizedUrl;
+  }
+  if (typeof f.documentClass !== 'string' || !DOCUMENT_CLASSES.has(f.documentClass) ||
+      !boundedText(f.contentHash, 256) ||
+      typeof f.revisionNumber !== 'number' || !Number.isInteger(f.revisionNumber) ||
+      f.revisionNumber < 1 || f.revisionNumber > 1000000 ||
+      !validCalendarDate(f.decisionDate)) {
+    throw new RangeError('Malformed intake item');
+  }
   const raw: Record<string, unknown> = {
-    slug: item.slug.slice(0, 140),
-    caseTitle: item.caseTitle.slice(0, 240),
-    citation: item.citation.slice(0, 160),
-    courtName: item.courtName.slice(0, 160),
-    bench: item.bench.slice(0, 200),
-    decisionDate: item.decisionDate.slice(0, 32),
-    statutes: item.statutes.slice(0, 10),
-    headnote: item.headnote.slice(0, 4000),
-    headnotePa: item.headnotePa?.slice(0, 4000),
-    headnoteHi: item.headnoteHi?.slice(0, 4000),
-    fullSummary: item.fullSummary.slice(0, 16000),
-    pdfUrl: item.pdfUrl?.slice(0, 600),
-    officialSourceUrl: item.officialSourceUrl.slice(0, 600),
-    documentClass: item.documentClass,
-    caseNumbers: item.caseNumbers.slice(0, 10),
-    orderSeries: item.orderSeries?.slice(0, 80),
-    sourcePostingDate: item.sourcePostingDate?.slice(0, 32),
-    academyPublicationDate: publishDate,
-    gazettePublicationDate: item.gazettePublicationDate?.slice(0, 32),
-    commencementDate: item.commencementDate?.slice(0, 32),
-    effectiveDate: item.effectiveDate?.slice(0, 32),
-    contentHash: item.contentHash,
-    revisionNumber: item.revisionNumber,
-    affectedLessonSlugs: item.affectedLessonSlugs.slice(0, 10),
-    status: options.publishImmediately ? 'published' : 'draft',
-    isSample: item.isSample,
+    slug: required(f.slug, 140),
+    caseTitle: required(f.caseTitle, 240),
+    citation: required(f.citation, 160),
+    courtName: required(f.courtName, 160),
+    bench: required(f.bench, 200),
+    decisionDate: f.decisionDate as string,
+    statutes: stringList(f.statutes),
+    headnote: required(f.headnote, 4000),
+    headnotePa: text(f.headnotePa, 4000),
+    headnoteHi: text(f.headnoteHi, 4000),
+    fullSummary: required(f.fullSummary, 16000),
+    pdfUrl,
+    officialSourceUrl: officialCheck.normalizedUrl,
+    documentClass: f.documentClass,
+    caseNumbers: stringList(f.caseNumbers),
+    orderSeries: text(f.orderSeries, 80),
+    sourcePostingDate: optionalDate(f.sourcePostingDate),
+    academyPublicationDate: publishDate as string,
+    gazettePublicationDate: optionalDate(f.gazettePublicationDate),
+    commencementDate: optionalDate(f.commencementDate),
+    effectiveDate: optionalDate(f.effectiveDate),
+    contentHash: f.contentHash as string,
+    revisionNumber: f.revisionNumber as number,
+    affectedLessonSlugs: stringList(f.affectedLessonSlugs),
+    // Only an exact boolean true may publish; truthy declarations stay draft.
+    status: publishImmediately === true ? 'published' : 'draft',
+    isSample: Boolean(f.isSample),
     authorUid,
   };
   return compactOptionalFields(raw);
