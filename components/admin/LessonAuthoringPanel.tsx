@@ -382,10 +382,10 @@ export function LessonAuthoringPanel({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-parent-curriculum-module" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Parent Curriculum Module *
             </label>
-            <select
+            <select id="lesson-authoring-parent-curriculum-module"
               suppressHydrationWarning
               disabled={Boolean(editingLessonId)}
               value={selectedCourseId}
@@ -404,10 +404,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-lesson-title-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Lesson Title (English) *
             </label>
-            <input
+            <input id="lesson-authoring-lesson-title-english"
               type="text"
               required
               maxLength={220}
@@ -419,10 +419,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-punjabi-gurmukhi-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Punjabi Gurmukhi Title (ਪੰਜਾਬੀ)
             </label>
-            <input
+            <input id="lesson-authoring-punjabi-gurmukhi-title"
               type="text"
               maxLength={240}
               value={titlePa}
@@ -432,10 +432,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-hindi-devanagari-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Hindi Devanagari Title (हिन्दी)
             </label>
-            <input
+            <input id="lesson-authoring-hindi-devanagari-title"
               type="text"
               maxLength={240}
               value={titleHi}
@@ -445,10 +445,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-concise-operational-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Concise Operational Summary *
             </label>
-            <textarea
+            <textarea id="lesson-authoring-concise-operational-summary"
               rows={2}
               required
               maxLength={2000}
@@ -459,10 +459,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-full-practical-lesson-content-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Full Practical Lesson Content (English) *
             </label>
-            <textarea
+            <textarea id="lesson-authoring-full-practical-lesson-content-english"
               rows={4}
               required
               maxLength={20000}
@@ -474,10 +474,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-punjabi-gurmukhi-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Punjabi Gurmukhi Content (Optional)
             </label>
-            <textarea
+            <textarea id="lesson-authoring-punjabi-gurmukhi-content-optional"
               rows={3}
               maxLength={20000}
               value={contentPa}
@@ -487,10 +487,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-hindi-devanagari-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Hindi Devanagari Content (Optional)
             </label>
-            <textarea
+            <textarea id="lesson-authoring-hindi-devanagari-content-optional"
               rows={3}
               maxLength={20000}
               value={contentHi}
@@ -507,10 +507,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-who-performs" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               1. Who Performs
             </label>
-            <input
+            <input id="lesson-authoring-who-performs"
               type="text"
               maxLength={400}
               value={whoPerforms}
@@ -521,10 +521,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-which-office-court" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               2. Which Office / Court
             </label>
-            <input
+            <input id="lesson-authoring-which-office-court"
               type="text"
               maxLength={400}
               value={whichOffice}
@@ -535,10 +535,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-required-document-s" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               3. Required Document(s)
             </label>
-            <input
+            <input id="lesson-authoring-required-document-s"
               type="text"
               maxLength={400}
               value={requiredDocument}
@@ -548,10 +548,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-governing-statute-old-new" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               4. Governing Statute (Old &amp; New)
             </label>
-            <input
+            <input id="lesson-authoring-governing-statute-old-new"
               type="text"
               maxLength={400}
               value={governingStatute}
@@ -562,10 +562,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-next-procedural-step" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               5. Next Procedural Step
             </label>
-            <input
+            <input id="lesson-authoring-next-procedural-step"
               type="text"
               maxLength={400}
               value={nextStep}
@@ -575,10 +575,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-common-objections" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               6. Common Objections
             </label>
-            <textarea
+            <textarea id="lesson-authoring-common-objections"
               rows={2}
               maxLength={1000}
               value={commonObjections}
@@ -588,10 +588,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-practical-remedy-procedure" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               7. Practical Remedy / Procedure
             </label>
-            <textarea
+            <textarea id="lesson-authoring-practical-remedy-procedure"
               rows={2}
               maxLength={1000}
               value={remedyProcedure}
@@ -601,10 +601,10 @@ export function LessonAuthoringPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="lesson-authoring-publication-status" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Publication Status
             </label>
-            <select
+            <select id="lesson-authoring-publication-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"

@@ -571,10 +571,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-case-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Case Title *
               </label>
-              <input
+              <input id="precedent-gov-case-title"
                 type="text"
                 required
                 value={title}
@@ -585,8 +585,8 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">Court *</label>
-              <input
+              <label htmlFor="precedent-gov-court" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">Court *</label>
+              <input id="precedent-gov-court"
                 type="text"
                 required
                 value={court}
@@ -595,10 +595,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-case-type-number-year" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Case Type / Number / Year *
               </label>
-              <input
+              <input id="precedent-gov-case-type-number-year"
                 type="text"
                 required
                 value={caseTypeNumberYear}
@@ -609,10 +609,10 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-neutral-citation-separate" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Neutral Citation (Separate)
               </label>
-              <input
+              <input id="precedent-gov-neutral-citation-separate"
                 type="text"
                 value={neutralCitation}
                 onChange={(e) => setNeutralCitation(e.target.value)}
@@ -620,10 +620,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-reported-citation-separate" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Reported Citation (Separate)
               </label>
-              <input
+              <input id="precedent-gov-reported-citation-separate"
                 type="text"
                 value={reportedCitation}
                 onChange={(e) => setReportedCitation(e.target.value)}
@@ -632,10 +632,10 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-collection-tag" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Collection Tag
               </label>
-              <select
+              <select id="precedent-gov-collection-tag"
                 value={collectionTag}
                 onChange={(e) => setCollectionTag(e.target.value as PrecedentCollectionTag)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -648,11 +648,11 @@ export function PrecedentGovernancePanel({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-review-state-revision" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Review State &amp; Revision
               </label>
               <div className="flex gap-2">
-                <select
+                <select id="precedent-gov-review-state-revision"
                   value={reviewState}
                   onChange={(e) => setReviewState(e.target.value as PrecedentReviewState)}
                   className="flex-1 px-2 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -663,6 +663,7 @@ export function PrecedentGovernancePanel({
                   <option value="withdrawn">Withdrawn</option>
                 </select>
                 <input
+                  aria-label="Revision label"
                   type="text"
                   value={revisionLabel}
                   onChange={(e) => setRevisionLabel(e.target.value)}
@@ -672,10 +673,10 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-facts-procedural-posture" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Facts &amp; Procedural Posture *
               </label>
-              <textarea
+              <textarea id="precedent-gov-facts-procedural-posture"
                 rows={2}
                 required
                 value={facts}
@@ -685,10 +686,10 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-ratio-decidendi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Ratio Decidendi *
               </label>
-              <textarea
+              <textarea id="precedent-gov-ratio-decidendi"
                 rows={3}
                 required
                 value={ratio}
@@ -697,10 +698,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-obiter-dicta-strictly-separated" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Obiter Dicta (Strictly Separated)
               </label>
-              <textarea
+              <textarea id="precedent-gov-obiter-dicta-strictly-separated"
                 rows={3}
                 value={obiter}
                 onChange={(e) => setObiter(e.target.value)}
@@ -709,10 +710,10 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-primary-pinpoint-locator-para" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Primary Pinpoint Locator (Para #)
               </label>
-              <input
+              <input id="precedent-gov-primary-pinpoint-locator-para"
                 type="text"
                 value={pinpointPara}
                 onChange={(e) => setPinpointPara(e.target.value)}
@@ -721,10 +722,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-primary-pinpoint-proposition" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Primary Pinpoint Proposition
               </label>
-              <input
+              <input id="precedent-gov-primary-pinpoint-proposition"
                 type="text"
                 value={pinpointProp}
                 onChange={(e) => setPinpointProp(e.target.value)}
@@ -771,10 +772,10 @@ export function PrecedentGovernancePanel({
           </h3>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="precedent-gov-withdrawal-reason-required-before-withdrawing" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Withdrawal Reason (Required before withdrawing)
             </label>
-            <input
+            <input id="precedent-gov-withdrawal-reason-required-before-withdrawing"
               type="text"
               value={withdrawalReason}
               onChange={(e) => setWithdrawalReason(e.target.value)}
@@ -831,10 +832,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-target-type" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Target Type
               </label>
-              <select
+              <select id="precedent-gov-target-type"
                 value={noticeTargetType}
                 onChange={(e) => setNoticeTargetType(e.target.value as StudyChangeNotice['targetType'])}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -847,10 +848,10 @@ export function PrecedentGovernancePanel({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-change-type" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Change Type
               </label>
-              <select
+              <select id="precedent-gov-change-type"
                 value={noticeChangeType}
                 onChange={(e) => setNoticeChangeType(e.target.value as StudyChangeType)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -867,10 +868,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-target-record-id" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Target Record ID *
               </label>
-              <input
+              <input id="precedent-gov-target-record-id"
                 type="text"
                 required
                 value={noticeTargetId}
@@ -879,10 +880,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-editorial-approval-gate-p07-17" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Editorial Approval Gate (P07.17)
               </label>
-              <select
+              <select id="precedent-gov-editorial-approval-gate-p07-17"
                 value={noticeStatus}
                 onChange={(e) => setNoticeStatus(e.target.value as EditorialNoticeStatus)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -895,10 +896,10 @@ export function PrecedentGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="precedent-gov-target-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Target Title *
             </label>
-            <input
+            <input id="precedent-gov-target-title"
               type="text"
               required
               value={noticeTargetTitle}
@@ -909,10 +910,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-revision-from" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Revision From
               </label>
-              <input
+              <input id="precedent-gov-revision-from"
                 type="text"
                 value={revisionFrom}
                 onChange={(e) => setRevisionFrom(e.target.value)}
@@ -920,10 +921,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-revision-to" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Revision To
               </label>
-              <input
+              <input id="precedent-gov-revision-to"
                 type="text"
                 value={revisionTo}
                 onChange={(e) => setRevisionTo(e.target.value)}
@@ -933,10 +934,10 @@ export function PrecedentGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="precedent-gov-correction-summary-required-10-chars" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Correction Summary (Required &gt;= 10 chars) *
             </label>
-            <textarea
+            <textarea id="precedent-gov-correction-summary-required-10-chars"
               rows={2}
               required
               value={noticeSummary}
@@ -947,10 +948,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-before-text" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Before Text
               </label>
-              <textarea
+              <textarea id="precedent-gov-before-text"
                 rows={2}
                 value={beforeText}
                 onChange={(e) => setBeforeText(e.target.value)}
@@ -958,10 +959,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-after-text" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 After Text
               </label>
-              <textarea
+              <textarea id="precedent-gov-after-text"
                 rows={2}
                 value={afterText}
                 onChange={(e) => setAfterText(e.target.value)}
@@ -971,10 +972,10 @@ export function PrecedentGovernancePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="precedent-gov-affected-lessons-chapters-comma-separated" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Affected Lessons / Chapters (comma-separated)
             </label>
-            <input
+            <input id="precedent-gov-affected-lessons-chapters-comma-separated"
               type="text"
               value={affectedLessonsText}
               onChange={(e) => setAffectedLessonsText(e.target.value)}
@@ -984,10 +985,10 @@ export function PrecedentGovernancePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-affected-translations-comma-separated" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Affected Translations (comma-separated)
               </label>
-              <input
+              <input id="precedent-gov-affected-translations-comma-separated"
                 type="text"
                 value={affectedTranslationsText}
                 onChange={(e) => setAffectedTranslationsText(e.target.value)}
@@ -996,10 +997,10 @@ export function PrecedentGovernancePanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="precedent-gov-affected-diagrams-comma-separated" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Affected Diagrams (comma-separated)
               </label>
-              <input
+              <input id="precedent-gov-affected-diagrams-comma-separated"
                 type="text"
                 value={affectedDiagramsText}
                 onChange={(e) => setAffectedDiagramsText(e.target.value)}

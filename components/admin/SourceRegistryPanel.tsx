@@ -259,10 +259,10 @@ export function SourceRegistryPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="source-reg-issuing-authority-index-name" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Issuing Authority / Index Name *
             </label>
-            <input
+            <input id="source-reg-issuing-authority-index-name"
               type="text"
               required
               maxLength={200}
@@ -274,10 +274,10 @@ export function SourceRegistryPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="source-reg-jurisdiction-scope" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Jurisdiction &amp; Scope *
             </label>
-            <input
+            <input id="source-reg-jurisdiction-scope"
               type="text"
               required
               maxLength={160}
@@ -290,10 +290,10 @@ export function SourceRegistryPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="source-reg-source-classification" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Source Classification
               </label>
-              <select
+              <select id="source-reg-source-classification"
                 value={sourceClass}
                 onChange={(e) => setSourceClass(e.target.value as SourceClass)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -303,10 +303,10 @@ export function SourceRegistryPanel({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="source-reg-lifecycle-status" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Lifecycle Status
               </label>
-              <select
+              <select id="source-reg-lifecycle-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SourceRegistryStatus)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -320,10 +320,10 @@ export function SourceRegistryPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="source-reg-official-url" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Official URL *
             </label>
-            <input
+            <input id="source-reg-official-url"
               type="url"
               required
               maxLength={600}
@@ -335,10 +335,10 @@ export function SourceRegistryPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="source-reg-last-verification-date" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Last Verification Date
               </label>
-              <input
+              <input id="source-reg-last-verification-date"
                 type="date"
                 required
                 value={verificationDate}
@@ -347,10 +347,10 @@ export function SourceRegistryPanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label htmlFor="source-reg-health-status" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Health Status
               </label>
-              <select
+              <select id="source-reg-health-status"
                 value={healthStatus}
                 onChange={(e) => setHealthStatus(e.target.value as SourceHealthStatus)}
                 className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -365,10 +365,10 @@ export function SourceRegistryPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="source-reg-permissions-citation-rule" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Permissions &amp; Citation Rule *
             </label>
-            <input
+            <input id="source-reg-permissions-citation-rule"
               type="text"
               required
               maxLength={400}
@@ -379,10 +379,10 @@ export function SourceRegistryPanel({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label htmlFor="source-reg-replacement-history-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Replacement History (Optional)
             </label>
-            <input
+            <input id="source-reg-replacement-history-optional"
               type="text"
               maxLength={1000}
               value={replacementHistory}
