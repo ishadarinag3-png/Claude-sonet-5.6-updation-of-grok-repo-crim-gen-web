@@ -4,6 +4,7 @@ import {
   getGeminiClient,
   formatGeminiError,
   alertOnAiRouteProviderFailure,
+  requireAiProviderText,
 } from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
@@ -156,12 +157,29 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
       })
     );
 
+    // Missing/whitespace-only provider text is a 502 provider
+    // failure (alerted), never an HTTP 200 pseudo-analysis. Usage
+    // was already committed inside runAiWorkWithTimeout and stands.
+    const providerText = await requireAiProviderText({
+      text: response.text,
+      operation: 'ai-analyze-doc',
+      method: req.method,
+      pathname: '/api/ai/analyze-doc',
+      error: 'The AI provider returned no analysis for this file. Please try again.',
+    });
+    if (!providerText.ok) {
+      return jsonNoStore(
+        { error: providerText.error, code: providerText.code },
+        { status: providerText.status }
+      );
+    }
+
     return jsonNoStore({
       fileName: file.name,
       mimeType: resolvedMime,
       fileSizeBytes: file.size,
       modelUsed: 'gemini-4-hydrogen',
-      analysis: response.text ?? 'Unable to extract analysis from this file.',
+      analysis: providerText.text,
     });
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }

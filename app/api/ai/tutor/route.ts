@@ -6,6 +6,7 @@ import {
   getGeminiClient,
   formatGeminiError,
   alertOnAiRouteProviderFailure,
+  requireAiProviderText,
 } from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
@@ -130,8 +131,25 @@ async function handlePOST(req: NextRequest) {
       })
     );
 
+    // Missing/whitespace-only provider text is a 502 provider
+    // failure (alerted), never an HTTP 200 pseudo-answer. Usage was
+    // already committed inside runAiWorkWithTimeout and stands.
+    const providerText = await requireAiProviderText({
+      text: response.text,
+      operation: 'ai-tutor',
+      method: req.method,
+      pathname: '/api/ai/tutor',
+      error: 'The AI provider returned no answer. Please try again.',
+    });
+    if (!providerText.ok) {
+      return jsonNoStore(
+        { error: providerText.error, code: providerText.code },
+        { status: providerText.status }
+      );
+    }
+
     return jsonNoStore({
-      answer: response.text ?? 'No response generated. Please refine your query.',
+      answer: providerText.text,
       modelUsed: model,
       thinkingEnabled: mode !== 'fast-glossary',
     });
