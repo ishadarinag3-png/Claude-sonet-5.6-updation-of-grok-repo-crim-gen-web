@@ -16,6 +16,7 @@ import {
   getSessionRevocationStore,
   makeOwnerRevocationChecker,
   sessionPolicyFromEnv,
+  SessionRevocationUnavailableError,
   type SessionRevocationStore,
   type SessionRole,
 } from '@/lib/session-revocation.server';
@@ -57,6 +58,8 @@ export interface EntitlementResolutionOptions {
   store?: EntitlementQuotaStore;
   /** Ops-alert dispatcher for quota-store failures (provider OFF). */
   alertDispatcher?: AlertDispatcher;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production checks. */
   env?: Record<string, string | undefined>;
   now?: Date;
   /** Explicit session-revocation store; defaults to the registered store. */
@@ -65,13 +68,149 @@ export interface EntitlementResolutionOptions {
   sessionRole?: SessionRole;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function malformed(what: string): DurableStoreUnavailableError {
+  return new DurableStoreUnavailableError(
+    `Entitlement ${what} declaration is malformed; failing closed.`
+  );
+}
+
+/** Env keys this module (and its owner/session/store delegates) reads. */
+const ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_DURABLE_STORE',
+  'CLPA_REQUIRE_SESSION_REVOCATION',
+  'CLPA_SESSION_CLOCK_SKEW_SECONDS',
+  'CLPA_OWNER_MAX_AUTH_AGE_SECONDS',
+  'CLPA_DELEGATED_ADMIN_MAX_AUTH_AGE_SECONDS',
+  'CLPA_USER_MAX_AUTH_AGE_SECONDS',
+  'CLPA_OWNER_UID',
+  'CLPA_OWNER_REQUIRE_CLAIM',
+  'CLPA_OWNER_REQUIRE_MFA',
+  'CLPA_OWNER_REQUIRE_APP_CHECK',
+  'CLPA_OWNER_REQUIRE_REVOCATION_CHECK',
+] as const;
+
+/**
+ * Effective environment declaration. NODE_ENV falls back to
+ * process.env when the injected env omits it: env:{} in a production
+ * process must never read as non-production (it previously yielded
+ * explicit production:false into session-revocation and
+ * owner-identity, accepted an injected in-memory quota store, and
+ * minted one through the resolver). An explicit NODE_ENV declaration
+ * still wins, preserving dev/test behaviour. Malformed env refuses
+ * 503 instead of crashing or reading as preview.
+ */
+function effectiveEnv(
+  env: EntitlementResolutionOptions['env']
+): Record<string, string | undefined> {
+  if (env === undefined) return process.env;
+  if (
+    !isRecord(env) ||
+    ENV_KEYS.some((key) => env[key] !== undefined && typeof env[key] !== 'string')
+  ) {
+    throw malformed('env');
+  }
+  return { ...env, NODE_ENV: env.NODE_ENV ?? process.env.NODE_ENV };
+}
+
+/**
+ * A store declaration is only trusted when kind/durable agree exactly
+ * and the store methods exist: a bogus kind ('volatile') or a
+ * non-boolean durable ('yes', 1) must never read as durable (or as
+ * safely non-durable) on any direct path.
+ */
+function assertQuotaStoreDeclaration(store: unknown): asserts store is EntitlementQuotaStore {
+  const candidate = store as Partial<EntitlementQuotaStore> | null;
+  if (
+    !candidate ||
+    typeof candidate.getSubscription !== 'function' ||
+    typeof candidate.reserveUsage !== 'function' ||
+    typeof candidate.commitUsage !== 'function' ||
+    typeof candidate.releaseUsage !== 'function' ||
+    typeof candidate.summarizeUsage !== 'function' ||
+    (candidate.kind !== 'durable' && candidate.kind !== 'in-memory') ||
+    typeof candidate.durable !== 'boolean' ||
+    (candidate.kind === 'durable') !== candidate.durable
+  ) {
+    throw malformed('quota store');
+  }
+}
+
+function assertSessionStoreDeclaration(
+  store: unknown
+): asserts store is SessionRevocationStore {
+  const candidate = store as Partial<SessionRevocationStore> | null;
+  if (
+    !candidate ||
+    typeof candidate.getRevokedBeforeSeconds !== 'function' ||
+    typeof candidate.revokeSessionsIssuedBefore !== 'function' ||
+    (candidate.kind !== 'durable' && candidate.kind !== 'in-memory') ||
+    typeof candidate.durable !== 'boolean' ||
+    (candidate.kind === 'durable') !== candidate.durable
+  ) {
+    throw new SessionRevocationUnavailableError(
+      'Injected session revocation store is malformed; failing closed.'
+    );
+  }
+}
+
+const SESSION_ROLES: readonly SessionRole[] = ['user', 'delegated-admin', 'owner'];
+
+/**
+ * Validate caller/options declarations at the entry point, before any
+ * gate runs, so a malformed declaration refuses 503 rather than
+ * crashing with a TypeError, silently falling back to the in-memory
+ * store (lookup/store: null), or bypassing a gate (non-boolean
+ * emailVerified, bogus session role, invalid now).
+ */
+function assertCallerAndOptions(
+  caller: EntitlementCaller,
+  options: EntitlementResolutionOptions
+): void {
+  if (
+    !isRecord(caller as unknown) ||
+    typeof caller.uid !== 'string' ||
+    typeof caller.email !== 'string' ||
+    typeof caller.emailVerified !== 'boolean'
+  ) {
+    throw malformed('caller');
+  }
+  if (!isRecord(options as unknown)) throw malformed('options');
+  if (options.lookup !== undefined && typeof options.lookup !== 'function') {
+    throw malformed('lookup');
+  }
+  if (options.store !== undefined) assertQuotaStoreDeclaration(options.store);
+  if (options.sessionRevocationStore !== undefined) {
+    assertSessionStoreDeclaration(options.sessionRevocationStore);
+  }
+  if (
+    options.sessionRole !== undefined &&
+    !SESSION_ROLES.includes(options.sessionRole)
+  ) {
+    throw malformed('session role');
+  }
+  if (
+    options.now !== undefined &&
+    (!(options.now instanceof Date) || !Number.isFinite(options.now.getTime()))
+  ) {
+    throw malformed('now');
+  }
+  // Env shape is validated here so a malformed declaration refuses at
+  // entry instead of being swallowed by the free-preview resolve.
+  effectiveEnv(options.env);
+}
+
 async function isVerifiedOwner(
   caller: EntitlementCaller,
-  env: Record<string, string | undefined> = process.env,
+  env: Record<string, string | undefined>,
   sessionStore?: SessionRevocationStore
 ): Promise<boolean> {
   if (
-    !caller.emailVerified ||
+    caller.emailVerified !== true ||
     caller.email.trim().toLowerCase() !==
       ACADEMY_IDENTITY.soleOwnerEmail.trim().toLowerCase()
   ) {
@@ -91,8 +230,8 @@ async function isVerifiedOwner(
 }
 
 function storeFor(options: EntitlementResolutionOptions): EntitlementQuotaStore {
+  const env = effectiveEnv(options.env);
   if (options.store) {
-    const env = options.env ?? process.env;
     if (env.NODE_ENV === 'production' && !options.store.durable) {
       const error = new DurableStoreUnavailableError(
         'In-memory entitlement/quota store is development/test only; production requires a durable store.'
@@ -107,7 +246,7 @@ function storeFor(options: EntitlementResolutionOptions): EntitlementQuotaStore 
   }
   // Resolver failures alert inside resolveEntitlementQuotaStore.
   return resolveEntitlementQuotaStore({
-    env: options.env,
+    env,
     alertDispatcher: options.alertDispatcher,
   });
 }
@@ -128,7 +267,7 @@ async function assertSessionNotRevoked(
   caller: EntitlementCaller,
   options: EntitlementResolutionOptions
 ): Promise<void> {
-  const env = options.env ?? process.env;
+  const env = effectiveEnv(options.env);
   const policy = sessionPolicyFromEnv(env);
   const store = options.sessionRevocationStore ?? getSessionRevocationStore();
   if (!store && !policy.required) return;
@@ -154,10 +293,18 @@ export async function resolveEntitlementForCaller(
   lookupOrOptions?: SubscriptionLookup | EntitlementResolutionOptions,
   now: Date = new Date()
 ): Promise<EntitlementSnapshot> {
+  if (
+    lookupOrOptions !== undefined &&
+    typeof lookupOrOptions !== 'function' &&
+    !isRecord(lookupOrOptions as unknown)
+  ) {
+    throw malformed('options');
+  }
   const options: EntitlementResolutionOptions =
     typeof lookupOrOptions === 'function'
       ? { lookup: lookupOrOptions, now }
       : { ...lookupOrOptions, now: lookupOrOptions?.now ?? now };
+  assertCallerAndOptions(caller, options);
 
   await assertSessionNotRevoked(caller, options);
 
@@ -165,7 +312,7 @@ export async function resolveEntitlementForCaller(
   // on hardened owner identity (production: UID pin or owner claim).
   const ownerVerified = await isVerifiedOwner(
     caller,
-    options.env ?? process.env,
+    effectiveEnv(options.env),
     options.sessionRevocationStore ?? getSessionRevocationStore()
   );
   if (ownerVerified) {
@@ -228,10 +375,18 @@ export async function requireEntitlementForCaller(
   quotaCost: number = creditCostForFeature(feature),
   lookupOrOptions?: SubscriptionLookup | EntitlementResolutionOptions
 ): Promise<EntitlementSnapshot> {
+  if (
+    lookupOrOptions !== undefined &&
+    typeof lookupOrOptions !== 'function' &&
+    !isRecord(lookupOrOptions as unknown)
+  ) {
+    throw malformed('options');
+  }
   const options: EntitlementResolutionOptions =
     typeof lookupOrOptions === 'function'
       ? { lookup: lookupOrOptions }
       : (lookupOrOptions ?? {});
+  assertCallerAndOptions(caller, options);
 
   const needsDurableStore = quotaCost > 0 || !freeFeature(feature);
   if (
@@ -239,7 +394,7 @@ export async function requireEntitlementForCaller(
     !options.lookup &&
     !(await isVerifiedOwner(
       caller,
-      options.env ?? process.env,
+      effectiveEnv(options.env),
       options.sessionRevocationStore ?? getSessionRevocationStore()
     ))
   ) {
