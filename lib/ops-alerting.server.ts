@@ -41,6 +41,9 @@ import type { OpsHealth } from './ops-health.server';
  * store/governance failures and hash-chain verification failures
  * (lib/audit-log.server.ts / lib/audit-log-service.server.ts /
  * lib/audit-wire.server.ts; likewise no alert call site yet, so its
+ * builder below is the integration point) and the user-rights
+ * store/request failures and consent-integrity deny reasons
+ * (lib/user-rights.server.ts; likewise no alert call site yet, so its
  * builder below is the integration point).
  * No live provider is
  * wired and none can
@@ -75,6 +78,7 @@ export type AlertSignalType =
   | 'session_revocation_failure'
   | 'consent_service_failure'
   | 'audit_log_failure'
+  | 'user_rights_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -148,6 +152,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'session_revocation_failure',
   'consent_service_failure',
   'audit_log_failure',
+  'user_rights_failure',
   'health_degradation',
   'generic',
 ];
@@ -166,6 +171,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   session_revocation_failure: 'warning',
   consent_service_failure: 'warning',
   audit_log_failure: 'critical',
+  user_rights_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -2768,6 +2774,245 @@ export async function alertOnAuditLogFailure(
   try {
     return await dispatchOpsAlert(
       buildAuditLogFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * User-rights failure reason codes: the store error code
+ * lib/user-rights.server.ts throws (UserRightsUnavailableError, also
+ * raised for a missing/malformed injected store, a non-boolean
+ * requireDurable, and a non-durable store in production or under
+ * requireDurable), the categories classifyUserRightsError derives
+ * from UserRightsRequestError messages, and the consent-integrity
+ * deny reasons evaluateConsent returns (conflicting_records,
+ * future_dated, malformed). Those messages may embed a purpose,
+ * category, action or status, so they are classified by category and
+ * never echoed. Only these allowlisted codes and their counts may
+ * reach an alert — never a uid, purpose/category string, confirmation
+ * phrase, evidence ref, export record or hash. Unknown runtime codes
+ * bucket as UNCLASSIFIED and are never echoed; normal outcomes
+ * (granted, missing, withdrawn, version_mismatch and every deletion
+ * lifecycle status) are deliberately not allowlisted, so they can
+ * never be echoed as failures. A store that cannot be trusted and an
+ * export record scoped to another user (possible cross-user scoping
+ * failure) are critical: consent/deletion records cannot be trusted,
+ * or another user's record reached an export, until an operator
+ * acts. The remaining request/integrity/cap categories are the
+ * fail-closed design working and are warning, cooldown-deduped.
+ * Alerting records no consent, exports nothing and deletes nothing:
+ * USER_RIGHTS_POLICY stays preview/unapproved, live deletion and live
+ * export delivery stay disabled, Gate 0 stays open, Level A stays 0
+ * and deletion is never performed.
+ */
+export type UserRightsFailureReasonCode =
+  | 'USER_RIGHTS_STORE_UNAVAILABLE'
+  | 'export_other_user_record'
+  | 'consent_record_invalid'
+  | 'consent_conflicting_records'
+  | 'consent_future_dated'
+  | 'consent_malformed'
+  | 'consent_record_cap_exceeded'
+  | 'export_record_invalid'
+  | 'export_cap_exceeded'
+  | 'unknown_data_category'
+  | 'deletion_identity_mismatch'
+  | 'deletion_confirmation_invalid'
+  | 'deletion_request_invalid'
+  | 'deletion_transition_invalid'
+  | 'deletion_request_cap_exceeded'
+  | 'UNCLASSIFIED';
+
+const USER_RIGHTS_REASON_CODES: readonly UserRightsFailureReasonCode[] = [
+  'USER_RIGHTS_STORE_UNAVAILABLE',
+  'export_other_user_record',
+  'consent_record_invalid',
+  'consent_conflicting_records',
+  'consent_future_dated',
+  'consent_malformed',
+  'consent_record_cap_exceeded',
+  'export_record_invalid',
+  'export_cap_exceeded',
+  'unknown_data_category',
+  'deletion_identity_mismatch',
+  'deletion_confirmation_invalid',
+  'deletion_request_invalid',
+  'deletion_transition_invalid',
+  'deletion_request_cap_exceeded',
+  'UNCLASSIFIED',
+];
+
+const USER_RIGHTS_CRITICAL_CODES: ReadonlySet<UserRightsFailureReasonCode> =
+  new Set(['USER_RIGHTS_STORE_UNAVAILABLE', 'export_other_user_record']);
+
+/** Consent-evaluation integrity reasons; normal denies map to nothing. */
+const USER_RIGHTS_CONSENT_REASONS: Readonly<
+  Record<string, UserRightsFailureReasonCode>
+> = {
+  conflicting_records: 'consent_conflicting_records',
+  future_dated: 'consent_future_dated',
+  malformed: 'consent_malformed',
+};
+
+/**
+ * Classify a thrown user-rights failure (or consent evaluation) into
+ * an allowlisted category. Only an allowlisted `code`, an integrity
+ * `reason`, or a known UserRightsRequestError message prefix is
+ * recognised; the message itself (which may embed a purpose,
+ * category, action or status) is never returned or echoed, and an
+ * unrecognised failure buckets as UNCLASSIFIED.
+ */
+export function classifyUserRightsError(
+  error: unknown
+): UserRightsFailureReasonCode {
+  if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
+  const code = (error as { code?: unknown }).code;
+  if (
+    typeof code === 'string' &&
+    (USER_RIGHTS_REASON_CODES as readonly string[]).includes(code)
+  ) {
+    return code as UserRightsFailureReasonCode;
+  }
+  const reason = (error as { reason?: unknown }).reason;
+  if (typeof reason === 'string' && USER_RIGHTS_CONSENT_REASONS[reason]) {
+    return USER_RIGHTS_CONSENT_REASONS[reason];
+  }
+  const message = (error as { message?: unknown }).message;
+  const text = typeof message === 'string' ? message : '';
+  if (text === 'consent record cap exceeded') {
+    return 'consent_record_cap_exceeded';
+  }
+  if (text === 'deletion request cap exceeded') {
+    return 'deletion_request_cap_exceeded';
+  }
+  if (
+    text === 'export record cap exceeded' ||
+    text === 'export size cap exceeded'
+  ) {
+    return 'export_cap_exceeded';
+  }
+  if (text === 'export refused: record belongs to another user') {
+    return 'export_other_user_record';
+  }
+  if (text.startsWith('unknown data category')) return 'unknown_data_category';
+  if (
+    text.startsWith('consent record requires') ||
+    text.startsWith('unknown consent purpose') ||
+    text.startsWith('unknown consent locale') ||
+    text === 'consent granted must be boolean'
+  ) {
+    return 'consent_record_invalid';
+  }
+  if (
+    text.startsWith('deletion request requires the authenticated user')
+  ) {
+    return 'deletion_identity_mismatch';
+  }
+  if (text.startsWith('deletion request requires exact confirmation')) {
+    return 'deletion_confirmation_invalid';
+  }
+  if (
+    text === 'deletion request requires a valid timestamp' ||
+    text === 'deletion request requires at least one data category'
+  ) {
+    return 'deletion_request_invalid';
+  }
+  if (
+    text.startsWith('unknown deletion action') ||
+    text.startsWith('deletion transition requires') ||
+    text.startsWith('deletion action ') ||
+    text.startsWith('invalid deletion transition') ||
+    text.startsWith('manual completion requires an evidence reference')
+  ) {
+    return 'deletion_transition_invalid';
+  }
+  if (
+    text.startsWith('export ') ||
+    text.startsWith('data category is not exportable')
+  ) {
+    return 'export_record_invalid';
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface UserRightsFailureInput {
+  /** Coarse call-site label, e.g. 'export-manifest'. */
+  operation?: string;
+  /** Service category codes only; uids/purposes/ids must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure or consent evaluation, if any: only its
+   * classified category is extracted — never its message, reason
+   * record or embedded values. The classified failure is counted
+   * once, alongside any explicit reasonCodes.
+   */
+  error?: unknown;
+}
+
+export function buildUserRightsFailureAlert(
+  input: UserRightsFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'user-rights');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    rawCodes.push(classifyUserRightsError(input.error));
+  }
+  const reasonCounts: Partial<Record<UserRightsFailureReasonCode, number>> =
+    {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (USER_RIGHTS_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as UserRightsFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (USER_RIGHTS_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the service.
+  const primary =
+    USER_RIGHTS_REASON_CODES.find(
+      (code) => USER_RIGHTS_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    USER_RIGHTS_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'user_rights_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `User rights failure (${primary}) during ${operation}: ${totalRejections} reason(s); user-rights semantics unchanged, nothing recorded, exported or deleted by alerting, USER_RIGHTS_POLICY stays preview, live deletion and live export delivery stay disabled, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `user-rights:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * User-rights failure call site (future route/service wrapper; none
+ * is wired yet). Reason codes/counts only. Provider stays OFF (local
+ * log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the service
+ * result the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never record consent, export data or
+ * delete anything.
+ */
+export async function alertOnUserRightsFailure(
+  input: UserRightsFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildUserRightsFailureAlert(input),
       dispatcher
     );
   } catch {
