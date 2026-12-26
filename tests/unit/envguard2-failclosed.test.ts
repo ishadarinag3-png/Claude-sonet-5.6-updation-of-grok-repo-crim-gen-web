@@ -424,25 +424,18 @@ describe('payment-provider.ts fail-closed residuals', () => {
     assert.equal(completed.state.cancelAtPeriodEnd, false);
   });
 
-  it('malformed seed price (NaN / float / wrong currency) creates no checkout', async () => {
+  it('seed price is frozen: malformed-price mutation (NaN / float / wrong currency) cannot take effect', async () => {
     const student = SEED_PLANS.find((p) => p.id === 'student')!;
     const original = { ...student.prices[0] };
     const provider = new SandboxProvider();
-    try {
-      for (const patch of [
-        { amountPaise: NaN },
-        { amountPaise: 149.5 },
-        { amountPaise: '14900' as never },
-        { currency: 'USD' as never },
-      ]) {
-        Object.assign(student.prices[0], original, patch);
-        await assert.rejects(
-          () => provider.createCheckout({ uid: 'u1', planId: 'student' }),
-          PaymentDisabledError
-        );
-      }
-    } finally {
-      Object.assign(student.prices[0], original);
+    for (const patch of [
+      { amountPaise: NaN },
+      { amountPaise: 149.5 },
+      { amountPaise: '14900' as never },
+      { currency: 'USD' as never },
+    ]) {
+      assert.throws(() => Object.assign(student.prices[0], patch));
+      assert.deepEqual({ ...student.prices[0] }, original);
     }
     const ok = await provider.createCheckout({ uid: 'u1', planId: 'student' });
     assert.equal(ok.amountPaise, 14900);
