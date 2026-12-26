@@ -475,7 +475,7 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         if (!isCurrentGeneration()) return;
-        console.error('Profile sync notice:', err);
+        console.error('Profile sync notice:');
       }
 
       if (!currentUser.emailVerified) {
@@ -579,7 +579,7 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
         setProgressComplete(reachedEnd);
       } catch (err) {
         if (!isCurrentGeneration()) return;
-        console.error('Progress load notice:', err);
+        console.error('Progress load notice:');
       } finally {
         if (isCurrentGeneration()) {
           setProgressLoading(false);
@@ -591,7 +591,7 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
           if (cancelled) return;
           // Firebase chunk failed to load: stay a guest with local progress
           // instead of leaving authReady false (header/admin spinners) forever.
-          console.error('Auth load notice:', err);
+          console.error('Auth load notice:');
           setUser(null);
           setIsOwner(false);
           setAuthReady(true);

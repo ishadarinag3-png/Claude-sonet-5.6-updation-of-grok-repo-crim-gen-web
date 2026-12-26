@@ -11,7 +11,7 @@ const control='min-h-11 border border-[var(--border-hairline)] rounded bg-[var(-
 const button='min-h-11 bg-[var(--accent-burgundy)] text-white font-semibold rounded px-4 py-2 disabled:opacity-50';
 const subtle='min-h-11 border border-[var(--border-hairline)] rounded px-3 py-2 text-sm font-semibold';
 function SourceLink({id,children}:{id:keyof typeof SOURCES;children?:React.ReactNode}){
- return <a target="_blank" rel="noreferrer" href={SOURCES[id].url} className="inline-block text-[var(--link-color)] underline break-words">{children||SOURCES[id].name}</a>
+ return <a target="_blank" rel="noopener noreferrer" href={SOURCES[id].url} className="inline-block text-[var(--link-color)] underline break-words">{children||SOURCES[id].name}</a>
 }
 function download(name:string,content:string){
  const a=document.createElement('a');const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

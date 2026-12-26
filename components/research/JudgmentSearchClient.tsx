@@ -36,6 +36,7 @@ import {
 import { PRECEDENT_TREATMENT_STATUSES, type PrecedentTreatmentStatus } from '@/lib/legal-verification';
 import { STATUTORY_MAPPINGS } from '@/lib/statutory-comparison';
 import type { LanguageMode } from '@/lib/legal-data';
+import { isSafeHttpUrl } from '@/lib/governance';
 
 const LANG_OPTIONS: Array<{ id: LanguageMode; label: string }> = [
   { id: 'en', label: 'EN' },
@@ -485,6 +486,7 @@ export function JudgmentSearchClient() {
                     >
                       {copy.precedentChain}
                     </Link>
+                    {record.officialSourceUrl && isSafeHttpUrl(record.officialSourceUrl) && (
                     <a
                       href={record.officialSourceUrl}
                       target="_blank"
@@ -494,6 +496,7 @@ export function JudgmentSearchClient() {
                       {copy.officialPortal}
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </a>
+                    )}
                   </div>
                 </div>
 

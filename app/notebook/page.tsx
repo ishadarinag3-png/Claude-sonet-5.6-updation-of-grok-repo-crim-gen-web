@@ -28,6 +28,7 @@ import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
+import { isSafeHttpUrl } from '@/lib/governance';
 import {
   CONTENT_CLASSIFICATION_LABELS,
   SAMPLE_PRECEDENT_RECORDS,
@@ -620,7 +621,7 @@ export default function NotebookPage() {
                     )}
                   </div>
 
-                  {card.officialSourceUrl && (
+                  {card.officialSourceUrl && isSafeHttpUrl(card.officialSourceUrl) && (
                     <a
                       href={card.officialSourceUrl}
                       target="_blank"
