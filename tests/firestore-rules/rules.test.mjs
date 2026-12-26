@@ -99,7 +99,7 @@ test('progress delete asymmetry pinned', async () => {
 
 test('identity: unverified owner, role-only admin, grant mismatch denied; case-insensitive owner allowed', async () => {
   await assertFails(getDocs(collection(ctx(OWNER, false), 'admins')));
-  const upper = env.authenticatedContext('x1', { email: 'BabbuShergill73@Gmail.com', email_verified: true }).firestore();
+  const upper = env.authenticatedContext('xK9mQ2vLp8Rt4Zw7Nc3Hd6Fs1Bj5', { email: 'BabbuShergill73@Gmail.com', email_verified: true }).firestore();
   await assertSucceeds(getDocs(collection(upper, 'admins')));
   await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'users', OTHER.uid), profile(OTHER, 'admin')); });
   await assertFails(getDocs(collection(ctx(OTHER), 'admins')));

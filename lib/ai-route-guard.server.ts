@@ -29,6 +29,10 @@ import {
 } from '@/lib/session-revocation.server';
 import { extractClientIp } from '@/lib/client-ip.server';
 import {
+  RequestBodyError,
+  assertJsonContentType as assertStrictJsonContentType,
+} from '@/lib/request-body.server';
+import {
   recordAuthFailure,
   type AuthFailureCategory,
 } from '@/lib/ops-alerting.server';
@@ -337,25 +341,30 @@ export async function verifyFirebaseIdToken(
   };
 }
 
+/**
+ * Single strict implementation lives in lib/request-body.server.ts:
+ * bogus kinds (`text/foo+json`, `application/+json`), duplicate or
+ * bogus charset/params and malformed headers declarations all refuse
+ * there. This wrapper only re-types the refusal as AiGuardError so AI
+ * route error mapping (guardErrorToResponse) is unchanged; it must
+ * never re-implement a laxer check of its own.
+ */
 export function assertJsonContentType(req: Request): void {
-  const headers: unknown = isRecord(req) ? req.headers : undefined;
-  if (!isRecord(headers) || typeof headers.get !== 'function') {
-    throw new AiGuardError('Expected an application/json request body.', 415);
-  }
-  let contentType: unknown;
   try {
-    contentType = (headers.get as (name: string) => unknown)('content-type');
-  } catch {
-    throw new AiGuardError('Expected an application/json request body.', 415);
-  }
-  const parts = (typeof contentType === 'string' ? contentType : '').split(';');
-  const mediaType = parts[0].trim().toLowerCase();
-  const charset = parts.slice(1).map((v) => v.trim().toLowerCase()).find((v) => v.startsWith('charset='));
-  if (charset && charset !== 'charset=utf-8' && charset !== 'charset="utf-8"') {
-    throw new AiGuardError('JSON request body must use UTF-8 charset.', 415);
-  }
-  if (mediaType !== 'application/json' && !mediaType.endsWith('+json')) {
-    throw new AiGuardError('Expected an application/json request body.', 415);
+    assertStrictJsonContentType(req);
+  } catch (error) {
+    let message: unknown;
+    try {
+      message = error instanceof RequestBodyError ? error.message : undefined;
+    } catch {
+      message = undefined;
+    }
+    throw new AiGuardError(
+      typeof message === 'string' && message.trim() && message.length <= 512
+        ? message
+        : 'Expected an application/json request body.',
+      415
+    );
   }
 }
 

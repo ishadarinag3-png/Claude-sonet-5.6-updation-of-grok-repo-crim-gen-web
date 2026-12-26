@@ -29,6 +29,9 @@ import { DEFAULT_COMMERCIAL_TIERS } from '@/lib/chamber-workspace';
 import { guardErrorToResponse, requireAiEntitlement } from '@/lib/ai-route-guard.server';
 
 const OWNER = 'babbushergill73@gmail.com';
+// Realistic Firebase-shaped UID: strict owner-identity validation
+// (UID_RE {6,128}) rightly rejects short fixture UIDs such as 'o'.
+const OWNER_UID = 'xK9mQ2vLp8Rt4Zw7Nc3Hd6Fs1Bj5';
 const NOW = new Date('2026-12-24T00:00:00.000Z');
 const user = { uid: 'user-1', email: 'student@example.com', emailVerified: true };
 
@@ -114,7 +117,7 @@ describe('Commercial foundation — entitlement resolution', () => {
 
   it('verified sole owner bypasses with all features and unlimited quotas', () => {
     const snap = resolveEntitlement(
-      { uid: 'owner-uid', email: 'BabbuShergill73@gmail.com', emailVerified: true },
+      { uid: OWNER_UID, email: 'BabbuShergill73@gmail.com', emailVerified: true },
       { ownerEmail: OWNER, now: NOW }
     );
     assert.equal(snap.source, 'owner');
@@ -122,7 +125,7 @@ describe('Commercial foundation — entitlement resolution', () => {
     assert.equal(snap.quotas.aiCreditsPerMonth, null);
     // Unverified owner email does not bypass.
     const unverified = resolveEntitlement(
-      { uid: 'x', email: OWNER, emailVerified: false },
+      { uid: OWNER_UID, email: OWNER, emailVerified: false },
       { ownerEmail: OWNER, now: NOW }
     );
     assert.equal(unverified.planId, 'free');
@@ -199,7 +202,7 @@ describe('Commercial foundation — entitlement resolution', () => {
       (err: unknown) => err instanceof EntitlementError && err.code === 'ENTITLEMENT_REQUIRED'
     );
     const ownerSnap = await requireAiEntitlement(
-      { uid: 'o', email: OWNER, emailVerified: true, ip: '127.0.0.1' },
+      { uid: OWNER_UID, email: OWNER, emailVerified: true, ip: '127.0.0.1' },
       'ai.deep_research'
     );
     assert.equal(ownerSnap.source, 'owner');

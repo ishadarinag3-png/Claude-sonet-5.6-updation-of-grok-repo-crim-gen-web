@@ -291,9 +291,9 @@ describe('entitlements malformed declarations fail closed', () => {
     const callers = [
       null,
       'owner',
-      { uid: 'o', email: OWNER, emailVerified: 'yes' },
+      { uid: 'xK9mQ2vLp8Rt4Zw7Nc3Hd6Fs1Bj5', email: OWNER, emailVerified: 'yes' },
       { uid: 42, email: OWNER, emailVerified: true },
-      { uid: 'o', email: undefined, emailVerified: true },
+      { uid: 'xK9mQ2vLp8Rt4Zw7Nc3Hd6Fs1Bj5', email: undefined, emailVerified: true },
     ] as unknown[];
     for (const caller of callers) {
       await assert.rejects(
