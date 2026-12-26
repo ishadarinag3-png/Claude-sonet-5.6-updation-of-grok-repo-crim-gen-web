@@ -33,6 +33,33 @@ describe('infrastructure scorecard exact denominators', () => {
     assert.ok(scorecard.includes('116/116 at `158f663`'));
   });
 
+  it('reviewability register names assigner, rubric, evidence, sensitivity and baseline', () => {
+    for (const required of [
+      'Reviewability register',
+      'Weight table — assigner and freeze status',
+      'Muse scorecard lane',
+      'not Babbu, not Knight King, not Sim',
+      'Scoring rubric (method v1)',
+      'Evidence links per subsystem item',
+      'Sensitivity — worked arithmetic',
+      'Method v1 baseline note',
+      '74.3/100',
+      '47.4/100',
+      'estimates labelled only',
+      'Test-jump category record',
+      '79.9',
+      '89.9',
+      '50.8',
+      '60.8',
+    ]) {
+      assert.ok(scorecard.includes(required), `missing: ${required}`);
+    }
+    // One evidence row per subsystem, each carrying a relative evidence link.
+    const evidenceSection = scorecard.split('Evidence links per subsystem item')[1].split('Sensitivity — worked arithmetic')[0];
+    const evidenceRows = evidenceSection.split('\n').filter((line) => line.startsWith('| ') && line.includes(']('));
+    assert.equal(evidenceRows.length, 12);
+  });
+
   it('phase distribution denominator is 65 and content stays separate', () => {
     for (const fraction of ['0/65', '2/65', '53/65', '6/65', '3/65', '1/65']) {
       assert.ok(scorecard.includes(fraction === '0/65' ? '0/65 = 0%' : fraction.replace('/', ' | ')));
