@@ -56,7 +56,7 @@ export default function DesignSystemShowcasePage() {
                 <div
                   className="h-16 w-full border-b border-[var(--border-hairline)]"
                   style={{ backgroundColor: swatch.hex }}
-                  aria-label={`${swatch.name} colour swatch ${swatch.hex}`}
+                  aria-hidden="true"
                 />
                 <div className="p-4 space-y-1">
                   <div className="flex items-center justify-between gap-2">

@@ -286,6 +286,7 @@ export function SpecialStatutesClient() {
             {/* Draft Lesson Body (Register S-04) */}
             <div
               className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5 space-y-4"
+              role="group"
               aria-label="Draft lesson body for selected special statute"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
@@ -323,7 +324,7 @@ export function SpecialStatutesClient() {
                     ))}
                   </div>
                   {selectedLesson.supplements && selectedLesson.supplements.length > 0 && (
-                    <div className="space-y-3" aria-label="Additional draft study sections">
+                    <div className="space-y-3" role="group" aria-label="Additional draft study sections">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                         Additional Draft Study Sections · ਵਾਧੂ ਖਰੜਾ ਅਧਿਐਨ ਭਾਗ
                       </h4>

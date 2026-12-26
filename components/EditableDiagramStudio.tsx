@@ -417,11 +417,14 @@ export function EditableDiagramStudio() {
             </div>
             {isClient ? (
               <div
+                role="img"
+                aria-label="Interactive procedural diagram canvas"
                 className="w-full overflow-x-auto bg-[#F8F4EA] [&_svg]:w-full [&_svg]:h-auto"
                 dangerouslySetInnerHTML={{ __html: sanitizedPreview }}
               />
             ) : (
               <div
+                role="status"
                 aria-label="Interactive procedural diagram canvas loading"
                 className="w-full aspect-[16/9] bg-[#F8F4EA] border border-[var(--border-hairline)] flex items-center justify-center text-xs text-[var(--ink-muted)]"
               >

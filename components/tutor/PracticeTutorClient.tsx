@@ -495,6 +495,7 @@ export function PracticeTutorClient() {
           {/* Rubric Evaluation Feedback Report */}
           {displayedEvaluation && (
             <div
+              role="group"
               aria-labelledby="rubric-feedback-heading"
               className="bg-[var(--bg-surface)] border-2 border-[var(--accent-burgundy)] p-5 space-y-4"
             >

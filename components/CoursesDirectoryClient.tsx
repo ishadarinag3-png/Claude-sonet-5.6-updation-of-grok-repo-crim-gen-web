@@ -416,6 +416,7 @@ export function CoursesDirectoryClient() {
                             {lessonDone && (
                               <CheckCircle2
                                 className="w-3.5 h-3.5 text-[var(--status-success-fg)] shrink-0 mt-0.5"
+                                role="img"
                                 aria-label={strings.courses.completedAria}
                               />
                             )}

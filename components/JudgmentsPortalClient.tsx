@@ -1066,6 +1066,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
             {activeFilters.length > 0 && (
               <div
+                role="group"
                 aria-label={results.activeFiltersAria}
                 className="flex flex-wrap items-center gap-2"
               >

@@ -219,7 +219,7 @@ export function AdvocateDiaryClient() {
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-paper)] text-[var(--ink-primary)] pb-24">
+    <div className="min-h-screen bg-[var(--bg-paper)] text-[var(--ink-primary)] pb-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         <Breadcrumbs
           parentHref="/"
@@ -828,6 +828,6 @@ export function AdvocateDiaryClient() {
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }
