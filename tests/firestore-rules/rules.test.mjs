@@ -49,7 +49,10 @@ beforeEach(async () => {
       ...['noticeNew','noticeApproved','noticeForged','noticeSelf'].map(id=>['studyChangeNotices',id]),
       ...['revNew','revApproved','revForged','revSelf'].map(id=>['contentRevisions',id]),
       ...['intakeNew','intakeApproved'].map(id=>['intakeItems',id]),
-      ['auditEvents','ev15'],['auditEvents','ev16'],['plans','advocate'],['subscriptions','subNew']]) {
+      ['auditEvents','ev15'],['auditEvents','ev16'],['plans','advocate'],['subscriptions','subNew'],
+      ['corrections','corr6'],['corrections','corr7'],['sourceRegistry','srcHttp'],['sourceRegistry','srcBadUrl'],
+      ['intakeItems','intakeBadUrl'],['citationAlertRules','alert1'],['citationAlertRules','alertStuffed'],
+      ['citationAlertRules','alertBackdated'],['citationAlertRules','alertExtra']]) {
       await deleteDoc(doc(db, col, id));
     }
     await setDoc(doc(db, 'users', OWNER.uid), profile(OWNER, 'admin'));
@@ -94,6 +97,8 @@ test('private learner data: owner/delegated/other/guest denied, learner allowed'
 
 test('progress delete asymmetry pinned', async () => {
   await assertFails(getDoc(doc(ctx(OWNER), 'users', LEARN.uid, 'progress', 'l1')));
+  // Delete now matches create/update: verified owner only (or bootstrapped owner).
+  await assertFails(deleteDoc(doc(ctx(LEARN, false), 'users', LEARN.uid, 'progress', 'l1')));
   await assertSucceeds(deleteDoc(doc(ctx(OWNER), 'users', LEARN.uid, 'progress', 'l1')));
 });
 
@@ -250,4 +255,26 @@ test('audit future-dating and out-of-scope delete action denied', async () => {
   const future = Timestamp.fromDate(new Date(Date.now() + 86400000));
   await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev15'), { ...audit(DELEG), createdAt: future }));
   await assertFails(setDoc(doc(ctx(DELEG), 'auditEvents', 'ev16'), audit(DELEG, { action: 'delete', summary: 'Deleted source registry entry' })));
+});
+
+// Residual-audit behavioural proof (emulator-unrun locally: no Java on VM;
+// CI emulator run at exact head still owed, rules undeployed).
+test('stored URL schemes: javascript: denied, http(s) official links allowed', async () => {
+  await assertFails(setDoc(doc(ctx(LEARN), 'corrections', 'corr6'), { ...correction(LEARN.uid, { authoritativeSourceUrl: 'javascript:alert(1)' }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(ctx(LEARN), 'corrections', 'corr7'), { ...correction(LEARN.uid, { authoritativeSourceUrl: 'https://example.gov.in/order' }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  // Source registry deliberately allows plain-HTTP official portals, not other schemes.
+  await assertSucceeds(setDoc(doc(ctx(DELEG), 'sourceRegistry', 'srcHttp'), { ...source(DELEG.uid), sourceId: 'srcHttp', officialUrl: 'http://example.gov.in/', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(ctx(DELEG), 'sourceRegistry', 'srcBadUrl'), { ...source(DELEG.uid), sourceId: 'srcBadUrl', officialUrl: 'javascript:alert(1)', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  // Intake is https-only (lib verifyOfficialDestination parity).
+  await assertFails(setDoc(doc(ctx(DELEG), 'intakeItems', 'intakeBadUrl'), nowFields({ ...intake(DELEG.uid, 'intakeBadUrl'), officialSourceUrl: 'http://highcourtchd.gov.in/' })));
+});
+
+test('citation alert rules: allowlist, no stuffed claims, no backdating, verified delete', async () => {
+  const alert = (uid, extra = {}) => ({ id: 'alert1', ownerUid: uid, targetType: 'statute', watchQuery: 'BNSS 482', cadence: 'daily', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(ctx(LEARN), 'citationAlertRules', 'alert1'), alert(LEARN.uid)));
+  await assertFails(setDoc(doc(ctx(LEARN), 'citationAlertRules', 'alertStuffed'), { ...alert(LEARN.uid), id: 'alertStuffed', entitlement: 'advocate' }));
+  await assertFails(setDoc(doc(ctx(LEARN), 'citationAlertRules', 'alertExtra'), { ...alert(LEARN.uid), id: 'alertExtra', planId: 'advocate' }));
+  await assertFails(setDoc(doc(ctx(LEARN), 'citationAlertRules', 'alertBackdated'), { ...alert(LEARN.uid), id: 'alertBackdated', createdAt: past }));
+  await assertFails(deleteDoc(doc(ctx(LEARN, false), 'citationAlertRules', 'alert1')));
+  await assertSucceeds(deleteDoc(doc(ctx(LEARN), 'citationAlertRules', 'alert1')));
 });

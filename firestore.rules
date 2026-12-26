@@ -60,6 +60,17 @@ service cloud.firestore {
       );
     }
 
+    // http(s) variant for fields where the app deliberately allows plain-HTTP
+    // official portals (governance isSafeHttpUrl). Still rejects
+    // javascript:/data:/file: schemes a direct client write could store.
+    function isOptionalHttpUrl(data, key) {
+      return !(key in data) || data[key] == '' || (
+        data[key] is string &&
+        data[key].size() >= 11 && data[key].size() <= 600 &&
+        data[key].matches('^https?://[^\\s]+$')
+      );
+    }
+
     // Reviewer identity is self-attribution only: absent, or the caller.
     // Prevents pre-filling another reviewer's uid at create (forgery),
     // while preserving the governance panels' reviewerUid == actor flow.
@@ -70,12 +81,25 @@ service cloud.firestore {
     // ---------------------------------------------------------
     // Entity Validation Blueprints (Anti-Update-Gap)
     // ---------------------------------------------------------
-    function isOptionalStringList(data, key, maxItems) {
-      return !(key in data) || (
-        data[key] is list &&
-        data[key].size() <= maxItems &&
-        (data[key].size() == 0 || data[key][0] is string)
-      );
+    // Every element type/length-checked (no iteration in rules language, so
+    // indices are enumerated up to the 10-item caps callers use). Checking
+    // only [0] let later elements be unbounded maps/strings.
+    function isBoundedStringList(list, maxItems, maxLen) {
+      return list is list && list.size() <= maxItems &&
+        (list.size() <= 0 || (list[0] is string && list[0].size() <= maxLen)) &&
+        (list.size() <= 1 || (list[1] is string && list[1].size() <= maxLen)) &&
+        (list.size() <= 2 || (list[2] is string && list[2].size() <= maxLen)) &&
+        (list.size() <= 3 || (list[3] is string && list[3].size() <= maxLen)) &&
+        (list.size() <= 4 || (list[4] is string && list[4].size() <= maxLen)) &&
+        (list.size() <= 5 || (list[5] is string && list[5].size() <= maxLen)) &&
+        (list.size() <= 6 || (list[6] is string && list[6].size() <= maxLen)) &&
+        (list.size() <= 7 || (list[7] is string && list[7].size() <= maxLen)) &&
+        (list.size() <= 8 || (list[8] is string && list[8].size() <= maxLen)) &&
+        (list.size() <= 9 || (list[9] is string && list[9].size() <= maxLen));
+    }
+
+    function isOptionalStringList(data, key, maxItems, maxLen) {
+      return !(key in data) || isBoundedStringList(data[key], maxItems, maxLen);
     }
 
     function isValidJudgment(data) {
@@ -100,7 +124,7 @@ service cloud.firestore {
         data.courtName is string && data.courtName.size() >= 3 && data.courtName.size() <= 160 &&
         data.bench is string && data.bench.size() >= 2 && data.bench.size() <= 200 &&
         data.decisionDate is string && data.decisionDate.size() >= 4 && data.decisionDate.size() <= 32 &&
-        data.statutes is list && data.statutes.size() >= 1 && data.statutes.size() <= 10 && data.statutes[0] is string &&
+        isBoundedStringList(data.statutes, 10, 160) && data.statutes.size() >= 1 &&
         data.headnote is string && data.headnote.size() >= 10 && data.headnote.size() <= 4000 &&
         isOptionalString(data, 'headnotePa', 4000) &&
         isOptionalString(data, 'headnoteHi', 4000) &&
@@ -108,7 +132,7 @@ service cloud.firestore {
         isOptionalHttpsUrl(data, 'pdfUrl') &&
         isOptionalHttpsUrl(data, 'officialSourceUrl') &&
         (!('documentClass' in data) || data.documentClass in ['judgment', 'daily_order', 'circular', 'statutory_amendment', 'commencement_notification']) &&
-        isOptionalStringList(data, 'caseNumbers', 10) &&
+        isOptionalStringList(data, 'caseNumbers', 10, 80) &&
         isOptionalString(data, 'orderSeries', 80) &&
         isOptionalString(data, 'sourcePostingDate', 32) &&
         isOptionalString(data, 'academyPublicationDate', 32) &&
@@ -117,7 +141,7 @@ service cloud.firestore {
         isOptionalString(data, 'effectiveDate', 32) &&
         isOptionalString(data, 'contentHash', 128) &&
         (!('revisionNumber' in data) || (data.revisionNumber is int && data.revisionNumber >= 1 && data.revisionNumber <= 1000)) &&
-        isOptionalStringList(data, 'affectedLessonSlugs', 10) &&
+        isOptionalStringList(data, 'affectedLessonSlugs', 10, 140) &&
         isOptionalString(data, 'withdrawalReason', 600) &&
         data.status in ['draft', 'published', 'archived'] &&
         data.isSample is bool &&
@@ -236,7 +260,7 @@ service cloud.firestore {
         isOptionalString(data, 'beforeText', 2000) &&
         isOptionalString(data, 'afterText', 2000) &&
         isOptionalString(data, 'affectedNoteOrLesson', 400) &&
-        isOptionalString(data, 'authoritativeSourceUrl', 600) &&
+        isOptionalHttpUrl(data, 'authoritativeSourceUrl') &&
         isOptionalString(data, 'reviewerNotes', 2000) &&
         data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
         data.status in ['open', 'reviewed', 'resolved'] &&
@@ -411,7 +435,7 @@ service cloud.firestore {
         data.versionLabel is string && data.versionLabel.size() >= 1 && data.versionLabel.size() <= 32 &&
         data.title is string && data.title.size() >= 3 && data.title.size() <= 220 &&
         data.changeSummary is string && data.changeSummary.size() >= 10 && data.changeSummary.size() <= 3000 &&
-        isOptionalString(data, 'authoritativeSourceUrl', 600) &&
+        isOptionalHttpUrl(data, 'authoritativeSourceUrl') &&
         isOptionalString(data, 'reviewNotes', 2000) &&
         data.status in ['draft', 'in_review', 'approved', 'rejected', 'superseded'] &&
         data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
@@ -435,7 +459,7 @@ service cloud.firestore {
         data.issuer is string && data.issuer.size() >= 2 && data.issuer.size() <= 200 &&
         data.jurisdiction is string && data.jurisdiction.size() >= 2 && data.jurisdiction.size() <= 160 &&
         data.sourceClass in ['primary_official', 'discovery_index'] &&
-        data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 600 &&
+        data.officialUrl is string && data.officialUrl.size() >= 11 && data.officialUrl.size() <= 600 && data.officialUrl.matches('^https?://[^\\s]+$') &&
         data.permissions is string && data.permissions.size() >= 2 && data.permissions.size() <= 400 &&
         data.verificationDate is string && data.verificationDate.size() >= 4 && data.verificationDate.size() <= 32 &&
         data.healthStatus in ['healthy', 'degraded', 'moved', 'offline', 'pending_verification'] &&
@@ -477,7 +501,7 @@ service cloud.firestore {
         data.coram is string && data.coram.size() >= 2 && data.coram.size() <= 240 &&
         isOptionalString(data, 'neutralCitation', 160) &&
         isOptionalString(data, 'reportedCitation', 160) &&
-        data.applicableLaw is list && data.applicableLaw.size() >= 1 && data.applicableLaw.size() <= 15 && data.applicableLaw[0] is string &&
+        data.applicableLaw is list && data.applicableLaw.size() >= 1 && data.applicableLaw.size() <= 15 && data.applicableLaw[0] is string && data.applicableLaw[0].size() <= 200 &&
         data.facts is string && data.facts.size() >= 10 && data.facts.size() <= 6000 &&
         data.issues is string && data.issues.size() >= 10 && data.issues.size() <= 4000 &&
         data.petitionerArguments is string && data.petitionerArguments.size() >= 5 && data.petitionerArguments.size() <= 4000 &&
@@ -569,7 +593,7 @@ service cloud.firestore {
         data.sourceVersion is string && data.sourceVersion.size() >= 1 && data.sourceVersion.size() <= 64 &&
         data.sourceRevisionStatus in ['active', 'corrected', 'superseded', 'withdrawn'] &&
         data.accessDate is string && data.accessDate.size() >= 4 && data.accessDate.size() <= 32 &&
-        isOptionalString(data, 'officialSourceUrl', 600) &&
+        isOptionalHttpUrl(data, 'officialSourceUrl') &&
         data.contentClassification in ['quotation', 'paraphrase', 'commentary', 'local_practice', 'fictional_illustration'] &&
         data.learnerComment is string && data.learnerComment.size() <= 4000 &&
         data.redactedOrConfidential is bool &&
@@ -593,8 +617,8 @@ service cloud.firestore {
         data.tabKey in ['sci', 'phhc', 'sangrur', 'statutes'] &&
         data.courtCode is string && data.courtCode.size() >= 2 && data.courtCode.size() <= 40 &&
         data.courtName is string && data.courtName.size() >= 3 && data.courtName.size() <= 180 &&
-        data.baseUrl is string && data.baseUrl.size() >= 8 && data.baseUrl.size() <= 600 &&
-        data.directSearchUrl is string && data.directSearchUrl.size() >= 8 && data.directSearchUrl.size() <= 600 &&
+        data.baseUrl is string && data.baseUrl.size() >= 12 && data.baseUrl.size() <= 600 && data.baseUrl.matches('^https://[^\\s]+$') &&
+        data.directSearchUrl is string && data.directSearchUrl.size() >= 12 && data.directSearchUrl.size() <= 600 && data.directSearchUrl.matches('^https://[^\\s]+$') &&
         data.mode in ['link_manual', 'official_feed', 'manual_manifest'] &&
         data.enabled is bool &&
         data.allowAutomation is bool &&
@@ -626,8 +650,8 @@ service cloud.firestore {
         data.tabKey in ['sci', 'phhc', 'sangrur', 'statutes'] &&
         data.courtName is string && data.courtName.size() >= 3 && data.courtName.size() <= 180 &&
         data.jurisdiction is string && data.jurisdiction.size() >= 3 && data.jurisdiction.size() <= 180 &&
-        data.portalUrl is string && data.portalUrl.size() >= 8 && data.portalUrl.size() <= 600 &&
-        data.directSearchUrl is string && data.directSearchUrl.size() >= 8 && data.directSearchUrl.size() <= 600 &&
+        data.portalUrl is string && data.portalUrl.size() >= 12 && data.portalUrl.size() <= 600 && data.portalUrl.matches('^https://[^\\s]+$') &&
+        data.directSearchUrl is string && data.directSearchUrl.size() >= 12 && data.directSearchUrl.size() <= 600 && data.directSearchUrl.matches('^https://[^\\s]+$') &&
         data.directSearchLabel is string && data.directSearchLabel.size() >= 3 && data.directSearchLabel.size() <= 160 &&
         data.mode in ['link_manual', 'official_feed', 'manual_manifest'] &&
         data.enabled is bool &&
@@ -667,7 +691,7 @@ service cloud.firestore {
         data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9-]+$') &&
         data.caseTitle is string && data.caseTitle.size() >= 3 && data.caseTitle.size() <= 240 &&
         data.citation is string && data.citation.size() >= 3 && data.citation.size() <= 160 &&
-        data.caseNumbers is list && data.caseNumbers.size() <= 10 && (data.caseNumbers.size() == 0 || data.caseNumbers[0] is string) &&
+        isBoundedStringList(data.caseNumbers, 10, 80) &&
         isOptionalString(data, 'orderSeries', 80) &&
         data.bench is string && data.bench.size() >= 2 && data.bench.size() <= 200 &&
         data.decisionDate is string && data.decisionDate.size() >= 4 && data.decisionDate.size() <= 32 &&
@@ -676,18 +700,18 @@ service cloud.firestore {
         isOptionalString(data, 'gazettePublicationDate', 32) &&
         isOptionalString(data, 'commencementDate', 32) &&
         isOptionalString(data, 'effectiveDate', 32) &&
-        data.statutes is list && data.statutes.size() >= 1 && data.statutes.size() <= 10 && data.statutes[0] is string &&
+        isBoundedStringList(data.statutes, 10, 160) && data.statutes.size() >= 1 &&
         data.headnote is string && data.headnote.size() >= 10 && data.headnote.size() <= 4000 &&
         isOptionalString(data, 'headnotePa', 4000) &&
         isOptionalString(data, 'headnoteHi', 4000) &&
         data.fullSummary is string && data.fullSummary.size() >= 10 && data.fullSummary.size() <= 16000 &&
-        data.officialSourceUrl is string && data.officialSourceUrl.size() >= 8 && data.officialSourceUrl.size() <= 600 &&
-        isOptionalString(data, 'pdfUrl', 600) &&
+        data.officialSourceUrl is string && data.officialSourceUrl.size() >= 12 && data.officialSourceUrl.size() <= 600 && data.officialSourceUrl.matches('^https://[^\\s]+$') &&
+        isOptionalHttpsUrl(data, 'pdfUrl') &&
         data.contentHash is string && data.contentHash.size() == 64 &&
         data.canonicalKey is string && data.canonicalKey.size() >= 4 && data.canonicalKey.size() <= 240 &&
         data.revisionNumber is int && data.revisionNumber >= 1 && data.revisionNumber <= 1000 &&
         data.isSample is bool &&
-        data.affectedLessonSlugs is list && data.affectedLessonSlugs.size() <= 10 && (data.affectedLessonSlugs.size() == 0 || data.affectedLessonSlugs[0] is string) &&
+        isBoundedStringList(data.affectedLessonSlugs, 10, 140) &&
         data.intakeStatus in ['staged_pending_review', 'revision_queued', 'duplicate_skipped', 'approved_published', 'rejected', 'withdrawn'] &&
         isOptionalString(data, 'supersededIntakeId', 128) &&
         isOptionalString(data, 'rejectionReason', 600) &&
@@ -706,8 +730,8 @@ service cloud.firestore {
         ]) &&
         data.ownerId == userId &&
         data.optedIn is bool &&
-        data.courtTabs is list && data.courtTabs.size() <= 4 && (data.courtTabs.size() == 0 || data.courtTabs[0] is string) &&
-        data.topics is list && data.topics.size() <= 10 && (data.topics.size() == 0 || data.topics[0] is string) &&
+        isBoundedStringList(data.courtTabs, 4, 32) &&
+        isBoundedStringList(data.topics, 10, 80) &&
         data.includeStatutes is bool &&
         data.frequency in ['daily_digest', 'immediate_owner_verified'] &&
         data.createdAt is timestamp &&
@@ -916,7 +940,7 @@ service cloud.firestore {
           incoming().lessonId == existing().lessonId &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['courseSlug', 'completed', 'mcqScore', 'mcqTotal', 'updatedAt']);
-        allow delete: if isValidId(userId) && isValidId(lessonId) && (isOwner(userId) || isBootstrappedOwner());
+        allow delete: if isValidId(userId) && isValidId(lessonId) && ((isVerifiedUser() && isOwner(userId)) || isBootstrappedOwner());
       }
 
       // Phase 06 Learner-Scoped Practice Lab Branches (Isolated from Lesson Progress)
@@ -1220,14 +1244,16 @@ service cloud.firestore {
     }
 
     function isValidVerifiedLegalRecord(data, recordId) {
-      return data.id == recordId &&
+      return data.keys().size() <= 48 &&
+        data.id == recordId &&
         data.editorialStage in ['draft', 'legal_review', 'verified'] &&
         (!('precedentTreatment' in data) || isValidPrecedentTreatment(data.precedentTreatment)) &&
         (data.editorialStage != 'verified' || hasValidFourPartVerification(data));
     }
 
     function isValidStatutoryMapping(data, mappingId) {
-      return data.id == mappingId &&
+      return data.keys().size() <= 48 &&
+        data.id == mappingId &&
         data.axis in ['ipc-bns', 'crpc-bnss', 'iea-bsa'] &&
         isValidStatutoryCorrespondence(data.correspondence) &&
         data.editorialStage in ['draft', 'legal_review', 'verified'] &&
@@ -1242,7 +1268,8 @@ service cloud.firestore {
     }
 
     function isValidPrecedentRelationship(data, linkId) {
-      return data.id == linkId &&
+      return data.keys().size() <= 32 &&
+        data.id == linkId &&
         data.citingCaseId is string && data.citingCaseId.size() >= 1 && data.citingCaseId.size() <= 160 &&
         data.targetCaseId is string && data.targetCaseId.size() >= 1 && data.targetCaseId.size() <= 160 &&
         data.citingCaseId != data.targetCaseId &&
@@ -1278,7 +1305,8 @@ service cloud.firestore {
     }
 
     function isValidLegalUpdate(data, updateId) {
-      return data.id == updateId &&
+      return data.keys().size() <= 48 &&
+        data.id == updateId &&
         data.court in ['phhc', 'supreme-court', 'sangrur-sunam-district'] &&
         data.editorialStage in ['draft', 'legal_review', 'verified'] &&
         data.precedentTreatment != 'good_law' &&
@@ -1294,7 +1322,8 @@ service cloud.firestore {
     }
 
     function isValidPracticeBulletin(data, bulletinId) {
-      return data.id == bulletinId &&
+      return data.keys().size() <= 48 &&
+        data.id == bulletinId &&
         data.jurisdiction in ['sangrur-sunam-district', 'phhc', 'supreme-court', 'punjab-all'] &&
         data.editorialStage in ['draft', 'legal_review', 'verified'] &&
         data.filingReady == false &&
@@ -1312,7 +1341,8 @@ service cloud.firestore {
     }
 
     function isValidChamberConfig(data, configId) {
-      return data.id == configId &&
+      return data.keys().size() <= 24 &&
+        data.id == configId &&
         data.tierId in ['free', 'student', 'advocate', 'chamber', 'institutional'] &&
         data.monthlyPriceInr is number && data.monthlyPriceInr >= 0 && data.monthlyPriceInr <= 100000 &&
         data.paymentProcessingEnabled == false &&
@@ -1330,9 +1360,17 @@ service cloud.firestore {
     }
 
     function isValidCitationAlertRule(data, ruleId) {
-      // User-writable: cap key count and forbid stuffed self-asserted
-      // verified/Level-A/badge/entitlement/role claims (never client-granted).
+      // User-writable: strict key allowlist (shape mirrors
+      // CitationAlertWatchRuleInput + ownerUid/timestamps) so stuffed
+      // verified/Level-A/badge/entitlement/role claims cannot be attached;
+      // denylist kept as defence-in-depth behind the allowlist.
       return data.keys().size() <= 16 &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'targetType', 'watchQuery', 'cadence', 'label',
+          'courtFilter', 'treatmentStatus', 'recordType',
+          'containsConfidentialClientData', 'containsConfidentialClientNotes',
+          'isEncrypted', 'paidAiEnabled', 'filingReady', 'createdAt', 'updatedAt'
+        ]) &&
         !('verified' in data) && !('officialVerified' in data) &&
         !('levelA' in data) && !('verificationLevel' in data) &&
         !('badge' in data) && !('role' in data) &&
@@ -1342,10 +1380,23 @@ service cloud.firestore {
         data.targetType in ['statute', 'precedent', 'court_update'] &&
         data.watchQuery is string && data.watchQuery.size() >= 2 && data.watchQuery.size() <= 160 &&
         data.cadence in ['daily', 'weekly', 'immediate_demo'] &&
+        (!('label' in data) || (
+          data.label is map &&
+          data.label.keys().hasOnly(['en', 'pa', 'hi']) &&
+          isOptionalString(data.label, 'en', 200) &&
+          isOptionalString(data.label, 'pa', 200) &&
+          isOptionalString(data.label, 'hi', 200)
+        )) &&
+        (!('courtFilter' in data) || data.courtFilter in ['phhc', 'supreme-court', 'sangrur-sunam-district', 'all']) &&
         (!('treatmentStatus' in data) || (data.treatmentStatus != 'good_law' && isValidPrecedentTreatment(data.treatmentStatus))) &&
+        (!('recordType' in data) || data.recordType in ['public_bookmark', 'folder_id', 'ui_preference', 'client_note', 'case_file_note']) &&
+        (!('containsConfidentialClientData' in data) || data.containsConfidentialClientData != true) &&
         (!('containsConfidentialClientNotes' in data) || data.containsConfidentialClientNotes != true) &&
+        (!('isEncrypted' in data) || data.isEncrypted is bool) &&
         (!('paidAiEnabled' in data) || data.paidAiEnabled == false) &&
-        (!('filingReady' in data) || data.filingReady == false);
+        (!('filingReady' in data) || data.filingReady == false) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     match /citationAlertRules/{ruleId} {
@@ -1353,12 +1404,24 @@ service cloud.firestore {
       allow list: if isBootstrappedOwner() || (isSignedIn() && existing().ownerUid == request.auth.uid);
       allow create: if isValidId(ruleId) &&
         (isBootstrappedOwner() || (isVerifiedUser() && incoming().ownerUid == request.auth.uid)) &&
-        isValidCitationAlertRule(incoming(), ruleId);
+        isValidCitationAlertRule(incoming(), ruleId) &&
+        (!('createdAt' in incoming()) || incoming().createdAt == request.time) &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
       allow update: if isValidId(ruleId) &&
         (isBootstrappedOwner() || (isVerifiedUser() && existing().ownerUid == request.auth.uid)) &&
         incoming().ownerUid == existing().ownerUid &&
-        isValidCitationAlertRule(incoming(), ruleId);
-      allow delete: if isValidId(ruleId) && (isBootstrappedOwner() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+        isValidCitationAlertRule(incoming(), ruleId) &&
+        ((!('createdAt' in incoming()) && !('createdAt' in existing())) ||
+          (('createdAt' in incoming()) && ('createdAt' in existing()) &&
+            incoming().createdAt == existing().createdAt)) &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'targetType', 'watchQuery', 'cadence', 'label', 'courtFilter',
+          'treatmentStatus', 'recordType', 'containsConfidentialClientData',
+          'containsConfidentialClientNotes', 'isEncrypted', 'paidAiEnabled',
+          'filingReady', 'updatedAt'
+        ]);
+      allow delete: if isValidId(ruleId) && (isBootstrappedOwner() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
     }
 
     // ---------------------------------------------------------
@@ -1367,7 +1430,8 @@ service cloud.firestore {
     // for positively_verified_with_evidence, and blocks confidential client-note fields.
     // ---------------------------------------------------------
     function isValidEditorialReview(data, reviewId) {
-      return data.id == reviewId &&
+      return data.keys().size() <= 24 &&
+        data.id == reviewId &&
         data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 160 &&
         data.moduleKey in ['statutory_mapping', 'judgment', 'precedent', 'punjab_update', 'bilingual_term', 'workflow'] &&
         data.targetStatus != 'good_law' &&
@@ -1444,7 +1508,7 @@ service cloud.firestore {
         data.trialDays is int && data.trialDays >= 0 && data.trialDays <= 90 &&
         data.seatsIncluded is int && data.seatsIncluded >= 1 && data.seatsIncluded <= 10000 &&
         data.features is list && data.features.size() <= 30 &&
-        (data.features.size() == 0 || data.features[0] is string) &&
+        (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 120)) &&
         data.quotas is map &&
         data.visibility in ['public', 'hidden'] &&
         data.mode == 'preview' &&
