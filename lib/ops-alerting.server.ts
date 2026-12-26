@@ -58,7 +58,11 @@ import type { OpsHealth } from './ops-health.server';
  * its builder below is the integration point) and the index apply
  * ledger failures (lib/search/index-apply-ledger.server.ts; likewise
  * no alert call site yet, so its builder below is the integration
- * point).
+ * point) and the sandbox invoice / invoice-sequence / refund failures
+ * (lib/commercial/invoice-sandbox.ts,
+ * lib/commercial/invoice-sequence.server.ts,
+ * lib/commercial/refund-sandbox.ts; likewise no alert call site yet,
+ * so their builders below are the integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -98,6 +102,9 @@ export type AlertSignalType =
   | 'corpus_reconciliation_failure'
   | 'rag_provenance_failure'
   | 'index_apply_ledger_failure'
+  | 'refund_sandbox_failure'
+  | 'invoice_sequence_failure'
+  | 'invoice_sandbox_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -177,6 +184,9 @@ const SIGNALS: readonly AlertSignalType[] = [
   'corpus_reconciliation_failure',
   'rag_provenance_failure',
   'index_apply_ledger_failure',
+  'refund_sandbox_failure',
+  'invoice_sequence_failure',
+  'invoice_sandbox_failure',
   'health_degradation',
   'generic',
 ];
@@ -201,6 +211,9 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   corpus_reconciliation_failure: 'warning',
   rag_provenance_failure: 'warning',
   index_apply_ledger_failure: 'warning',
+  refund_sandbox_failure: 'warning',
+  invoice_sequence_failure: 'warning',
+  invoice_sandbox_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -1366,6 +1379,16 @@ export async function alertOnAiProviderFailure(
  * evaluate until an operator acts); loader timeouts are warning
  * (bounded/degraded, mirroring search_timeout/provider_timeout — the
  * service still dispatches them immediately, only severity differs).
+ * The composed gate's provenance-stage codes (manifest invalid /
+ * duplicate manifest case id / level mismatch / canonical hash
+ * mismatch) and its gate-level PROVENANCE_IDENTITY_MISMATCH (cited
+ * chunk bound to one frozen case while the answer cites another)
+ * are likewise critical, mirroring the RAG provenance builder;
+ * EMPTY_RETRIEVAL / MALFORMED_CHUNK / CHUNK_COUNT_EXCEEDED are the
+ * fail-closed verifier working and stay warning. (UNKNOWN_CASE_ID,
+ * LEVEL_D_OR_QUARANTINED and CITED_CHUNK_NOT_RETRIEVED are mapped by
+ * the gate service onto UNSUPPORTED_CITATION / QUARANTINED_CHUNK
+ * before dispatch, so they need no separate entry here.)
  * The remaining mismatch/marker/input codes are warning (generator
  * quality drift, cooldown-deduped). Abstention is the gate working
  * as designed and never alerts.
@@ -1408,6 +1431,14 @@ export type RagGateReasonCode =
   | 'MANIFEST_LOADER_FAILED'
   | 'MANIFEST_LOADER_TIMEOUT'
   | 'MANIFEST_LOADER_MALFORMED'
+  | 'MANIFEST_INVALID'
+  | 'DUPLICATE_MANIFEST_CASE_ID'
+  | 'EMPTY_RETRIEVAL'
+  | 'MALFORMED_CHUNK'
+  | 'LEVEL_MISMATCH'
+  | 'CANONICAL_HASH_MISMATCH'
+  | 'CHUNK_COUNT_EXCEEDED'
+  | 'PROVENANCE_IDENTITY_MISMATCH'
   | 'UNCLASSIFIED';
 
 const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
@@ -1448,6 +1479,14 @@ const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
   'MANIFEST_LOADER_FAILED',
   'MANIFEST_LOADER_TIMEOUT',
   'MANIFEST_LOADER_MALFORMED',
+  'MANIFEST_INVALID',
+  'DUPLICATE_MANIFEST_CASE_ID',
+  'EMPTY_RETRIEVAL',
+  'MALFORMED_CHUNK',
+  'LEVEL_MISMATCH',
+  'CANONICAL_HASH_MISMATCH',
+  'CHUNK_COUNT_EXCEEDED',
+  'PROVENANCE_IDENTITY_MISMATCH',
   'UNCLASSIFIED',
 ];
 
@@ -1465,6 +1504,14 @@ const RAG_GATE_CRITICAL_CODES: ReadonlySet<RagGateReasonCode> = new Set([
   'CHUNK_LOADER_MALFORMED',
   'MANIFEST_LOADER_FAILED',
   'MANIFEST_LOADER_MALFORMED',
+  // Provenance-stage / gate-level identity breaches (mirroring the
+  // RAG provenance builder's critical set; empty/malformed/count
+  // codes stay warning).
+  'MANIFEST_INVALID',
+  'DUPLICATE_MANIFEST_CASE_ID',
+  'LEVEL_MISMATCH',
+  'CANONICAL_HASH_MISMATCH',
+  'PROVENANCE_IDENTITY_MISMATCH',
 ]);
 
 export interface RagGateRejectionInput {
@@ -3922,6 +3969,541 @@ export async function alertOnIndexApplyLedgerFailure(
   try {
     return await dispatchOpsAlert(
       buildIndexApplyLedgerFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sandbox invoice failure reason codes: the SandboxInvoiceErrorCode
+ * vocabulary lib/commercial/invoice-sandbox.ts throws (sandbox
+ * invoice / credit-note document model; payments OFF, no live tax
+ * invoice, no provider, no GST filing). Only these allowlisted codes
+ * and their counts may reach an alert — never an invoice/credit-note
+ * number, GSTIN, buyer/supplier label, amount or message. Unknown
+ * runtime codes bucket as UNCLASSIFIED and are never echoed; normal
+ * document statuses are deliberately not allowlisted, so they can
+ * never be echoed as failures. NOT_SANDBOX (operating on a
+ * non-sandbox object — the live-object boundary, mirroring the
+ * billing coordinator's LIVE_MODE_REFUSED) and
+ * CREDIT_EXCEEDS_INVOICE (credit note exceeding the referenced
+ * invoice total — money-integrity attempt, mirroring
+ * REFUND_EXCEEDS_INVOICE) are critical. The remaining
+ * malformed-input / GSTIN-format / state-code / timestamp /
+ * amount-overflow / illegal-transition codes are the fail-closed
+ * sandbox validation working — warning, cooldown-deduped. Alerting
+ * issues, voids and charges nothing: payments stay OFF, sandbox
+ * only, no real entitlement granted, Gate 0 stays open, Level A
+ * stays 0.
+ */
+export type InvoiceSandboxFailureReasonCode =
+  | 'INVALID_INPUT'
+  | 'INVALID_SEQUENCE'
+  | 'INVALID_LINE'
+  | 'INVALID_STATE_CODE'
+  | 'INVALID_TIMESTAMP'
+  | 'INVALID_GSTIN_FORMAT'
+  | 'GSTIN_STATE_MISMATCH'
+  | 'AMOUNT_OVERFLOW'
+  | 'ILLEGAL_TRANSITION'
+  | 'CREDIT_EXCEEDS_INVOICE'
+  | 'NOT_SANDBOX'
+  | 'UNCLASSIFIED';
+
+const INVOICE_SANDBOX_REASON_CODES: readonly InvoiceSandboxFailureReasonCode[] = [
+    'INVALID_INPUT',
+    'INVALID_SEQUENCE',
+    'INVALID_LINE',
+    'INVALID_STATE_CODE',
+    'INVALID_TIMESTAMP',
+    'INVALID_GSTIN_FORMAT',
+    'GSTIN_STATE_MISMATCH',
+    'AMOUNT_OVERFLOW',
+    'ILLEGAL_TRANSITION',
+    'CREDIT_EXCEEDS_INVOICE',
+    'NOT_SANDBOX',
+    'UNCLASSIFIED',
+];
+
+const INVOICE_SANDBOX_CRITICAL_CODES: ReadonlySet<InvoiceSandboxFailureReasonCode> = new Set([
+    'CREDIT_EXCEEDS_INVOICE',
+    'NOT_SANDBOX',
+]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const INVOICE_SANDBOX_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw sandbox invoice error code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed a invoice/credit-note number, GSTIN, label or amount) buckets as UNCLASSIFIED and is
+ * never returned or echoed.
+ */
+export function classifyInvoiceSandboxFailureCode(
+  raw: unknown
+): InvoiceSandboxFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (INVOICE_SANDBOX_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as InvoiceSandboxFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface InvoiceSandboxFailureInput {
+  /** Coarse call-site label, e.g. 'invoice-sandbox'. */
+  operation?: string;
+  /** Error codes only; ids/keys/amounts must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Counted failures, if any: only each allowlisted `code` and its
+   * sanitised count are extracted — never an id or key. A
+   * non-positive/non-integer count counts once; counts are capped
+   * per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildInvoiceSandboxFailureAlert(
+  input: InvoiceSandboxFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'invoice-sandbox');
+  const reasonCounts: Partial<Record<InvoiceSandboxFailureReasonCode, number>> = {};
+  let totalFailures = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyInvoiceSandboxFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, INVOICE_SANDBOX_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalFailures += n;
+    if (INVOICE_SANDBOX_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalFailures === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalFailures = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for this family.
+  const primary =
+    INVOICE_SANDBOX_REASON_CODES.find(
+      (code) => INVOICE_SANDBOX_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    INVOICE_SANDBOX_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'invoice_sandbox_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Sandbox invoice failure (${primary}) during ${operation}: ${totalFailures} reason(s); invoice semantics unchanged, nothing issued, voided or charged by alerting, payments stay OFF, sandbox only, no real entitlement granted, Gate 0 stays open, Level A stays 0.`,
+    dedupeKey: `invoice-sandbox:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalFailures, reasonCounts },
+  };
+}
+
+/**
+ * Sandbox invoice failure call site (future billing/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the result
+ * or error the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never issue or void a document, charge anything, enable payments, close Gate 0 or grant a Level A badge.
+ */
+export async function alertOnInvoiceSandboxFailure(
+  input: InvoiceSandboxFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildInvoiceSandboxFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+
+/**
+ * Invoice sequence failure reason codes: the
+ * InvoiceSequenceErrorCode vocabulary
+ * lib/commercial/invoice-sequence.server.ts throws (sandbox
+ * invoice/credit-note sequence allocation through an injected
+ * transactional store; SANDBOX-INV-/SANDBOX-CN- numbering only, no
+ * live issuance). Only these allowlisted codes and their counts may
+ * reach an alert — never a document number, series/financial-year
+ * key, idempotency key or stored-record detail. Unknown runtime
+ * codes bucket as UNCLASSIFIED and are never echoed; normal entry
+ * statuses are deliberately not allowlisted, so they can never be
+ * echoed as failures. STORE_CORRUPT (a stored record failing
+ * structural validation, never silently reset because resetting
+ * would reuse numbers), STORE_UNAVAILABLE (the durable home itself
+ * missing or failing, with no local-counter fallback in production)
+ * and SEQUENCE_EXHAUSTED (no number left to allocate; an owner
+ * series decision is required) are critical: each threatens
+ * duplicate/reused numbering or stops allocation outright. The
+ * remaining codes are the fail-closed allocator working:
+ * malformed-input / not-allocated / illegal-transition rejections
+ * and SEQUENCE_CONTENTION backpressure (nothing allocated; retry
+ * resolves it, mirroring LEDGER_CONTENTION) — warning,
+ * cooldown-deduped. Alerting allocates, issues and voids nothing:
+ * payments stay OFF, sandbox only, no real entitlement granted,
+ * Gate 0 stays open, Level A stays 0.
+ */
+export type InvoiceSequenceFailureReasonCode =
+  | 'INVALID_INPUT'
+  | 'INVALID_FINANCIAL_YEAR'
+  | 'INVALID_TIMESTAMP'
+  | 'NOT_ALLOCATED'
+  | 'ILLEGAL_TRANSITION'
+  | 'SEQUENCE_EXHAUSTED'
+  | 'SEQUENCE_CONTENTION'
+  | 'STORE_UNAVAILABLE'
+  | 'STORE_CORRUPT'
+  | 'UNCLASSIFIED';
+
+const INVOICE_SEQUENCE_REASON_CODES: readonly InvoiceSequenceFailureReasonCode[] = [
+    'INVALID_INPUT',
+    'INVALID_FINANCIAL_YEAR',
+    'INVALID_TIMESTAMP',
+    'NOT_ALLOCATED',
+    'ILLEGAL_TRANSITION',
+    'SEQUENCE_EXHAUSTED',
+    'SEQUENCE_CONTENTION',
+    'STORE_UNAVAILABLE',
+    'STORE_CORRUPT',
+    'UNCLASSIFIED',
+];
+
+const INVOICE_SEQUENCE_CRITICAL_CODES: ReadonlySet<InvoiceSequenceFailureReasonCode> = new Set([
+    'SEQUENCE_EXHAUSTED',
+    'STORE_UNAVAILABLE',
+    'STORE_CORRUPT',
+]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const INVOICE_SEQUENCE_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw invoice sequence error code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed a document number, series key or idempotency key) buckets as UNCLASSIFIED and is
+ * never returned or echoed.
+ */
+export function classifyInvoiceSequenceFailureCode(
+  raw: unknown
+): InvoiceSequenceFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (INVOICE_SEQUENCE_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as InvoiceSequenceFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface InvoiceSequenceFailureInput {
+  /** Coarse call-site label, e.g. 'invoice-sequence'. */
+  operation?: string;
+  /** Error codes only; ids/keys/amounts must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Counted failures, if any: only each allowlisted `code` and its
+   * sanitised count are extracted — never an id or key. A
+   * non-positive/non-integer count counts once; counts are capped
+   * per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildInvoiceSequenceFailureAlert(
+  input: InvoiceSequenceFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'invoice-sequence');
+  const reasonCounts: Partial<Record<InvoiceSequenceFailureReasonCode, number>> = {};
+  let totalFailures = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyInvoiceSequenceFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, INVOICE_SEQUENCE_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalFailures += n;
+    if (INVOICE_SEQUENCE_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalFailures === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalFailures = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for this family.
+  const primary =
+    INVOICE_SEQUENCE_REASON_CODES.find(
+      (code) => INVOICE_SEQUENCE_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    INVOICE_SEQUENCE_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'invoice_sequence_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Invoice sequence failure (${primary}) during ${operation}: ${totalFailures} reason(s); sequence semantics unchanged, nothing allocated, issued or voided by alerting, payments stay OFF, sandbox only, no real entitlement granted, Gate 0 stays open, Level A stays 0.`,
+    dedupeKey: `invoice-sequence:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalFailures, reasonCounts },
+  };
+}
+
+/**
+ * Invoice sequence failure call site (future billing/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the result
+ * or error the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never allocate or reuse a number, clear a stored record, enable payments, close Gate 0 or grant a Level A badge.
+ */
+export async function alertOnInvoiceSequenceFailure(
+  input: InvoiceSequenceFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildInvoiceSequenceFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+
+/**
+ * Sandbox refund failure reason codes: the SandboxRefundErrorCode
+ * vocabulary lib/commercial/refund-sandbox.ts throws (sandbox
+ * refund + credit-note model; provider OFF on every output, no
+ * money moves, settlement is explicitly simulated). Only these
+ * allowlisted codes and their counts may reach an alert — never a
+ * refund/invoice/credit-note number, idempotency key, amount or
+ * message. Unknown runtime codes bucket as UNCLASSIFIED and are
+ * never echoed; normal refund statuses are deliberately not
+ * allowlisted, so they can never be echoed as failures. NOT_SANDBOX
+ * (refunding/transitioning a non-sandbox or tampered object — the
+ * live-object boundary), REFUND_EXCEEDS_INVOICE (money-integrity
+ * attempt), IDEMPOTENCY_CONFLICT (same key, different request —
+ * possible tampering) and PRIOR_REFUND_MISMATCH (a prior refund
+ * belonging to a different invoice) are critical, mirroring the
+ * billing-coordinator precedents. The remaining malformed-input /
+ * unknown-key / unpaid-invoice / illegal-transition codes are the
+ * fail-closed sandbox design working — warning, cooldown-deduped.
+ * Alerting refunds, settles and grants nothing: payments stay OFF,
+ * sandbox only, no real entitlement granted, Gate 0 stays open,
+ * Level A stays 0.
+ */
+export type RefundSandboxFailureReasonCode =
+  | 'INVALID_INPUT'
+  | 'INVALID_SEQUENCE'
+  | 'INVALID_AMOUNT'
+  | 'INVALID_TIMESTAMP'
+  | 'INVALID_IDEMPOTENCY_KEY'
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'UNKNOWN_IDEMPOTENCY_KEY'
+  | 'INVOICE_NOT_PAID'
+  | 'REFUND_EXCEEDS_INVOICE'
+  | 'PRIOR_REFUND_MISMATCH'
+  | 'ILLEGAL_TRANSITION'
+  | 'NOT_SANDBOX'
+  | 'UNCLASSIFIED';
+
+const REFUND_SANDBOX_REASON_CODES: readonly RefundSandboxFailureReasonCode[] = [
+    'INVALID_INPUT',
+    'INVALID_SEQUENCE',
+    'INVALID_AMOUNT',
+    'INVALID_TIMESTAMP',
+    'INVALID_IDEMPOTENCY_KEY',
+    'IDEMPOTENCY_CONFLICT',
+    'UNKNOWN_IDEMPOTENCY_KEY',
+    'INVOICE_NOT_PAID',
+    'REFUND_EXCEEDS_INVOICE',
+    'PRIOR_REFUND_MISMATCH',
+    'ILLEGAL_TRANSITION',
+    'NOT_SANDBOX',
+    'UNCLASSIFIED',
+];
+
+const REFUND_SANDBOX_CRITICAL_CODES: ReadonlySet<RefundSandboxFailureReasonCode> = new Set([
+    'IDEMPOTENCY_CONFLICT',
+    'REFUND_EXCEEDS_INVOICE',
+    'PRIOR_REFUND_MISMATCH',
+    'NOT_SANDBOX',
+]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const REFUND_SANDBOX_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw sandbox refund error code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed a refund/invoice number, idempotency key or amount) buckets as UNCLASSIFIED and is
+ * never returned or echoed.
+ */
+export function classifyRefundSandboxFailureCode(
+  raw: unknown
+): RefundSandboxFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (REFUND_SANDBOX_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as RefundSandboxFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface RefundSandboxFailureInput {
+  /** Coarse call-site label, e.g. 'refund-sandbox'. */
+  operation?: string;
+  /** Error codes only; ids/keys/amounts must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Counted failures, if any: only each allowlisted `code` and its
+   * sanitised count are extracted — never an id or key. A
+   * non-positive/non-integer count counts once; counts are capped
+   * per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildRefundSandboxFailureAlert(
+  input: RefundSandboxFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'refund-sandbox');
+  const reasonCounts: Partial<Record<RefundSandboxFailureReasonCode, number>> = {};
+  let totalFailures = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyRefundSandboxFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, REFUND_SANDBOX_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalFailures += n;
+    if (REFUND_SANDBOX_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalFailures === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalFailures = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for this family.
+  const primary =
+    REFUND_SANDBOX_REASON_CODES.find(
+      (code) => REFUND_SANDBOX_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    REFUND_SANDBOX_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'refund_sandbox_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Sandbox refund failure (${primary}) during ${operation}: ${totalFailures} reason(s); refund semantics unchanged, nothing refunded, settled or granted by alerting, payments stay OFF, sandbox only, no real entitlement granted, Gate 0 stays open, Level A stays 0.`,
+    dedupeKey: `refund-sandbox:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalFailures, reasonCounts },
+  };
+}
+
+/**
+ * Sandbox refund failure call site (future billing/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the result
+ * or error the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never refund or settle anything, enable payments, close Gate 0 or grant a Level A badge.
+ */
+export async function alertOnRefundSandboxFailure(
+  input: RefundSandboxFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildRefundSandboxFailureAlert(input),
       dispatcher
     );
   } catch {
