@@ -99,6 +99,174 @@ export const JUDGMENT_SEARCH_DISCLAIMER: LocalizedText = {
   hi: 'केवल शोध और शिक्षा के लिए। आधिकारिक न्यायालय वेबसाइट का लिंक अपने आप यह सिद्ध नहीं करता कि निर्णय सही है या अभी भी लागू कानून है; हर अभिलेख की जाँच बाकी है (दस्तावेज़, केस की पहचान, संबंधित पैरे, और बाद के न्यायालयों ने उसे कैसे लिया)। न्यायालय में भरोसा करने से पहले हमेशा सुप्रीम कोर्ट / पंजाब और हरियाणा उच्च न्यायालय के आधिकारिक अभिलेख से जाँचें।',
 };
 
+
+// --- Fail-closed snapshot helpers (infra-searchidx2) ---
+// Search inputs and caller-supplied corpora may be storage-/caller-
+// controlled: read each field once, own properties only, and treat a
+// throwing getter as invalid rather than crashing or trusting a second,
+// flipped read. Level A is 0 and Gate 0 is open: no record may claim
+// official/positive verification through this module.
+function ownSnapshot(record: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
+  try {
+    const source = record as Record<string, unknown>;
+    const snapshot: Record<string, unknown> = {};
+    for (const key of keys) {
+      snapshot[key] = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+function snapshotArray(value: unknown, max: number): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 0 || length > max) return null;
+    const out: unknown[] = [];
+    for (let i = 0; i < length; i += 1) out.push(value[i]);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function isNonBlankString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= 500;
+}
+
+function stringArraySnapshot(value: unknown, max: number): string[] | null {
+  const arr = snapshotArray(value, max);
+  if (!arr || !arr.every((v) => typeof v === 'string')) return null;
+  return arr as string[];
+}
+
+const COURT_KEYS: readonly string[] = ['supreme_court', 'phhc', 'district_sessions'];
+const BENCH_KEYS: readonly string[] = [
+  'single_bench',
+  'division_bench',
+  'full_constitution_bench',
+  'unspecified',
+];
+const SOURCE_DATASETS: readonly string[] = [
+  'legal_data_sample',
+  'phase07_precedent_sample',
+  'synthetic_demo_fixture',
+  'verified_sci_draft_brief',
+];
+const MAX_SEARCH_QUERY_CHARS = 500;
+const MAX_SEARCH_TERMS = 32;
+const MAX_CORPUS_RECORDS = 100000;
+
+const RECORD_KEYS = [
+  'id', 'slug', 'sourceDataset', 'caseTitle', 'citation', 'neutralCitation',
+  'courtKey', 'courtName', 'benchLabel', 'benchStrength', 'decisionDate',
+  'decisionYear', 'statutes', 'linkedStatutoryMappingIds', 'headnote',
+  'summary', 'officialSourceUrl', 'editorialStage', 'precedentTreatment',
+  'treatmentScopeNote', 'fourPartVerification', 'precedentRelationships',
+  'syntheticDemoRecord', 'syntheticDemoNotice', 'redactedOrConfidential',
+  'punjabRelevance',
+] as const;
+
+/** Validate + snapshot one corpus record; null when malformed. Verified
+ * claims are downgraded, never trusted (Level A is 0, Gate 0 open). */
+function sanitizeIndexedRecord(raw: unknown): IndexedJudgmentRecord | null {
+  const r = ownSnapshot(raw, RECORD_KEYS);
+  if (!r) return null;
+  const headnote = ownSnapshot(r.headnote, ['en', 'pa', 'hi']);
+  const statutes = stringArraySnapshot(r.statutes, 256);
+  const mappingIds = stringArraySnapshot(r.linkedStatutoryMappingIds, 256);
+  const relationships = snapshotArray(r.precedentRelationships, 256);
+  if (
+    !isNonBlankString(r.id) ||
+    !isNonBlankString(r.slug) ||
+    typeof r.sourceDataset !== 'string' ||
+    !SOURCE_DATASETS.includes(r.sourceDataset) ||
+    typeof r.caseTitle !== 'string' ||
+    typeof r.citation !== 'string' ||
+    (r.neutralCitation !== undefined && typeof r.neutralCitation !== 'string') ||
+    typeof r.courtKey !== 'string' ||
+    !COURT_KEYS.includes(r.courtKey) ||
+    typeof r.courtName !== 'string' ||
+    typeof r.benchLabel !== 'string' ||
+    typeof r.benchStrength !== 'string' ||
+    !BENCH_KEYS.includes(r.benchStrength) ||
+    typeof r.decisionDate !== 'string' ||
+    typeof r.decisionYear !== 'number' ||
+    !Number.isSafeInteger(r.decisionYear) ||
+    r.decisionYear < 1000 ||
+    r.decisionYear > 9999 ||
+    !statutes ||
+    !mappingIds ||
+    !headnote ||
+    typeof headnote.en !== 'string' ||
+    typeof headnote.pa !== 'string' ||
+    typeof headnote.hi !== 'string' ||
+    typeof r.summary !== 'string' ||
+    typeof r.officialSourceUrl !== 'string' ||
+    typeof r.editorialStage !== 'string' ||
+    !(EDITORIAL_STAGES as readonly string[]).includes(r.editorialStage) ||
+    typeof r.precedentTreatment !== 'string' ||
+    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(r.precedentTreatment) ||
+    typeof r.treatmentScopeNote !== 'string' ||
+    typeof r.fourPartVerification !== 'object' ||
+    r.fourPartVerification === null ||
+    Array.isArray(r.fourPartVerification) ||
+    !relationships ||
+    typeof r.syntheticDemoRecord !== 'boolean' ||
+    (r.syntheticDemoNotice !== undefined && typeof r.syntheticDemoNotice !== 'string') ||
+    (r.redactedOrConfidential !== undefined && typeof r.redactedOrConfidential !== 'boolean') ||
+    (r.punjabRelevance !== undefined && typeof r.punjabRelevance !== 'string')
+  ) {
+    return null;
+  }
+  return {
+    id: r.id,
+    slug: r.slug,
+    sourceDataset: r.sourceDataset as IndexedJudgmentRecord['sourceDataset'],
+    caseTitle: r.caseTitle,
+    citation: r.citation,
+    neutralCitation: r.neutralCitation as string | undefined,
+    courtKey: r.courtKey as CourtFacetKey,
+    courtName: r.courtName,
+    benchLabel: r.benchLabel,
+    benchStrength: r.benchStrength as BenchStrengthKey,
+    decisionDate: r.decisionDate,
+    decisionYear: r.decisionYear,
+    statutes,
+    linkedStatutoryMappingIds: mappingIds,
+    headnote: { en: headnote.en, pa: headnote.pa, hi: headnote.hi },
+    summary: r.summary,
+    officialSourceUrl: r.officialSourceUrl,
+    // Downgrade, never trust, a self-declared verified stage/treatment.
+    editorialStage: (r.editorialStage === 'verified'
+      ? 'legal_review'
+      : r.editorialStage) as EditorialStage,
+    precedentTreatment: (r.precedentTreatment === 'positively_verified_with_evidence'
+      ? 'unverified'
+      : r.precedentTreatment) as PrecedentTreatmentStatus,
+    treatmentScopeNote: r.treatmentScopeNote,
+    fourPartVerification: r.fourPartVerification as FourPartVerificationRecord,
+    precedentRelationships: relationships as PrecedentRelationshipInput[],
+    syntheticDemoRecord: r.syntheticDemoRecord,
+    syntheticDemoNotice: r.syntheticDemoNotice as string | undefined,
+    redactedOrConfidential: r.redactedOrConfidential as boolean | undefined,
+    punjabRelevance: r.punjabRelevance as string | undefined,
+  };
+}
+
 function classifyCourtKey(courtName: string): CourtFacetKey {
   const lower = courtName.toLowerCase();
   if (lower.includes('supreme court')) return 'supreme_court';
@@ -504,102 +672,97 @@ export function searchJudgments(
   corpus: ReadonlyArray<IndexedJudgmentRecord> = INDEXED_JUDGMENT_RECORDS
 ): JudgmentSearchResult {
   const storagePolicy = assertJudgmentSearchStorageSafety();
-  const emptyFacets = buildFacetCounts(corpus);
+  const corpusSnapshot = snapshotArray(corpus, MAX_CORPUS_RECORDS);
+  const seenIds = new Set<string>();
+  const records: IndexedJudgmentRecord[] = [];
+  if (corpusSnapshot) {
+    for (const raw of corpusSnapshot) {
+      const record = sanitizeIndexedRecord(raw);
+      if (!record || seenIds.has(record.id)) continue;
+      seenIds.add(record.id);
+      records.push(record);
+    }
+  }
+  const facets = buildFacetCounts(records);
+  const fail = (error: string): JudgmentSearchResult => ({
+    ok: false,
+    error,
+    results: [],
+    totalCount: 0,
+    facets,
+    storagePolicy,
+  });
 
+  if (!corpusSnapshot) return fail('Judgment corpus is malformed or too large.');
+  const opts = ownSnapshot(options, [
+    'q', 'court', 'bench', 'yearFrom', 'yearTo', 'statute', 'treatment', 'editorialStage',
+  ]);
+  if (!opts) return fail('Judgment search options are malformed.');
+  const { q, court, bench, yearFrom, yearTo, statute, treatment, editorialStage } = opts;
+
+  if (q !== undefined && (typeof q !== 'string' || q.length > MAX_SEARCH_QUERY_CHARS)) {
+    return fail('Search query is malformed or too long.');
+  }
+  if (statute !== undefined && (typeof statute !== 'string' || statute.length > MAX_SEARCH_QUERY_CHARS)) {
+    return fail('Statute filter is malformed or too long.');
+  }
+  if (court !== undefined && court !== 'all' && (typeof court !== 'string' || !COURT_KEYS.includes(court))) {
+    return fail(`Unsupported court filter "${String(court).slice(0, 64)}".`);
+  }
+  if (bench !== undefined && bench !== 'all' && (typeof bench !== 'string' || !BENCH_KEYS.includes(bench))) {
+    return fail(`Unsupported bench filter "${String(bench).slice(0, 64)}".`);
+  }
+  for (const year of [yearFrom, yearTo]) {
+    if (
+      year !== undefined &&
+      (typeof year !== 'number' || !Number.isSafeInteger(year) || year < 1000 || year > 9999)
+    ) {
+      return fail('Year filters must be whole years between 1000 and 9999.');
+    }
+  }
   // Enforce Correction #1: strictly reject good_law or unsupported treatment filters
-  if (options.treatment && options.treatment !== 'all') {
-    if (options.treatment === 'good_law') {
-      return {
-        ok: false,
-        error:
-          'That treatment filter is not available. Please choose one of the treatment options shown.',
-        results: [],
-        totalCount: 0,
-        facets: emptyFacets,
-        storagePolicy,
-      };
+  if (treatment !== undefined && treatment !== 'all') {
+    if (treatment === 'good_law') {
+      return fail('That treatment filter is not available. Please choose one of the treatment options shown.');
     }
-    if (!(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(options.treatment)) {
-      return {
-        ok: false,
-        error: `Unsupported precedent treatment filter "${options.treatment}".`,
-        results: [],
-        totalCount: 0,
-        facets: emptyFacets,
-        storagePolicy,
-      };
+    if (typeof treatment !== 'string' || !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(treatment)) {
+      return fail(`Unsupported precedent treatment filter "${String(treatment).slice(0, 64)}".`);
     }
   }
-
-  if (options.editorialStage && options.editorialStage !== 'all') {
-    if (!(EDITORIAL_STAGES as readonly string[]).includes(options.editorialStage)) {
-      return {
-        ok: false,
-        error: `Unsupported editorialStage filter "${options.editorialStage}".`,
-        results: [],
-        totalCount: 0,
-        facets: emptyFacets,
-        storagePolicy,
-      };
+  if (editorialStage !== undefined && editorialStage !== 'all') {
+    if (
+      typeof editorialStage !== 'string' ||
+      !(EDITORIAL_STAGES as readonly string[]).includes(editorialStage)
+    ) {
+      return fail(`Unsupported editorialStage filter "${String(editorialStage).slice(0, 64)}".`);
     }
   }
-
-  if (
-    typeof options.yearFrom === 'number' &&
-    typeof options.yearTo === 'number' &&
-    options.yearFrom > options.yearTo
-  ) {
-    return {
-      ok: false,
-      error: `Invalid year range: yearFrom (${options.yearFrom}) cannot exceed yearTo (${options.yearTo}).`,
-      results: [],
-      totalCount: 0,
-      facets: emptyFacets,
-      storagePolicy,
-    };
+  if (typeof yearFrom === 'number' && typeof yearTo === 'number' && yearFrom > yearTo) {
+    return fail(`Invalid year range: yearFrom (${yearFrom}) cannot exceed yearTo (${yearTo}).`);
   }
 
-  const normalizedQuery = (options.q ?? '').trim().toLowerCase();
+  const normalizedQuery = (typeof q === 'string' ? q : '').trim().toLowerCase();
   const queryTerms = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
-  const normalizedStatute = (options.statute ?? '').trim().toLowerCase();
+  if (queryTerms.length > MAX_SEARCH_TERMS) return fail('Search query has too many terms.');
+  const normalizedStatute = (typeof statute === 'string' ? statute : '').trim().toLowerCase();
 
-  const filtered = corpus.filter((record) => {
-    if (options.court && options.court !== 'all' && record.courtKey !== options.court) {
-      return false;
-    }
-    if (options.bench && options.bench !== 'all' && record.benchStrength !== options.bench) {
-      return false;
-    }
-    if (typeof options.yearFrom === 'number' && record.decisionYear < options.yearFrom) {
-      return false;
-    }
-    if (typeof options.yearTo === 'number' && record.decisionYear > options.yearTo) {
-      return false;
-    }
-    if (
-      options.treatment &&
-      options.treatment !== 'all' &&
-      record.precedentTreatment !== options.treatment
-    ) {
-      return false;
-    }
-    if (
-      options.editorialStage &&
-      options.editorialStage !== 'all' &&
-      record.editorialStage !== options.editorialStage
-    ) {
+  const filtered = records.filter((record) => {
+    if (court && court !== 'all' && record.courtKey !== court) return false;
+    if (bench && bench !== 'all' && record.benchStrength !== bench) return false;
+    if (typeof yearFrom === 'number' && record.decisionYear < yearFrom) return false;
+    if (typeof yearTo === 'number' && record.decisionYear > yearTo) return false;
+    if (treatment && treatment !== 'all' && record.precedentTreatment !== treatment) return false;
+    if (editorialStage && editorialStage !== 'all' && record.editorialStage !== editorialStage) {
       return false;
     }
     if (normalizedStatute && normalizedStatute !== 'all') {
       const mappingMatch = record.linkedStatutoryMappingIds.some(
         (id) => id.toLowerCase() === normalizedStatute
       );
-      const statuteTextMatch = record.statutes.some((s) =>
-        s.toLowerCase().includes(normalizedStatute)
+      const statuteTextMatch = record.statutes.some((st) =>
+        st.toLowerCase().includes(normalizedStatute)
       );
-      if (!mappingMatch && !statuteTextMatch) {
-        return false;
-      }
+      if (!mappingMatch && !statuteTextMatch) return false;
     }
     if (queryTerms.length > 0) {
       const haystack = [
@@ -617,9 +780,7 @@ export function searchJudgments(
       ]
         .join(' ')
         .toLowerCase();
-      if (!queryTerms.every((term) => haystack.includes(term))) {
-        return false;
-      }
+      if (!queryTerms.every((term) => haystack.includes(term))) return false;
     }
     return true;
   });
@@ -628,7 +789,7 @@ export function searchJudgments(
     ok: true,
     results: filtered,
     totalCount: filtered.length,
-    facets: buildFacetCounts(corpus),
+    facets,
     storagePolicy,
   };
 }
@@ -636,9 +797,18 @@ export function searchJudgments(
 export function getLinkedJudgmentStatutoryMappings(
   record: IndexedJudgmentRecord
 ): StatutoryMappingRecord[] {
-  return record.linkedStatutoryMappingIds
-    .map((id) => STATUTORY_MAPPINGS.find((m) => m.id === id))
-    .filter((m): m is StatutoryMappingRecord => Boolean(m));
+  const snap = ownSnapshot(record, ['linkedStatutoryMappingIds']);
+  const ids = snap ? stringArraySnapshot(snap.linkedStatutoryMappingIds, 256) : null;
+  if (!ids) return [];
+  const seen = new Set<string>();
+  const out: StatutoryMappingRecord[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const found = STATUTORY_MAPPINGS.find((m) => m.id === id);
+    if (found) out.push(found);
+  }
+  return out;
 }
 
 export interface JudgmentVerificationSubmission {
@@ -655,25 +825,39 @@ export function validateJudgmentVerificationSubmission(
   input: JudgmentVerificationSubmission
 ): { ok: boolean; isPositivelyVerified: boolean; errors: string[] } {
   const errors: string[] = [];
-
-  if (!input.recordId.trim()) {
+  const snap = ownSnapshot(input, [
+    'recordId', 'fromStage', 'toStage', 'actorIsSoleOwner',
+    'precedentTreatment', 'verification', 'precedentRelationships',
+  ]);
+  if (!snap) {
+    return { ok: false, isPositivelyVerified: false, errors: ['Verification submission is malformed.'] };
+  }
+  const relationships = snapshotArray(snap.precedentRelationships, 256);
+  if (!isNonBlankString(snap.recordId)) {
     errors.push('recordId is required.');
+  }
+  if (!relationships) {
+    errors.push('precedentRelationships must be an array.');
   }
 
   // 1. Validate editorial stage transition (blocks non-owner verify & incomplete 4-part proof)
   const stageCheck = canTransitionEditorialStage({
-    from: input.fromStage,
-    to: input.toStage,
-    actorIsSoleOwner: input.actorIsSoleOwner,
-    verification: input.verification as FourPartVerificationRecord | undefined,
+    from: snap.fromStage as EditorialStage,
+    to: snap.toStage as EditorialStage,
+    // Only a strict boolean true counts as sole-owner authority.
+    actorIsSoleOwner: snap.actorIsSoleOwner === true,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!stageCheck.allowed) {
     errors.push(...stageCheck.reasons);
   }
 
   // 2. Validate every precedent relationship has complete evidence metadata
-  for (let i = 0; i < input.precedentRelationships.length; i += 1) {
-    const relCheck = validatePrecedentRelationship(input.precedentRelationships[i]);
+  const relationshipList = relationships ?? [];
+  for (let i = 0; i < relationshipList.length; i += 1) {
+    const relCheck = validatePrecedentRelationship(
+      relationshipList[i] as PrecedentRelationshipInput
+    );
     if (!relCheck.ok) {
       errors.push(...relCheck.errors.map((e) => `precedentRelationships[${i}].${e}`));
     }
@@ -681,17 +865,17 @@ export function validateJudgmentVerificationSubmission(
 
   // 3. Validate precedent treatment status (rejects good_law & unverified positive claims)
   const treatmentCheck = validatePrecedentTreatment({
-    status: input.precedentTreatment,
-    evidenceCount: input.precedentRelationships.length,
-    verification: input.verification as FourPartVerificationRecord | undefined,
+    status: snap.precedentTreatment as string,
+    evidenceCount: relationshipList.length,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!treatmentCheck.ok) {
     errors.push(...treatmentCheck.errors);
   }
 
   // 4. Explicit 4-part check whenever verification is provided for verified stage
-  if (input.toStage === 'verified') {
-    const fourPart = validateFourPartVerification(input.verification);
+  if (snap.toStage === 'verified') {
+    const fourPart = validateFourPartVerification(snap.verification as FourPartVerificationRecord | undefined);
     if (!fourPart.ok) {
       for (const err of fourPart.errors) {
         if (!errors.includes(err)) errors.push(err);
@@ -987,14 +1171,21 @@ export function getLocalizedJudgmentSearchStrings(mode: LanguageMode): JudgmentS
       resultsAria: `${en.resultsAria} / ${pa.resultsAria}`,
     };
   }
-  return UI_STRINGS[mode];
+  if (mode === 'pa' || mode === 'hi') return UI_STRINGS[mode];
+  return UI_STRINGS.en;
 }
 
 export function formatJudgmentLocalizedText(text: LocalizedText, mode: LanguageMode): string {
-  if (mode === 'bilingual') {
-    return `${text.en} — ${text.pa}`;
-  }
-  return text[mode];
+  const snap = ownSnapshot(text, ['en', 'pa', 'hi']);
+  if (!snap) return '';
+  const en = typeof snap.en === 'string' ? snap.en : '';
+  const pa = typeof snap.pa === 'string' ? snap.pa : '';
+  const hi = typeof snap.hi === 'string' ? snap.hi : '';
+  if (mode === 'bilingual') return `${en} — ${pa}`;
+  if (mode === 'en') return en;
+  if (mode === 'pa') return pa;
+  if (mode === 'hi') return hi;
+  return '';
 }
 
 export const COURT_FACET_LABELS: Record<CourtFacetKey, LocalizedText> = {
@@ -1075,3 +1266,12 @@ export const TREATMENT_BADGE_LABELS: Record<PrecedentTreatmentStatus, LocalizedT
     hi: 'बाद के न्यायालय ने निरस्त किया (overruled) — साक्ष्य रिकॉर्ड पर',
   },
 };
+
+// Shared constants/index are read-only: no caller may mutate the
+// disclaimer, facet labels, UI strings or indexed records in place.
+deepFreeze(JUDGMENT_SEARCH_DISCLAIMER);
+deepFreeze(INDEXED_JUDGMENT_RECORDS);
+deepFreeze(UI_STRINGS);
+deepFreeze(COURT_FACET_LABELS);
+deepFreeze(BENCH_FACET_LABELS);
+deepFreeze(TREATMENT_BADGE_LABELS);
