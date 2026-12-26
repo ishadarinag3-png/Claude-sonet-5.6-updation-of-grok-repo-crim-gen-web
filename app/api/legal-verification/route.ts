@@ -34,6 +34,7 @@ async function handlePOST(request: NextRequest) {
 
   const action = typeof body.action === 'string' ? body.action : '';
 
+  try {
   if (action === 'validate_four_part') {
     const res = validateFourPartVerification(
       body.verification as Partial<FourPartVerificationRecord> | undefined
@@ -42,9 +43,11 @@ async function handlePOST(request: NextRequest) {
   }
 
   if (action === 'validate_treatment') {
+    // Raw pass-through: the lib's strict type/integer checks reject
+    // malformed declarations instead of the route coercing them.
     const res = validatePrecedentTreatment({
-      status: typeof body.status === 'string' ? body.status : '',
-      evidenceCount: typeof body.evidenceCount === 'number' ? body.evidenceCount : 0,
+      status: body.status as string,
+      evidenceCount: body.evidenceCount as number,
       verification: body.verification as FourPartVerificationRecord | undefined,
     });
     return NextResponse.json(res, { status: res.ok ? 200 : 422, headers: NO_STORE_HEADERS });
@@ -56,10 +59,11 @@ async function handlePOST(request: NextRequest) {
   }
 
   if (action === 'check_editorial_transition') {
+    // No draft fallback: missing/empty/non-string stages are malformed
+    // and the lib rejects them as an invalid editorial stage.
     const res = canTransitionEditorialStage({
-      from: (body.from as EditorialStage) || 'draft',
-      to: (body.to as EditorialStage) || 'draft',
-      // Unauthenticated endpoint always fails closed on Sole-Owner privilege
+      from: body.from as EditorialStage,
+      to: body.to as EditorialStage,
       actorIsSoleOwner: true, // ownerGate above verified sole owner
       verification: body.verification as FourPartVerificationRecord | undefined,
     });
@@ -67,17 +71,44 @@ async function handlePOST(request: NextRequest) {
   }
 
   if (action === 'check_storage_policy') {
+    // Raw pass-through, never Boolean() coercion: Boolean("false") is
+    // true and previously let a string flag claim encryption for a
+    // confidential client note. The lib applies strict-boolean rules
+    // (only === true encrypts; any non-false confidentiality flag is
+    // confidential; unknown record types are refused).
     const res = canPersistToUnencryptedLocalStorage({
-      recordType: (body.recordType as OfflineStorageRecordType) || 'client_note',
-      containsConfidentialClientData: Boolean(body.containsConfidentialClientData),
-      isEncrypted: Boolean(body.isEncrypted),
+      recordType: body.recordType as OfflineStorageRecordType,
+      containsConfidentialClientData: body.containsConfidentialClientData as boolean,
+      isEncrypted: body.isEncrypted as boolean,
     });
     return NextResponse.json(res, { status: res.allowed ? 200 : 422, headers: NO_STORE_HEADERS });
   }
 
   if (action === 'evaluate_brief_export') {
-    const items = Array.isArray(body.items) ? (body.items as BriefCandidateItem[]) : [];
-    const res = evaluateBriefExportReadiness(items);
+    // Bounded input: a non-array, an oversized list, or oversized item
+    // ids (echoed back in the readiness lists) fail closed.
+    const items = body.items;
+    const bounded =
+      Array.isArray(items) &&
+      items.length <= 100 &&
+      items.every(
+        (item) =>
+          typeof item !== 'object' ||
+          item === null ||
+          typeof (item as { id?: unknown }).id !== 'string' ||
+          ((item as { id: string }).id.length <= 128)
+      );
+    if (!bounded) {
+      return NextResponse.json(
+        {
+          ok: false,
+          filingReady: false,
+          errors: ['items must be an array of at most 100 entries with ids of at most 128 characters.'],
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
+    const res = evaluateBriefExportReadiness(items as BriefCandidateItem[]);
     return NextResponse.json(res, { status: 200, headers: NO_STORE_HEADERS });
   }
 
@@ -85,6 +116,13 @@ async function handlePOST(request: NextRequest) {
     { ok: false, errors: ['Unknown verification action.'] },
     { status: 400, headers: NO_STORE_HEADERS }
   );
+  } catch {
+    // Fail closed with a generic response; internals never leak.
+    return NextResponse.json(
+      { ok: false, errors: ['Verification evaluation unavailable.'] },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
 }
 
 // Rate-limit guard wraps every exported handler before handler work

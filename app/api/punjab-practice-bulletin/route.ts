@@ -94,6 +94,19 @@ async function handlePOST(request: Request) {
     );
   }
 
+  // Strict boolean only: a truthy "true"/1 declaration is malformed,
+  // never a filing-ready claim the route silently ignores.
+  if (body.filingReady !== undefined && typeof body.filingReady !== 'boolean') {
+    return NextResponse.json(
+      {
+        ok: false,
+        filingReady: false,
+        errors: ['filingReady must be a strict boolean when declared; practice bulletins are never filing-ready.'],
+      },
+      { status: 422, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   if (body.filingReady === true) {
     return NextResponse.json(
       {
@@ -135,6 +148,27 @@ async function handlePOST(request: Request) {
       );
     }
 
+    // Malformed treatment/evidence declarations fail closed instead of
+    // silently defaulting to unverified/0.
+    if (
+      (body.precedentTreatment !== undefined && typeof body.precedentTreatment !== 'string') ||
+      (body.evidenceCount !== undefined && typeof body.evidenceCount !== 'number')
+    ) {
+      return NextResponse.json(
+        { ok: false, filingReady: false, errors: ['precedentTreatment must be a string and evidenceCount a number when declared.'] },
+        { status: 422, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    // Owner authorisation precedes verified-transition evaluation
+    // (previously evaluation ran with a forced actorIsSoleOwner: true
+    // and the gate only fired afterwards).
+    let ownerGated = false;
+    if (body.targetStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence') {
+      const denied = await ownerGate(request); if (denied) return denied;
+      ownerGated = true;
+    }
+
     const evaluation = evaluateBulletinStageTransition({
       bulletinId: (typeof body.bulletinId === 'string' ? body.bulletinId : ''),
       targetStage: body.targetStage,
@@ -144,7 +178,9 @@ async function handlePOST(request: Request) {
       verification: body.verification,
     });
 
-    if (body.targetStage === 'verified' || evaluation.fromStage === 'verified' || body.precedentTreatment === 'positively_verified_with_evidence') {
+    // The stored stage is data-derived: leaving the verified stage is
+    // likewise owner-only, gated before the result is released.
+    if (!ownerGated && evaluation.fromStage === 'verified') {
       const denied = await ownerGate(request); if (denied) return denied;
     }
     return NextResponse.json({ ...evaluation, stagingOnly: true, approvalGranted: false }, {

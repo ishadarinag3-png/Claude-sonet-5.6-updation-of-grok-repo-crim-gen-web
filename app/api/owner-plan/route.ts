@@ -6,7 +6,12 @@ import source from './source.json';
 
 async function handleGET(caller: VerifiedAiCaller) {
   try {
-    if (caller.email.toLowerCase() !== ACADEMY_IDENTITY.soleOwnerEmail.toLowerCase())
+    // Verified-token email only, exact (case-insensitive) sole-owner
+    // match; a malformed/empty caller identity is refused, never
+    // coerced or trimmed into a match.
+    const callerEmail = typeof caller?.email === 'string' ? caller.email : '';
+    const ownerEmail = ACADEMY_IDENTITY.soleOwnerEmail;
+    if (!callerEmail || !ownerEmail || callerEmail.toLowerCase() !== ownerEmail.toLowerCase())
       return jsonNoStore({error:'Owner only'}, {status:403});
     return jsonNoStore(source);
   } catch (err) {
