@@ -88,7 +88,7 @@ jobs:
           test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
+          java -version 2>&1 | grep -Eq 'version "21(\.|")' || { echo "Java 21 required for emulator proof, failing closed"; exit 1; }
           cat > "$scratch/firebase.json" <<'JSON'
           {"firestore":{"rules":"synthetic.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8189},"ui":{"enabled":false}}}
           JSON
@@ -149,7 +149,7 @@ jobs:
           test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
+          java -version 2>&1 | grep -Eq 'version "21(\.|")' || { echo "Java 21 required for emulator proof, failing closed"; exit 1; }
           test -n "${JAVA_HOME_21_X64:-}" && test -x "$JAVA_HOME/bin/java"
           test -s firestore.rules && test -s tests/firestore-rules/rules.test.mjs
           test -x "$PWD/node_modules/.bin/firebase"
@@ -174,7 +174,7 @@ jobs:
           test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
+          java -version 2>&1 | grep -Eq 'version "21(\.|")' || { echo "Java 21 required for emulator proof, failing closed"; exit 1; }
           test -n "${JAVA_HOME_21_X64:-}" && test -x "$JAVA_HOME/bin/java"
           test -s storage.rules && test -s tests/storage-rules/rules.test.mjs
           test -x "$PWD/node_modules/.bin/firebase"
