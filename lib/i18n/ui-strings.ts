@@ -814,6 +814,26 @@ export interface UiStrings {
     clearTimerError: string;
     timerNotRecordedError: string;
   };
+  // Evidence learning bench (home evidence spotlight) chrome only:
+  // image alt, caption, habit note, title, intro, step titles/questions,
+  // footer note. Step hrefs/PA subtitles stay in LEARNING_BENCH_STEPS.
+  // PA/HI are drafts for Sim review (not approved).
+  evidenceLearningBench: {
+    imageAlt: string;
+    figureCaption: string;
+    habitNote: string;
+    title: string;
+    intro: string;
+    step1Title: string;
+    step1Question: string;
+    step2Title: string;
+    step2Question: string;
+    step3Title: string;
+    step3Question: string;
+    step4Title: string;
+    step4Question: string;
+    footerNote: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1629,6 +1649,30 @@ const EN_STRINGS: UiStrings = {
     clearTimer: 'Clear and turn off timer',
     clearTimerError: 'Could not clear device time',
     timerNotRecordedError: 'Device storage unavailable. Time was not recorded.',
+  },
+  evidenceLearningBench: {
+    imageAlt:
+      'Educational illustration of a forensic workbench with anonymised evidence containers and seal verification notes.',
+    figureCaption:
+      'Fictional evidence setting · Original Academy educational illustration (CLPA-IND-003). No real case exhibits.',
+    habitNote:
+      'A useful habit: separate what you can observe in an exhibit from what someone alleges and what still requires verification.',
+    title: 'Evidence review study bench',
+    intro:
+      'Work through a fictional file using four linked study tasks. This is a learning checklist, not a statutory sequence or verified local court procedure.',
+    step1Title: 'Identify the record',
+    step1Question: 'Which document or exhibit is being relied on, and what is missing?',
+    step2Title: 'Compare the accounts',
+    step2Question:
+      'Do the fictional FIR, statements and other records agree? Mark the precise difference.',
+    step3Title: 'Check the governing law',
+    step3Question:
+      'Which statute, version and source need checking before drawing a conclusion?',
+    step4Title: 'Rehearse the argument',
+    step4Question:
+      'Can you explain the record, its limits and unresolved questions in a fictional hearing?',
+    footerNote:
+      'Study only · All linked scenarios remain draft; use reviewed official sources before practical reliance.',
   },
 };
 
@@ -2466,6 +2510,29 @@ const PA_STRINGS: UiStrings = {
     clearTimerError: 'ਡਿਵਾਈਸ ਸਮਾਂ ਸਾਫ਼ ਨਹੀਂ ਹੋ ਸਕਿਆ',
     timerNotRecordedError: 'ਡਿਵਾਈਸ ਸਟੋਰੇਜ ਉਪਲਬਧ ਨਹੀਂ। ਸਮਾਂ ਦਰਜ ਨਹੀਂ ਹੋਇਆ।',
   },
+  // TODO(Sim review): PA evidence learning bench drafts,
+  // infra-i18n-residual12 2026-12-26. Not approved.
+  evidenceLearningBench: {
+    imageAlt:
+      'ਗੁਮਨਾਮ ਸਬੂਤ ਡੱਬਿਆਂ ਅਤੇ ਮੋਹਰ ਜਾਂਚ ਨੋਟਾਂ ਵਾਲੇ ਫੋਰੈਂਸਿਕ ਕਾਰਜ-ਮੇਜ਼ ਦਾ ਸਿੱਖਿਆਤਮਕ ਚਿੱਤਰ।',
+    figureCaption:
+      'ਕਾਲਪਨਿਕ ਸਬੂਤ ਸਥਿਤੀ · ਮੂਲ ਅਕੈਡਮੀ ਸਿੱਖਿਆਤਮਕ ਚਿੱਤਰ (CLPA-IND-003)। ਕੋਈ ਅਸਲ ਕੇਸ ਪ੍ਰਦਰਸ਼ਨੀ ਨਹੀਂ।',
+    habitNote:
+      'ਇੱਕ ਲਾਭਦਾਇਕ ਆਦਤ: ਜੋ ਤੁਸੀਂ ਕਿਸੇ ਪ੍ਰਦਰਸ਼ਨੀ ਵਿੱਚ ਦੇਖ ਸਕਦੇ ਹੋ, ਉਸ ਨੂੰ ਕਿਸੇ ਦੇ ਦੋਸ਼ ਅਤੇ ਜੋ ਅਜੇ ਜਾਂਚ ਮੰਗਦਾ ਹੈ, ਉਸ ਤੋਂ ਵੱਖ ਕਰੋ।',
+    title: 'ਸਬੂਤ ਦੀ ਜਾਂਚ ਦਾ ਅਭਿਆਸ',
+    intro:
+      'ਚਾਰ ਜੁੜੇ ਅਧਿਐਨ ਕੰਮਾਂ ਨਾਲ ਇੱਕ ਕਾਲਪਨਿਕ ਫਾਈਲ ਵਿੱਚੋਂ ਲੰਘੋ। ਇਹ ਇੱਕ ਸਿੱਖਣ ਜਾਂਚ-ਸੂਚੀ ਹੈ, ਕੋਈ ਕਾਨੂੰਨੀ ਕ੍ਰਮ ਜਾਂ ਪ੍ਰਮਾਣਿਤ ਸਥਾਨਕ ਅਦਾਲਤੀ ਪ੍ਰਕਿਰਿਆ ਨਹੀਂ।',
+    step1Title: 'ਰਿਕਾਰਡ ਦੀ ਪਛਾਣ ਕਰੋ',
+    step1Question: 'ਕਿਸ ਦਸਤਾਵੇਜ਼ ਜਾਂ ਪ੍ਰਦਰਸ਼ਨੀ ਉੱਤੇ ਭਰੋਸਾ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ, ਅਤੇ ਕੀ ਗੁੰਮ ਹੈ?',
+    step2Title: 'ਬਿਆਨਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ',
+    step2Question: 'ਕੀ ਕਾਲਪਨਿਕ FIR, ਬਿਆਨ ਅਤੇ ਹੋਰ ਰਿਕਾਰਡ ਸਹਿਮਤ ਹਨ? ਸਹੀ ਅੰਤਰ ਨਿਸ਼ਾਨ ਲਗਾਓ।',
+    step3Title: 'ਲਾਗੂ ਕਾਨੂੰਨ ਦੀ ਜਾਂਚ ਕਰੋ',
+    step3Question: 'ਸਿੱਟਾ ਕੱਢਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿਹੜਾ ਕਾਨੂੰਨ, ਸੰਸਕਰਣ ਅਤੇ ਸਰੋਤ ਜਾਂਚਣਾ ਜ਼ਰੂਰੀ ਹੈ?',
+    step4Title: 'ਬਹਿਸ ਦਾ ਅਭਿਆਸ ਕਰੋ',
+    step4Question: 'ਕੀ ਤੁਸੀਂ ਕਾਲਪਨਿਕ ਸੁਣਵਾਈ ਵਿੱਚ ਰਿਕਾਰਡ, ਇਸ ਦੀਆਂ ਸੀਮਾਵਾਂ ਅਤੇ ਅਣਸੁਲਝੇ ਸਵਾਲ ਸਮਝਾ ਸਕਦੇ ਹੋ?',
+    footerNote:
+      'ਸਿਰਫ਼ ਅਧਿਐਨ · ਸਾਰੇ ਜੁੜੇ ਦ੍ਰਿਸ਼ ਡਰਾਫਟ ਹਨ; ਵਿਹਾਰਕ ਭਰੋਸੇ ਤੋਂ ਪਹਿਲਾਂ ਸਮੀਖਿਆ ਕੀਤੇ ਅਧਿਕਾਰਤ ਸਰੋਤ ਵਰਤੋ।',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -3301,6 +3368,29 @@ const HI_STRINGS: UiStrings = {
     clearTimer: 'टाइमर साफ़ करें और बंद करें',
     clearTimerError: 'डिवाइस समय साफ़ नहीं हो सका',
     timerNotRecordedError: 'डिवाइस स्टोरेज उपलब्ध नहीं। समय दर्ज नहीं हुआ।',
+  },
+  // TODO(Sim review): HI evidence learning bench drafts,
+  // infra-i18n-residual12 2026-12-26. Not approved.
+  evidenceLearningBench: {
+    imageAlt:
+      'गुमनाम साक्ष्य डिब्बों और मुहर सत्यापन नोटों वाली फोरेंसिक कार्य-मेज़ का शैक्षिक चित्र।',
+    figureCaption:
+      'काल्पनिक साक्ष्य स्थिति · मूल अकादमी शैक्षिक चित्र (CLPA-IND-003)। कोई वास्तविक केस प्रदर्शनी नहीं।',
+    habitNote:
+      'एक उपयोगी आदत: जो आप किसी प्रदर्शनी में देख सकते हैं, उसे किसी के आरोप और जो अभी सत्यापन माँगता है, उससे अलग करें।',
+    title: 'साक्ष्य समीक्षा अध्ययन बेंच',
+    intro:
+      'चार जुड़े अध्ययन कार्यों के साथ एक काल्पनिक फ़ाइल से गुजरें। यह एक सीखने की जाँच-सूची है, कोई वैधानिक क्रम या सत्यापित स्थानीय न्यायालय प्रक्रिया नहीं।',
+    step1Title: 'रिकॉर्ड की पहचान करें',
+    step1Question: 'किस दस्तावेज़ या प्रदर्शनी पर भरोसा किया जा रहा है, और क्या गुम है?',
+    step2Title: 'बयानों की तुलना करें',
+    step2Question: 'क्या काल्पनिक FIR, बयान और अन्य रिकॉर्ड सहमत हैं? सटीक अंतर चिह्नित करें।',
+    step3Title: 'लागू कानून की जाँच करें',
+    step3Question: 'निष्कर्ष निकालने से पहले किस कानून, संस्करण और स्रोत की जाँच आवश्यक है?',
+    step4Title: 'बहस का अभ्यास करें',
+    step4Question: 'क्या आप काल्पनिक सुनवाई में रिकॉर्ड, उसकी सीमाएँ और अनसुलझे प्रश्न समझा सकते हैं?',
+    footerNote:
+      'केवल अध्ययन · सभी जुड़े परिदृश्य ड्राफ्ट हैं; व्यावहारिक भरोसे से पहले समीक्षित आधिकारिक स्रोत उपयोग करें।',
   },
 };
 
