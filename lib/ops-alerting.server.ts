@@ -221,27 +221,140 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
 const DEFAULT_COOLDOWN_MS = 5 * 60_000;
 const MAX_TRACKED_KEYS = 500;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Read a field without letting a throwing getter break alerting. */
+function safeField(value: unknown, key: string): unknown {
+  if ((typeof value !== 'object' && typeof value !== 'function') || value === null) {
+    return undefined;
+  }
+  try {
+    return (value as Record<string, unknown>)[key];
+  } catch {
+    return undefined;
+  }
+}
+
+const MALFORMED_ENV_VALUE = Symbol('malformed-env-value');
+
+/**
+ * Fail-closed env resolution (mirrors ops-health): a supplied env object
+ * that omits a safety key inherits the actual process value, so env:{}
+ * can never mask a production process declaration (provider request,
+ * alert-log silencing, spike thresholds). An explicitly declared value
+ * (including explicit undefined) always wins. A non-record env resolves
+ * against process.env; a non-string declared value is malformed and is
+ * never coerced (truthy booleans/arrays do not become flags).
+ */
+function resolveEnvValue(
+  env: unknown,
+  key: string
+): string | undefined | typeof MALFORMED_ENV_VALUE {
+  if (isRecord(env)) {
+    let declared: boolean;
+    try {
+      declared = key in env;
+    } catch {
+      return MALFORMED_ENV_VALUE;
+    }
+    if (declared) {
+      const value = safeField(env, key);
+      if (value === undefined || typeof value === 'string') return value;
+      return MALFORMED_ENV_VALUE;
+    }
+  }
+  return process.env[key];
+}
+
+/** Strict decimal-integer env value; hex/exponent/decimal-point forms are malformed. */
+function resolveEnvInteger(
+  env: unknown,
+  key: string,
+  fallback: number,
+  max: number,
+  min = 1
+): number {
+  const raw = resolveEnvValue(env, key);
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw.trim())) return fallback;
+  const value = Number(raw.trim());
+  if (!Number.isSafeInteger(value) || value <= 0) return fallback;
+  return Math.min(Math.max(value, min), max);
+}
+
+function validDateOrNow(value: unknown): Date {
+  return value instanceof Date && Number.isFinite(value.getTime())
+    ? value
+    : new Date();
+}
+
+const MAX_REASON_CODES = 1_000;
+
+/**
+ * Normalise a reason-code declaration: a real array is copied (bounded,
+ * throwing entries bucket as undefined), a single string is one code
+ * (never one code per character), and any other malformed declaration
+ * counts once as an unclassified rejection instead of throwing into
+ * the wrapper, which would swallow the alert entirely.
+ */
+function normalizeReasonCodes(raw: unknown): unknown[] {
+  if (raw === undefined || raw === null) return [];
+  if (typeof raw === 'string') return [raw];
+  if (!Array.isArray(raw)) return [raw];
+  const out: unknown[] = [];
+  const length = Math.min(raw.length, MAX_REASON_CODES);
+  for (let i = 0; i < length; i += 1) {
+    try {
+      out.push(raw[i]);
+    } catch {
+      out.push(undefined);
+    }
+  }
+  if (raw.length > MAX_REASON_CODES) out.push('UNCLASSIFIED');
+  return out;
+}
+
+function normalizeFailures(raw: unknown): unknown[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) return [raw];
+  return normalizeReasonCodes(raw);
+}
+
 export function resolveAlertingConfig(
   env: Record<string, string | undefined> = process.env
 ): AlertingConfig {
-  const requested = (env.CLPA_ALERT_PROVIDER ?? env.CLPA_ALERTING_PROVIDER ?? '')
-    .trim()
-    .toLowerCase();
+  const primary = resolveEnvValue(env, 'CLPA_ALERT_PROVIDER');
+  const raw =
+    primary === undefined
+      ? resolveEnvValue(env, 'CLPA_ALERTING_PROVIDER')
+      : primary;
+  const requested =
+    raw === MALFORMED_ENV_VALUE
+      ? null
+      : typeof raw === 'string'
+        ? raw.trim().toLowerCase()
+        : '';
   return {
     provider: 'off',
     externalSendingEnabled: false,
-    requestedProviderBlocked: requested !== '' && requested !== 'off',
+    // A malformed (non-string) provider declaration is a blocked
+    // request, never silently treated as "no provider requested".
+    requestedProviderBlocked:
+      requested === null || (requested !== '' && requested !== 'off'),
   };
 }
 
 export function routeForSeverity(severity: AlertSeverity): AlertRoute[] {
-  if (severity === 'critical') return ['ops', 'owner'];
+  if (severity === 'info') return ['log_only'];
   if (severity === 'warning') return ['ops'];
-  return ['log_only'];
+  // 'critical' and any bogus severity declaration escalate to ops+owner:
+  // a malformed severity must never downgrade an alert to log-only.
+  return ['ops', 'owner'];
 }
 
-function sanitizeDedupeKey(raw: string | undefined, fallback: string): string {
-  if (!raw) return fallback;
+function sanitizeDedupeKey(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string' || !raw) return fallback;
   const redacted = String(redactForLogging(raw));
   const cleaned = redacted
     .trim()
@@ -264,7 +377,7 @@ function buildRecord(
     .slice(0, 16);
   const record: AlertRecord = {
     fingerprint,
-    timestamp: (input.now ?? new Date()).toISOString(),
+    timestamp: validDateOrNow(input.now).toISOString(),
     signal: input.signal,
     severity,
     routes: routeForSeverity(severity),
@@ -287,6 +400,8 @@ interface CooldownEntry {
   suppressed: number;
 }
 
+const MAX_COOLDOWN_MS = 3_600_000;
+
 export function createAlertDispatcher(options?: {
   env?: Record<string, string | undefined>;
   sink?: AlertSink;
@@ -295,14 +410,32 @@ export function createAlertDispatcher(options?: {
 }): AlertDispatcher {
   // Resolved for gate semantics only: a requested provider never enables
   // external sending, and without an explicit local sink nothing is sent.
-  resolveAlertingConfig(options?.env);
-  const sink = options?.sink;
+  resolveAlertingConfig(
+    safeField(options, 'env') as Record<string, string | undefined> | undefined
+  );
+  const declaredSink = safeField(options, 'sink');
+  const sink: AlertSink | undefined =
+    declaredSink === undefined || declaredSink === null
+      ? undefined
+      : (declaredSink as AlertSink);
+  const declaredCooldown = safeField(options, 'cooldownMs');
+  // A bogus/oversized cooldown must not suppress repeats for years:
+  // malformed values use the default, valid values cap at one hour.
   const cooldownMs =
-    options?.cooldownMs !== undefined &&
-    Number.isFinite(options.cooldownMs) &&
-    options.cooldownMs >= 0
-      ? options.cooldownMs
+    typeof declaredCooldown === 'number' &&
+    Number.isFinite(declaredCooldown) &&
+    declaredCooldown >= 0
+      ? Math.min(declaredCooldown, MAX_COOLDOWN_MS)
       : DEFAULT_COOLDOWN_MS;
+  const declaredNow = safeField(options, 'now');
+  const clock = (): Date => {
+    if (typeof declaredNow !== 'function') return new Date();
+    try {
+      return validDateOrNow((declaredNow as () => unknown)());
+    } catch {
+      return new Date();
+    }
+  };
   const tracked = new Map<string, CooldownEntry>();
 
   const prune = (nowMs: number) => {
@@ -322,13 +455,17 @@ export function createAlertDispatcher(options?: {
 
   return {
     async dispatch(input: AlertInput): Promise<AlertDispatchResult> {
+      // Snapshot fields safely: throwing getters or a malformed shape
+      // are rejected_invalid, never thrown into the caller.
+      const signal = safeField(input, 'signal');
+      const declaredSeverity = safeField(input, 'severity');
+      const message = safeField(input, 'message');
       const valid =
-        input !== null &&
-        typeof input === 'object' &&
-        SIGNALS.includes(input.signal) &&
-        (input.severity === undefined || SEVERITIES.includes(input.severity)) &&
-        typeof input.message === 'string' &&
-        input.message.trim().length > 0;
+        SIGNALS.includes(signal as AlertSignalType) &&
+        (declaredSeverity === undefined ||
+          SEVERITIES.includes(declaredSeverity as AlertSeverity)) &&
+        typeof message === 'string' &&
+        message.trim().length > 0;
       if (!valid) {
         // Still return a bounded, redacted record shape for logging; the
         // invalid payload itself is never forwarded to a sink.
@@ -336,7 +473,7 @@ export function createAlertDispatcher(options?: {
           {
             signal: 'generic',
             message: 'invalid alert rejected',
-            now: input?.now,
+            now: validDateOrNow(safeField(input, 'now')),
           },
           'info',
           0
@@ -344,12 +481,27 @@ export function createAlertDispatcher(options?: {
         return { status: 'rejected_invalid', record, suppressedCount: 0 };
       }
 
-      const severity = input.severity ?? DEFAULT_SEVERITY[input.signal];
-      const now = input.now ?? options?.now?.() ?? new Date();
+      const severity =
+        (declaredSeverity as AlertSeverity | undefined) ??
+        DEFAULT_SEVERITY[signal as AlertSignalType];
+      const declaredInputNow = safeField(input, 'now');
+      const now =
+        declaredInputNow === undefined
+          ? clock()
+          : validDateOrNow(declaredInputNow);
       const nowMs = now.getTime();
       prune(nowMs);
 
-      const probe = buildRecord({ ...input, now }, severity, 0);
+      const normalized: AlertInput = {
+        signal: signal as AlertSignalType,
+        severity,
+        message: message as string,
+        dedupeKey: safeField(input, 'dedupeKey') as string | undefined,
+        context: safeField(input, 'context'),
+        error: safeField(input, 'error'),
+        now,
+      };
+      const probe = buildRecord(normalized, severity, 0);
       const existing = tracked.get(probe.dedupeKey);
       const severityRank = SEVERITIES.indexOf(severity);
       if (
@@ -365,7 +517,7 @@ export function createAlertDispatcher(options?: {
         };
       }
 
-      const record = buildRecord({ ...input, now }, severity, existing?.suppressed ?? 0);
+      const record = buildRecord(normalized, severity, existing?.suppressed ?? 0);
 
       if (!sink) {
         // Provider OFF and no local sink: fail-closed no-send. Cooldown is
@@ -388,7 +540,11 @@ export function createAlertDispatcher(options?: {
       };
       tracked.set(record.dedupeKey, reserved);
       try {
-        await sink.send(record);
+        const send = safeField(sink, 'send');
+        if (typeof send !== 'function') {
+          throw new Error('alert sink declaration is malformed');
+        }
+        await (send as (record: AlertRecord) => unknown).call(sink, record);
       } catch (error) {
         // Never throw into the caller, and do not start the cooldown: a
         // failed delivery may be retried by the next occurrence. Restore
@@ -397,8 +553,12 @@ export function createAlertDispatcher(options?: {
           if (existing) tracked.set(record.dedupeKey, existing);
           else tracked.delete(record.dedupeKey);
         }
+        const rawSinkMessage =
+          error instanceof Error ? safeField(error, 'message') : undefined;
         const sinkError = String(
-          redactForLogging(error instanceof Error ? error.message : 'sink failed')
+          redactForLogging(
+            typeof rawSinkMessage === 'string' ? rawSinkMessage : 'sink failed'
+          )
         );
         return { status: 'sink_failed', record, suppressedCount: 0, sinkError };
       }
@@ -432,7 +592,7 @@ export function buildQuotaStoreFailureAlert(input: {
   operation: string;
   error?: unknown;
 }): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'unknown');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'unknown');
   return {
     signal: 'quota_store_failure',
     severity: 'critical',
@@ -440,7 +600,10 @@ export function buildQuotaStoreFailureAlert(input: {
     dedupeKey: `quota-store:${operation}`,
     context: { operation },
     // Redacted here as well as at dispatch, so a built alert is safe to log.
-    error: input.error === undefined ? undefined : redactForLogging(input.error),
+    error:
+      safeField(input, 'error') === undefined
+        ? undefined
+        : redactForLogging(safeField(input, 'error')),
   };
 }
 
@@ -467,21 +630,19 @@ const AUTH_FAILURE_CATEGORIES: readonly AuthFailureCategory[] = [
   'unclassified',
 ];
 
-function sanitizeAuthFailureCategory(
-  raw: AuthFailureCategory | undefined
-): AuthFailureCategory {
-  return raw !== undefined && AUTH_FAILURE_CATEGORIES.includes(raw)
-    ? raw
+function sanitizeAuthFailureCategory(raw: unknown): AuthFailureCategory {
+  return AUTH_FAILURE_CATEGORIES.includes(raw as AuthFailureCategory)
+    ? (raw as AuthFailureCategory)
     : 'unclassified';
 }
 
 function sanitizeCategoryCounts(
   raw: Partial<Record<AuthFailureCategory, number>> | undefined
 ): Partial<Record<AuthFailureCategory, number>> | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
+  if (!isRecord(raw)) return undefined;
   const counts: Partial<Record<AuthFailureCategory, number>> = {};
   for (const category of AUTH_FAILURE_CATEGORIES) {
-    const value = raw[category];
+    const value = safeField(raw, category);
     if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
       counts[category] = Math.floor(value);
     }
@@ -495,17 +656,27 @@ export function buildAuthFailureSpikeAlert(input: {
   threshold: number;
   categoryCounts?: Partial<Record<AuthFailureCategory, number>>;
 }): AlertInput | null {
-  const { failures, windowMs, threshold } = input;
+  const failures = safeField(input, 'failures');
+  const windowMs = safeField(input, 'windowMs');
+  const threshold = safeField(input, 'threshold');
   if (
+    typeof failures !== 'number' ||
+    typeof windowMs !== 'number' ||
+    typeof threshold !== 'number' ||
     !Number.isFinite(failures) ||
     !Number.isFinite(windowMs) ||
     !Number.isFinite(threshold) ||
     threshold <= 0 ||
+    windowMs <= 0 ||
     failures < threshold
   ) {
     return null;
   }
-  const categoryCounts = sanitizeCategoryCounts(input.categoryCounts);
+  const categoryCounts = sanitizeCategoryCounts(
+    safeField(input, 'categoryCounts') as
+      | Partial<Record<AuthFailureCategory, number>>
+      | undefined
+  );
   return {
     signal: 'auth_failure_spike',
     severity: 'critical',
@@ -536,14 +707,23 @@ export function createAuthFailureSpikeTracker(options: {
   threshold: number;
   windowMs: number;
 }): AuthFailureSpikeTracker {
+  // Invalid config falls back to the defaults (fail-closed counting):
+  // a bogus threshold must never silently disable spike detection or
+  // retain an unbounded window.
+  const declaredThreshold = safeField(options, 'threshold');
+  const declaredWindow = safeField(options, 'windowMs');
   const threshold =
-    Number.isFinite(options.threshold) && options.threshold > 0
-      ? Math.min(Math.floor(options.threshold), AUTH_FAILURE_TRACKER_MAX_ENTRIES)
-      : Number.POSITIVE_INFINITY;
+    typeof declaredThreshold === 'number' &&
+    Number.isFinite(declaredThreshold) &&
+    declaredThreshold > 0
+      ? Math.min(Math.floor(declaredThreshold), AUTH_FAILURE_TRACKER_MAX_ENTRIES)
+      : AUTH_FAILURE_SPIKE_DEFAULTS.threshold;
   const windowMs =
-    Number.isFinite(options.windowMs) && options.windowMs > 0
-      ? options.windowMs
-      : 60_000;
+    typeof declaredWindow === 'number' &&
+    Number.isFinite(declaredWindow) &&
+    declaredWindow > 0
+      ? Math.min(declaredWindow, 3_600_000)
+      : AUTH_FAILURE_SPIKE_DEFAULTS.windowMs;
   let failures: Array<{ atMs: number; category: AuthFailureCategory }> = [];
   return {
     recordFailure(
@@ -594,32 +774,48 @@ export const AUTH_FAILURE_SPIKE_DEFAULTS: AuthFailureSpikeConfig = {
 export function resolveAuthFailureSpikeConfig(
   env: Record<string, string | undefined> = process.env
 ): AuthFailureSpikeConfig {
-  const thresholdRaw = Number(env.CLPA_AUTH_SPIKE_THRESHOLD);
-  const windowRaw = Number(env.CLPA_AUTH_SPIKE_WINDOW_MS);
   return {
-    threshold:
-      Number.isInteger(thresholdRaw) && thresholdRaw > 0
-        ? Math.min(thresholdRaw, AUTH_FAILURE_TRACKER_MAX_ENTRIES)
-        : AUTH_FAILURE_SPIKE_DEFAULTS.threshold,
-    windowMs:
-      Number.isInteger(windowRaw) && windowRaw > 0
-        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
-        : AUTH_FAILURE_SPIKE_DEFAULTS.windowMs,
+    threshold: resolveEnvInteger(
+      env,
+      'CLPA_AUTH_SPIKE_THRESHOLD',
+      AUTH_FAILURE_SPIKE_DEFAULTS.threshold,
+      AUTH_FAILURE_TRACKER_MAX_ENTRIES
+    ),
+    windowMs: resolveEnvInteger(
+      env,
+      'CLPA_AUTH_SPIKE_WINDOW_MS',
+      AUTH_FAILURE_SPIKE_DEFAULTS.windowMs,
+      3_600_000,
+      1_000
+    ),
   };
 }
 
 export function buildHealthDegradationAlert(health: OpsHealth): AlertInput | null {
-  if (health.servingReady) return null;
+  // Only an exact boolean true is serving-ready: a truthy string such
+  // as "false", or a malformed health object, must still alert.
+  if (safeField(health, 'servingReady') === true) return null;
+  const rawReasons = safeField(health, 'reasons');
+  const reasons = Array.isArray(rawReasons)
+    ? normalizeReasonCodes(rawReasons)
+        .filter((reason): reason is string => typeof reason === 'string')
+        .slice(0, 20)
+    : [];
+  const checkedAt = safeField(health, 'checkedAt');
   return {
     signal: 'health_degradation',
     severity: 'critical',
-    message: `Ops health degraded: ${health.reasons.join(' ')}`.trim(),
+    message:
+      `Ops health degraded: ${reasons.join(' ')}`.trim() ||
+      'Ops health degraded.',
     dedupeKey: 'health-degradation',
     context: {
-      servingReady: health.servingReady,
-      commercialReady: health.commercialReady,
-      gates: health.gates,
-      checkedAt: health.checkedAt,
+      servingReady: false,
+      commercialReady: false,
+      gates: isRecord(safeField(health, 'gates'))
+        ? safeField(health, 'gates')
+        : {},
+      checkedAt: typeof checkedAt === 'string' ? checkedAt : 'unknown',
     },
   };
 }
@@ -636,32 +832,96 @@ export function buildHealthDegradationAlert(health: OpsHealth): AlertInput | nul
  * level; context is coarse gate/record metadata plus the already
  * redacted alert context — never headers, bodies, UIDs or IPs.
  */
+function isUsableLogger(value: unknown): value is ObservabilityLogger {
+  return (
+    isRecord(value) &&
+    typeof safeField(value, 'info') === 'function' &&
+    typeof safeField(value, 'warn') === 'function' &&
+    typeof safeField(value, 'error') === 'function'
+  );
+}
+
 export function createLogAlertSink(
   logger: ObservabilityLogger = createObservabilityLogger()
 ): AlertSink {
+  // A malformed logger declaration falls back to the default local
+  // logger instead of silently swallowing every alert.
+  const primary = isUsableLogger(logger) ? logger : createObservabilityLogger();
   return {
     send(record: AlertRecord) {
+      const severity = safeField(record, 'severity');
       const context: Record<string, unknown> = {
-        signal: record.signal,
-        severity: record.severity,
-        routes: record.routes,
-        fingerprint: record.fingerprint,
-        dedupeKey: record.dedupeKey,
-        suppressedSinceLast: record.suppressedSinceLast,
-        provider: record.provider,
-        externalSendingEnabled: record.externalSendingEnabled,
+        signal: SIGNALS.includes(safeField(record, 'signal') as AlertSignalType)
+          ? safeField(record, 'signal')
+          : 'generic',
+        severity: SEVERITIES.includes(severity as AlertSeverity)
+          ? severity
+          : 'critical',
+        routes: Array.isArray(safeField(record, 'routes'))
+          ? safeField(record, 'routes')
+          : routeForSeverity(severity as AlertSeverity),
+        fingerprint:
+          typeof safeField(record, 'fingerprint') === 'string'
+            ? safeField(record, 'fingerprint')
+            : 'unknown',
+        dedupeKey:
+          typeof safeField(record, 'dedupeKey') === 'string'
+            ? safeField(record, 'dedupeKey')
+            : 'unknown',
+        suppressedSinceLast:
+          typeof safeField(record, 'suppressedSinceLast') === 'number' &&
+          Number.isFinite(safeField(record, 'suppressedSinceLast') as number)
+            ? safeField(record, 'suppressedSinceLast')
+            : 0,
+        provider: 'off',
+        externalSendingEnabled: false,
       };
-      if (record.context !== undefined) context.alertContext = record.context;
-      if (record.error !== undefined) context.alertError = record.error;
+      if (safeField(record, 'context') !== undefined) {
+        context.alertContext = safeField(record, 'context');
+      }
+      if (safeField(record, 'error') !== undefined) {
+        context.alertError = safeField(record, 'error');
+      }
+      // A bogus severity escalates to error level, never downgrades.
       const level =
-        record.severity === 'critical'
-          ? 'error'
-          : record.severity === 'warning'
-            ? 'warn'
-            : 'info';
-      logger[level]('ops.alert', record.message, { context });
+        severity === 'info' ? 'info' : severity === 'warning' ? 'warn' : 'error';
+      const rawMessage = safeField(record, 'message');
+      const message =
+        typeof rawMessage === 'string' && rawMessage
+          ? rawMessage
+          : 'ops alert (malformed record)';
+      try {
+        primary[level]('ops.alert', message, { context });
+      } catch {
+        // A throwing logger must not lose the alert: emit once via the
+        // default local logger. If that also fails, the throw reaches
+        // the dispatcher, which reports sink_failed honestly.
+        createObservabilityLogger()[level]('ops.alert', message, { context });
+      }
     },
   };
+}
+
+/**
+ * Default dispatcher posture from the resolved environment. Omitted
+ * keys inherit process.env (env:{} cannot mask CLPA_ALERT_LOG=off or a
+ * production NODE_ENV), and a NODE_ENV=test declaration cannot quiet a
+ * production process. Only the exact value "off" silences; truthy
+ * strings such as "false"/"0" never do.
+ */
+function defaultDispatcherPosture(
+  env: Record<string, string | undefined>
+): { noSend: boolean; quiet: boolean } {
+  const alertLog = resolveEnvValue(env, 'CLPA_ALERT_LOG');
+  const observabilityLog = resolveEnvValue(env, 'CLPA_OBSERVABILITY_LOG');
+  const nodeEnv = resolveEnvValue(env, 'NODE_ENV');
+  const noSend =
+    typeof alertLog === 'string' && alertLog.trim().toLowerCase() === 'off';
+  const quiet =
+    (nodeEnv === 'test' && process.env.NODE_ENV !== 'production') ||
+    (typeof observabilityLog === 'string' &&
+      observabilityLog.trim().toLowerCase() === 'off');
+  return { noSend, quiet };
 }
 
 /**
@@ -674,12 +934,10 @@ export function createDefaultAlertDispatcher(
   env: Record<string, string | undefined> = process.env
 ): AlertDispatcher {
   resolveAlertingConfig(env);
-  if ((env.CLPA_ALERT_LOG ?? '').trim().toLowerCase() === 'off') {
+  const { noSend, quiet } = defaultDispatcherPosture(env);
+  if (noSend) {
     return createAlertDispatcher({ env });
   }
-  const quiet =
-    env.NODE_ENV === 'test' ||
-    (env.CLPA_OBSERVABILITY_LOG ?? '').trim().toLowerCase() === 'off';
   const logger = createObservabilityLogger(
     quiet ? { env, sink: () => {} } : { env }
   );
@@ -687,11 +945,20 @@ export function createDefaultAlertDispatcher(
 }
 
 let defaultDispatcher: AlertDispatcher | null = null;
+let defaultDispatcherPostureKey: string | null = null;
 
-/** Process-wide default dispatcher (shared cooldown across call sites). */
+/**
+ * Process-wide default dispatcher (shared cooldown across call sites).
+ * Keyed by posture so a stale test-quiet / silenced dispatcher created
+ * earlier can never mask production alerting after the environment
+ * posture changes.
+ */
 export function getDefaultAlertDispatcher(): AlertDispatcher {
-  if (!defaultDispatcher) {
+  const { noSend, quiet } = defaultDispatcherPosture(process.env);
+  const key = `${noSend ? 'no-send' : 'log'}:${quiet ? 'quiet' : 'loud'}`;
+  if (!defaultDispatcher || defaultDispatcherPostureKey !== key) {
     defaultDispatcher = createDefaultAlertDispatcher();
+    defaultDispatcherPostureKey = key;
   }
   return defaultDispatcher;
 }
@@ -699,32 +966,71 @@ export function getDefaultAlertDispatcher(): AlertDispatcher {
 /** Test isolation only: drops the cached default dispatcher's cooldown. */
 export function resetDefaultAlertDispatcherForTests(): void {
   defaultDispatcher = null;
+  defaultDispatcherPostureKey = null;
 }
 
+const DISPATCH_STATUSES: readonly AlertDispatchStatus[] = [
+  'recorded',
+  'suppressed_cooldown',
+  'no_send_provider_off',
+  'rejected_invalid',
+  'sink_failed',
+];
+
 /**
- * Dispatch that can never break the caller: a throwing dispatcher is
- * swallowed and reported as null, so alerting failure neither changes
- * a response nor masks the handler error that triggered the alert.
+ * Dispatch that can never break the caller: a throwing/malformed
+ * dispatcher is swallowed and reported as null, so alerting failure
+ * neither changes a response nor masks the handler error that
+ * triggered the alert. A bogus result shape (e.g. a forged
+ * "recorded" with no record, or a record claiming an external
+ * provider) is likewise null, never passed through as success.
  */
 export async function dispatchOpsAlert(
   input: AlertInput,
   dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
 ): Promise<AlertDispatchResult | null> {
   try {
-    return await dispatcher.dispatch(input);
+    const dispatch = safeField(dispatcher, 'dispatch');
+    if (typeof dispatch !== 'function') return null;
+    const result: unknown = await (
+      dispatch as (input: AlertInput) => unknown
+    ).call(dispatcher, input);
+    const status = safeField(result, 'status');
+    const record = safeField(result, 'record');
+    const suppressedCount = safeField(result, 'suppressedCount');
+    if (
+      !DISPATCH_STATUSES.includes(status as AlertDispatchStatus) ||
+      !isRecord(record) ||
+      !SIGNALS.includes(safeField(record, 'signal') as AlertSignalType) ||
+      !SEVERITIES.includes(safeField(record, 'severity') as AlertSeverity) ||
+      safeField(record, 'provider') !== 'off' ||
+      safeField(record, 'externalSendingEnabled') !== false ||
+      typeof suppressedCount !== 'number' ||
+      !Number.isFinite(suppressedCount) ||
+      suppressedCount < 0
+    ) {
+      return null;
+    }
+    return result as AlertDispatchResult;
   } catch {
     return null;
   }
 }
 
 let defaultAuthFailureTracker: AuthFailureSpikeTracker | null = null;
+let defaultAuthFailureTrackerKey: string | null = null;
 
-/** Process-wide spike tracker (one shared window across auth call sites). */
+/**
+ * Process-wide spike tracker (one shared window across auth call
+ * sites), keyed by resolved config so a stale tracker cannot mask a
+ * threshold/window posture change.
+ */
 export function getDefaultAuthFailureSpikeTracker(): AuthFailureSpikeTracker {
-  if (!defaultAuthFailureTracker) {
-    defaultAuthFailureTracker = createAuthFailureSpikeTracker(
-      resolveAuthFailureSpikeConfig()
-    );
+  const config = resolveAuthFailureSpikeConfig();
+  const key = `${config.threshold}:${config.windowMs}`;
+  if (!defaultAuthFailureTracker || defaultAuthFailureTrackerKey !== key) {
+    defaultAuthFailureTracker = createAuthFailureSpikeTracker(config);
+    defaultAuthFailureTrackerKey = key;
   }
   return defaultAuthFailureTracker;
 }
@@ -732,6 +1038,7 @@ export function getDefaultAuthFailureSpikeTracker(): AuthFailureSpikeTracker {
 /** Test isolation only: drops the cached default tracker's window. */
 export function resetDefaultAuthFailureSpikeTrackerForTests(): void {
   defaultAuthFailureTracker = null;
+  defaultAuthFailureTrackerKey = null;
 }
 
 /**
@@ -751,12 +1058,23 @@ export async function recordAuthFailure(
   }
 ): Promise<AlertDispatchResult | null> {
   try {
-    const tracker = options?.tracker ?? getDefaultAuthFailureSpikeTracker();
-    const alert = tracker.recordFailure(options?.now ?? new Date(), category);
+    const declaredTracker = safeField(options, 'tracker');
+    const tracker =
+      typeof safeField(declaredTracker, 'recordFailure') === 'function'
+        ? (declaredTracker as AuthFailureSpikeTracker)
+        : getDefaultAuthFailureSpikeTracker();
+    const declaredNow = safeField(options, 'now');
+    const alert = tracker.recordFailure(
+      declaredNow === undefined ? new Date() : validDateOrNow(declaredNow),
+      sanitizeAuthFailureCategory(category)
+    );
     if (!alert) return null;
+    const declaredDispatcher = safeField(options, 'dispatcher');
     return await dispatchOpsAlert(
       alert,
-      options?.dispatcher ?? getDefaultAlertDispatcher()
+      declaredDispatcher === undefined
+        ? getDefaultAlertDispatcher()
+        : (declaredDispatcher as AlertDispatcher)
     );
   } catch {
     return null;
@@ -768,9 +1086,13 @@ export async function alertOnHealthDegradation(
   health: OpsHealth,
   dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
 ): Promise<AlertDispatchResult | null> {
-  const alert = buildHealthDegradationAlert(health);
-  if (!alert) return null;
-  return dispatchOpsAlert(alert, dispatcher);
+  try {
+    const alert = buildHealthDegradationAlert(health);
+    if (!alert) return null;
+    return await dispatchOpsAlert(alert, dispatcher);
+  } catch {
+    return null;
+  }
 }
 
 const SAFE_ERROR_TOKEN = /^[A-Za-z0-9._:-]{1,80}$/;
@@ -784,10 +1106,14 @@ function safeErrorSummary(
   error: unknown
 ): { name: string; code?: string } | undefined {
   if (!(error instanceof Error)) return undefined;
+  const rawName = safeField(error, 'name');
   const summary: { name: string; code?: string } = {
-    name: SAFE_ERROR_TOKEN.test(error.name) ? error.name : 'Error',
+    name:
+      typeof rawName === 'string' && SAFE_ERROR_TOKEN.test(rawName)
+        ? rawName
+        : 'Error',
   };
-  const code = (error as { code?: unknown }).code;
+  const code = safeField(error, 'code');
   if (typeof code === 'string' && SAFE_ERROR_TOKEN.test(code)) {
     summary.code = code;
   }
@@ -812,8 +1138,8 @@ export async function alertOnQuotaStoreFailure(
   try {
     return await dispatchOpsAlert(
       buildQuotaStoreFailureAlert({
-        operation: input.operation,
-        error: safeErrorSummary(input.error),
+        operation: safeField(input, 'operation') as string,
+        error: safeErrorSummary(safeField(input, 'error')),
       }),
       dispatcher
     );
@@ -842,12 +1168,13 @@ export function buildAiReserveExpiredAlert(input: {
   expiredCount?: number;
   error?: unknown;
 }): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'ai-usage-commit');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'ai-usage-commit');
+  const declaredExpiredCount = safeField(input, 'expiredCount');
   const expiredCount =
-    typeof input.expiredCount === 'number' &&
-    Number.isFinite(input.expiredCount) &&
-    input.expiredCount > 0
-      ? Math.floor(input.expiredCount)
+    typeof declaredExpiredCount === 'number' &&
+    Number.isFinite(declaredExpiredCount) &&
+    declaredExpiredCount > 0
+      ? Math.min(Math.floor(declaredExpiredCount), 1_000_000)
       : 1;
   return {
     signal: 'ai_reserve_expired',
@@ -855,7 +1182,7 @@ export function buildAiReserveExpiredAlert(input: {
     message: `AI usage reservation expired before commit during ${operation}; credits were not charged.`,
     dedupeKey: `ai-reserve-expired:${operation}`,
     context: { operation, reason: 'expired_before_commit', expiredCount },
-    error: safeErrorSummary(input.error),
+    error: safeErrorSummary(safeField(input, 'error')),
   };
 }
 
@@ -910,11 +1237,9 @@ const WEBHOOK_FAILURE_SEVERITY: Record<WebhookFailureCategory, AlertSeverity> = 
   unclassified: 'warning',
 };
 
-function sanitizeWebhookFailureCategory(
-  raw: WebhookFailureCategory | undefined
-): WebhookFailureCategory {
-  return raw !== undefined && WEBHOOK_FAILURE_CATEGORIES.includes(raw)
-    ? raw
+function sanitizeWebhookFailureCategory(raw: unknown): WebhookFailureCategory {
+  return WEBHOOK_FAILURE_CATEGORIES.includes(raw as WebhookFailureCategory)
+    ? (raw as WebhookFailureCategory)
     : 'unclassified';
 }
 
@@ -922,7 +1247,7 @@ export function buildWebhookFailureAlert(input: {
   category: WebhookFailureCategory;
   error?: unknown;
 }): AlertInput {
-  const category = sanitizeWebhookFailureCategory(input.category);
+  const category = sanitizeWebhookFailureCategory(safeField(input, 'category'));
   return {
     signal: 'webhook_failure',
     severity: WEBHOOK_FAILURE_SEVERITY[category],
@@ -930,7 +1255,10 @@ export function buildWebhookFailureAlert(input: {
     dedupeKey: `webhook:${category}`,
     context: { category },
     // Redacted here as well as at dispatch, so a built alert is safe to log.
-    error: input.error === undefined ? undefined : redactForLogging(input.error),
+    error:
+      safeField(input, 'error') === undefined
+        ? undefined
+        : redactForLogging(safeField(input, 'error')),
   };
 }
 
@@ -955,12 +1283,18 @@ export function buildWebhookSignatureSpikeAlert(input: {
   windowMs: number;
   threshold: number;
 }): AlertInput | null {
-  const { failures, windowMs, threshold } = input;
+  const failures = safeField(input, 'failures');
+  const windowMs = safeField(input, 'windowMs');
+  const threshold = safeField(input, 'threshold');
   if (
+    typeof failures !== 'number' ||
+    typeof windowMs !== 'number' ||
+    typeof threshold !== 'number' ||
     !Number.isFinite(failures) ||
     !Number.isFinite(windowMs) ||
     !Number.isFinite(threshold) ||
     threshold <= 0 ||
+    windowMs <= 0 ||
     failures < threshold
   ) {
     return null;
@@ -990,17 +1324,25 @@ export function createWebhookSignatureSpikeTracker(options: {
   threshold: number;
   windowMs: number;
 }): WebhookSignatureSpikeTracker {
+  // Invalid config falls back to the defaults (fail-closed counting):
+  // a bogus threshold must never silently disable spike detection.
+  const declaredThreshold = safeField(options, 'threshold');
+  const declaredWindow = safeField(options, 'windowMs');
   const threshold =
-    Number.isFinite(options.threshold) && options.threshold > 0
+    typeof declaredThreshold === 'number' &&
+    Number.isFinite(declaredThreshold) &&
+    declaredThreshold > 0
       ? Math.min(
-          Math.floor(options.threshold),
+          Math.floor(declaredThreshold),
           WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES
         )
-      : Number.POSITIVE_INFINITY;
+      : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.threshold;
   const windowMs =
-    Number.isFinite(options.windowMs) && options.windowMs > 0
-      ? options.windowMs
-      : 60_000;
+    typeof declaredWindow === 'number' &&
+    Number.isFinite(declaredWindow) &&
+    declaredWindow > 0
+      ? Math.min(declaredWindow, 3_600_000)
+      : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.windowMs;
   let rejections: number[] = [];
   return {
     recordRejection(now: Date = new Date()): AlertInput | null {
@@ -1042,29 +1384,39 @@ export const WEBHOOK_SIGNATURE_SPIKE_DEFAULTS: WebhookSignatureSpikeConfig = {
 export function resolveWebhookSignatureSpikeConfig(
   env: Record<string, string | undefined> = process.env
 ): WebhookSignatureSpikeConfig {
-  const thresholdRaw = Number(env.CLPA_WEBHOOK_SIG_SPIKE_THRESHOLD);
-  const windowRaw = Number(env.CLPA_WEBHOOK_SIG_SPIKE_WINDOW_MS);
   return {
-    threshold:
-      Number.isInteger(thresholdRaw) && thresholdRaw > 0
-        ? Math.min(thresholdRaw, WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES)
-        : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.threshold,
-    windowMs:
-      Number.isInteger(windowRaw) && windowRaw > 0
-        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
-        : WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.windowMs,
+    threshold: resolveEnvInteger(
+      env,
+      'CLPA_WEBHOOK_SIG_SPIKE_THRESHOLD',
+      WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.threshold,
+      WEBHOOK_SIGNATURE_TRACKER_MAX_ENTRIES
+    ),
+    windowMs: resolveEnvInteger(
+      env,
+      'CLPA_WEBHOOK_SIG_SPIKE_WINDOW_MS',
+      WEBHOOK_SIGNATURE_SPIKE_DEFAULTS.windowMs,
+      3_600_000,
+      1_000
+    ),
   };
 }
 
 let defaultWebhookSignatureTracker: WebhookSignatureSpikeTracker | null =
   null;
+let defaultWebhookSignatureTrackerKey: string | null = null;
 
-/** Process-wide tracker (one shared window across webhook call sites). */
+/**
+ * Process-wide tracker (one shared window across webhook call sites),
+ * keyed by resolved config so a stale tracker cannot mask a
+ * threshold/window posture change.
+ */
 export function getDefaultWebhookSignatureSpikeTracker(): WebhookSignatureSpikeTracker {
-  if (!defaultWebhookSignatureTracker) {
-    defaultWebhookSignatureTracker = createWebhookSignatureSpikeTracker(
-      resolveWebhookSignatureSpikeConfig()
-    );
+  const config = resolveWebhookSignatureSpikeConfig();
+  const key = `${config.threshold}:${config.windowMs}`;
+  if (!defaultWebhookSignatureTracker || defaultWebhookSignatureTrackerKey !== key) {
+    defaultWebhookSignatureTracker =
+      createWebhookSignatureSpikeTracker(config);
+    defaultWebhookSignatureTrackerKey = key;
   }
   return defaultWebhookSignatureTracker;
 }
@@ -1072,6 +1424,7 @@ export function getDefaultWebhookSignatureSpikeTracker(): WebhookSignatureSpikeT
 /** Test isolation only: drops the cached default tracker's window. */
 export function resetDefaultWebhookSignatureSpikeTrackerForTests(): void {
   defaultWebhookSignatureTracker = null;
+  defaultWebhookSignatureTrackerKey = null;
 }
 
 /**
@@ -1098,23 +1451,54 @@ export async function alertOnWebhookFailure(
   options?: { tracker?: WebhookSignatureSpikeTracker; now?: Date }
 ): Promise<AlertDispatchResult | null> {
   try {
-    const category = sanitizeWebhookFailureCategory(input.category);
+    const category = sanitizeWebhookFailureCategory(safeField(input, 'category'));
     if (category === 'signature_rejected') {
+      const declaredTracker = safeField(options, 'tracker');
       const tracker =
-        options?.tracker ?? getDefaultWebhookSignatureSpikeTracker();
-      const spike = tracker.recordRejection(options?.now ?? new Date());
+        typeof safeField(declaredTracker, 'recordRejection') === 'function'
+          ? (declaredTracker as WebhookSignatureSpikeTracker)
+          : getDefaultWebhookSignatureSpikeTracker();
+      const declaredNow = safeField(options, 'now');
+      const spike = tracker.recordRejection(
+        declaredNow === undefined ? new Date() : validDateOrNow(declaredNow)
+      );
       if (spike) return await dispatchOpsAlert(spike, dispatcher);
     }
     return await dispatchOpsAlert(
       buildWebhookFailureAlert({
         category,
-        error: safeErrorSummary(input.error),
+        error: safeErrorSummary(safeField(input, 'error')),
       }),
       dispatcher
     );
   } catch {
     return null;
   }
+}
+
+function sanitizeApiMethod(raw: unknown): string {
+  if (typeof raw !== 'string') return 'GET';
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 16);
+  return cleaned || 'GET';
+}
+
+function sanitizeApiPathname(raw: unknown): string {
+  if (typeof raw !== 'string' || !raw) return '/api/unknown';
+  // Pathname only: strip any query/fragment a caller mistakenly passed
+  // (they routinely carry tokens/PII), control characters and spaces,
+  // and bound the length before it reaches a message or dedupe key.
+  const pathOnly = raw.split(/[?#]/)[0].replace(/[\s\u0000-\u001f\u007f]+/g, '_');
+  const bounded = pathOnly.slice(0, 200);
+  return bounded.startsWith('/') ? bounded : `/${bounded}`;
+}
+
+function sanitizeApiStatus(raw: unknown): number | undefined {
+  return typeof raw === 'number' &&
+    Number.isInteger(raw) &&
+    raw >= 100 &&
+    raw <= 599
+    ? raw
+    : undefined;
 }
 
 /** Dedupe key of the generic API server-error alert for one slot. */
@@ -1124,9 +1508,11 @@ export function apiServerErrorDedupeKey(input: {
   status?: number;
   threw?: boolean;
 }): string {
-  const method = (input.method || 'GET').toUpperCase().slice(0, 16);
-  const pathname = input.pathname || '/api/unknown';
-  return `api-server-error:${method}:${pathname}:${input.threw ? 'threw' : input.status}`;
+  const method = sanitizeApiMethod(safeField(input, 'method'));
+  const pathname = sanitizeApiPathname(safeField(input, 'pathname'));
+  const status = sanitizeApiStatus(safeField(input, 'status'));
+  const threw = safeField(input, 'threw') === true;
+  return `api-server-error:${method}:${pathname}:${threw ? 'threw' : (status ?? 'unknown')}`;
 }
 
 export interface ApiServerErrorInput {
@@ -1141,26 +1527,30 @@ export interface ApiServerErrorInput {
  * Generic alert for API 5xx responses (warning) and handler throws
  * (critical). Client errors (4xx) and successes build no alert; auth
  * spikes have their own signal/tracker and are not inferred here.
+ * A bogus status declaration (string, NaN, out of range) builds no
+ * alert rather than a malformed one; only exact boolean true counts
+ * as a throw.
  */
 export function buildApiServerErrorAlert(
   input: ApiServerErrorInput
 ): AlertInput | null {
-  const threw = input.threw === true;
-  if (!threw && (input.status === undefined || input.status < 500)) {
+  const threw = safeField(input, 'threw') === true;
+  const status = sanitizeApiStatus(safeField(input, 'status'));
+  if (!threw && (status === undefined || status < 500)) {
     return null;
   }
-  const method = (input.method || 'GET').toUpperCase().slice(0, 16);
-  const pathname = input.pathname || '/api/unknown';
+  const method = sanitizeApiMethod(safeField(input, 'method'));
+  const pathname = sanitizeApiPathname(safeField(input, 'pathname'));
   return {
     signal: 'generic',
     severity: threw ? 'critical' : 'warning',
     message: threw
       ? `API handler threw for ${method} ${pathname}.`
-      : `API request completed with server error ${input.status} for ${method} ${pathname}.`,
-    dedupeKey: apiServerErrorDedupeKey({ method, pathname, status: input.status, threw }),
+      : `API request completed with server error ${status} for ${method} ${pathname}.`,
+    dedupeKey: apiServerErrorDedupeKey({ method, pathname, status, threw }),
     context: threw
       ? { method, pathname, threw: true }
-      : { method, pathname, status: input.status },
+      : { method, pathname, status },
   };
 }
 
@@ -1168,9 +1558,31 @@ export async function alertOnApiServerError(
   input: ApiServerErrorInput,
   dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
 ): Promise<AlertDispatchResult | null> {
-  const alert = buildApiServerErrorAlert(input);
-  if (!alert) return null;
-  return dispatchOpsAlert(alert, dispatcher);
+  try {
+    const alert = buildApiServerErrorAlert(input);
+    if (!alert) return null;
+    return await dispatchOpsAlert(alert, dispatcher);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A claimed generic api-server-error slot is honoured only when it is
+ * a well-formed 5xx slot; a malformed claim must not suppress (or be
+ * suppressed by) the generic alert for a different response.
+ */
+function claimApiServerErrorDedupeKey(raw: unknown): string | null {
+  if (!isRecord(raw)) return null;
+  const status = sanitizeApiStatus(safeField(raw, 'status'));
+  if (status === undefined || status < 500) return null;
+  if (typeof safeField(raw, 'method') !== 'string') return null;
+  if (typeof safeField(raw, 'pathname') !== 'string') return null;
+  return apiServerErrorDedupeKey({
+    method: safeField(raw, 'method') as string,
+    pathname: safeField(raw, 'pathname') as string,
+    status,
+  });
 }
 
 /**
@@ -1212,13 +1624,14 @@ export interface SearchFailureInput {
 }
 
 export function buildSearchFailureAlert(input: SearchFailureInput): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'unknown');
-  const reason = SEARCH_FAILURE_REASONS.includes(input.reason)
-    ? input.reason
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'unknown');
+  const declaredReason = safeField(input, 'reason');
+  const reason = SEARCH_FAILURE_REASONS.includes(declaredReason as SearchFailureReason)
+    ? (declaredReason as SearchFailureReason)
     : 'unknown_failure';
   const counts: Record<string, number> = {};
   for (const key of ['batchSize', 'manifestSize'] as const) {
-    const value = input.counts?.[key];
+    const value = safeField(safeField(input, 'counts'), key);
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
       counts[key] = Math.floor(value);
     }
@@ -1230,11 +1643,11 @@ export function buildSearchFailureAlert(input: SearchFailureInput): AlertInput {
     // search or ingestion is down (critical).
     severity: reason === 'search_timeout' ? 'warning' : 'critical',
     message: `Search failure (${reason}) during ${operation}; failing closed.`,
-    dedupeKey: input.claimApiServerErrorSlot
-      ? apiServerErrorDedupeKey(input.claimApiServerErrorSlot)
-      : `search-index:${operation}:${reason}`,
+    dedupeKey:
+      claimApiServerErrorDedupeKey(safeField(input, 'claimApiServerErrorSlot')) ??
+      `search-index:${operation}:${reason}`,
     context: { operation, reason, ...counts },
-    error: safeErrorSummary(input.error),
+    error: safeErrorSummary(safeField(input, 'error')),
   };
 }
 
@@ -1323,20 +1736,23 @@ export interface AiProviderFailureInput {
 }
 
 export function buildAiProviderFailureAlert(input: AiProviderFailureInput): AlertInput {
-  const category = AI_PROVIDER_FAILURE_CATEGORIES.includes(input.category)
-    ? input.category
+  const declaredCategory = safeField(input, 'category');
+  const category = AI_PROVIDER_FAILURE_CATEGORIES.includes(
+    declaredCategory as AiProviderFailureCategory
+  )
+    ? (declaredCategory as AiProviderFailureCategory)
     : 'unclassified';
-  const operation = sanitizeDedupeKey(input.operation, 'ai-route');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'ai-route');
   return {
     signal: 'ai_provider_failure',
     severity: AI_PROVIDER_FAILURE_SEVERITY[category],
     message: `AI provider failure (${category}) during ${operation}; response semantics unchanged, external AI stays OFF unless owner-enabled.`,
-    dedupeKey: input.claimApiServerErrorSlot
-      ? apiServerErrorDedupeKey(input.claimApiServerErrorSlot)
-      : `ai-provider:${category}`,
+    dedupeKey:
+      claimApiServerErrorDedupeKey(safeField(input, 'claimApiServerErrorSlot')) ??
+      `ai-provider:${category}`,
     context: { operation, category },
     // Error name/code only, never its message.
-    error: safeErrorSummary(input.error),
+    error: safeErrorSummary(safeField(input, 'error')),
   };
 }
 
@@ -1522,14 +1938,16 @@ export interface RagGateRejectionInput {
 }
 
 export function buildRagGateRejectionAlert(input: RagGateRejectionInput): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'rag-gate');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'rag-gate');
   const reasonCounts: Partial<Record<RagGateReasonCode, number>> = {};
   let totalRejections = 0;
   let critical = false;
-  for (const raw of input.reasonCodes ?? []) {
-    const code = (RAG_GATE_REASON_CODES as readonly string[]).includes(raw)
-      ? (raw as RagGateReasonCode)
-      : 'UNCLASSIFIED';
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) {
+    const code =
+      typeof raw === 'string' &&
+      (RAG_GATE_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as RagGateReasonCode)
+        : 'UNCLASSIFIED';
     reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
     totalRejections += 1;
     if (RAG_GATE_CRITICAL_CODES.has(code)) critical = true;
@@ -1641,17 +2059,20 @@ export const RAG_POLICY_SPIKE_DEFAULTS: RagPolicySpikeConfig = {
 export function resolveRagPolicySpikeConfig(
   env: Record<string, string | undefined> = process.env
 ): RagPolicySpikeConfig {
-  const thresholdRaw = Number(env.CLPA_RAG_POLICY_SPIKE_THRESHOLD);
-  const windowRaw = Number(env.CLPA_RAG_POLICY_SPIKE_WINDOW_MS);
   return {
-    threshold:
-      Number.isInteger(thresholdRaw) && thresholdRaw > 0
-        ? Math.min(thresholdRaw, RAG_POLICY_TRACKER_MAX_ENTRIES)
-        : RAG_POLICY_SPIKE_DEFAULTS.threshold,
-    windowMs:
-      Number.isInteger(windowRaw) && windowRaw > 0
-        ? Math.min(Math.max(windowRaw, 1_000), 3_600_000)
-        : RAG_POLICY_SPIKE_DEFAULTS.windowMs,
+    threshold: resolveEnvInteger(
+      env,
+      'CLPA_RAG_POLICY_SPIKE_THRESHOLD',
+      RAG_POLICY_SPIKE_DEFAULTS.threshold,
+      RAG_POLICY_TRACKER_MAX_ENTRIES
+    ),
+    windowMs: resolveEnvInteger(
+      env,
+      'CLPA_RAG_POLICY_SPIKE_WINDOW_MS',
+      RAG_POLICY_SPIKE_DEFAULTS.windowMs,
+      3_600_000,
+      1_000
+    ),
   };
 }
 
@@ -1659,11 +2080,12 @@ function sanitizeRagPolicyReasonCounts(
   raw: Partial<Record<string, number>> | undefined
 ): Partial<Record<RagGateReasonCode, number>> {
   const counts: Partial<Record<RagGateReasonCode, number>> = {};
-  for (const [code, value] of Object.entries(raw ?? {})) {
+  if (!isRecord(raw)) return counts;
+  for (const code of RAG_GATE_REASON_CODES) {
     if (RAG_POLICY_NON_ALERTING_CODES.has(code)) continue;
-    if (!(RAG_GATE_REASON_CODES as readonly string[]).includes(code)) continue;
+    const value = safeField(raw, code);
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
-    counts[code as RagGateReasonCode] = Math.floor(value);
+    counts[code] = Math.min(Math.floor(value), 1_000_000);
   }
   return counts;
 }
@@ -1673,9 +2095,9 @@ function sanitizeRagPolicyLanguageCounts(
 ): Partial<Record<RagPolicyLanguage, number>> {
   const counts: Partial<Record<RagPolicyLanguage, number>> = {};
   for (const language of RAG_POLICY_LANGUAGES) {
-    const value = raw?.[language];
+    const value = safeField(raw, language);
     if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-      counts[language] = Math.floor(value);
+      counts[language] = Math.min(Math.floor(value), 1_000_000);
     }
   }
   return counts;
@@ -1689,20 +2111,30 @@ export function buildRagPolicyAbstainSpikeAlert(input: {
   reasonCounts: Partial<Record<string, number>>;
   languageCounts?: Partial<Record<string, number>>;
 }): AlertInput | null {
-  const { abstentions, windowMs, threshold } = input;
+  const abstentions = safeField(input, 'abstentions');
+  const windowMs = safeField(input, 'windowMs');
+  const threshold = safeField(input, 'threshold');
   if (
+    typeof abstentions !== 'number' ||
+    typeof windowMs !== 'number' ||
+    typeof threshold !== 'number' ||
     !Number.isFinite(abstentions) ||
     !Number.isFinite(windowMs) ||
     !Number.isFinite(threshold) ||
     threshold <= 0 ||
+    windowMs <= 0 ||
     abstentions < threshold
   ) {
     return null;
   }
-  const reasonCounts = sanitizeRagPolicyReasonCounts(input.reasonCounts);
+  const reasonCounts = sanitizeRagPolicyReasonCounts(
+    safeField(input, 'reasonCounts') as Partial<Record<string, number>> | undefined
+  );
   if (Object.keys(reasonCounts).length === 0) return null;
-  const operation = sanitizeDedupeKey(input.operation, 'rag-answer-policy');
-  const languageCounts = sanitizeRagPolicyLanguageCounts(input.languageCounts);
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'rag-answer-policy');
+  const languageCounts = sanitizeRagPolicyLanguageCounts(
+    safeField(input, 'languageCounts') as Partial<Record<string, number>> | undefined
+  );
   const critical = Object.keys(reasonCounts).some((code) =>
     RAG_GATE_CRITICAL_CODES.has(code as RagGateReasonCode)
   );
@@ -1741,13 +2173,19 @@ export function createRagPolicyAbstainSpikeTracker(options: {
 }): RagPolicyAbstainSpikeTracker {
   // Invalid config falls back to the defaults (fail-closed counting),
   // mirroring resolveRagPolicySpikeConfig.
+  const declaredThreshold = safeField(options, 'threshold');
+  const declaredWindow = safeField(options, 'windowMs');
   const threshold =
-    Number.isFinite(options.threshold) && options.threshold > 0
-      ? Math.min(Math.floor(options.threshold), RAG_POLICY_TRACKER_MAX_ENTRIES)
+    typeof declaredThreshold === 'number' &&
+    Number.isFinite(declaredThreshold) &&
+    declaredThreshold > 0
+      ? Math.min(Math.floor(declaredThreshold), RAG_POLICY_TRACKER_MAX_ENTRIES)
       : RAG_POLICY_SPIKE_DEFAULTS.threshold;
   const windowMs =
-    Number.isFinite(options.windowMs) && options.windowMs > 0
-      ? options.windowMs
+    typeof declaredWindow === 'number' &&
+    Number.isFinite(declaredWindow) &&
+    declaredWindow > 0
+      ? Math.min(declaredWindow, 3_600_000)
       : RAG_POLICY_SPIKE_DEFAULTS.windowMs;
   let entries: Array<{
     atMs: number;
@@ -1756,18 +2194,28 @@ export function createRagPolicyAbstainSpikeTracker(options: {
   }> = [];
   return {
     recordDecision(input: RagPolicyDecisionInput, now: Date = new Date()): AlertInput | null {
-      if (input.decision !== 'abstain') return null;
+      // Only an exact 'allow' is silent. A bogus decision declaration
+      // carrying alertable codes is treated as an abstention (fail-
+      // closed visibility), never silently dropped.
+      if (safeField(input, 'decision') === 'allow') return null;
       const codes = [...new Set(
-        (input.reasonCodes ?? [])
-          .filter((code) => !RAG_POLICY_NON_ALERTING_CODES.has(code))
+        normalizeReasonCodes(safeField(input, 'reasonCodes'))
+          .filter(
+            (code) =>
+              !(
+                typeof code === 'string' &&
+                RAG_POLICY_NON_ALERTING_CODES.has(code)
+              )
+          )
           .map((code) =>
+            typeof code === 'string' &&
             (RAG_GATE_REASON_CODES as readonly string[]).includes(code)
               ? (code as RagGateReasonCode)
               : 'UNCLASSIFIED'
           )
       )];
       if (codes.length === 0) return null;
-      const operation = sanitizeDedupeKey(input.operation, 'rag-answer-policy');
+      const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'rag-answer-policy');
       // Critical abstentions alert immediately and stay out of the
       // spike window: one decision, at most one alert.
       if (codes.some((code) => RAG_GATE_CRITICAL_CODES.has(code))) {
@@ -1789,10 +2237,11 @@ export function createRagPolicyAbstainSpikeTracker(options: {
       // A broken clock must not corrupt the window or drop the count.
       const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
       entries = entries.filter((entry) => nowMs - entry.atMs < windowMs);
+      const declaredLanguage = safeField(input, 'language');
       const language = (RAG_POLICY_LANGUAGES as readonly string[]).includes(
-        input.language ?? ''
+        declaredLanguage as string
       )
-        ? (input.language as RagPolicyLanguage)
+        ? (declaredLanguage as RagPolicyLanguage)
         : 'en';
       entries.push({ atMs: nowMs, codes, language });
       if (entries.length < threshold) return null;
@@ -1821,18 +2270,21 @@ export function createRagPolicyAbstainSpikeTracker(options: {
 }
 
 let defaultRagPolicyTracker: RagPolicyAbstainSpikeTracker | null = null;
+let defaultRagPolicyTrackerKey: string | null = null;
 
 export function getDefaultRagPolicySpikeTracker(): RagPolicyAbstainSpikeTracker {
-  if (!defaultRagPolicyTracker) {
-    defaultRagPolicyTracker = createRagPolicyAbstainSpikeTracker(
-      resolveRagPolicySpikeConfig()
-    );
+  const config = resolveRagPolicySpikeConfig();
+  const key = `${config.threshold}:${config.windowMs}`;
+  if (!defaultRagPolicyTracker || defaultRagPolicyTrackerKey !== key) {
+    defaultRagPolicyTracker = createRagPolicyAbstainSpikeTracker(config);
+    defaultRagPolicyTrackerKey = key;
   }
   return defaultRagPolicyTracker;
 }
 
 export function resetDefaultRagPolicySpikeTrackerForTests(): void {
   defaultRagPolicyTracker = null;
+  defaultRagPolicyTrackerKey = null;
 }
 
 /**
@@ -1849,12 +2301,23 @@ export async function alertOnRagPolicyDecision(
   }
 ): Promise<AlertDispatchResult | null> {
   try {
-    const tracker = options?.tracker ?? getDefaultRagPolicySpikeTracker();
-    const alert = tracker.recordDecision(input, options?.now);
+    const declaredTracker = safeField(options, 'tracker');
+    const tracker =
+      typeof safeField(declaredTracker, 'recordDecision') === 'function'
+        ? (declaredTracker as RagPolicyAbstainSpikeTracker)
+        : getDefaultRagPolicySpikeTracker();
+    const declaredNow = safeField(options, 'now');
+    const alert = tracker.recordDecision(
+      input,
+      declaredNow === undefined ? undefined : validDateOrNow(declaredNow)
+    );
     if (!alert) return null;
+    const declaredDispatcher = safeField(options, 'dispatcher');
     return await dispatchOpsAlert(
       alert,
-      options?.dispatcher ?? getDefaultAlertDispatcher()
+      declaredDispatcher === undefined
+        ? getDefaultAlertDispatcher()
+        : (declaredDispatcher as AlertDispatcher)
     );
   } catch {
     return null;
@@ -1984,10 +2447,11 @@ export interface Gate0RegisterFailureInput {
 export function buildGate0RegisterFailureAlert(
   input: Gate0RegisterFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'gate0-register');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const code = (input.error as { code?: unknown }).code;
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'gate0-register');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const code = safeField(declaredError, 'code');
     // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
     rawCodes.push(
       typeof code === 'string' &&
@@ -2141,10 +2605,11 @@ export interface PrivacyDispositionFailureInput {
 export function buildPrivacyDispositionFailureAlert(
   input: PrivacyDispositionFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'privacy-disposition');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const code = (input.error as { code?: unknown }).code;
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'privacy-disposition');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const code = safeField(declaredError, 'code');
     // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
     rawCodes.push(
       typeof code === 'string' &&
@@ -2297,10 +2762,11 @@ export interface OwnerDecisionsFailureInput {
 export function buildOwnerDecisionsFailureAlert(
   input: OwnerDecisionsFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'owner-decisions');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const code = (input.error as { code?: unknown }).code;
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'owner-decisions');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const code = safeField(declaredError, 'code');
     // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
     rawCodes.push(
       typeof code === 'string' &&
@@ -2443,14 +2909,15 @@ export interface SessionRevocationFailureInput {
 export function buildSessionRevocationFailureAlert(
   input: SessionRevocationFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'session-revocation');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const reasons = (input.error as { reasons?: unknown }).reasons;
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'session-revocation');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const reasons = safeField(declaredError, 'reasons');
     if (Array.isArray(reasons) && reasons.length > 0) {
-      rawCodes.push(...reasons);
+      rawCodes.push(...normalizeReasonCodes(reasons));
     } else {
-      const code = (input.error as { code?: unknown }).code;
+      const code = safeField(declaredError, 'code');
       // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
       rawCodes.push(
         typeof code === 'string' &&
@@ -2584,14 +3051,15 @@ export interface ConsentServiceFailureInput {
 export function buildConsentServiceFailureAlert(
   input: ConsentServiceFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'consent-service');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const reasons = (input.error as { reasons?: unknown }).reasons;
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'consent-service');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const reasons = safeField(declaredError, 'reasons');
     if (Array.isArray(reasons) && reasons.length > 0) {
-      rawCodes.push(...reasons);
+      rawCodes.push(...normalizeReasonCodes(reasons));
     } else {
-      const code = (input.error as { code?: unknown }).code;
+      const code = safeField(declaredError, 'code');
       // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
       rawCodes.push(
         typeof code === 'string' &&
@@ -2725,7 +3193,11 @@ const AUDIT_LOG_CRITICAL_CODES: ReadonlySet<AuditLogFailureReasonCode> =
 export function classifyAuditChainVerificationFailures(
   failures: readonly string[]
 ): AuditLogFailureReasonCode[] {
-  return (failures ?? []).map((failure) => {
+  if (failures === undefined || failures === null) return [];
+  // A malformed (non-array) declaration counts once as UNCLASSIFIED
+  // instead of throwing or being read character by character.
+  if (!Array.isArray(failures)) return ['UNCLASSIFIED'];
+  return normalizeReasonCodes(failures).map((failure) => {
     const text = typeof failure === 'string' ? failure : '';
     if (text.includes('seq ') && text.includes('out of order')) {
       return 'chain_seq_out_of_order';
@@ -2772,24 +3244,28 @@ export interface AuditLogFailureInput {
 export function buildAuditLogFailureAlert(
   input: AuditLogFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'audit-log');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
-    const failures = (input.error as { failures?: unknown }).failures;
-    if (Array.isArray(failures) && failures.length > 0) {
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'audit-log');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
+    const failures = safeField(declaredError, 'failures');
+    const normalizedFailures = Array.isArray(failures)
+      ? normalizeReasonCodes(failures)
+      : [];
+    if (normalizedFailures.length > 0) {
       rawCodes.push(
         ...classifyAuditChainVerificationFailures(
-          failures.filter(
+          normalizedFailures.filter(
             (failure): failure is string => typeof failure === 'string'
           )
         )
       );
       // A non-string failure entry still counts, as UNCLASSIFIED.
-      for (const failure of failures) {
+      for (const failure of normalizedFailures) {
         if (typeof failure !== 'string') rawCodes.push('UNCLASSIFIED');
       }
     } else {
-      const code = (input.error as { code?: unknown }).code;
+      const code = safeField(declaredError, 'code');
       // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
       rawCodes.push(
         typeof code === 'string' &&
@@ -2945,18 +3421,21 @@ export function classifyUserRightsError(
   error: unknown
 ): UserRightsFailureReasonCode {
   if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
-  const code = (error as { code?: unknown }).code;
+  const code = safeField(error, 'code');
   if (
     typeof code === 'string' &&
     (USER_RIGHTS_REASON_CODES as readonly string[]).includes(code)
   ) {
     return code as UserRightsFailureReasonCode;
   }
-  const reason = (error as { reason?: unknown }).reason;
-  if (typeof reason === 'string' && USER_RIGHTS_CONSENT_REASONS[reason]) {
+  const reason = safeField(error, 'reason');
+  if (
+    typeof reason === 'string' &&
+    Object.prototype.hasOwnProperty.call(USER_RIGHTS_CONSENT_REASONS, reason)
+  ) {
     return USER_RIGHTS_CONSENT_REASONS[reason];
   }
-  const message = (error as { message?: unknown }).message;
+  const message = safeField(error, 'message');
   const text = typeof message === 'string' ? message : '';
   if (text === 'consent record cap exceeded') {
     return 'consent_record_cap_exceeded';
@@ -3031,11 +3510,12 @@ export interface UserRightsFailureInput {
 export function buildUserRightsFailureAlert(
   input: UserRightsFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'user-rights');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'user-rights');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    rawCodes.push(classifyUserRightsError(input.error));
+    rawCodes.push(classifyUserRightsError(declaredError));
   }
   const reasonCounts: Partial<Record<UserRightsFailureReasonCode, number>> =
     {};
@@ -3158,7 +3638,7 @@ export function classifyBillingCoordinatorError(
   error: unknown
 ): BillingCoordinatorFailureReasonCode {
   if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
-  const code = (error as { code?: unknown }).code;
+  const code = safeField(error, 'code');
   if (
     typeof code === 'string' &&
     (BILLING_COORDINATOR_REASON_CODES as readonly string[]).includes(code)
@@ -3184,11 +3664,12 @@ export interface BillingCoordinatorFailureInput {
 export function buildBillingCoordinatorFailureAlert(
   input: BillingCoordinatorFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'billing-coordinator');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'billing-coordinator');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    rawCodes.push(classifyBillingCoordinatorError(input.error));
+    rawCodes.push(classifyBillingCoordinatorError(declaredError));
   }
   const reasonCounts: Partial<
     Record<BillingCoordinatorFailureReasonCode, number>
@@ -3308,7 +3789,7 @@ export function classifyBillingStateError(
   error: unknown
 ): BillingStateFailureReasonCode {
   if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
-  const code = (error as { code?: unknown }).code;
+  const code = safeField(error, 'code');
   if (
     typeof code === 'string' &&
     (BILLING_STATE_REASON_CODES as readonly string[]).includes(code)
@@ -3334,11 +3815,12 @@ export interface BillingStateFailureInput {
 export function buildBillingStateFailureAlert(
   input: BillingStateFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'billing-state');
-  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
-  if (input.error !== undefined && input.error !== null) {
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'billing-state');
+  const rawCodes: unknown[] = normalizeReasonCodes(safeField(input, 'reasonCodes'));
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    rawCodes.push(classifyBillingStateError(input.error));
+    rawCodes.push(classifyBillingStateError(declaredError));
   }
   const reasonCounts: Partial<Record<BillingStateFailureReasonCode, number>> =
     {};
@@ -3519,7 +4001,7 @@ export interface CorpusReconciliationFailureInput {
 export function buildCorpusReconciliationFailureAlert(
   input: CorpusReconciliationFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'corpus-reconciliation');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'corpus-reconciliation');
   const reasonCounts: Partial<
     Record<CorpusReconciliationFailureReasonCode, number>
   > = {};
@@ -3537,21 +4019,18 @@ export function buildCorpusReconciliationFailureAlert(
     totalRejections += n;
     if (CORPUS_RECONCILIATION_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalRejections === 0) {
     reasonCounts.UNCLASSIFIED = 1;
@@ -3713,7 +4192,7 @@ export interface RagProvenanceFailureInput {
 export function buildRagProvenanceFailureAlert(
   input: RagProvenanceFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'rag-provenance');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'rag-provenance');
   const reasonCounts: Partial<
     Record<RagProvenanceFailureReasonCode, number>
   > = {};
@@ -3731,21 +4210,18 @@ export function buildRagProvenanceFailureAlert(
     totalRejections += n;
     if (RAG_PROVENANCE_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalRejections === 0) {
     reasonCounts.UNCLASSIFIED = 1;
@@ -3895,7 +4371,7 @@ export interface IndexApplyLedgerFailureInput {
 export function buildIndexApplyLedgerFailureAlert(
   input: IndexApplyLedgerFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'index-apply-ledger');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'index-apply-ledger');
   const reasonCounts: Partial<
     Record<IndexApplyLedgerFailureReasonCode, number>
   > = {};
@@ -3913,21 +4389,18 @@ export function buildIndexApplyLedgerFailureAlert(
     totalFailures += n;
     if (INDEX_APPLY_LEDGER_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalFailures === 0) {
     reasonCounts.UNCLASSIFIED = 1;
@@ -4076,7 +4549,7 @@ export interface InvoiceSandboxFailureInput {
 export function buildInvoiceSandboxFailureAlert(
   input: InvoiceSandboxFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'invoice-sandbox');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'invoice-sandbox');
   const reasonCounts: Partial<Record<InvoiceSandboxFailureReasonCode, number>> = {};
   let totalFailures = 0;
   let critical = false;
@@ -4092,21 +4565,18 @@ export function buildInvoiceSandboxFailureAlert(
     totalFailures += n;
     if (INVOICE_SANDBOX_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalFailures === 0) {
     reasonCounts.UNCLASSIFIED = 1;
@@ -4254,7 +4724,7 @@ export interface InvoiceSequenceFailureInput {
 export function buildInvoiceSequenceFailureAlert(
   input: InvoiceSequenceFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'invoice-sequence');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'invoice-sequence');
   const reasonCounts: Partial<Record<InvoiceSequenceFailureReasonCode, number>> = {};
   let totalFailures = 0;
   let critical = false;
@@ -4270,21 +4740,18 @@ export function buildInvoiceSequenceFailureAlert(
     totalFailures += n;
     if (INVOICE_SEQUENCE_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalFailures === 0) {
     reasonCounts.UNCLASSIFIED = 1;
@@ -4435,7 +4902,7 @@ export interface RefundSandboxFailureInput {
 export function buildRefundSandboxFailureAlert(
   input: RefundSandboxFailureInput
 ): AlertInput {
-  const operation = sanitizeDedupeKey(input.operation, 'refund-sandbox');
+  const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'refund-sandbox');
   const reasonCounts: Partial<Record<RefundSandboxFailureReasonCode, number>> = {};
   let totalFailures = 0;
   let critical = false;
@@ -4451,21 +4918,18 @@ export function buildRefundSandboxFailureAlert(
     totalFailures += n;
     if (REFUND_SANDBOX_CRITICAL_CODES.has(code)) critical = true;
   };
-  for (const raw of input.reasonCodes ?? []) add(raw);
-  for (const failure of input.failures ?? []) {
+  for (const raw of normalizeReasonCodes(safeField(input, 'reasonCodes'))) add(raw);
+  for (const failure of normalizeFailures(safeField(input, 'failures'))) {
     if (!failure || typeof failure !== 'object') {
       add('UNCLASSIFIED');
     } else {
-      add(failure.code, failure.count);
+      add(safeField(failure, 'code'), safeField(failure, 'count'));
     }
   }
-  if (input.error !== undefined && input.error !== null) {
+  const declaredError = safeField(input, 'error');
+  if (declaredError !== undefined && declaredError !== null) {
     // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
-    const code =
-      typeof input.error === 'object'
-        ? (input.error as { code?: unknown }).code
-        : undefined;
-    add(code);
+    add(safeField(declaredError, 'code'));
   }
   if (totalFailures === 0) {
     reasonCounts.UNCLASSIFIED = 1;
