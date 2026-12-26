@@ -1126,6 +1126,7 @@ export function PrecedentLibraryClient() {
                             href={safeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
+                            aria-label={`Open official source: ${src.issuer}`}
                             className="inline-flex items-center gap-1 text-[var(--link-color)] hover:underline font-medium"
                           >
                             <span>Open</span>

@@ -589,6 +589,7 @@ export default function NotebookPage() {
                     {editingCardId === card.id ? (
                       <div className="space-y-2">
                         <textarea
+                          aria-label={nb.learnerCommentHeading}
                           rows={2}
                           maxLength={4000}
                           value={editingComment}
