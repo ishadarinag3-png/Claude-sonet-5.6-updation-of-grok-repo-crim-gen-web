@@ -38,6 +38,9 @@ import {
  */
 
 export interface GovernanceAuditOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check (and
+   * never mints the preview chain in production). */
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: AuditLogStore;
@@ -66,6 +69,10 @@ export class GovernanceAuditError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 let previewStore: AuditLogStore | null = null;
 
 /** Test-only reset of the preview in-memory chain. */
@@ -76,7 +83,22 @@ export function resetPreviewGovernanceAuditStore(): void {
 export function resolveGovernanceAuditStore(
   options?: GovernanceAuditOptions,
 ): AuditLogStore {
-  const env = options?.env ?? process.env;
+  if (
+    options?.env !== undefined &&
+    (!isRecord(options.env) ||
+      (options.env.NODE_ENV !== undefined &&
+        typeof options.env.NODE_ENV !== 'string'))
+  ) {
+    throw new AuditLogUnavailableError(
+      'Audit log store unavailable: env declaration is malformed; failing closed.',
+    );
+  }
+  // Resolve NODE_ENV against process.env so an env object without
+  // NODE_ENV cannot bypass the production check at any layer below.
+  const env = {
+    ...options?.env,
+    NODE_ENV: options?.env?.NODE_ENV ?? process.env.NODE_ENV,
+  };
   if (options?.durableStore && options?.casBackend) {
     throw new AuditLogUnavailableError(
       'Ambiguous audit log configuration: inject durableStore or casBackend, not both.',
