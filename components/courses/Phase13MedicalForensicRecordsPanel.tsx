@@ -581,7 +581,7 @@ export function Phase13MedicalForensicRecordsPanel() {
 
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+        <h3 id="phase13-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
           <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
           {pick(
             '4-Way Statutory Correspondence Crosswalk (Medical & Forensic)',
@@ -590,7 +590,7 @@ export function Phase13MedicalForensicRecordsPanel() {
           )}
         </h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse" data-testid="phase13-crosswalk">
+          <table className="w-full text-xs border-collapse" data-testid="phase13-crosswalk" aria-labelledby="phase13-crosswalk-heading">
             <thead>
               <tr className="text-left border-b border-[var(--border-hairline)] text-[var(--ink-primary)]">
                 <th scope="col" className="p-2">Topic</th>

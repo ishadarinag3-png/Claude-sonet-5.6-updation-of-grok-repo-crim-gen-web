@@ -1190,10 +1190,10 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
 
               {/* Regenerated Document Index (P06.08) */}
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2.5 text-xs">
-                <h3 className="font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                <h3 id="regenerated-document-index-heading" className="font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                   Regenerated Document Index
                 </h3>
-                <table className="w-full text-left border-collapse">
+                <table className="w-full text-left border-collapse" aria-labelledby="regenerated-document-index-heading">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
                       <th scope="col" className="py-1.5 pr-2">Sr.</th>

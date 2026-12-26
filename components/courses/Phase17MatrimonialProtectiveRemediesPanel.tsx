@@ -524,7 +524,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h3 id="phase17-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 17 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
           </h3>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
@@ -532,7 +532,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse" data-testid="phase17-crosswalk">
+          <table className="w-full text-left text-xs border-collapse" data-testid="phase17-crosswalk" aria-labelledby="phase17-crosswalk-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
                 <th scope="col" className="py-2 pr-3 font-semibold">Topic</th>
