@@ -84,13 +84,21 @@ function unavailable(message: string): never {
   throw new SessionRevocationUnavailableError(message);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function assertService(service: unknown): asserts service is SessionRevocationService {
   if (!(service instanceof SessionRevocationService)) {
     unavailable(
       'A SessionRevocationService with an injected backend or store is required; refusing to register anything else.',
     );
   }
-  if ((service.kind === 'durable') !== (service.durable === true)) {
+  if (
+    (service.kind !== 'durable' && service.kind !== 'in-memory') ||
+    typeof service.durable !== 'boolean' ||
+    (service.kind === 'durable') !== service.durable
+  ) {
     unavailable('Session revocation service kind/durable declaration is inconsistent; refusing it.');
   }
 }
@@ -104,6 +112,14 @@ export function createSessionRevocationStoreFromService(
   service: SessionRevocationService,
 ): Readonly<SessionRevocationServiceStore> {
   assertService(service);
+  if (process.env.NODE_ENV === 'production' && !service.durable) {
+    // The adapter is itself a registrable store; minting it from a
+    // non-durable service in production would reopen the volatile
+    // watermark path the registration guards close.
+    unavailable(
+      'Durable session revocation store is not configured; refusing to adapt a non-durable service in production.',
+    );
+  }
   const store: SessionRevocationServiceStore = {
     kind: service.kind,
     durable: service.durable,
@@ -134,6 +150,8 @@ export function createSessionRevocationStoreFromService(
 }
 
 export interface RegisterSessionRevocationServiceOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Refuse a non-durable service even outside production. */
   requireDurable?: boolean;
@@ -167,8 +185,25 @@ export function registerSessionRevocationService(
   options: RegisterSessionRevocationServiceOptions = {},
 ): Readonly<SessionRevocationRegistration> {
   assertService(service);
-  const env = options.env ?? process.env;
-  if (env.NODE_ENV === 'production' && !service.durable) {
+  if (
+    typeof options !== 'object' ||
+    options === null ||
+    Array.isArray(options) ||
+    (options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))) ||
+    (options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean') ||
+    (options.registerOwnerChecker !== undefined &&
+      typeof options.registerOwnerChecker !== 'boolean')
+  ) {
+    unavailable(
+      'Session revocation registration options are malformed; failing closed.',
+    );
+  }
+  const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+  if (nodeEnv === 'production' && !service.durable) {
     unavailable(
       'Durable session revocation store is not configured; refusing to register a non-durable service in production.',
     );
@@ -209,7 +244,7 @@ export function registerSessionRevocationBackend(
   backend: SessionRevocationCasBackend,
   options: RegisterSessionRevocationBackendOptions = {},
 ): Readonly<SessionRevocationRegistration> {
-  if (!backend) {
+  if (!backend || typeof options !== 'object' || options === null || Array.isArray(options)) {
     unavailable(
       'A session revocation backend must be injected; no live or preview fallback exists. Failing closed.',
     );
@@ -276,7 +311,27 @@ export interface SessionRevocationWiring {
 export function assertSessionRevocationWiring(
   env: Record<string, string | undefined> = process.env,
 ): Readonly<SessionRevocationWiring> {
-  const required = sessionPolicyFromEnv(env).required;
+  if (
+    !isRecord(env) ||
+    (env.NODE_ENV !== undefined && typeof env.NODE_ENV !== 'string') ||
+    (env.CLPA_REQUIRE_SESSION_REVOCATION !== undefined &&
+      typeof env.CLPA_REQUIRE_SESSION_REVOCATION !== 'string')
+  ) {
+    unavailable(
+      'Session revocation env declaration is malformed; failing closed.',
+    );
+  }
+  // Declarations the caller omits resolve against process.env: an env
+  // object without NODE_ENV / the required flag must not hide a
+  // production process that requires revocation. Explicit values
+  // (including a non-production NODE_ENV) still win.
+  const nodeEnv = env.NODE_ENV ?? process.env.NODE_ENV;
+  const required = sessionPolicyFromEnv({
+    ...env,
+    CLPA_REQUIRE_SESSION_REVOCATION:
+      env.CLPA_REQUIRE_SESSION_REVOCATION ??
+      process.env.CLPA_REQUIRE_SESSION_REVOCATION,
+  }).required;
   const store = getSessionRevocationStore();
   const wiring: SessionRevocationWiring = {
     required,
@@ -288,7 +343,7 @@ export function assertSessionRevocationWiring(
       'Session revocation check is required but no revocation store is registered; failing closed.',
     );
   }
-  if (required && env.NODE_ENV === 'production' && store && !store.durable) {
+  if (required && nodeEnv === 'production' && store && !store.durable) {
     unavailable(
       'Session revocation check is required in production but the registered store is not durable; failing closed.',
     );

@@ -247,6 +247,8 @@ export interface CasSessionRevocationStoreOptions {
   maxAttempts?: number;
   /** Fixed epoch seconds or clock, for updatedAt/future-watermark guard. */
   nowSeconds?: number | (() => number);
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
 }
 
@@ -277,11 +279,28 @@ export class CasSessionRevocationStore implements SessionRevocationStore {
         'A session revocation CAS backend must be injected; no local fallback exists. Failing closed.',
       );
     }
-    if ((backend.kind === 'durable') !== (backend.durable === true)) {
+    if (
+      (backend.kind !== 'durable' && backend.kind !== 'in-memory') ||
+      typeof backend.durable !== 'boolean' ||
+      (backend.kind === 'durable') !== backend.durable
+    ) {
       unavailable('Session revocation backend kind/durable declaration is inconsistent; refusing it.');
     }
-    const env = options.env ?? process.env;
-    if (env.NODE_ENV === 'production' && !backend.durable) {
+    if (
+      typeof options !== 'object' ||
+      options === null ||
+      Array.isArray(options) ||
+      (options.env !== undefined &&
+        (!isRecord(options.env) ||
+          (options.env.NODE_ENV !== undefined &&
+            typeof options.env.NODE_ENV !== 'string')))
+    ) {
+      unavailable(
+        'Session revocation store unavailable: env declaration is malformed; failing closed.',
+      );
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+    if (nodeEnv === 'production' && !backend.durable) {
       unavailable(
         'Durable session revocation store is not configured; revocation fails closed in production rather than falling back to in-memory state.',
       );
