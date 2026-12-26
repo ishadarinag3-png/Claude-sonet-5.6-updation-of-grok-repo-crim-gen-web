@@ -699,3 +699,49 @@ Content separate/unchanged: Level A 0, live pilot Level B 10,731 /
 Level D 216, in-app sample/draft 25; pilot separate and unintegrated.
 Gate 0 open, payments/external AI OFF, indexing OFF, rules undeployed,
 Bob baseline `1bb231a`, 0 commits. See INFRASTRUCTURE-SCORECARD.md.
+
+## Full verification refresh 2026-12-26 13:03 IST at canonical `6e2bc26`
+
+Worker-run (verification evidence only, docs-only change) in worktree
+`CLPAV4-infra-fullverify3` on branch `monkey/infra-fullverify3`, created
+from canonical HEAD `6e2bc261fb0ee8b819407ac946adf7f62cb2486f`
+(`merge: public court status i18n c59bbaf`, canonical clean before the
+run). `node_modules` was symlinked from the canonical tree for the run
+and is not committed; no dependency was installed or changed. This
+supersedes the stale current-head implication of the `46139cd` section
+above for build/integration currency only; it makes no scorecard,
+phase, or launch-gate claim.
+
+| Check | Exact command | Result actually run | Exit |
+| --- | --- | --- | --- |
+| Unit | `bun test tests/unit` | **2285 pass / 0 fail, 266 files** (9.71s suite time) | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail, 1 file** | 0 |
+| Typecheck | `npx tsc --noEmit` | pass, no diagnostics (45s) | 0 |
+| Lint (full) | `npm run lint` (`eslint .`) | pass, no findings (156s) | 0 |
+| Production build | `npm run build` (`next build`, Next.js 15.5.29) | **Compiled successfully in 74s; generating static pages 73/73**; route table printed (143s total) | 0 |
+| Production integration | `node scripts/run-production-integration.mjs --port 3341` (after the build above) | **116 pass / 0 fail, 29 files** (11.94s suite time, 16s total) | 0 |
+
+Caveats, carried exactly:
+
+- Symlinked-worktree conditions: dependencies came from the canonical
+  tree's `node_modules` via symlink, and the standalone artefact's
+  `.next/standalone/node_modules` is a symlink to that same canonical
+  `node_modules`. The integration server therefore ran against the full
+  canonical dependency tree; standalone tracing completeness is **not**
+  proven by this run. Unqualified evidence still needs a
+  real-`node_modules` checkout / CI.
+- Harness conditions: production integration ran only through the
+  documented harness — loopback trusted proxy overwriting
+  `X-Forwarded-For`/`X-Real-IP`, single-host temp file-backed quota
+  store enabled only for integration, payments and external AI OFF, no
+  secret used. This is integration evidence, not a commercial backend
+  or deployment proof; direct production without the harness still
+  fails closed by design.
+- No green CI claim and no emulator/rules proof claim: no recorded
+  green CI run at a named head and no local Java/emulator proof in this
+  run; Firestore rules remain undeployed.
+- No code was changed in this slice; the only committed change is this
+  refresh section. Verified phases remain 0/65 and launch gates 0/12
+  (unchanged by this evidence run); content counts remain separate
+  (Level A 0, Gate 0 open, pilot separate/unintegrated); Bob baseline
+  `1bb231a`, 0 commits.
