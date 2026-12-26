@@ -47,6 +47,9 @@ import type { OpsHealth } from './ops-health.server';
  * builder below is the integration point) and the sandbox billing
  * coordinator failures (lib/commercial/billing-coordinator.server.ts;
  * likewise no alert call site yet, so its builder below is the
+ * integration point) and the sandbox billing-state persistence
+ * failures (lib/commercial/billing-state-persistence.server.ts;
+ * likewise no alert call site yet, so its builder below is the
  * integration point).
  * No live provider is
  * wired and none can
@@ -83,6 +86,7 @@ export type AlertSignalType =
   | 'audit_log_failure'
   | 'user_rights_failure'
   | 'billing_coordinator_failure'
+  | 'billing_state_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -158,6 +162,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'audit_log_failure',
   'user_rights_failure',
   'billing_coordinator_failure',
+  'billing_state_failure',
   'health_degradation',
   'generic',
 ];
@@ -178,6 +183,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   audit_log_failure: 'critical',
   user_rights_failure: 'warning',
   billing_coordinator_failure: 'warning',
+  billing_state_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -3173,6 +3179,156 @@ export async function alertOnBillingCoordinatorFailure(
   try {
     return await dispatchOpsAlert(
       buildBillingCoordinatorFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sandbox billing-state persistence failure reason codes: the
+ * BillingStateErrorCode vocabulary
+ * lib/commercial/billing-state-persistence.server.ts throws. Its
+ * messages may embed subscription/invoice/refund ids, idempotency
+ * keys and stored-state details, so only these allowlisted codes
+ * and their counts may reach an alert — never an id, idempotency
+ * key, checksum, amount, email or message. Unknown runtime codes
+ * bucket as UNCLASSIFIED and are never echoed; normal billing /
+ * invoice / refund statuses are deliberately not allowlisted, so
+ * they can never be echoed as failures. A refused live-mode
+ * snapshot (possible configuration breach — payments must stay
+ * OFF), corrupt stored state (checksum mismatch, broken
+ * cross-references or structural corruption — possible tampering
+ * or store damage) and an unavailable durable store (state can
+ * neither be saved nor restored) are critical. The remaining
+ * schema-version-mismatch / CAS version-conflict / not-found /
+ * invalid-input codes are the fail-closed sandbox design working
+ * and are warning, cooldown-deduped. Alerting saves, restores,
+ * charges, refunds and grants nothing: payments stay OFF, sandbox
+ * only, no real entitlement is granted, Gate 0 stays open and
+ * Level A stays 0.
+ */
+export type BillingStateFailureReasonCode =
+  | 'LIVE_MODE_REFUSED'
+  | 'STATE_CORRUPT'
+  | 'STATE_VERSION_MISMATCH'
+  | 'STATE_VERSION_CONFLICT'
+  | 'STATE_NOT_FOUND'
+  | 'STATE_STORE_UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'UNCLASSIFIED';
+
+const BILLING_STATE_REASON_CODES: readonly BillingStateFailureReasonCode[] = [
+  'LIVE_MODE_REFUSED',
+  'STATE_CORRUPT',
+  'STATE_VERSION_MISMATCH',
+  'STATE_VERSION_CONFLICT',
+  'STATE_NOT_FOUND',
+  'STATE_STORE_UNAVAILABLE',
+  'INVALID_INPUT',
+  'UNCLASSIFIED',
+];
+
+const BILLING_STATE_CRITICAL_CODES: ReadonlySet<BillingStateFailureReasonCode> =
+  new Set(['LIVE_MODE_REFUSED', 'STATE_CORRUPT', 'STATE_STORE_UNAVAILABLE']);
+
+/**
+ * Classify a thrown billing-state persistence failure into an
+ * allowlisted category. Only an allowlisted `code` is recognised;
+ * the message itself (which may embed ids or idempotency keys) is
+ * never returned or echoed, and an unrecognised failure buckets as
+ * UNCLASSIFIED.
+ */
+export function classifyBillingStateError(
+  error: unknown
+): BillingStateFailureReasonCode {
+  if (!error || typeof error !== 'object') return 'UNCLASSIFIED';
+  const code = (error as { code?: unknown }).code;
+  if (
+    typeof code === 'string' &&
+    (BILLING_STATE_REASON_CODES as readonly string[]).includes(code)
+  ) {
+    return code as BillingStateFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface BillingStateFailureInput {
+  /** Coarse call-site label, e.g. 'restore-state'. */
+  operation?: string;
+  /** Service error codes only; ids/keys/amounts must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit reasonCodes.
+   */
+  error?: unknown;
+}
+
+export function buildBillingStateFailureAlert(
+  input: BillingStateFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'billing-state');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    rawCodes.push(classifyBillingStateError(input.error));
+  }
+  const reasonCounts: Partial<Record<BillingStateFailureReasonCode, number>> =
+    {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (BILLING_STATE_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as BillingStateFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (BILLING_STATE_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the service.
+  const primary =
+    BILLING_STATE_REASON_CODES.find(
+      (code) => BILLING_STATE_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    BILLING_STATE_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'billing_state_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Billing state failure (${primary}) during ${operation}: ${totalRejections} reason(s); billing-state semantics unchanged, nothing saved, restored, charged, refunded or granted by alerting, payments stay OFF, sandbox only, no real entitlement granted, Gate 0 stays open, Level A stays 0.`,
+    dedupeKey: `billing-state:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Billing-state persistence failure call site (future route/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the service result the caller returns is identical
+ * whether or not alerting succeeds, and alerting can never save or
+ * restore state, charge, refund, grant an entitlement or enable
+ * live payments.
+ */
+export async function alertOnBillingStateFailure(
+  input: BillingStateFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildBillingStateFailureAlert(input),
       dispatcher
     );
   } catch {
