@@ -1,9 +1,20 @@
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error bun:test types are not installed; bun provides it at runtime
 import { mock } from 'bun:test';
-import * as actualGuard from '../../lib/ai-route-guard.server';
+// Test isolation: a static import of a module this file mock.module()s
+// binds to whichever mock an earlier file registered (and re-registering
+// it in after() poisons later files), so the real implementation is
+// captured through a '?real' specifier Bun treats as a distinct module.
+// After this file the mocks delegate to that real implementation and
+// mock.restore() clears the registrations for downstream suites.
+const actualGuard = (await import(
+  '../../lib/ai-route-guard.server.ts?real' as string
+)) as typeof import('../../lib/ai-route-guard.server');
+const actualGate = (await import(
+  '../../lib/professional-gate.server.ts?real' as string
+)) as typeof import('../../lib/professional-gate.server');
 
 // Owner-route hardening (slice AP): owner authorisation must precede any
 // verified-transition evaluation, truthy non-boolean flags must never widen
@@ -23,24 +34,43 @@ function setCaller(kind: 'owner' | 'non-owner' | 'anonymous') {
     kind === 'owner' ? OWNER_EMAIL : kind === 'non-owner' ? 'other@example.com' : null;
 }
 
+// Bun mock.module registrations leak into later test files in the same
+// process: after this file, every mock delegates to the real
+// implementation (forwarding every argument) and mock.restore()
+// clears the registrations, so downstream suites see production
+// behaviour.
+let mocksActive = true;
+after(() => {
+  mocksActive = false;
+  setCaller('anonymous');
+  mock.restore();
+});
+
 mock.module('@/lib/professional-gate.server', () => ({
-  ownerGate: async () =>
-    ownerPass
+  ownerGate: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGate.ownerGate as (...a: unknown[]) => unknown)(...args);
+    return ownerPass
       ? null
       : new Response(JSON.stringify({ error: 'Owner verification required.' }), {
           status: 401,
           headers: { 'Content-Type': 'application/json' },
-        }),
-  featureGate: async () => null,
+        });
+  },
+  featureGate: async (...args: unknown[]) =>
+    mocksActive
+      ? null
+      : (actualGate.featureGate as (...a: unknown[]) => unknown)(...args),
 }));
 
 mock.module('@/lib/ai-route-guard.server', () => ({
   ...actualGuard,
-  requireSoleOwner: async () => {
+  requireSoleOwner: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireSoleOwner as (...a: unknown[]) => unknown)(...args);
     if (!ownerPass) throw new actualGuard.AiGuardError('Owner verification required.', 401);
     return { uid: 'owner-uid', email: OWNER_EMAIL, emailVerified: true };
   },
-  requireVerifiedAiCaller: async () => {
+  requireVerifiedAiCaller: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireVerifiedAiCaller as (...a: unknown[]) => unknown)(...args);
     if (!callerEmail) throw new actualGuard.AiGuardError('Sign in required.', 401);
     return { uid: 'caller-uid', email: callerEmail, emailVerified: true, ip: '203.0.113.9' };
   },

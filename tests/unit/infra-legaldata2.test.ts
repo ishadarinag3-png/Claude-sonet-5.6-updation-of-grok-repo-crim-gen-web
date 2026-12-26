@@ -1,15 +1,43 @@
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error bun:test types are not installed; bun provides it at runtime
 import { mock } from 'bun:test';
 
 // Controllable Firestore page source for readPages; registered before the
 // dynamic import below so lib/read-pages binds to this stub.
+// Test isolation: a static import of a module this file mock.module()s
+// binds to whichever mock an earlier file registered (and re-registering
+// it in after() poisons later files), so the real implementation is
+// captured through a '?real' specifier Bun treats as a distinct module.
+// After this file the mocks delegate to that real implementation and
+// mock.restore() clears the registrations for downstream suites.
+const actualFirestore = (await import(
+  'firebase/firestore?real' as string
+)) as typeof import('firebase/firestore');
 let pageQueue: unknown[] = [];
+// Bun mock.module registrations leak into later test files in the same
+// process: after this file, the stub delegates to the real Firestore
+// module (spread, so no export goes missing) and mock.restore()
+// clears the registration, so downstream suites see production
+// behaviour.
+let mocksActive = true;
+after(() => {
+  mocksActive = false;
+  pageQueue = [];
+  mock.restore();
+});
 mock.module('firebase/firestore', () => ({
-  getDocsFromServer: async () => pageQueue.shift(),
-  query: (base: unknown) => base,
-  startAfter: (doc: unknown) => doc,
+  ...actualFirestore,
+  getDocsFromServer: async (...args: unknown[]) =>
+    mocksActive
+      ? pageQueue.shift()
+      : (actualFirestore.getDocsFromServer as (...a: unknown[]) => unknown)(...args),
+  query: (...args: unknown[]) =>
+    mocksActive ? args[0] : (actualFirestore.query as (...a: unknown[]) => unknown)(...args),
+  startAfter: (...args: unknown[]) =>
+    mocksActive
+      ? args[0]
+      : (actualFirestore.startAfter as (...a: unknown[]) => unknown)(...args),
 }));
 
 import {

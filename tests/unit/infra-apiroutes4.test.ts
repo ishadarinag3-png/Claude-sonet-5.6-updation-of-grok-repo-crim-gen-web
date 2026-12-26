@@ -2,8 +2,18 @@ import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error bun:test types are not installed; bun provides it at runtime
 import { mock } from 'bun:test';
-import * as actualGuard from '../../lib/ai-route-guard.server';
-import * as actualGate from '../../lib/professional-gate.server';
+// Test isolation: a static import of a module this file mock.module()s
+// binds to whichever mock an earlier file registered (and re-registering
+// it in after() poisons later files), so the real implementation is
+// captured through a '?real' specifier Bun treats as a distinct module.
+// After this file the mocks delegate to that real implementation and
+// mock.restore() clears the registrations for downstream suites.
+const actualGuard = (await import(
+  '../../lib/ai-route-guard.server.ts?real' as string
+)) as typeof import('../../lib/ai-route-guard.server');
+const actualGate = (await import(
+  '../../lib/professional-gate.server.ts?real' as string
+)) as typeof import('../../lib/professional-gate.server');
 import { NextRequest } from 'next/server';
 
 // Route-layer fail-closed audit (apiroutes4): phase11-19, ai/*,
@@ -21,20 +31,20 @@ let featurePass = false;
 
 // Bun mock.module registrations leak into later test files in the same
 // process: after this file, every mock delegates to the real
-// implementation and the real modules are re-registered, so
-// downstream suites see production behaviour (infra-billingroutes2).
+// implementation (forwarding every argument) and mock.restore()
+// clears the registrations, so downstream suites see production
+// behaviour.
 let mocksActive = true;
 after(() => {
   mocksActive = false;
   ownerPass = false;
   featurePass = false;
-  mock.module('@/lib/professional-gate.server', () => actualGate);
-  mock.module('@/lib/ai-route-guard.server', () => actualGuard);
+  mock.restore();
 });
 
 mock.module('@/lib/professional-gate.server', () => ({
-  ownerGate: async (req: NextRequest) => {
-    if (!mocksActive) return actualGate.ownerGate(req);
+  ownerGate: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGate.ownerGate as (...a: unknown[]) => unknown)(...args);
     return ownerPass
       ? null
       : new Response(JSON.stringify({ error: 'Owner verification required.' }), {
@@ -55,13 +65,13 @@ mock.module('@/lib/professional-gate.server', () => ({
 
 mock.module('@/lib/ai-route-guard.server', () => ({
   ...actualGuard,
-  requireSoleOwner: async (req: NextRequest) => {
-    if (!mocksActive) return actualGuard.requireSoleOwner(req);
+  requireSoleOwner: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireSoleOwner as (...a: unknown[]) => unknown)(...args);
     if (!ownerPass) throw new actualGuard.AiGuardError('Owner verification required.', 401);
     return { uid: 'owner-uid', email: 'babbushergill73@gmail.com', emailVerified: true };
   },
-  requireVerifiedAiCaller: async (req: NextRequest) => {
-    if (!mocksActive) return actualGuard.requireVerifiedAiCaller(req);
+  requireVerifiedAiCaller: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireVerifiedAiCaller as (...a: unknown[]) => unknown)(...args);
     if (!ownerPass) throw new actualGuard.AiGuardError('Sign in required.', 401);
     return {
       uid: 'owner-uid',
