@@ -911,6 +911,23 @@
    "wordCount": 68168
   },
   {
+   "academicPhase": "AC32",
+   "clpavPhase": 32,
+   "titleEn": "AC32 (CLPAV4 Phase 32): General Exceptions and Private Defence under the Bharatiya Nyaya Sanhita, 2023 (ss. 14–44)",
+   "titlePa": "AC32: ਭਾਰਤੀ ਨਿਆਂ ਸੰਹਿਤਾ ਅਧੀਨ ਆਮ ਛੋਟਾਂ ਅਤੇ ਨਿੱਜੀ ਰੱਖਿਆ ਦਾ ਹੱਕ (ਧਾਰਾ 14–44)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent draft from official statute texts",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 4651
+  },
+  {
    "academicPhase": "AC33",
    "clpavPhase": 33,
    "titleEn": "AC33 (CLPAV4 Phase 33): SC/ST (Prevention of Atrocities) Act 1989 (s.18/18A Bail Bar & s.14A Appeals), Arms Act 1959 & Punjab Excise Act 1914 Trial Practice (Sangrur, Sunam & P&H High Court)",
