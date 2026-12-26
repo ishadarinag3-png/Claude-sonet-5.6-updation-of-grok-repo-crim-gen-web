@@ -745,3 +745,28 @@ Caveats, carried exactly:
   (unchanged by this evidence run); content counts remain separate
   (Level A 0, Gate 0 open, pilot separate/unintegrated); Bob baseline
   `1bb231a`, 0 commits.
+
+## Refresh 2026-12-26 evening at canonical `085af5c`
+
+This section supersedes the stale current-head implication of the
+`6e2bc26` full-verification section above. Canonical `085af5c`. Slices merged this run: renewal/billing `57b46a9`, search-adapter/ledger `af496af`,
+ops-health/staging/observability/ai-guard `61ed956`,
+env/gemini/payment/plans `67461b5`, release-preflight `f3e264e`,
+ops-alerting/observability/client-ip `ee62212`, restrictive-only
+inheritance `dd6f0b7`, backup/ci/privacy/owner `87d3c0c`,
+upload/request-body `38d232c`, owner-uid/content-type `dceacac`,
+search-pagination/grouped/eval `edfd3fc`, rag-gate/citation/embeddings
+`c740340`, semantic-dimension `cd004d9`,
+corpus-freeze/persistence/consent `0baa740`.
+Manager-verified at `085af5c`: unit **2868/2868 across 320 files**,
+security **7/7**, typecheck exit 0. Build, lint and integration were
+**NOT run this run** and are not claimed for `085af5c`; earlier
+build/lint/integration results remain tied to their own named heads
+(last full verification at `6e2bc26`, see above). Verified phases
+**0/65**, commercial launch gates **0/12**
+(CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0 open, Level A 0, pilot
+separate and unintegrated, payments/external AI/indexing OFF,
+Firestore rules undeployed, Bob baseline `1bb231a`, 0 commits.
+No commercial coverage or launch claim. See
+INFRASTRUCTURE-SCORECARD.md for the held scorecard figures and the
+scoring refresh still owed.
