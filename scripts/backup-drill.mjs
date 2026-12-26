@@ -7,6 +7,14 @@
  * Run: bun scripts/backup-drill.mjs
  */
 import { createHash } from 'node:crypto';
+import { assertNoArgs } from './script-guards.mjs';
+
+try {
+  assertNoArgs(process.argv.slice(2), 'bun scripts/backup-drill.mjs');
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(2);
+}
 
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const files = [

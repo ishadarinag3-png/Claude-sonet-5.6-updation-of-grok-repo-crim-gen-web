@@ -20,7 +20,9 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertNoArgs, resolveWithinRoot } from './script-guards.mjs';
 
 const BUDGETS_GZIP_KB = {
   '/page': 210,
@@ -44,14 +46,27 @@ const BUDGETS_GZIP_KB = {
   '/practice-lab/page': 236,
 };
 
-const nextDir = join(process.cwd(), '.next');
+try {
+  assertNoArgs(process.argv.slice(2), 'node scripts/check-route-budgets.mjs');
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(2);
+}
+// Anchored to this script's repo, never the caller's cwd.
+const nextDir = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), '.next');
 const manifestPath = join(nextDir, 'app-build-manifest.json');
 if (!existsSync(manifestPath)) {
   console.error('Route budgets: .next/app-build-manifest.json missing — run `bun run build` first.');
   process.exit(1);
 }
 
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+let manifest;
+try {
+  manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+} catch {
+  console.error('Route budgets: .next/app-build-manifest.json is not parseable JSON.');
+  process.exit(1);
+}
 let failed = false;
 
 for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
@@ -63,7 +78,22 @@ for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
   }
   let gzipBytes = 0;
   for (const file of files) {
-    gzipBytes += gzipSync(readFileSync(join(nextDir, file))).length;
+    // Chunk paths come from the build manifest: bound them inside .next
+    // so a poisoned manifest cannot make this gate read arbitrary files.
+    let chunkPath;
+    try {
+      chunkPath = resolveWithinRoot(nextDir, file);
+    } catch {
+      console.error(`Route budgets: ${route} chunk path escapes .next: ${file}`);
+      failed = true;
+      continue;
+    }
+    if (!existsSync(chunkPath)) {
+      console.error(`Route budgets: ${route} chunk missing from build output: ${file}`);
+      failed = true;
+      continue;
+    }
+    gzipBytes += gzipSync(readFileSync(chunkPath)).length;
   }
   const gzipKb = Math.round(gzipBytes / 1024);
   const status = gzipKb <= budgetKb ? 'OK  ' : 'OVER';

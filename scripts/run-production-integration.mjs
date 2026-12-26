@@ -16,8 +16,10 @@
  *             file-backed durable quota store in a temp dir, enabled only
  *             via CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION=true)
  *
- * Nothing binds a non-loopback interface, no secret is used, payments and
- * external AI stay OFF, and the temp quota state is deleted afterwards.
+ * Nothing binds a non-loopback interface, no secret is used (child env is
+ * sanitized: secret-shaped keys, stale *_BASE_URL values and armed
+ * payment/AI flags are stripped/forced off), payments and external AI
+ * stay OFF, and the temp quota state is deleted afterwards.
  *
  * Worktree safety: if this checkout's node_modules is a symlink, Next may
  * copy it verbatim into .next/standalone/node_modules, where the relative
@@ -45,13 +47,14 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ensureStandaloneNodeModules } from './standalone-node-modules.mjs';
+import { parseIntegrationArgs, sanitizeChildEnv } from './script-guards.mjs';
 
-const args = process.argv.slice(2);
-const serveOnly = args.includes('--serve');
-const portIdx = args.indexOf('--port');
-const proxyPort = portIdx >= 0 ? Number(args[portIdx + 1]) : 3100;
-if (!Number.isInteger(proxyPort) || proxyPort < 1024 || proxyPort > 65534) {
-  console.error('Invalid --port');
+let serveOnly;
+let proxyPort;
+try {
+  ({ serveOnly, proxyPort } = parseIntegrationArgs(process.argv.slice(2)));
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(2);
 }
 const serverPort = proxyPort + 1;
@@ -81,12 +84,12 @@ const stateDir = mkdtempSync(join(tmpdir(), 'clpa-integration-'));
 const quotaFile = join(stateDir, 'shared-quota.json');
 
 const server = spawn('node', ['.next/standalone/server.js'], {
-  env: {
-    ...process.env,
+  // Sanitized: parent secrets and armed payment/AI flags never inherit
+  // into this local production server (payments/external AI stay OFF).
+  env: sanitizeChildEnv(process.env, {
     NODE_ENV: 'production',
     HOSTNAME: '127.0.0.1',
     PORT: String(serverPort),
-    GEMINI_API_KEY: '',
     NEXT_TELEMETRY_DISABLED: '1',
     // Trusted-proxy test config: only this script's loopback proxy is
     // trusted, and it overwrites forwarded headers (see below).
@@ -97,7 +100,7 @@ const server = spawn('node', ['.next/standalone/server.js'], {
     CLPA_SHARED_QUOTA_STORE: 'file',
     CLPA_SHARED_QUOTA_STORE_FILE: quotaFile,
     CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION: 'true',
-  },
+  }),
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 server.stdout.on('data', (d) => process.stderr.write(`[server] ${d}`));
@@ -168,7 +171,7 @@ if (serveOnly) {
   await new Promise(() => {}); // until SIGTERM/SIGINT
 } else {
   const tests = spawn('bun', ['test', 'tests/integration'], {
-    env: { ...process.env, SMOKE_BASE_URL: base, INTEGRATION_BASE_URL: base },
+    env: sanitizeChildEnv(process.env, { SMOKE_BASE_URL: base, INTEGRATION_BASE_URL: base, CLPAV4_BASE_URL: base, TEST_BASE_URL: base }),
     stdio: 'inherit',
   });
   const code = await new Promise((resolve) => tests.on('exit', resolve));

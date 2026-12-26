@@ -16,9 +16,19 @@
  * entry, never silently ignored.
  */
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assertNoArgs, redactForLog } from './script-guards.mjs';
 
-const root = process.cwd();
+try {
+  assertNoArgs(process.argv.slice(2), 'node scripts/check-dependencies.mjs');
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(2);
+}
+// Anchored to this script's repo, never the caller's cwd: running from
+// elsewhere must not silently audit (and pass) a different tree.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = false;
 const fail = (msg) => { failed = true; console.error(`FAIL ${msg}`); };
 const warn = (msg) => console.log(`WARN ${msg}`);
@@ -75,7 +85,13 @@ function parseBunLock(path) {
 function checkLockfile(relPath, pkgRelPath) {
   const lockPath = join(root, relPath);
   if (!existsSync(lockPath)) { fail(`${relPath} missing`); return; }
-  const lock = parseBunLock(lockPath);
+  let lock;
+  try {
+    lock = parseBunLock(lockPath);
+  } catch {
+    fail(`${relPath} is not parseable as a bun.lock (contents not echoed)`);
+    return;
+  }
   const packages = lock.packages ?? {};
   const versionsByName = new Map();
   let entries = 0;
@@ -87,17 +103,17 @@ function checkLockfile(relPath, pkgRelPath) {
     }
     const spec = value[0];
     const match = spec.match(/^(@[^/]+\/[^@]+|[^@]+)@(.+)$/);
-    if (!match) { fail(`${relPath}: unparseable spec ${spec}`); continue; }
+    if (!match) { fail(`${relPath}: unparseable spec ${redactForLog(spec)}`); continue; }
     const [, name, version] = match;
     if (!versionsByName.has(name)) versionsByName.set(name, new Set());
     versionsByName.get(name).add(version);
     const integrity = value[value.length - 1];
     if (typeof integrity !== 'string' || !integrity.startsWith('sha512-')) {
-      fail(`${relPath}: ${spec} missing sha512- integrity hash`);
+      fail(`${relPath}: ${redactForLog(spec)} missing sha512- integrity hash`);
     }
     const registry = typeof value[1] === 'string' ? value[1] : '';
     if (registry !== '' || /^(git\+|github:|file:|link:|workspace:)/.test(spec) || spec.includes('://')) {
-      fail(`${relPath}: non-registry spec ${spec} ${registry}`);
+      fail(`${relPath}: non-registry spec ${redactForLog(spec)} ${redactForLog(registry)}`);
     }
   }
   const multi = [...versionsByName.values()].filter((v) => v.size > 1).length;
@@ -107,7 +123,13 @@ function checkLockfile(relPath, pkgRelPath) {
   );
 
   // package.json <-> lockfile workspace sync (drift = frozen install lies).
-  const pkg = JSON.parse(readFileSync(join(root, pkgRelPath), 'utf8'));
+  let pkg;
+  try {
+    pkg = JSON.parse(readFileSync(join(root, pkgRelPath), 'utf8'));
+  } catch {
+    fail(`${pkgRelPath} is not parseable JSON (contents not echoed)`);
+    return;
+  }
   const ws = lock.workspaces?.[''] ?? {};
   for (const section of ['dependencies', 'devDependencies']) {
     const declared = pkg[section] ?? {};
