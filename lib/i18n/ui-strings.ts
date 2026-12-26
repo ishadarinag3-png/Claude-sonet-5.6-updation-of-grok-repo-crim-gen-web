@@ -791,6 +791,29 @@ export interface UiStrings {
     socraticPromptLabel: string;
     readTermLabel: string;
   };
+  // Advanced-practice progress + private study-timer widgets chrome
+  // only: buttons, count line, privacy/timer notes, storage errors.
+  // Exercise content, storage keys and timing unchanged. PA/HI are
+  // drafts for Sim review (not approved). {count} substituted by client.
+  advancedPracticeWidgets: {
+    practisedUndo: string;
+    markPractised: string;
+    markedSuffix: string;
+    clearHistory: string;
+    progressPrivacyNote: string;
+    storageUnavailable: string;
+    clearHistoryError: string;
+    timerTitle: string;
+    optIn: string;
+    today: string;
+    last7Days: string;
+    streak: string;
+    streakDays: string;
+    timerNote: string;
+    clearTimer: string;
+    clearTimerError: string;
+    timerNotRecordedError: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1585,6 +1608,27 @@ const EN_STRINGS: UiStrings = {
     selectedNarrationLabel: 'selected narration',
     socraticPromptLabel: 'Socratic prompt',
     readTermLabel: 'Read {term}',
+  },
+  advancedPracticeWidgets: {
+    practisedUndo: 'Practised ✓ — undo',
+    markPractised: 'Mark exercise practised · ਅਭਿਆਸ ਕੀਤਾ',
+    markedSuffix: 'practice exercises marked on this device',
+    clearHistory: 'Clear device history',
+    progressPrivacyNote:
+      'Optional anonymous exercise IDs only. Shared-device history, separate from account progress and owner acceptance. No answers or case files saved.',
+    storageUnavailable: 'Device storage unavailable.',
+    clearHistoryError: 'Could not clear device history.',
+    timerTitle: 'Private device study timer',
+    optIn: 'Opt in',
+    today: 'Today',
+    last7Days: 'Last 7 days',
+    streak: 'Streak',
+    streakDays: '{count} days',
+    timerNote:
+      'Approximate active practice time in 15-second intervals; IST calendar. Only counts after interaction on focused phase/chapter pages, stops after inactivity, deduplicates overlapping buckets. Last 35 days, this device only. No account sync or remote analytics.',
+    clearTimer: 'Clear and turn off timer',
+    clearTimerError: 'Could not clear device time',
+    timerNotRecordedError: 'Device storage unavailable. Time was not recorded.',
   },
 };
 
@@ -2399,6 +2443,29 @@ const PA_STRINGS: UiStrings = {
     socraticPromptLabel: 'ਸੁਕਰਾਤੀ ਸਵਾਲ',
     readTermLabel: '{term} ਪੜ੍ਹੋ',
   },
+  // TODO(Sim review): PA advanced-practice widget drafts,
+  // infra-i18n-residual11 2026-12-26. Not approved.
+  advancedPracticeWidgets: {
+    practisedUndo: 'ਅਭਿਆਸ ਕੀਤਾ ✓ — ਵਾਪਸ ਲਓ',
+    markPractised: 'ਅਭਿਆਸ ਕੀਤਾ ਨਿਸ਼ਾਨ ਲਗਾਓ',
+    markedSuffix: 'ਅਭਿਆਸ ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਨਿਸ਼ਾਨ ਕੀਤੇ ਗਏ',
+    clearHistory: 'ਡਿਵਾਈਸ ਇਤਿਹਾਸ ਸਾਫ਼ ਕਰੋ',
+    progressPrivacyNote:
+      'ਸਿਰਫ਼ ਵਿਕਲਪਿਕ ਗੁਮਨਾਮ ਅਭਿਆਸ ID। ਸਾਂਝੀ ਡਿਵਾਈਸ ਦਾ ਇਤਿਹਾਸ, ਖਾਤਾ ਤਰੱਕੀ ਅਤੇ ਮਾਲਕ ਸਵੀਕ੍ਰਿਤੀ ਤੋਂ ਵੱਖਰਾ। ਕੋਈ ਜਵਾਬ ਜਾਂ ਕੇਸ ਫਾਈਲਾਂ ਨਹੀਂ ਸੰਭਾਲੀਆਂ ਜਾਂਦੀਆਂ।',
+    storageUnavailable: 'ਡਿਵਾਈਸ ਸਟੋਰੇਜ ਉਪਲਬਧ ਨਹੀਂ।',
+    clearHistoryError: 'ਡਿਵਾਈਸ ਇਤਿਹਾਸ ਸਾਫ਼ ਨਹੀਂ ਹੋ ਸਕਿਆ।',
+    timerTitle: 'ਨਿੱਜੀ ਡਿਵਾਈਸ ਅਧਿਐਨ ਟਾਈਮਰ',
+    optIn: 'ਸ਼ਾਮਲ ਹੋਵੋ',
+    today: 'ਅੱਜ',
+    last7Days: 'ਪਿਛਲੇ 7 ਦਿਨ',
+    streak: 'ਲਗਾਤਾਰ ਲੜੀ',
+    streakDays: '{count} ਦਿਨ',
+    timerNote:
+      '15-ਸਕਿੰਟ ਅੰਤਰਾਲਾਂ ਵਿੱਚ ਅਨੁਮਾਨਿਤ ਸਰਗਰਮ ਅਭਿਆਸ ਸਮਾਂ; IST ਕੈਲੰਡਰ। ਸਿਰਫ਼ ਫੋਕਸ ਕੀਤੇ ਪੜਾਅ/ਅਧਿਆਇ ਪੰਨਿਆਂ ਉੱਤੇ ਗੱਲਬਾਤ ਤੋਂ ਬਾਅਦ ਗਿਣਦਾ ਹੈ, ਨਿਸ਼ਕਿਰਿਆਤਾ ਤੋਂ ਬਾਅਦ ਰੁਕਦਾ ਹੈ, ਓਵਰਲੈਪਿੰਗ ਬਕਟਾਂ ਦੀ ਦੁਹਰੀ ਗਿਣਤੀ ਰੋਕਦਾ ਹੈ। ਪਿਛਲੇ 35 ਦਿਨ, ਸਿਰਫ਼ ਇਹ ਡਿਵਾਈਸ। ਕੋਈ ਖਾਤਾ ਸਿੰਕ ਜਾਂ ਰਿਮੋਟ ਵਿਸ਼ਲੇਸ਼ਣ ਨਹੀਂ।',
+    clearTimer: 'ਟਾਈਮਰ ਸਾਫ਼ ਕਰੋ ਅਤੇ ਬੰਦ ਕਰੋ',
+    clearTimerError: 'ਡਿਵਾਈਸ ਸਮਾਂ ਸਾਫ਼ ਨਹੀਂ ਹੋ ਸਕਿਆ',
+    timerNotRecordedError: 'ਡਿਵਾਈਸ ਸਟੋਰੇਜ ਉਪਲਬਧ ਨਹੀਂ। ਸਮਾਂ ਦਰਜ ਨਹੀਂ ਹੋਇਆ।',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -3211,6 +3278,29 @@ const HI_STRINGS: UiStrings = {
     selectedNarrationLabel: 'चयनित वर्णन',
     socraticPromptLabel: 'सुकराती प्रश्न',
     readTermLabel: '{term} पढ़ें',
+  },
+  // TODO(Sim review): HI advanced-practice widget drafts,
+  // infra-i18n-residual11 2026-12-26. Not approved.
+  advancedPracticeWidgets: {
+    practisedUndo: 'अभ्यास किया ✓ — वापस लें',
+    markPractised: 'अभ्यास किया चिह्नित करें',
+    markedSuffix: 'अभ्यास इस डिवाइस पर चिह्नित',
+    clearHistory: 'डिवाइस इतिहास साफ़ करें',
+    progressPrivacyNote:
+      'केवल वैकल्पिक गुमनाम अभ्यास ID। साझा-डिवाइस इतिहास, खाता प्रगति और मालिक स्वीकृति से अलग। कोई उत्तर या केस फ़ाइलें सहेजी नहीं जातीं।',
+    storageUnavailable: 'डिवाइस स्टोरेज उपलब्ध नहीं।',
+    clearHistoryError: 'डिवाइस इतिहास साफ़ नहीं हो सका।',
+    timerTitle: 'निजी डिवाइस अध्ययन टाइमर',
+    optIn: 'शामिल हों',
+    today: 'आज',
+    last7Days: 'पिछले 7 दिन',
+    streak: 'लगातार क्रम',
+    streakDays: '{count} दिन',
+    timerNote:
+      '15-सेकंड अंतरालों में अनुमानित सक्रिय अभ्यास समय; IST कैलेंडर। केवल फ़ोकस किए गए चरण/अध्याय पृष्ठों पर अंतःक्रिया के बाद गिनता है, निष्क्रियता के बाद रुकता है, ओवरलैपिंग बकेटों की दोहरी गिनती रोकता है। पिछले 35 दिन, केवल यह डिवाइस। कोई खाता सिंक या रिमोट विश्लेषण नहीं।',
+    clearTimer: 'टाइमर साफ़ करें और बंद करें',
+    clearTimerError: 'डिवाइस समय साफ़ नहीं हो सका',
+    timerNotRecordedError: 'डिवाइस स्टोरेज उपलब्ध नहीं। समय दर्ज नहीं हुआ।',
   },
 };
 
