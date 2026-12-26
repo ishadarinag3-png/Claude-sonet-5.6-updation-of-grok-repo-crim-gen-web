@@ -22,7 +22,9 @@ import {
   findTermHighlightUtf16,
   verifyChunkAgainstCanonical,
 } from './chunk-offsets';
+import { normalizeCitation, wordsOf } from './judgment-query';
 import {
+  LEVEL_A_COUNT,
   LEVEL_DEFINITIONS,
   type AuthenticationLevel,
   type GroupedSearchRequest,
@@ -184,7 +186,6 @@ export const FIXTURE_JUDGMENTS: FixtureJudgment[] = [
 ];
 
 const CNR_RE = /\b[A-Za-z]{4}\d{12}\b/;
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function isNonNegInt(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
@@ -242,7 +243,8 @@ function verifyLocator(
   if (!isPosIntOrNull(page) || !isPosIntOrNull(pageEnd)) return null;
   if ((page === null) !== (pageEnd === null)) return null;
   if (page !== null && pageEnd !== null && pageEnd < page) return null;
-  if (heading !== null && !nonEmptyString(heading, 256)) return null;
+  if (heading !== null && (!nonEmptyString(heading, 256) ||
+      /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/.test(heading))) return null;
   if (typeof mid !== 'boolean') return null;
   if (basis !== 'unicode_code_points') return null;
   if (typeof canonicalText !== 'string') return null;
@@ -322,6 +324,7 @@ export function groupedJudgmentSearch(
     return error('A search request is required.');
   }
   if (typeof qRaw !== 'string' || !qRaw.trim()) return error('Query is required.');
+  if (qRaw.length > 500) return error('Query is too long.');
   const q = qRaw.trim();
   if (court !== undefined && court !== 'all' && court !== 'supreme_court' && court !== 'phhc') {
     return error('Unsupported court filter.');
@@ -343,7 +346,9 @@ export function groupedJudgmentSearch(
   }
   const limit = Math.min(limitRaw ?? 10, 25);
 
-  if (!Array.isArray(corpus)) return error('Judgment search corpus is unavailable.');
+  if (!Array.isArray(corpus) || corpus.length > 10_000) {
+    return error('Judgment search corpus is unavailable.');
+  }
 
   // Snapshot + validate the corpus. Quarantine first: only an exact
   // Level A/B/C declaration is searchable — Level D and every bogus,
@@ -352,6 +357,7 @@ export function groupedJudgmentSearch(
   // cannot pass quarantine as B and be emitted as D (or emit text /
   // locator offsets that were never verified).
   const pool: SnapshotJudgment[] = [];
+  const seenJudgmentIds = new Set<string>();
   for (let i = 0; i < corpus.length; i += 1) {
     let raw: Record<string, unknown> | null;
     let jLevel: unknown;
@@ -363,7 +369,10 @@ export function groupedJudgmentSearch(
     } catch {
       continue;
     }
-    if (jLevel !== 'A' && jLevel !== 'B' && jLevel !== 'C') continue;
+    // While real Level A is 0, a self-declared 'A' is not evidence of
+    // official-source matching and must not be emitted with the
+    // Level A definition; only B/C are searchable.
+    if (jLevel !== 'B' && jLevel !== 'C' && !(LEVEL_A_COUNT > 0 && jLevel === 'A')) continue;
     let judgmentId: unknown; let title: unknown; let jCourt: unknown;
     let decisionDate: unknown; let citation: unknown; let cnr: unknown;
     let sourceLabel: unknown; let canonicalText: unknown; let rawChunks: unknown;
@@ -389,8 +398,10 @@ export function groupedJudgmentSearch(
     if (level !== undefined && level !== 'all' && jLevel !== level) continue;
     if (dateFrom !== undefined && decisionDate < (dateFrom as string)) continue;
     if (dateTo !== undefined && decisionDate > (dateTo as string)) continue;
+    if (seenJudgmentIds.has(judgmentId)) continue; // one result per judgment
+    seenJudgmentIds.add(judgmentId);
     const chunks: SnapshotChunk[] = [];
-    for (let c = 0; c < rawChunks.length; c += 1) {
+    for (let c = 0; c < Math.min(rawChunks.length, 200); c += 1) {
       try {
         const entry = rawChunks[c] as unknown;
         if (!entry || typeof entry !== 'object') continue;
@@ -398,7 +409,7 @@ export function groupedJudgmentSearch(
         const text = chunk.text;
         const chunkLevel = chunk.authenticationLevel;
         const locator = chunk.locator;
-        if (typeof text !== 'string' || text.length === 0) continue;
+        if (typeof text !== 'string' || text.length === 0 || text.length > 5_000) continue;
         chunks.push({
           text,
           authenticationLevel: chunkLevel,
@@ -412,13 +423,20 @@ export function groupedJudgmentSearch(
     pool.push({
       judgmentId, title, court: jCourt, decisionDate,
       citation: citation as string | null, cnr: cnr as string | null,
-      authenticationLevel: jLevel, sourceLabel, canonicalText, chunks,
+      authenticationLevel: jLevel, sourceLabel,
+      canonicalText: typeof canonicalText === 'string' && canonicalText.length <= 200_000
+        ? canonicalText : undefined,
+      chunks,
     });
   }
 
   const cnrMatch = q.match(CNR_RE)?.[0].toUpperCase();
-  const terms = q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
-  const normQ = norm(q);
+  // Unicode tokenisation (NFC, combining marks): PA/HI queries match
+  // PA/HI text; short numeric terms (e.g. section 35) stay searchable.
+  const terms = [...new Set(wordsOf(q).filter(
+    (t) => [...t].length > 2 || /^\p{N}+$/u.test(t),
+  ))].slice(0, 32);
+  const normQ = ` ${normalizeCitation(q)} `;
 
   let integrityFailure = false;
 
@@ -427,8 +445,10 @@ export function groupedJudgmentSearch(
     let score = 0;
     // An empty-normalising citation ("---") is contained in every
     // query; it must never manufacture an exact-citation match.
-    const citationNorm = j.citation !== null ? norm(j.citation) : '';
-    const citationExact = citationNorm.length >= 4 && normQ.includes(citationNorm);
+    const citationNorm = j.citation !== null ? normalizeCitation(j.citation) : '';
+    // Token-boundary containment: embedded digits (120201SCR19) must
+    // not manufacture an exact-citation match for 2020 1 SCR 1.
+    const citationExact = citationNorm.length >= 4 && normQ.includes(` ${citationNorm} `);
     const cnrExact = cnrMatch !== undefined && j.cnr === cnrMatch;
     const exact = cnrExact || citationExact;
     if (cnrExact) { matchType = 'exact_cnr'; score += 1000; }
@@ -439,10 +459,9 @@ export function groupedJudgmentSearch(
     for (const chunk of j.chunks) {
       // Chunk-level quarantine: a D or level-mismatched chunk is
       // excluded even inside a searchable judgment (fail closed).
-      if (chunk.authenticationLevel !== undefined &&
-          chunk.authenticationLevel !== j.authenticationLevel) continue;
+      if (chunk.authenticationLevel !== j.authenticationLevel) continue;
       const termScore = terms.reduce(
-        (acc, t) => acc + (chunk.text.toLowerCase().includes(t) ? 1 : 0), 0);
+        (acc, t) => acc + (chunk.text.normalize('NFC').toLowerCase().includes(t) ? 1 : 0), 0);
       let locator: PassageLocator;
       if (!chunk.hasLocator) {
         locator = { kind: 'legacy_unlocated' };
@@ -459,7 +478,7 @@ export function groupedJudgmentSearch(
       if (termScore > bestScore) { bestScore = termScore; best = { chunk, locator }; }
     }
     score += Math.max(bestScore, 0);
-    if (terms.some((t) => j.title.toLowerCase().includes(t))) score += 2;
+    if (terms.some((t) => j.title.normalize('NFC').toLowerCase().includes(t))) score += 2;
     return { j, matchType, score, best, bestScore };
   }).filter((r) => r.best !== null && (r.score >= 1000 || r.bestScore > 0));
 
