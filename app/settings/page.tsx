@@ -26,24 +26,25 @@ export default function SettingsPage() {
     setSidebarCollapsed,
   } = useAcademy();
   const strings = getUiStrings(language);
+  const settings = strings.settings;
 
   return (
     <div className="mx-auto max-w-[920px] px-4 sm:px-6 py-10 space-y-8">
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Display, Language & Accessibility Settings' },
+          { label: settings.breadcrumbHome, href: '/' },
+          { label: settings.breadcrumbCurrent },
         ]}
         parentHref="/"
-        parentLabel="Academy Home"
+        parentLabel={settings.parentLabel}
       />
 
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-2">
         <h1 className="type-chapter-heading text-3xl sm:text-4xl">
-          Display, Language &amp; Reading Preferences
+          {settings.heading}
         </h1>
         <p className="text-sm text-[var(--ink-secondary)]">
-          All preferences persist automatically across browser reloads without resetting your study progress, reading location, or filters.
+          {settings.intro}
         </p>
       </header>
 
@@ -51,11 +52,11 @@ export default function SettingsPage() {
         {/* Display Modes (P02.05) */}
         <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold">Display Mode</h2>
-            <StatusIndicator kind="info" label={`Active: ${theme}`} />
+            <h2 className="font-display text-xl font-semibold">{settings.displayModeHeading}</h2>
+            <StatusIndicator kind="info" label={settings.activeLabel.replace('{value}', theme)} />
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Choose Classical Light (Marble Ivory &amp; Biscuit), Imperial Dark (Imperial Navy &amp; Roman Charcoal), or Focused Reading (minimal distractions).
+            {settings.displayModeBody}
           </p>
           <ThemeSelector />
         </section>
@@ -63,23 +64,29 @@ export default function SettingsPage() {
         {/* Language Selection */}
         <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold">Interface &amp; Reading Language</h2>
-            <StatusIndicator kind="info" label={`Active: ${language.toUpperCase()}`} />
+            <h2 className="font-display text-xl font-semibold">{settings.languageHeading}</h2>
+            <StatusIndicator kind="info" label={settings.activeLabel.replace('{value}', language.toUpperCase())} />
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Supports UTF-8 English, Punjabi (<span lang="pa" className="font-gurmukhi">ਗੁਰਮੁਖੀ</span>), Hindi (<span lang="hi" className="font-devanagari">देवनागरी</span>), and Parallel Bilingual reading.
+            {settings.languageBody}
           </p>
           <LanguageSelector />
         </section>
 
         {/* Reading Width & Font Size */}
         <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
-          <h2 className="font-display text-xl font-semibold">Focused Reading Ergonomics</h2>
+          <h2 className="font-display text-xl font-semibold">{settings.ergonomicsHeading}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[var(--ink-primary)]">Reading Measure (Column Width)</p>
+              <p className="text-xs font-semibold text-[var(--ink-primary)]">{settings.readingMeasureLabel}</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label={strings.readingToolbar.readingColumnWidthAria}>
-                {(['narrow', 'standard', 'wide'] as ReadingWidthMode[]).map((w) => (
+                {(
+                  [
+                    { id: 'narrow', label: settings.widthNarrow },
+                    { id: 'standard', label: settings.widthStandard },
+                    { id: 'wide', label: settings.widthWide },
+                  ] as Array<{ id: ReadingWidthMode; label: string }>
+                ).map(({ id: w, label }) => (
                   <button
                     key={w}
                     type="button"
@@ -91,20 +98,20 @@ export default function SettingsPage() {
                         : 'border-[var(--border-hairline)] text-[var(--ink-primary)]'
                     }`}
                   >
-                    {w}
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[var(--ink-primary)]">Legal Prose Font Size</p>
+              <p className="text-xs font-semibold text-[var(--ink-primary)]">{settings.fontSizeLabel}</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label={strings.readingToolbar.readingFontSizeAria}>
                 {(
                   [
-                    { id: 'normal', label: 'Normal (16px)' },
-                    { id: 'large', label: 'Large (18px)' },
-                    { id: 'xlarge', label: 'Extra Large (20px)' },
+                    { id: 'normal', label: settings.fontNormal },
+                    { id: 'large', label: settings.fontLarge },
+                    { id: 'xlarge', label: settings.fontExtraLarge },
                   ] as Array<{ id: ReadingFontSizeMode; label: string }>
                 ).map((s) => (
                   <button
@@ -128,17 +135,17 @@ export default function SettingsPage() {
 
         {/* Animation & Navigation Accessibility (P02.11, P02.19) */}
         <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
-          <h2 className="font-display text-xl font-semibold">Motion &amp; Navigation Accessibility</h2>
+          <h2 className="font-display text-xl font-semibold">{settings.motionHeading}</h2>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
             <div>
               <p className="text-sm font-medium text-[var(--ink-primary)]">
-                Scales of Justice (<span lang="pa" className="font-gurmukhi">ਤੱਕੜੀ</span>) Motion
+                {settings.scalesMotionHeading}
               </p>
               <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                 {prefersReducedMotion
-                  ? 'System reduced-motion setting is active; animation is automatically disabled.'
-                  : 'Controls the gentle bronze scales balancing motion on the Lady Justice emblem.'}
+                  ? settings.reducedMotionBody
+                  : settings.scalesMotionBody}
               </p>
             </div>
             <button
@@ -148,15 +155,17 @@ export default function SettingsPage() {
               onClick={toggleScalesMotion}
               className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] disabled:opacity-60 min-h-11"
             >
-              {scalesMotionEnabled && !prefersReducedMotion ? 'Pause Scales Motion' : 'Resume Scales Motion'}
+              {scalesMotionEnabled && !prefersReducedMotion
+                ? settings.pauseScalesMotion
+                : settings.resumeScalesMotion}
             </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-[var(--ink-primary)]">Desktop Sidebar Layout</p>
+              <p className="text-sm font-medium text-[var(--ink-primary)]">{settings.sidebarHeading}</p>
               <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                Persists collapsed or expanded sidebar state on desktop screens.
+                {settings.sidebarBody}
               </p>
             </div>
             <button
@@ -165,7 +174,7 @@ export default function SettingsPage() {
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className="px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
-              {sidebarCollapsed ? 'Expand Desktop Sidebar' : 'Collapse Desktop Sidebar'}
+              {sidebarCollapsed ? settings.expandSidebar : settings.collapseSidebar}
             </button>
           </div>
         </section>
