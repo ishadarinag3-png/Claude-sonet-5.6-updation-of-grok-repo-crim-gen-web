@@ -5,8 +5,12 @@ import Link from 'next/link';
 import { ArrowRight, HelpCircle } from 'lucide-react';
 import { PRACTICAL_QUESTIONS } from '@/lib/navigation/catalogue';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function PracticalQuestionLauncher() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
   return (
     <section
       id="where-next"
@@ -17,16 +21,16 @@ export function PracticalQuestionLauncher() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-              Practical Question Launcher · Courtroom Orientation
+              {strings.homeSections.launcherKicker}
             </p>
             <h2
               id="where-next-heading"
               className="type-chapter-heading text-2xl sm:text-3xl lg:text-4xl"
             >
-              Where Does This File Go Next?
+              {strings.homeSections.launcherHeading}
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
-              Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Each question opens a draft module under legal review; nothing here is verified yet.
+              {strings.homeSections.launcherBody}
             </p>
           </div>
         </div>
@@ -35,16 +39,16 @@ export function PracticalQuestionLauncher() {
         <div className="mb-6 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusIndicator kind="available" label="Interactive Punjab Practice Lab" />
+              <StatusIndicator kind="available" label={strings.homeSections.labStatus} />
               <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
-                MATTER-PB-SYN-001 · Fictional Training Matter
+                {strings.homeSections.labMatter}
               </span>
             </div>
             <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
-              Trace One File End-to-End: Application → Scrutiny Objection → Correction → Virtual Courtroom → Next-Hearing Sheet
+              {strings.homeSections.labHeading}
             </h3>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
-              Prepare a fictional application, encounter a real scrutiny objection, correct and resubmit without losing history across language changes or reloads, argue before a server-evaluated virtual bench, and export your educational next-hearing preparation sheet.
+              {strings.homeSections.labBody}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -52,14 +56,14 @@ export function PracticalQuestionLauncher() {
               href="/practice-lab"
               className="inline-flex items-center gap-2 px-5 py-3 bg-[var(--accent-burgundy)] text-white text-xs font-semibold hover:bg-[var(--accent-burgundy-hover)] min-h-[44px] transition-colors"
             >
-              <span>Open Judicial File Movement Tracker</span>
+              <span>{strings.homeSections.labOpenTracker}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
               href="/evidence-workbench"
               className="inline-flex items-center gap-1.5 px-4 py-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[44px]"
             >
-              <span>Evidence Workbench</span>
+              <span>{strings.homeSections.labEvidenceWorkbench}</span>
             </Link>
             <Link
               href="/law-comparison"
@@ -71,7 +75,7 @@ export function PracticalQuestionLauncher() {
               href="/special-statutes"
               className="inline-flex items-center gap-1.5 px-4 py-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-[44px]"
             >
-              <span>18 Special Statutes</span>
+              <span>{strings.homeSections.labSpecialStatutes}</span>
             </Link>
           </div>
         </div>
@@ -93,7 +97,7 @@ export function PracticalQuestionLauncher() {
                     />
                     <StatusIndicator
                       kind={isAvailable ? 'available' : 'pending'}
-                      label={isAvailable ? 'Draft module — under review' : 'Content pending'}
+                      label={isAvailable ? strings.homeSections.draftModuleReview : strings.homeSections.contentPending}
                     />
                   </div>
                   <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors leading-snug">
@@ -103,7 +107,7 @@ export function PracticalQuestionLauncher() {
                     {item.punjabiHint}
                   </p>
                   <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                    Office path: {item.officeContext}
+                    {strings.homeSections.officePath}: {item.officeContext}
                   </p>
                 </div>
 

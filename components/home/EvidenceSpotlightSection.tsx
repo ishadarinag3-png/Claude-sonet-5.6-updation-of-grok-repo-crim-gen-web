@@ -6,8 +6,12 @@ import { ArrowRight, Scale } from 'lucide-react';
 import { EVIDENCE_SPOTLIGHT_TOPICS } from '@/lib/navigation/catalogue';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { EvidenceLearningBench } from '@/components/home/EvidenceLearningBench';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function EvidenceSpotlightSection() {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language);
   return (
     <section
       id="evidence-spotlight"
@@ -18,19 +22,19 @@ export function EvidenceSpotlightSection() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider uppercase text-[var(--link-color)] mb-2">
-              Evidence Law Spotlight · Navigation Foundation
+              {strings.homeSections.evidenceKicker}
             </p>
             <h2
               id="evidence-spotlight-heading"
               className="type-chapter-heading text-2xl sm:text-3xl lg:text-4xl"
             >
-              Criminal Evidence Academy
+              {strings.homeSections.evidenceHeading}
             </h2>
             <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
-              Draft Bharatiya Sakshya Adhiniyam (BSA 2023) &amp; Indian Evidence Act (IEA 1872) evidence-law topics drawn from Modules 04, 07, and 08 — under legal review—electronic certificates, Sec. 23 discovery memos, Exhibits vs Marks, and structured cross-examination.
+              {strings.homeSections.evidenceBody}
             </p>
           </div>
-          <StatusIndicator kind="available" label="Modules 04, 07 & 08 · draft" />
+          <StatusIndicator kind="available" label={strings.homeSections.evidenceModulesStatus} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -47,7 +51,7 @@ export function EvidenceSpotlightSection() {
                     <Scale className="w-4 h-4 text-[var(--link-color)] shrink-0" aria-hidden="true" />
                     <StatusIndicator
                       kind={isAvailable ? 'available' : 'pending'}
-                      label={isAvailable ? 'Draft chapter — under review' : 'Pending'}
+                      label={isAvailable ? strings.homeSections.draftChapterReview : strings.homeSections.pending}
                     />
                   </div>
                   <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] group-hover:text-[var(--link-color)] transition-colors">
@@ -62,7 +66,7 @@ export function EvidenceSpotlightSection() {
                 </div>
 
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link-color)]">
-                  <span>{isAvailable ? 'Open draft chapter' : 'Inspect Scope'}</span>
+                  <span>{isAvailable ? strings.homeSections.openDraftChapter : strings.homeSections.inspectScope}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </Link>
