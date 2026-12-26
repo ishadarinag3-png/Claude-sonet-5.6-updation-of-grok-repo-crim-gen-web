@@ -126,3 +126,42 @@ monitoring/backup/load + owner release open. Content
 separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D
 216, in-app sample/draft 25. Indexing OFF, Bob 0 commits. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-26 at 37966a2
+
+This section supersedes the stale current-record implication of the
+`dd6c01d` section above. Verified phases 0/65 = 0%. Commercial launch
+gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1) — no gate closed
+by this refresh. Infrastructure implemented 84.5/100,
+subsystem-verified 55.7/100 — internal estimates under frozen method
+v1 (was 84.2/55.6 at `dd6c01d`; arithmetic 84.18+0.06 admin+0.16
+i18n+0.05 ops=84.45, 55.56+0.06+0.00 i18n held+0.05=55.67,
+sensitivity about +/-5). Manager-run at `37966a2`: unit 2099/2099
+(243 files), security 7/7, typecheck (tsc) pass, production build
+exit 0 at `37966a2`; production integration NOT re-run at `37966a2`
+(last worker 116/116 at `7c10738` via harness only after artefact
+symlink correction — pristine symlinked-worktree run failed
+cpu-profile, 0 tests; harness worker at `bf863be` base self-corrected
+116/116 twice but standalone tracing completeness NOT proven, full
+repo tree after correction — unqualified evidence still needs a
+real-`node_modules` checkout/CI); no green CI/emulator claim, rules
+undeployed. Three slices credited once each, discounted
+interface/draft, caps respected (admin and deployment/ops now at the
+90% implemented cap): async audit-log service `b87f0d4` (admin
+89->90/54->55; interface, fail-closed, no live backend/call-site),
+deep-research PA/HI step/status chrome `64f2282` (i18n 78->80 impl,
+verified held 46; drafts for Sim review, not approved, residual tab
+chrome English), owner-decisions preflight loader `1b9ebce` (ops
+89->90/58->59; interface composition, fail-closed, no owner decision
+made). Tests/CI held 99/85. Blockers unchanged in kind: Gate 0 source
+legality/privacy/counsel open, Level A 0, privacy disposition open,
+live durable/shared store+quota open (BUG-002/003 residual:
+per-instance cache + shared store still open, not closed), rules
+emulator-green + owner deployment decision open, owner live identity
+config open, live billing/pricing/conduct open (payments OFF),
+qualified RAG benchmark open (external AI OFF), PA/HI device/Sim
+sign-off open (deep-research PA/HI drafts now await Sim review;
+residual tab chrome English), staging/monitoring/backup/load + owner
+release open. Content separate/unchanged: Level A 0, live pilot
+Level B 10,731 / Level D 216, in-app sample/draft 25. Indexing OFF,
+Bob baseline `1bb231a`, 0 commits. See INFRASTRUCTURE-SCORECARD.md.
