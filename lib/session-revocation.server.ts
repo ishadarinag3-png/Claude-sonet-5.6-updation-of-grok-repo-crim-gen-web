@@ -136,11 +136,30 @@ export function evaluateSessionFreshness(
   revokedBeforeSeconds: number | null,
   policy: SessionFreshnessPolicy
 ): SessionFreshnessResult {
-  const now = policy.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const reasons: string[] = [];
+  // A NaN/non-integer clock or an unknown role must fail closed:
+  // every comparison against NaN is false, which would silently
+  // skip the future/stale checks, and an unknown role would drop
+  // the per-role max-auth-age cap entirely.
+  const roleValid =
+    policy?.role === 'user' ||
+    policy?.role === 'delegated-admin' ||
+    policy?.role === 'owner';
+  if (!roleValid) reasons.push('invalid-role-policy');
+  const declaredNow = policy?.nowSeconds;
+  const nowValid =
+    declaredNow === undefined ||
+    (typeof declaredNow === 'number' &&
+      Number.isInteger(declaredNow) &&
+      declaredNow > 0);
+  if (!nowValid) reasons.push('invalid-clock-policy');
+  const now = nowValid && declaredNow !== undefined
+    ? declaredNow
+    : Math.floor(Date.now() / 1000);
   const skew = policy.clockSkewSeconds ?? SESSION_DEFAULT_CLOCK_SKEW_SECONDS;
   const maxAuthAge =
-    policy.maxAuthAgeSeconds ?? SESSION_DEFAULT_MAX_AUTH_AGE_SECONDS[policy.role];
-  const reasons: string[] = [];
+    policy.maxAuthAgeSeconds ??
+    (roleValid ? SESSION_DEFAULT_MAX_AUTH_AGE_SECONDS[policy.role] : undefined);
 
   if (!Number.isInteger(skew) || skew < 0 || skew > SESSION_MAX_CLOCK_SKEW_SECONDS) {
     reasons.push('invalid-clock-skew-policy');
@@ -151,10 +170,14 @@ export function evaluateSessionFreshness(
   ) {
     reasons.push('invalid-max-auth-age-policy');
   }
-  if (!caller.uid || caller.uid.length > UID_MAX_LENGTH) reasons.push('uid-invalid');
+  if (
+    !caller || typeof caller !== 'object' ||
+    typeof caller.uid !== 'string' || !caller.uid ||
+    caller.uid.length > UID_MAX_LENGTH
+  ) reasons.push('uid-invalid');
 
-  const iat = caller.issuedAtSeconds;
-  const authTime = caller.authTimeSeconds;
+  const iat = caller?.issuedAtSeconds;
+  const authTime = caller?.authTimeSeconds;
   if (!isEpochSeconds(iat)) reasons.push('iat-missing-or-invalid');
   if (!isEpochSeconds(authTime)) reasons.push('auth-time-missing-or-invalid');
 
@@ -393,6 +416,17 @@ export async function checkSessionRevocation(
   const store = options.store ?? registeredStore;
   if (store) assertStoreDeclaration(store);
   if (!store) {
+    // Even the preview unchecked pass refuses a malformed role/clock
+    // declaration rather than reporting ok for a bogus policy.
+    const policyCheck = evaluateSessionFreshness(
+      { uid: 'preview', issuedAtSeconds: 1, authTimeSeconds: 1 },
+      null,
+      { ...options, maxAuthAgeSeconds: undefined },
+    );
+    const policyReasons = policyCheck.reasons.filter((r) =>
+      r.startsWith('invalid-'),
+    );
+    if (policyReasons.length > 0) throw new SessionRevokedError(policyReasons);
     if (options.required) {
       throw new SessionRevocationUnavailableError(
         'Session revocation check is required but no revocation store is configured; failing closed.'
@@ -403,7 +437,12 @@ export async function checkSessionRevocation(
       reasons: [],
       role: options.role,
       maxAuthAgeSeconds:
-        options.maxAuthAgeSeconds ?? SESSION_DEFAULT_MAX_AUTH_AGE_SECONDS[options.role],
+        options.maxAuthAgeSeconds ??
+        (options.role === 'user' ||
+        options.role === 'delegated-admin' ||
+        options.role === 'owner'
+          ? SESSION_DEFAULT_MAX_AUTH_AGE_SECONDS[options.role]
+          : undefined),
       checked: false,
     };
   }

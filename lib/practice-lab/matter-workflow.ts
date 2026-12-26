@@ -1313,7 +1313,7 @@ export function createInitialBranchState(branchId = 'branch-main', branchLabel =
 
 export type BranchOperationResult =
   | { ok: true; state: MatterBranchState; deduplicated: boolean }
-  | { ok: false; conflict: true; serverVersion: number; message: string };
+  | { ok: false; conflict: boolean; serverVersion: number; message: string };
 
 /**
  * Idempotent, version-checked state transition reducer (Section 08: operationId + expectedVersion).
@@ -1673,7 +1673,14 @@ export function applyBranchOperation(
     return { ok: true, state: nextState, deduplicated: false };
   }
 
-  return { ok: true, state: current, deduplicated: false };
+  // Unknown or incomplete operations fail closed: reporting success
+  // for an operation that never applied would silently drop work.
+  return {
+    ok: false,
+    conflict: false,
+    serverVersion: current.branchVersion,
+    message: 'Unknown or incomplete branch operation; nothing was applied.',
+  };
 }
 
 /**
@@ -1750,7 +1757,9 @@ export function evaluatePracticeBranchStoragePolicy(
   const containsConfidentialClientData =
     Boolean(options?.containsConfidentialClientData) ||
     detectedConfidentialMarkers.length > 0;
-  const isEncrypted = Boolean(options?.isEncrypted);
+  // Strict boolean only: a truthy string ('false' from rehydrated
+  // JSON state) must never claim encryption for confidential data.
+  const isEncrypted = options?.isEncrypted === true;
 
   const guard = canPersistToUnencryptedLocalStorage({
     recordType: containsConfidentialClientData ? 'client_note' : 'ui_preference',

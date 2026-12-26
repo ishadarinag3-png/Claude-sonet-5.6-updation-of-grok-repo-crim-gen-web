@@ -503,8 +503,24 @@ export function transitionDeletionRequest(
   request: DeletionRequest,
   input: { action: DeletionAction; actor: 'user' | 'owner'; now: string; evidenceRef?: string },
 ): DeletionRequest {
-  const rule = TRANSITIONS[input.action];
-  if (!rule) throw new UserRightsRequestError(`unknown deletion action: ${String(input.action)}`);
+  // Own-property lookup only: 'constructor'/'__proto__'/'toString'
+  // are unknown actions, never inherited-object "rules". Echo is
+  // bounded; malformed request/input is a typed error, not TypeError.
+  const action: unknown =
+    input && typeof input === 'object' ? input.action : undefined;
+  const rule =
+    typeof action === 'string' &&
+    Object.prototype.hasOwnProperty.call(TRANSITIONS, action)
+      ? TRANSITIONS[action as DeletionAction]
+      : undefined;
+  if (!rule) {
+    let echo = '<unprintable>';
+    try { echo = String(action).slice(0, 128); } catch { /* keep placeholder */ }
+    throw new UserRightsRequestError(`unknown deletion action: ${echo}`);
+  }
+  if (!request || typeof request !== 'object') {
+    throw new UserRightsRequestError('deletion transition requires a request record');
+  }
   if (!isValidIsoDate(input.now)) {
     throw new UserRightsRequestError('deletion transition requires a valid timestamp');
   }

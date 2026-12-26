@@ -238,13 +238,27 @@ export function assertBillingStateStore(
 }
 
 /** Canonical JSON: object keys sorted recursively, so checksums are stable. */
-function canonicalJson(value: unknown): string {
+const CANONICAL_MAX_DEPTH = 32;
+const CANONICAL_MAX_NODES = 100_000;
+function canonicalJson(
+  value: unknown,
+  depth = 0,
+  budget = { nodes: CANONICAL_MAX_NODES },
+): string {
+  // Stored payloads are checksummed before shape validation, so the
+  // canonical form must be depth/node bounded: a deeply nested or
+  // cyclic stored payload is corrupt state, not a stack overflow.
+  if (--budget.nodes < 0 || depth > CANONICAL_MAX_DEPTH) {
+    throw new Error('canonical value too large');
+  }
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item, depth + 1, budget)).join(',')}]`;
+  }
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v, depth + 1, budget)}`).join(',')}}`;
 }
 
 export function billingStateChecksum(payload: unknown): string {
@@ -597,7 +611,13 @@ export function parseBillingStateEnvelope(raw: unknown): BillingStateEnvelope {
   if (typeof checksum !== 'string' || !/^[0-9a-f]{64}$/.test(checksum)) {
     corrupt('envelope.checksum must be a SHA-256 hex digest');
   }
-  if (billingStateChecksum(rawPayload) !== checksum) {
+  let recomputedChecksum: string | null = null;
+  try {
+    recomputedChecksum = billingStateChecksum(rawPayload);
+  } catch {
+    recomputedChecksum = null;
+  }
+  if (recomputedChecksum !== checksum) {
     corrupt('envelope.checksum does not match payload');
   }
   return {

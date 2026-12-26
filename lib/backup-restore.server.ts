@@ -97,14 +97,14 @@ function validatePath(path: unknown): asserts path is string {
     path.startsWith('/') || path.includes('\\') || CONTROL_RE.test(path) ||
     /^[A-Za-z]:/.test(path)
   ) {
-    throw new Error(`invalid backup path: ${typeof path === 'string' ? path : typeof path}`);
+    throw new Error(`invalid backup path: ${typeof path === 'string' ? path.slice(0, 128) : typeof path}`);
   }
   const segments = path.split('/');
   if (segments.some((s) => s === '' || s === '.' || s === '..')) {
-    throw new Error(`path traversal rejected: ${path}`);
+    throw new Error(`path traversal rejected: ${path.slice(0, 128)}`);
   }
   if (SECRET_PATH.test(path)) {
-    throw new Error(`secret-shaped path refused in backup manifest: ${path}`);
+    throw new Error(`secret-shaped path refused in backup manifest: ${path.slice(0, 128)}`);
   }
 }
 
@@ -125,8 +125,8 @@ function snapshotFiles(files: unknown): BackupFileInput[] {
     const path: unknown = file.path;
     const content: unknown = file.content;
     validatePath(path);
-    if (typeof content !== 'string') throw new Error(`backup content must be a string: ${path}`);
-    if (seen.has(path)) throw new Error(`duplicate backup path: ${path}`);
+    if (typeof content !== 'string') throw new Error(`backup content must be a string: ${path.slice(0, 128)}`);
+    if (seen.has(path)) throw new Error(`duplicate backup path: ${path.slice(0, 128)}`);
     seen.add(path);
     return { path, content };
   });
@@ -201,13 +201,13 @@ export function verifyBackupManifest(
         const bytes: unknown = entry.bytes;
         const entrySha: unknown = entry.sha256;
         try { validatePath(path); } catch { failures.push('manifest-entry-path-malformed'); continue; }
-        if (seen.has(path)) { failures.push(`manifest-entry-duplicate: ${path}`); continue; }
+        if (seen.has(path)) { failures.push(`manifest-entry-duplicate: ${path.slice(0, 128)}`); continue; }
         seen.add(path);
         if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0) {
-          failures.push(`manifest-entry-bytes-malformed: ${path}`); continue;
+          failures.push(`manifest-entry-bytes-malformed: ${path.slice(0, 128)}`); continue;
         }
         if (typeof entrySha !== 'string' || !SHA256_RE.test(entrySha)) {
-          failures.push(`manifest-entry-checksum-malformed: ${path}`); continue;
+          failures.push(`manifest-entry-checksum-malformed: ${path.slice(0, 128)}`); continue;
         }
         entries.push({ path, bytes, sha256: entrySha });
       }
@@ -235,13 +235,13 @@ export function verifyBackupManifest(
     const actual = new Map(rebuilt.entries.map((e) => [e.path, e]));
     for (const [path, entry] of expected) {
       const got = actual.get(path);
-      if (!got) failures.push(`missing: ${path}`);
+      if (!got) failures.push(`missing: ${path.slice(0, 128)}`);
       else if (got.sha256 !== entry.sha256 || got.bytes !== entry.bytes) {
-        failures.push(`checksum mismatch: ${path}`);
+        failures.push(`checksum mismatch: ${path.slice(0, 128)}`);
       }
     }
     for (const path of actual.keys()) {
-      if (!expected.has(path)) failures.push(`extra: ${path}`);
+      if (!expected.has(path)) failures.push(`extra: ${path.slice(0, 128)}`);
     }
     if (rebuilt.manifestSha256 !== manifestSha256) {
       failures.push('manifest checksum mismatch');
@@ -279,7 +279,7 @@ export function selectBackupsForRetention<T extends BackupRecord>(
       throw new Error('malformed backup record id');
     }
     if (!isValidIsoTimestamp(createdAt)) throw new Error('malformed backup record createdAt');
-    if (seen.has(id)) throw new Error(`duplicate backup record id: ${id}`);
+    if (seen.has(id)) throw new Error(`duplicate backup record id: ${id.slice(0, 128)}`);
     seen.add(id);
     return { backup, id, createdMs: Date.parse(createdAt) };
   });
