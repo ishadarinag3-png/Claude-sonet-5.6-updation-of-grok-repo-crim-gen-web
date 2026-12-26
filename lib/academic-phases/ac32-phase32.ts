@@ -356,7 +356,7 @@ Answer: for the substantive offence and exception, the IPC, saved by section 358
   {
     code: 'S25',
     title: 'Verification checklist and research still needed',
-    content: `Checked against the official Gazette text for this draft: BNS sections 2(11), 3, 14 to 44, 101 Exception 2, 105 and 358; BNSS sections 223, 230, 250, 256, 262, 266, 351, 367 to 374, 415, 438 and 531; BSA sections 108, 109 and 170.
+    content: `Checked against the official Gazette text for this draft: BNS sections 2(11), 3, 14 to 44, 101 Exception 2, 105 and 358; BNSS sections 230, 250, 256, 262, 266, 351, 367 to 374, 415, 438 and 531; BSA sections 108, 109 and 170.
 
 Not yet done, and required before publication:
 1. Compare the old IPC, CrPC and Evidence Act numbers with the repealed Acts.
@@ -378,7 +378,7 @@ export const AC32_PHASE_META = {
   status: 'DRAFT_AWAITING_HUMAN_REVIEW',
   verificationBanner:
     'AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.',
-  sourceModel: 'OpenHands AI agent draft from official statute texts',
+  sourceModel: 'OpenHands AI agent',
 } as const;
 
 export const AC32_STUDY_PHASE: AcademicStudyPhase = {

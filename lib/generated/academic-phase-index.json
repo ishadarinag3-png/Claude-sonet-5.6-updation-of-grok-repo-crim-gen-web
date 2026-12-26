@@ -917,7 +917,7 @@
    "titlePa": "AC32: ਭਾਰਤੀ ਨਿਆਂ ਸੰਹਿਤਾ ਅਧੀਨ ਆਮ ਛੋਟਾਂ ਅਤੇ ਨਿੱਜੀ ਰੱਖਿਆ ਦਾ ਹੱਕ (ਧਾਰਾ 14–44)",
    "statusBadge": "Draft — Legal Verification Pending",
    "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
-   "sourceModel": "OpenHands AI agent draft from official statute texts",
+   "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
      "courseSlug": "module-6-criminal-trial-charge-to-arguments",
@@ -925,7 +925,7 @@
     }
    ],
    "sectionCount": 25,
-   "wordCount": 4651
+   "wordCount": 4650
   },
   {
    "academicPhase": "AC33",
