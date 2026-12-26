@@ -22,9 +22,10 @@ An Indian LegalTech and practical criminal litigation academy built with Next.js
 ```bash
 npx tsc --noEmit              # Strict TypeScript check
 bun test tests/unit           # Unit tests (isolation, env validation, i18n, domain, security rules)
-bun test tests/integration    # Live HTTP smoke tests against port 3000
+bun test tests/integration    # Live HTTP smoke tests; server at 127.0.0.1:3189, or set INTEGRATION_BASE_URL
 npm run lint                  # ESLint across app code and firestore.rules
 npm run build                 # Production Next.js standalone build
+npm run content-index         # Regenerate lib/generated after editing courses or study phases
 ```
 
 ## Documentation Index
