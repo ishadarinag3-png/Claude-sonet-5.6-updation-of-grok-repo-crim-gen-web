@@ -62,8 +62,19 @@ const BOOL_ENVS = [
   'CLPA_KILL_EXTERNAL_AI', 'CLPA_KILL_PAYMENTS', 'CLPA_KILL_UPLOADS', 'CLPA_KILL_SEARCH',
 ] as const;
 
-function strictBool(env: Record<string, string | undefined>, name: string): boolean | null {
-  const raw = env[name]?.trim().toLowerCase();
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Malformed env declarations read as empty; callers fail closed on that. */
+function envRecord(env: unknown): Record<string, unknown> {
+  return isRecord(env) ? env : {};
+}
+
+function strictBool(env: Record<string, unknown>, name: string): boolean | null {
+  const value = env[name];
+  if (value !== undefined && typeof value !== 'string') return null;
+  const raw = value?.trim().toLowerCase();
   if (raw === undefined || raw === '') return false;
   if (raw === 'true') return true;
   if (raw === 'false') return false;
@@ -75,15 +86,65 @@ const KILL_SWITCH_ENVS = [
 ] as const;
 
 /** Present means explicitly set to a strict boolean; absent/empty/invalid is not armed. */
-function killSwitchPresent(env: Record<string, string | undefined>, name: string): boolean {
-  const raw = env[name]?.trim().toLowerCase();
+function killSwitchPresent(env: Record<string, unknown>, name: string): boolean {
+  const value = env[name];
+  if (typeof value !== 'string') return false;
+  const raw = value.trim().toLowerCase();
   return raw === 'true' || raw === 'false';
 }
 
+const SAFETY_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_KILL_EXTERNAL_AI',
+  'CLPA_KILL_PAYMENTS',
+  'CLPA_KILL_UPLOADS',
+  'CLPA_KILL_SEARCH',
+] as const;
+
+/**
+ * Call-path flag resolution inherits safety-critical keys the supplied
+ * env omits from the actual process env, so env:{} can never bypass a
+ * production kill switch or mask a requested enable gate. An explicit
+ * declaration always wins; a malformed (non-record) env kills every
+ * flag. Non-string values are preserved for strictBool, which treats
+ * them as invalid and therefore killed.
+ */
+function resolveSafetyEnv(env: unknown): Record<string, unknown> | null {
+  if (!isRecord(env)) return null;
+  const resolved: Record<string, unknown> = { ...env };
+  for (const key of SAFETY_ENV_KEYS) {
+    // Omitted key inherits the process value; an explicitly declared
+    // undefined is a deliberate absent declaration and does not.
+    if (!(key in env)) resolved[key] = process.env[key];
+  }
+  return resolved;
+}
+
 export function resolveFeatureFlags(env: Record<string, string | undefined> = process.env) {
-  const commercial = resolveCommercialMode(env);
+  const resolved = resolveSafetyEnv(env);
+  if (!resolved) {
+    const killedFlag = (killEnv: string): FeatureFlag => ({
+      requested: false, killed: true, effective: false, killSwitchEnv: killEnv,
+    });
+    return {
+      externalAi: killedFlag('CLPA_KILL_EXTERNAL_AI'),
+      payments: killedFlag('CLPA_KILL_PAYMENTS'),
+      uploads: killedFlag('CLPA_KILL_UPLOADS'),
+      judgmentSearch: killedFlag('CLPA_KILL_SEARCH'),
+    };
+  }
+  const commercialEnv: Record<string, string | undefined> = {};
+  for (const key of SAFETY_ENV_KEYS) {
+    const value = resolved[key];
+    if (typeof value === 'string') commercialEnv[key] = value;
+  }
+  const commercial = resolveCommercialMode(commercialEnv);
   const flag = (requested: boolean, killEnv: string): FeatureFlag => {
-    const killValue = strictBool(env, killEnv);
+    const killValue = strictBool(resolved, killEnv);
     const killed = killValue === true || killValue === null; // invalid kill value also kills
     return { requested, killed, effective: requested && !killed, killSwitchEnv: killEnv };
   };
@@ -110,7 +171,11 @@ export function isKillSwitchActive(
   flag: KillSwitchFlag,
   env: Record<string, string | undefined> = process.env
 ): boolean {
-  return resolveFeatureFlags(env)[flag].killed;
+  const flags = resolveFeatureFlags(env);
+  // A bogus flag name is a malformed declaration: killed, never a throw
+  // and never silently not-killed on a call path.
+  if (!Object.hasOwn(flags, flag)) return true;
+  return flags[flag as keyof typeof flags].killed;
 }
 
 /**
@@ -225,39 +290,63 @@ export function evaluateStagingReadiness(
   now: Date = new Date(),
   options: StagingReadinessOptions = {}
 ) {
-  const rawEnv = env.CLPA_DEPLOYMENT_ENV?.trim().toLowerCase();
+  const declared = envRecord(env);
+  const rawDeployment = declared.CLPA_DEPLOYMENT_ENV;
+  const rawEnv = typeof rawDeployment === 'string' ? rawDeployment.trim().toLowerCase() : undefined;
   const environment: DeploymentEnv =
     rawEnv === 'development' || rawEnv === 'staging' || rawEnv === 'production' ? rawEnv : 'unknown';
+  // NODE_ENV resolves against the actual process when the supplied env
+  // omits it, so an env without NODE_ENV cannot mask production; a
+  // development declaration inside a production process is a masking
+  // declaration and fails closed below.
+  const resolvedNodeEnv =
+    'NODE_ENV' in declared ? declared.NODE_ENV : process.env.NODE_ENV;
+  const masksProduction =
+    environment === 'development' && process.env.NODE_ENV === 'production';
   const flags = resolveFeatureFlags(env);
   const checklist: StagingCheck[] = [];
   const add = (id: string, status: CheckStatus, evidence: string) => checklist.push({ id, status, evidence });
 
-  add('deployment-env-known', environment === 'unknown' ? 'fail' : 'pass',
-    environment === 'unknown' ? 'CLPA_DEPLOYMENT_ENV missing or not development/staging/production.' : `Environment classified as ${environment}.`);
+  add('deployment-env-known', environment === 'unknown' || masksProduction ? 'fail' : 'pass',
+    masksProduction
+      ? 'CLPA_DEPLOYMENT_ENV=development cannot mask a production process; failing closed.'
+      : environment === 'unknown' ? 'CLPA_DEPLOYMENT_ENV missing or not development/staging/production.' : `Environment classified as ${environment}.`);
   add('node-env-production-for-staging',
-    environment !== 'staging' || env.NODE_ENV === 'production' ? 'pass' : 'fail',
+    environment !== 'staging' || resolvedNodeEnv === 'production' ? 'pass' : 'fail',
     'Staging must run a production build (NODE_ENV=production).');
 
-  const invalidBools = BOOL_ENVS.filter((n) => strictBool(env, n) === null);
+  const invalidBools = BOOL_ENVS.filter((n) => strictBool(declared, n) === null);
   add('boolean-flags-strict', invalidBools.length ? 'fail' : 'pass',
     invalidBools.length ? `Non-boolean value in: ${invalidBools.join(', ')} (values not echoed).` : 'All boolean flags are true/false or unset.');
 
+  const appUrl = typeof declared.APP_URL === 'string' ? declared.APP_URL.trim() : '';
   let appUrlOk = false;
   try {
-    const u = new URL(env.APP_URL?.trim() ?? '');
+    const u = new URL(appUrl);
     appUrlOk = u.protocol === 'https:' && !['localhost', '127.0.0.1', '::1'].includes(u.hostname)
-      && env.APP_URL?.trim() !== 'MY_APP_URL';
+      && appUrl !== 'MY_APP_URL';
   } catch { appUrlOk = false; }
-  add('app-url-https', environment === 'development' || appUrlOk ? 'pass' : 'fail',
+  add('app-url-https', (environment === 'development' && !masksProduction) || appUrlOk ? 'pass' : 'fail',
     'APP_URL must be a real https URL outside development (value not echoed).');
 
+  const academyId = declared.NEXT_PUBLIC_ACADEMY_ID;
+  const academyJurisdiction = declared.NEXT_PUBLIC_ACADEMY_JURISDICTION;
   add('academy-identity',
-    (env.NEXT_PUBLIC_ACADEMY_ID?.trim() || ACADEMY_IDENTITY.id) === ACADEMY_IDENTITY.id &&
-    (env.NEXT_PUBLIC_ACADEMY_JURISDICTION?.trim() || ACADEMY_IDENTITY.jurisdiction) === ACADEMY_IDENTITY.jurisdiction
+    (typeof academyId === 'string' ? academyId.trim() || ACADEMY_IDENTITY.id : academyId === undefined ? ACADEMY_IDENTITY.id : null) === ACADEMY_IDENTITY.id &&
+    (typeof academyJurisdiction === 'string' ? academyJurisdiction.trim() || ACADEMY_IDENTITY.jurisdiction : academyJurisdiction === undefined ? ACADEMY_IDENTITY.jurisdiction : null) === ACADEMY_IDENTITY.jurisdiction
       ? 'pass' : 'fail',
     'Academy id/jurisdiction must match the canonical CLPA identity.');
 
-  const publicSecrets = findPublicEnvSecretViolations(env);
+  const publicEnv: Record<string, string | undefined> = {};
+  let malformedPublicEnv = false;
+  for (const [name, value] of Object.entries(declared)) {
+    if (!name.startsWith('NEXT_PUBLIC_')) continue;
+    if (value === undefined || typeof value === 'string') publicEnv[name] = value;
+    else malformedPublicEnv = true;
+  }
+  const publicSecrets = malformedPublicEnv
+    ? ['malformed-public-env']
+    : findPublicEnvSecretViolations(publicEnv);
   add('public-env-secrets', publicSecrets.length ? 'fail' : 'pass',
     publicSecrets.length ? 'Secret-shaped NEXT_PUBLIC_* configuration present (names/values withheld here).' : 'No secret-shaped public env configuration.');
 
@@ -265,7 +354,7 @@ export function evaluateStagingReadiness(
     'Live payments must be off (or killed) in staging; sandbox/preview only.');
   add('external-ai-off-in-staging', environment !== 'staging' || !flags.externalAi.effective ? 'pass' : 'fail',
     'External AI must be off (or killed) in staging until durable store + owner approval.');
-  const unarmedKillSwitches = KILL_SWITCH_ENVS.filter((n) => !killSwitchPresent(env, n));
+  const unarmedKillSwitches = KILL_SWITCH_ENVS.filter((n) => !killSwitchPresent(declared, n));
   add('kill-switches-armed', unarmedKillSwitches.length ? 'fail' : 'pass',
     unarmedKillSwitches.length
       ? `Kill switches must all be present as strict booleans; missing or invalid: ${unarmedKillSwitches.join(', ')} (values not echoed).`
@@ -273,13 +362,19 @@ export function evaluateStagingReadiness(
 
   // A well-formed pinned owner UID is required outside development;
   // email/claim-only matching and placeholder pins do not count.
-  const ownerPin = classifyOwnerUidPin(env.CLPA_OWNER_UID);
-  add('owner-identity-configured', environment === 'development' || ownerPin.status === 'configured' ? 'pass' : 'fail',
+  const ownerPin = classifyOwnerUidPin(typeof declared.CLPA_OWNER_UID === 'string' ? declared.CLPA_OWNER_UID : undefined);
+  add('owner-identity-configured', (environment === 'development' && !masksProduction) || ownerPin.status === 'configured' ? 'pass' : 'fail',
     `Well-formed pinned owner UID required outside development; pin status: ${ownerPin.status} (value not echoed).`);
-  add('https-production-flag', environment === 'development' || strictBool(env, 'CLPA_HTTPS_PRODUCTION') === true ? 'pass' : 'warn',
+  add('https-production-flag', environment === 'development' && !masksProduction || strictBool(declared, 'CLPA_HTTPS_PRODUCTION') === true ? 'pass' : 'warn',
     'HSTS/upgrade-insecure-requests stay off until CLPA_HTTPS_PRODUCTION=true on the real HTTPS host.');
+  const observabilityProvider = declared.CLPA_OBSERVABILITY_PROVIDER;
   add('observability-provider-off',
-    !env.CLPA_OBSERVABILITY_PROVIDER || env.CLPA_OBSERVABILITY_PROVIDER.trim().toLowerCase() === 'off' ? 'pass' : 'warn',
+    observabilityProvider !== undefined && typeof observabilityProvider !== 'string'
+      ? 'fail'
+      : observabilityProvider === undefined ||
+          observabilityProvider.trim() === '' ||
+          observabilityProvider.trim().toLowerCase() === 'off'
+        ? 'pass' : 'warn',
     'External error reporting is not wired; naming a provider does not enable sending.');
 
   // Optional evidence input only: absent keeps the blocked-owner
@@ -302,13 +397,18 @@ export function evaluateStagingReadiness(
   add('owner-deployment-decision', 'blocked-owner',
     'Production/staging deployment, paid infrastructure and live payments remain owner-retained decisions.');
 
+  const nowValid = now instanceof Date && Number.isFinite(now.getTime());
+  if (!nowValid) {
+    add('checked-at-valid', 'fail',
+      'Staging readiness timestamp declaration is malformed; failing closed.');
+  }
   const configReady = checklist.every((c) => c.status !== 'fail');
   return {
     environment,
     configReady,
     deploymentAuthorized: false as const,
     commercialReady: false as const,
-    checkedAt: now.toISOString(),
+    checkedAt: nowValid ? now.toISOString() : new Date(0).toISOString(),
     flags,
     checklist,
   };
