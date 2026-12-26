@@ -7,6 +7,15 @@
  * Unretrieved Punjab state sub-sections are explicitly marked VERIFICATION PENDING.
  */
 
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export type PunjabLawCategory =
   | 'state-excise-local'
   | 'police-rules-registers'
@@ -62,7 +71,7 @@ export interface CitationInspectionResult {
   guidanceNote: string;
 }
 
-export const PUNJAB_CRIMINAL_LAWS: PunjabCriminalLawEntry[] = [
+export const PUNJAB_CRIMINAL_LAWS: readonly PunjabCriminalLawEntry[] = deepFreeze([
   {
     id: 'pb-law-01',
     category: 'state-excise-local',
@@ -274,9 +283,9 @@ export const PUNJAB_CRIMINAL_LAWS: PunjabCriminalLawEntry[] = [
     officialSourceLabel: 'India Code — Prevention of Cruelty to Animals Act, 1960',
     officialSourceUrl: 'https://www.indiacode.nic.in/',
   },
-];
+]);
 
-export const PUNJAB_POLICE_REGISTERS: PoliceRegisterQuickRef[] = [
+export const PUNJAB_POLICE_REGISTERS: readonly PoliceRegisterQuickRef[] = deepFreeze([
   {
     registerNo: 'Register No. II',
     punjabiName: 'ਰੋਜ਼ਨਾਮਚਾ (DDR / Daily Diary)',
@@ -329,9 +338,9 @@ export const PUNJAB_POLICE_REGISTERS: PoliceRegisterQuickRef[] = [
     crossExamUsePa:
       'MHC ਅਤੇ ਸੈਂਪਲ ਲਿਜਾਣ ਵਾਲੇ ਸਿਪਾਹੀ ਉੱਤੇ RC ਨੰ. 21 ਦੀ ਤਾਰੀਖ਼, FSL ਵੱਲੋਂ ਲਗਾਏ ਕਿਸੇ ਇਤਰਾਜ਼ ਅਤੇ ਸੀਲ ਸੁਰੱਖਿਅਤ ਰਹਿਣ ਦੇ ਹਲਫ਼ਨਾਮੇ ਬਾਰੇ ਜਿਰਾਹ ਕਰਕੇ ਲਿੰਕ-ਸਬੂਤ ਪਰਖੇ ਜਾਂਦੇ ਹਨ.',
   },
-];
+]);
 
-export const PRECEDENT_INSPECTION_CHECKLIST: PrecedentInspectionStep[] = [
+export const PRECEDENT_INSPECTION_CHECKLIST: readonly PrecedentInspectionStep[] = deepFreeze([
   {
     id: 'prec-01',
     stepNumber: 1,
@@ -398,17 +407,26 @@ export const PRECEDENT_INSPECTION_CHECKLIST: PrecedentInspectionStep[] = [
       'ਕੀ ਤੁਹਾਡੇ ਕੋਲ ਪੂਰੇ ਫ਼ੈਸਲੇ ਦੀ ਸਪੱਸ਼ਟ ਨਕਲ (ਸਿਰਫ਼ ਹੈੱਡਨੋਟ ਨਹੀਂ) ਮੌਜੂਦ ਹੈ ਜਿਸ ਵਿੱਚ ਜੱਜ ਸਾਹਿਬ ਅਤੇ APP/PP ਲਈ ਸਹੀ ਪੰਨਾ ਅਤੇ ਪੈਰਾ ਨੰਬਰ ਨਿਸ਼ਾਨਬੱਧ ਕੀਤੇ ਹੋਣ?',
     statutoryBasis: 'Punjab & Haryana High Court Rules & Courtroom Advocacy Etiquette',
   },
-];
+]);
 
 const INSC_REGEX = /^(\d{4})\s*[: ]\s*INSC\s*[: ]\s*(\d{1,6})$/i;
 const PHHC_REGEX = /^(\d{4})\s*[: ]\s*PHHC\s*[: ]\s*(\d{1,7})$/i;
 const REPORTER_REGEX =
-  /\b(19|20)\d{2}\b.*\b(SCC|AIR|RCR\s*\(Criminal\)|RCR|Cri\s*LJ|CrLJ|SCALE|SCR|PLR)(?:\b|$|\s)/i;
+  /\b((?:19|20)\d{2})\b[^\n]{0,40}?\b(SCC|AIR|RCR\s*\(Criminal\)|RCR|Cri\s*LJ|CrLJ|SCALE|SCR|PLR)\b[^0-9\n]{0,20}?(\d{1,6})\b/i;
+
+function isPlausibleCitationYear(year: string, neutral: boolean): boolean {
+  const y = Number(year);
+  const max = new Date().getFullYear() + 1;
+  return Number.isInteger(y) && y >= (neutral ? 2023 : 1950) && y <= max;
+}
 
 export function inspectIndianCitationFormat(input: string): CitationInspectionResult {
-  const rawInput = input.trim();
+  const rawInput = typeof input === 'string' ? input.trim().slice(0, 200) : '';
 
   const inscMatch = rawInput.match(INSC_REGEX);
+  if (inscMatch && (!isPlausibleCitationYear(inscMatch[1], true) || Number(inscMatch[2]) < 1)) {
+    return unrecognizedCitation(rawInput);
+  }
   if (inscMatch) {
     return {
       rawInput,
@@ -423,6 +441,9 @@ export function inspectIndianCitationFormat(input: string): CitationInspectionRe
   }
 
   const phhcMatch = rawInput.match(PHHC_REGEX);
+  if (phhcMatch && (!isPlausibleCitationYear(phhcMatch[1], true) || Number(phhcMatch[2]) < 1)) {
+    return unrecognizedCitation(rawInput);
+  }
   if (phhcMatch) {
     return {
       rawInput,
@@ -437,7 +458,7 @@ export function inspectIndianCitationFormat(input: string): CitationInspectionRe
   }
 
   const repMatch = rawInput.match(REPORTER_REGEX);
-  if (repMatch) {
+  if (repMatch && isPlausibleCitationYear(repMatch[1], false) && Number(repMatch[3]) >= 1) {
     const isRcr = /RCR/i.test(rawInput);
     return {
       rawInput,
@@ -456,6 +477,10 @@ export function inspectIndianCitationFormat(input: string): CitationInspectionRe
     };
   }
 
+  return unrecognizedCitation(rawInput);
+}
+
+function unrecognizedCitation(rawInput: string): CitationInspectionResult {
   return {
     rawInput,
     detectedFormat: 'UNRECOGNIZED',

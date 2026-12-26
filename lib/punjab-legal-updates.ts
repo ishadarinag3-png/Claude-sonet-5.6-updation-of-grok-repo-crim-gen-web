@@ -1,5 +1,6 @@
 import {
   EDITORIAL_STAGES,
+  PRECEDENT_TREATMENT_STATUSES,
   canPersistToUnencryptedLocalStorage,
   canTransitionEditorialStage,
   validateFourPartVerification,
@@ -10,20 +11,54 @@ import {
 } from '@/lib/legal-verification';
 import type { LanguageMode } from '@/lib/legal-data';
 
-export const LEGAL_UPDATE_COURTS = [
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Read each named field exactly once; null on malformed input or a throwing getter. */
+function snapshotFields(
+  value: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const field of fields) out[field] = value[field];
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+function localizedSnapshot(text: unknown): { en: string; pa: string; hi: string } {
+  const snap = snapshotFields(text, ['en', 'pa', 'hi']);
+  const pick = (v: unknown) => (typeof v === 'string' ? v : '');
+  return { en: pick(snap?.en), pa: pick(snap?.pa), hi: pick(snap?.hi) };
+}
+
+export const LEGAL_UPDATE_COURTS = deepFreeze([
   'phhc',
   'supreme-court',
   'sangrur-sunam-district',
-] as const;
+] as const);
 export type LegalUpdateCourt = (typeof LEGAL_UPDATE_COURTS)[number];
 
-export const LEGAL_UPDATE_TOPICS = [
+export const LEGAL_UPDATE_TOPICS = deepFreeze([
   'bail',
   'quashing',
   'ndps',
   'electronic-evidence',
   'bns-bnss-bsa-transition',
-] as const;
+] as const);
 export type LegalUpdateTopic = (typeof LEGAL_UPDATE_TOPICS)[number];
 
 export interface LocalizedText {
@@ -91,7 +126,7 @@ const SYNTHETIC_BANNER: LocalizedText = {
   hi: 'कृत्रिम संपादकीय डेमो — प्रकाशित न्यायालय आदेश नहीं',
 };
 
-export const COURT_LABELS: Record<LegalUpdateCourt, LocalizedText> = {
+export const COURT_LABELS: Record<LegalUpdateCourt, LocalizedText> = deepFreeze({
   phhc: {
     en: 'Punjab & Haryana High Court',
     pa: 'ਪੰਜਾਬ ਅਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ',
@@ -107,9 +142,9 @@ export const COURT_LABELS: Record<LegalUpdateCourt, LocalizedText> = {
     pa: 'ਸੰਗਰੂਰ ਅਤੇ ਸੁਨਾਮ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ',
     hi: 'संगरूर एवं सुनाम ज़िला न्यायालय',
   },
-};
+});
 
-export const TOPIC_LABELS: Record<LegalUpdateTopic, LocalizedText> = {
+export const TOPIC_LABELS: Record<LegalUpdateTopic, LocalizedText> = deepFreeze({
   bail: {
     en: 'Bail & Anticipatory Bail',
     pa: 'ਜ਼ਮਾਨਤ ਅਤੇ ਅਗਾਊਂ ਜ਼ਮਾਨਤ',
@@ -135,9 +170,9 @@ export const TOPIC_LABELS: Record<LegalUpdateTopic, LocalizedText> = {
     pa: 'BNS / BNSS / BSA ਤਬਦੀਲੀ',
     hi: 'BNS / BNSS / BSA संक्रमण',
   },
-};
+});
 
-export const STAGE_LABELS: Record<EditorialStage, LocalizedText> = {
+export const STAGE_LABELS: Record<EditorialStage, LocalizedText> = deepFreeze({
   draft: {
     en: 'Draft (Unverified)',
     pa: 'ਡਰਾਫਟ (ਅਣ-ਪ੍ਰਮਾਣਿਤ)',
@@ -153,15 +188,15 @@ export const STAGE_LABELS: Record<EditorialStage, LocalizedText> = {
     pa: 'ਪ੍ਰਮਾਣਿਤ (ਮਾਲਕ 4-ਭਾਗ)',
     hi: 'सत्यापित (स्वामी 4-भाग)',
   },
-};
+});
 
-export const LEGAL_UPDATES_DISCLAIMER: LocalizedText = {
+export const LEGAL_UPDATES_DISCLAIMER: LocalizedText = deepFreeze({
   en: 'Clean-Room Editorial Desk: All items below are synthetic editorial demo templates awaiting Sole-Owner 4-part verification from official court portals (sci.gov.in, highcourtchd.gov.in, ecourts.gov.in). They are NOT published court orders and must never be cited in court.',
   pa: 'ਕਲੀਨ-ਰੂਮ ਸੰਪਾਦਕੀ ਡੈਸਕ: ਹੇਠਾਂ ਦਿੱਤੀਆਂ ਸਾਰੀਆਂ ਐਂਟਰੀਆਂ ਨਕਲੀ ਸੰਪਾਦਕੀ ਡੈਮੋ ਹਨ ਜੋ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲਾਂ ਤੋਂ 4-ਭਾਗ ਮਾਲਕ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਉਡੀਕ ਕਰ ਰਹੀਆਂ ਹਨ। ਇਹ ਪ੍ਰਕਾਸ਼ਿਤ ਅਦਾਲਤੀ ਹੁਕਮ ਨਹੀਂ ਹਨ।',
   hi: 'क्लीन-रूम संपादकीय डेस्क: नीचे दी गई सभी प्रविष्टियाँ कृत्रिम संपादकीय डेमो हैं जो आधिकारिक न्यायालय पोर्टलों से 4-भाग स्वामी सत्यापन की प्रतीक्षा कर रही हैं। ये प्रकाशित न्यायालय आदेश नहीं हैं।',
-};
+});
 
-export const LEGAL_UPDATES_UI_COPY = {
+export const LEGAL_UPDATES_UI_COPY = deepFreeze({
   title: {
     en: 'Punjab Legal News & Judgment Intelligence Centre',
     pa: 'ਪੰਜਾਬ ਕਾਨੂੰਨੀ ਖ਼ਬਰਾਂ ਅਤੇ ਫ਼ੈਸਲਾ ਸੂਝ ਕੇਂਦਰ',
@@ -207,16 +242,17 @@ export const LEGAL_UPDATES_UI_COPY = {
     pa: 'ਗੋਪਨੀਯਤਾ ਸੁਰੱਖਿਆ ਸਰਗਰਮ: ਗੁਪਤ ਕਲਾਇੰਟ ਨੋਟਸ localStorage ਵਿੱਚ ਬੰਦ ਹਨ; ਸਿਰਫ਼ ਗੈਰ-ਸੰਵੇਦਨਸ਼ੀਲ ਪਸੰਦਾਂ ਦੀ ਇਜਾਜ਼ਤ ਹੈ।',
     hi: 'गोपनीयता सुरक्षा सक्रिय: गोपनीय क्लाइंट नोट्स अनएन्क्रिप्टेड localStorage में अवरुद्ध हैं; केवल गैर-संवेदनशील प्राथमिकताएँ अनुमत हैं।',
   },
-} as const;
+} as const);
 
 export function formatLegalUpdateText(
   text: LocalizedText,
   lang: LanguageMode | 'en-pa'
 ): string {
-  if (lang === 'pa') return text.pa;
-  if (lang === 'hi') return text.hi;
-  if (lang === 'bilingual' || lang === 'en-pa') return `${text.en} · ${text.pa}`;
-  return text.en;
+  const snap = localizedSnapshot(text);
+  if (lang === 'pa') return snap.pa;
+  if (lang === 'hi') return snap.hi;
+  if (lang === 'bilingual' || lang === 'en-pa') return snap.en || snap.pa ? `${snap.en} · ${snap.pa}` : '';
+  return snap.en;
 }
 
 export function getLegalUpdatesStoragePolicy(): LegalUpdatesStoragePolicy {
@@ -243,7 +279,7 @@ export function getLegalUpdatesStoragePolicy(): LegalUpdatesStoragePolicy {
  * Clean-room synthetic editorial demo feed — zero fabricated real court orders,
  * judge names, real case numbers, or scraped competitor text.
  */
-export const PUNJAB_LEGAL_UPDATES: readonly PunjabLegalUpdateItem[] = [
+export const PUNJAB_LEGAL_UPDATES: readonly PunjabLegalUpdateItem[] = deepFreeze([
   {
     id: 'update-demo-phhc-bail-01',
     syntheticDemoRecord: true,
@@ -472,7 +508,7 @@ export const PUNJAB_LEGAL_UPDATES: readonly PunjabLegalUpdateItem[] = [
       reviewedAt: '',
     },
   },
-];
+]);
 
 export function queryPunjabLegalUpdates(input: LegalUpdatesQueryInput = {}) {
   const storagePolicy = getLegalUpdatesStoragePolicy();
@@ -482,32 +518,64 @@ export function queryPunjabLegalUpdates(input: LegalUpdatesQueryInput = {}) {
     soleOwnerRequiredForVerification: true,
     stages: [...EDITORIAL_STAGES],
   };
+  const fail = (errors: string[]) => ({
+    ok: false as const,
+    errors,
+    items: [] as PunjabLegalUpdateItem[],
+    totalCount: 0,
+    facets: {
+      byCourt: {} as Record<string, number>,
+      byTopic: {} as Record<string, number>,
+      byStage: {} as Record<string, number>,
+    },
+    storagePolicy,
+    editorialPolicy,
+  });
 
-  if (input.treatment && input.treatment.trim().toLowerCase() === 'good_law') {
-    return {
-      ok: false as const,
-      errors: [
-        'Status "good_law" is forbidden; use "unverified", "no_negative_treatment_found", or "positively_verified_with_evidence".',
-      ],
-      items: [] as PunjabLegalUpdateItem[],
-      totalCount: 0,
-      facets: {
-        byCourt: {} as Record<string, number>,
-        byTopic: {} as Record<string, number>,
-        byStage: {} as Record<string, number>,
-      },
-      storagePolicy,
-      editorialPolicy,
-    };
+  const snap = snapshotFields(input, [
+    'q', 'court', 'topic', 'editorialStage', 'statutoryMappingId', 'caseId', 'treatment',
+  ]);
+  if (!snap) return fail(['Legal updates query must be an object.']);
+
+  const errors: string[] = [];
+  const field = (name: string, max: number): string => {
+    const value = snap[name];
+    if (value === undefined || value === null) return '';
+    if (typeof value !== 'string' || value.length > max) {
+      errors.push(`Query field "${name}" is malformed or too long.`);
+      return '';
+    }
+    return value.trim();
+  };
+  const normalizedQ = field('q', 200).toLowerCase();
+  const courtFilter = field('court', 64);
+  const topicFilter = field('topic', 64);
+  const stageFilter = field('editorialStage', 64);
+  const mappingFilter = field('statutoryMappingId', 128);
+  const caseFilter = field('caseId', 128);
+  const treatmentFilter = field('treatment', 64);
+
+  if (treatmentFilter.toLowerCase().replace(/[-\s]/g, '_') === 'good_law') {
+    errors.push(
+      'Status "good_law" is forbidden; use "unverified", "no_negative_treatment_found", or "positively_verified_with_evidence".'
+    );
+  } else if (
+    treatmentFilter &&
+    treatmentFilter !== 'all' &&
+    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(treatmentFilter)
+  ) {
+    errors.push('Unsupported precedent treatment filter.');
   }
-
-  const normalizedQ = input.q?.trim().toLowerCase() ?? '';
-  const courtFilter = input.court?.trim() || '';
-  const topicFilter = input.topic?.trim() || '';
-  const stageFilter = input.editorialStage?.trim() || '';
-  const mappingFilter = input.statutoryMappingId?.trim() || '';
-  const caseFilter = input.caseId?.trim() || '';
-  const treatmentFilter = input.treatment?.trim() || '';
+  if (courtFilter && courtFilter !== 'all' && !(LEGAL_UPDATE_COURTS as readonly string[]).includes(courtFilter)) {
+    errors.push('Unsupported court filter.');
+  }
+  if (topicFilter && topicFilter !== 'all' && !(LEGAL_UPDATE_TOPICS as readonly string[]).includes(topicFilter)) {
+    errors.push('Unsupported topic filter.');
+  }
+  if (stageFilter && stageFilter !== 'all' && !(EDITORIAL_STAGES as readonly string[]).includes(stageFilter)) {
+    errors.push('Unsupported editorial stage filter.');
+  }
+  if (errors.length > 0) return fail(errors);
 
   const filtered = PUNJAB_LEGAL_UPDATES.filter((item) => {
     if (courtFilter && courtFilter !== 'all' && item.court !== courtFilter) return false;
@@ -581,7 +649,11 @@ export function evaluateLegalUpdatePublication(
   const errors: string[] = [];
   const storagePolicy = getLegalUpdatesStoragePolicy();
 
-  if (!payload || typeof payload !== 'object') {
+  const snap = snapshotFields(payload, [
+    'updateId', 'fromStage', 'toStage', 'actorIsSoleOwner', 'precedentTreatment',
+    'evidenceCount', 'verification', 'clientNoteForLocalStorage',
+  ]);
+  if (!snap) {
     return {
       ok: false,
       errors: ['Missing legal update publication payload.'],
@@ -590,11 +662,14 @@ export function evaluateLegalUpdatePublication(
     };
   }
 
-  if (typeof payload.updateId !== 'string' || !payload.updateId.trim()) {
+  const updateId = snap.updateId;
+  if (typeof updateId !== 'string' || !updateId.trim() || updateId.length > 128) {
     errors.push('updateId is required.');
+  } else if (!PUNJAB_LEGAL_UPDATES.some((item) => item.id === updateId)) {
+    errors.push('Unknown legal update id.');
   }
 
-  if (payload.clientNoteForLocalStorage) {
+  if (snap.clientNoteForLocalStorage !== undefined && snap.clientNoteForLocalStorage !== false) {
     const storageCheck = canPersistToUnencryptedLocalStorage({
       recordType: 'client_note',
       containsConfidentialClientData: true,
@@ -606,26 +681,28 @@ export function evaluateLegalUpdatePublication(
   }
 
   const treatmentCheck = validatePrecedentTreatment({
-    status: payload.precedentTreatment,
-    evidenceCount: payload.evidenceCount ?? 0,
-    verification: payload.verification as FourPartVerificationRecord | undefined,
+    status: snap.precedentTreatment as string,
+    evidenceCount: (snap.evidenceCount ?? 0) as number,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!treatmentCheck.ok) {
     errors.push(...treatmentCheck.errors);
   }
 
   const transitionCheck = canTransitionEditorialStage({
-    from: payload.fromStage,
-    to: payload.toStage,
-    actorIsSoleOwner: Boolean(payload.actorIsSoleOwner),
-    verification: payload.verification as FourPartVerificationRecord | undefined,
+    from: snap.fromStage as EditorialStage,
+    to: snap.toStage as EditorialStage,
+    actorIsSoleOwner: snap.actorIsSoleOwner === true,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!transitionCheck.allowed) {
     errors.push(...transitionCheck.reasons);
   }
 
-  if (payload.toStage === 'verified') {
-    const fourPart = validateFourPartVerification(payload.verification);
+  if (snap.toStage === 'verified') {
+    const fourPart = validateFourPartVerification(
+      snap.verification as Partial<FourPartVerificationRecord> | undefined
+    );
     if (!fourPart.ok) {
       for (const err of fourPart.errors) {
         if (!errors.includes(err)) errors.push(err);
@@ -633,10 +710,15 @@ export function evaluateLegalUpdatePublication(
     }
   }
 
+  const safeStage = (value: unknown): EditorialStage =>
+    (EDITORIAL_STAGES as readonly string[]).includes(value as string)
+      ? (value as EditorialStage)
+      : 'draft';
+
   return {
     ok: errors.length === 0,
     errors,
-    resultingStage: errors.length === 0 ? payload.toStage : payload.fromStage,
+    resultingStage: errors.length === 0 ? safeStage(snap.toStage) : safeStage(snap.fromStage),
     storagePolicy,
   };
 }

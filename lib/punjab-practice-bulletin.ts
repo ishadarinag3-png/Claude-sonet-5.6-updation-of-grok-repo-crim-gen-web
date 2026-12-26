@@ -1,5 +1,6 @@
 import {
   EDITORIAL_STAGES,
+  PRECEDENT_TREATMENT_STATUSES,
   canPersistToUnencryptedLocalStorage,
   canTransitionEditorialStage,
   evaluateBriefExportReadiness,
@@ -15,12 +16,48 @@ import {
 import type { LanguageMode } from '@/lib/legal-data';
 import type { LocalizedText } from '@/lib/punjab-legal-updates';
 
-export const BULLETIN_JURISDICTIONS = [
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function snapshotFields(
+  value: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const field of fields) out[field] = value[field];
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+function localizedSnapshot(text: unknown): { en: string; pa: string; hi: string } {
+  const snap = snapshotFields(text, ['en', 'pa', 'hi']);
+  const pick = (v: unknown) => (typeof v === 'string' ? v : '');
+  return { en: pick(snap?.en), pa: pick(snap?.pa), hi: pick(snap?.hi) };
+}
+
+const boundedEcho = (value: unknown): string =>
+  typeof value === 'string' ? value.slice(0, 200) : '';
+
+export const BULLETIN_JURISDICTIONS = deepFreeze([
   'sangrur-sunam-district',
   'phhc',
   'supreme-court',
   'punjab-all',
-] as const;
+] as const);
 
 export type BulletinJurisdiction = (typeof BULLETIN_JURISDICTIONS)[number];
 
@@ -55,7 +92,7 @@ export interface PunjabPracticeBulletinIssue {
   entries: PracticeBulletinEntry[];
 }
 
-export const BULLETIN_JURISDICTION_LABELS: Record<BulletinJurisdiction, LocalizedText> = {
+export const BULLETIN_JURISDICTION_LABELS: Record<BulletinJurisdiction, LocalizedText> = deepFreeze({
   'sangrur-sunam-district': {
     en: 'Sangrur & Sunam District Courts',
     pa: 'ਸੰਗਰੂਰ ਅਤੇ ਸੁਨਾਮ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ',
@@ -76,9 +113,9 @@ export const BULLETIN_JURISDICTION_LABELS: Record<BulletinJurisdiction, Localize
     pa: 'ਸਮੂਹ ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤਾਂ',
     hi: 'समस्त पंजाब आपराधिक न्यायालय',
   },
-};
+});
 
-export const CORRESPONDENCE_BADGE_LABELS: Record<StatutoryCorrespondenceCategory, LocalizedText> = {
+export const CORRESPONDENCE_BADGE_LABELS: Record<StatutoryCorrespondenceCategory, LocalizedText> = deepFreeze({
   equivalent: {
     en: 'Equivalent Provision',
     pa: 'ਸਮਾਨ ਧਾਰਾ',
@@ -99,9 +136,9 @@ export const CORRESPONDENCE_BADGE_LABELS: Record<StatutoryCorrespondenceCategory
     pa: 'ਰੱਦ ਕੀਤੀ ਧਾਰਾ',
     hi: 'निरस्त प्रावधान',
   },
-};
+});
 
-export const PUNJAB_PRACTICE_BULLETINS: readonly PunjabPracticeBulletinIssue[] = [
+export const PUNJAB_PRACTICE_BULLETINS: readonly PunjabPracticeBulletinIssue[] = deepFreeze([
   {
     id: 'bulletin-sangrur-bnss-bail-01',
     issueNumber: 'PPB-DEMO-2026-01',
@@ -372,7 +409,7 @@ export const PUNJAB_PRACTICE_BULLETINS: readonly PunjabPracticeBulletinIssue[] =
       },
     ],
   },
-];
+]);
 
 export interface PracticeBulletinStoragePolicy {
   clientNoteLocalStorageAllowed: false;
@@ -411,10 +448,11 @@ export function getPracticeBulletinStoragePolicy(): PracticeBulletinStoragePolic
 }
 
 export function formatBulletinText(text: LocalizedText, language: LanguageMode): string {
-  if (language === 'pa') return text.pa;
-  if (language === 'hi') return text.hi;
-  if (language === 'bilingual') return `${text.en} · ${text.pa}`;
-  return text.en;
+  const snap = localizedSnapshot(text);
+  if (language === 'pa') return snap.pa;
+  if (language === 'hi') return snap.hi;
+  if (language === 'bilingual') return snap.en || snap.pa ? `${snap.en} · ${snap.pa}` : '';
+  return snap.en;
 }
 
 export interface PracticeBulletinQuery {
@@ -451,48 +489,62 @@ export function queryPunjabPracticeBulletins(
     filingReadyAlwaysFalse: true as const,
     paidAiEnabled: false as const,
   };
+  const fail = (): PracticeBulletinQueryResult => ({
+    ok: false, items: [], totalCount: 0, errors, storagePolicy, editorialPolicy,
+  });
 
-  if (query.treatment === 'good_law') {
+  const snap = snapshotFields(query, ['jurisdiction', 'editorialStage', 'treatment', 'q']);
+  if (!snap) {
+    errors.push('Practice bulletin query must be an object.');
+    return fail();
+  }
+  const field = (name: string, max: number): string => {
+    const value = snap[name];
+    if (value === undefined || value === null) return '';
+    if (typeof value !== 'string' || value.length > max) {
+      errors.push(`Query field "${name}" is malformed or too long.`);
+      return '';
+    }
+    return value.trim();
+  };
+  const jurisdiction = field('jurisdiction', 64);
+  const editorialStage = field('editorialStage', 64);
+  const treatment = field('treatment', 64);
+  const normalizedQ = field('q', 200).toLowerCase();
+
+  if (treatment.toLowerCase().replace(/[-\s]/g, '_') === 'good_law') {
     errors.push('Treatment status "good_law" is strictly forbidden across Punjab Practice Bulletins.');
-  }
-
-  if (
-    query.jurisdiction &&
-    query.jurisdiction !== 'all' &&
-    !(BULLETIN_JURISDICTIONS as readonly string[]).includes(query.jurisdiction)
+  } else if (
+    treatment &&
+    treatment !== 'all' &&
+    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(treatment)
   ) {
-    errors.push(`Unsupported bulletin jurisdiction "${query.jurisdiction}".`);
+    errors.push('Unsupported precedent treatment filter.');
   }
-
   if (
-    query.editorialStage &&
-    query.editorialStage !== 'all' &&
-    !(EDITORIAL_STAGES as readonly string[]).includes(query.editorialStage)
+    jurisdiction &&
+    jurisdiction !== 'all' &&
+    !(BULLETIN_JURISDICTIONS as readonly string[]).includes(jurisdiction)
   ) {
-    errors.push(`Unsupported editorial stage "${query.editorialStage}".`);
+    errors.push('Unsupported bulletin jurisdiction.');
   }
-
-  if (errors.length > 0) {
-    return {
-      ok: false,
-      items: [],
-      totalCount: 0,
-      errors,
-      storagePolicy,
-      editorialPolicy,
-    };
+  if (
+    editorialStage &&
+    editorialStage !== 'all' &&
+    !(EDITORIAL_STAGES as readonly string[]).includes(editorialStage)
+  ) {
+    errors.push('Unsupported editorial stage.');
   }
-
-  const normalizedQ = (query.q ?? '').trim().toLowerCase();
+  if (errors.length > 0) return fail();
 
   const items = PUNJAB_PRACTICE_BULLETINS.filter((item) => {
-    if (query.jurisdiction && query.jurisdiction !== 'all' && item.jurisdiction !== query.jurisdiction) {
+    if (jurisdiction && jurisdiction !== 'all' && item.jurisdiction !== jurisdiction) {
       return false;
     }
-    if (query.editorialStage && query.editorialStage !== 'all' && item.editorialStage !== query.editorialStage) {
+    if (editorialStage && editorialStage !== 'all' && item.editorialStage !== editorialStage) {
       return false;
     }
-    if (query.treatment && query.treatment !== 'all' && item.precedentTreatment !== query.treatment) {
+    if (treatment && treatment !== 'all' && item.precedentTreatment !== treatment) {
       return false;
     }
     if (normalizedQ) {
@@ -556,24 +608,38 @@ export function evaluateBulletinStageTransition(
   input: BulletinStageTransitionInput
 ): BulletinStageTransitionResult {
   const storagePolicy = getPracticeBulletinStoragePolicy();
-  const bulletin = PUNJAB_PRACTICE_BULLETINS.find((b) => b.id === input.bulletinId);
+  const snap = snapshotFields(input, [
+    'bulletinId', 'targetStage', 'actorIsSoleOwner', 'precedentTreatment',
+    'evidenceCount', 'verification',
+  ]);
+  if (!snap) {
+    return {
+      ok: false, bulletinId: '', filingReady: false,
+      errors: ['Bulletin stage transition input must be an object.'], storagePolicy,
+    };
+  }
+  const bulletinId = typeof snap.bulletinId === 'string' ? snap.bulletinId : '';
+  const bulletin = bulletinId.length <= 128
+    ? PUNJAB_PRACTICE_BULLETINS.find((b) => b.id === bulletinId)
+    : undefined;
 
   if (!bulletin) {
     return {
       ok: false,
-      bulletinId: input.bulletinId,
+      bulletinId: boundedEcho(snap.bulletinId),
       filingReady: false,
-      errors: [`Unknown Punjab Practice Bulletin "${input.bulletinId}".`],
+      errors: ['Unknown Punjab Practice Bulletin.'],
       storagePolicy,
     };
   }
 
   const errors: string[] = [];
+  const targetStage = snap.targetStage as EditorialStage;
 
   const treatmentCheck = validatePrecedentTreatment({
-    status: input.precedentTreatment,
-    evidenceCount: input.evidenceCount,
-    verification: input.verification,
+    status: snap.precedentTreatment as string,
+    evidenceCount: snap.evidenceCount as number,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!treatmentCheck.ok) {
     errors.push(...treatmentCheck.errors);
@@ -581,16 +647,18 @@ export function evaluateBulletinStageTransition(
 
   const transitionCheck = canTransitionEditorialStage({
     from: bulletin.editorialStage,
-    to: input.targetStage,
-    actorIsSoleOwner: input.actorIsSoleOwner,
-    verification: input.verification,
+    to: targetStage,
+    actorIsSoleOwner: snap.actorIsSoleOwner === true,
+    verification: snap.verification as FourPartVerificationRecord | undefined,
   });
   if (!transitionCheck.allowed) {
     errors.push(...transitionCheck.reasons);
   }
 
-  if (input.targetStage === 'verified') {
-    const fourPart = validateFourPartVerification(input.verification);
+  if (targetStage === 'verified') {
+    const fourPart = validateFourPartVerification(
+      snap.verification as Partial<FourPartVerificationRecord> | undefined
+    );
     if (!fourPart.ok) {
       for (const err of fourPart.errors) {
         if (!errors.includes(err)) errors.push(err);
@@ -602,7 +670,7 @@ export function evaluateBulletinStageTransition(
     ok: errors.length === 0,
     bulletinId: bulletin.id,
     fromStage: bulletin.editorialStage,
-    resultingStage: errors.length === 0 ? input.targetStage : bulletin.editorialStage,
+    resultingStage: errors.length === 0 ? targetStage : bulletin.editorialStage,
     filingReady: false,
     errors,
     storagePolicy,
@@ -623,9 +691,14 @@ export function compilePracticeBulletinBrief(
   bulletinId: string,
   language: LanguageMode = 'en'
 ): { ok: boolean; brief?: CompiledPracticeBulletinBrief; errors: string[] } {
-  const bulletin = PUNJAB_PRACTICE_BULLETINS.find((b) => b.id === bulletinId);
+  const safeLanguage: LanguageMode =
+    language === 'pa' || language === 'hi' || language === 'bilingual' ? language : 'en';
+  const bulletin =
+    typeof bulletinId === 'string' && bulletinId.length <= 128
+      ? PUNJAB_PRACTICE_BULLETINS.find((b) => b.id === bulletinId)
+      : undefined;
   if (!bulletin) {
-    return { ok: false, errors: [`Unknown Punjab Practice Bulletin "${bulletinId}".`] };
+    return { ok: false, errors: ['Unknown Punjab Practice Bulletin.'] };
   }
 
   const readiness = evaluateBriefExportReadiness(
@@ -638,18 +711,18 @@ export function compilePracticeBulletinBrief(
   );
 
   const lines: string[] = [
-    `# ${formatBulletinText(bulletin.title, language)}`,
+    `# ${formatBulletinText(bulletin.title, safeLanguage)}`,
     `**Issue:** ${bulletin.issueNumber} | **Stage:** ${bulletin.editorialStage} | **Filing Ready:** false`,
     `> ${readiness.disclaimer}`,
     '',
-    formatBulletinText(bulletin.editorialOverview, language),
+    formatBulletinText(bulletin.editorialOverview, safeLanguage),
     '',
     '## Bulletin Practice Entries',
     ...bulletin.entries.flatMap((entry, idx) => [
-      `### ${idx + 1}. ${formatBulletinText(entry.heading, language)}`,
+      `### ${idx + 1}. ${formatBulletinText(entry.heading, safeLanguage)}`,
       `- **Statutory Reference:** ${entry.statutoryRef} (${entry.statutoryCorrespondence})`,
-      `- **Summary:** ${formatBulletinText(entry.summary, language)}`,
-      `- **Punjab Court Practice Note:** ${formatBulletinText(entry.punjabCourtNote, language)}`,
+      `- **Summary:** ${formatBulletinText(entry.summary, safeLanguage)}`,
+      `- **Punjab Court Practice Note:** ${formatBulletinText(entry.punjabCourtNote, safeLanguage)}`,
       `- **Official Portal:** ${entry.officialSourceUrl}`,
       '',
     ]),
@@ -662,7 +735,7 @@ export function compilePracticeBulletinBrief(
     brief: {
       bulletinId: bulletin.id,
       issueNumber: bulletin.issueNumber,
-      language,
+      language: safeLanguage,
       filingReady: false,
       paidAiEnabled: false,
       readiness,

@@ -24,6 +24,36 @@ import { PUNJAB_PRACTICE_BULLETINS } from '@/lib/punjab-practice-bulletin';
  * local browser speechSynthesis narration scripts. Zero external TTS / paid AI / payments.
  */
 
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function snapshotFields(
+  value: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const field of fields) out[field] = value[field];
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+const boundedEcho = (value: unknown): string =>
+  typeof value === 'string' ? value.slice(0, 200) : '';
+
 export const BILINGUAL_AUDIO_PARITY_POLICY = Object.freeze({
   externalTtsEnabled: false as const,
   paidAiEnabled: false as const,
@@ -34,7 +64,7 @@ export const BILINGUAL_AUDIO_PARITY_POLICY = Object.freeze({
   localBrowserSpeechSynthesisOnly: true as const,
 });
 
-export const SUPPORTED_NARRATION_LOCALES = ['en-IN', 'pa-IN', 'hi-IN', 'en-pa'] as const;
+export const SUPPORTED_NARRATION_LOCALES = deepFreeze(['en-IN', 'pa-IN', 'hi-IN', 'en-pa'] as const);
 export type NarrationLocale = (typeof SUPPORTED_NARRATION_LOCALES)[number];
 export type SpeechLang = 'en-IN' | 'pa-IN' | 'hi-IN';
 
@@ -260,7 +290,7 @@ export function evaluateBilingualParityReport(): BilingualParityReport {
     totalFields,
     overallGurmukhiParityPercent: pct(gurmukhiFields, totalFields),
     overallDevanagariParityPercent: pct(devanagariFields, totalFields),
-    correspondenceBadges: CORRESPONDENCE_BADGE_LABELS,
+    correspondenceBadges: deepFreeze(structuredClone(CORRESPONDENCE_BADGE_LABELS)),
     correspondenceCounts,
     policy: BILINGUAL_AUDIO_PARITY_POLICY,
   };
@@ -299,9 +329,9 @@ export function listNarrationItems(): NarrationItem[] {
       pa: mappingLabel(mapping.id) + ' — ' + mapping.title.pa,
       hi: mappingLabel(mapping.id) + ' — ' + mapping.title.hi,
     },
-    body: mapping.substantiveChange,
+    body: { ...mapping.substantiveChange },
     correspondence: [mapping.correspondence],
-    correspondenceBadge: CORRESPONDENCE_BADGE_LABELS[mapping.correspondence],
+    correspondenceBadge: { ...CORRESPONDENCE_BADGE_LABELS[mapping.correspondence] },
     editorialStage: mapping.editorialStage,
   }));
 
@@ -324,7 +354,7 @@ export function listNarrationItems(): NarrationItem[] {
         hi: entry.meaning.hi + ' ' + entry.courtroomUsageNote.hi,
       },
       correspondence,
-      correspondenceBadge: correspondence.length > 0 ? CORRESPONDENCE_BADGE_LABELS[correspondence[0]] : null,
+      correspondenceBadge: correspondence.length > 0 ? { ...CORRESPONDENCE_BADGE_LABELS[correspondence[0]] } : null,
       editorialStage: entry.editorialStage,
     };
   });
@@ -380,11 +410,16 @@ export function buildAccessibleNarrationPayload(input: {
   locale?: unknown;
   rate?: unknown;
 }): AccessibleNarrationPayload {
-  const locale = normalizeLocale(input.locale);
-  const speechRate = clampSpeechRate(input.rate);
-  const item = listNarrationItems().find((i) => i.id === input.itemId);
+  const snap = snapshotFields(input, ['itemId', 'locale', 'rate']);
+  const rawItemId = snap?.itemId;
+  const locale = normalizeLocale(snap?.locale);
+  const speechRate = clampSpeechRate(snap?.rate);
+  const item =
+    typeof rawItemId === 'string' && rawItemId.length <= 128
+      ? listNarrationItems().find((i) => i.id === rawItemId)
+      : undefined;
   const base = {
-    itemId: String(input.itemId ?? ''),
+    itemId: boundedEcho(rawItemId),
     locale,
     speechRate,
     engine: 'browser-speechSynthesis' as const,
@@ -400,7 +435,7 @@ export function buildAccessibleNarrationPayload(input: {
     return {
       ...base,
       ok: false,
-      errors: ['Unknown narration item "' + String(input.itemId ?? '') + '".'],
+      errors: ['Unknown narration item.'],
       itemKind: null,
       title: '',
       script: '',
@@ -444,8 +479,8 @@ export function buildAccessibleNarrationPayload(input: {
     title,
     script: segments.map((s) => s.text).join(' '),
     segments,
-    correspondence: item.correspondence,
-    correspondenceBadge: item.correspondenceBadge,
+    correspondence: [...item.correspondence],
+    correspondenceBadge: item.correspondenceBadge ? { ...item.correspondenceBadge } : null,
   };
 }
 
@@ -467,14 +502,26 @@ const STORAGE_KINDS: readonly ClientStorageDataKind[] = [
   'case_file_note',
 ];
 
-function findGoodLaw(value: unknown, depth = 0): boolean {
+function findGoodLaw(value: unknown, depth = 0, budget = { nodes: 500 }): boolean {
   if (depth > 4 || value === null || value === undefined) return false;
-  if (typeof value === 'string') return value.trim().toLowerCase() === 'good_law';
-  if (Array.isArray(value)) return value.some((v) => findGoodLaw(v, depth + 1));
-  if (typeof value === 'object') {
-    return Object.entries(value as Record<string, unknown>).some(
-      ([k, v]) => k === 'good_law' || k === 'goodLaw' ? v !== false : findGoodLaw(v, depth + 1)
-    );
+  if (--budget.nodes < 0) return true;
+  try {
+    if (typeof value === 'string') {
+      return value.trim().toLowerCase().replace(/[-\s]/g, '_') === 'good_law';
+    }
+    if (Array.isArray(value)) return value.slice(0, 100).some((v) => findGoodLaw(v, depth + 1, budget));
+    if (typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      if (('good_law' in record && record.good_law !== false) ||
+          ('goodLaw' in record && record.goodLaw !== false)) return true;
+      return Object.entries(record)
+        .slice(0, 100)
+        .some(([k, v]) =>
+          k === 'good_law' || k === 'goodLaw' ? v !== false : findGoodLaw(v, depth + 1, budget)
+        );
+    }
+  } catch {
+    return true;
   }
   return false;
 }
@@ -482,16 +529,23 @@ function findGoodLaw(value: unknown, depth = 0): boolean {
 export function validateBilingualAudioRequest(raw: unknown): BilingualAudioValidationResult {
   const errors: string[] = [];
   let storageDecision: { allowed: boolean; reason: string } | null = null;
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+  const body = snapshotFields(raw, [
+    'externalTtsEnabled', 'paidAiEnabled', 'paymentProcessingEnabled', 'filingReady',
+    'action', 'dataKind', 'recordType', 'key', 'value', 'isEncrypted',
+    'containsConfidentialClientData',
+  ]);
+  if (!body) {
     return { ok: false, errors: ['Request body must be a JSON object.'], storageDecision, filingReady: false };
   }
-  const body = raw as Record<string, unknown>;
 
-  if (body.externalTtsEnabled === true) errors.push('externalTtsEnabled: true is forbidden. Narration is local browser speechSynthesis only.');
-  if (body.paidAiEnabled === true) errors.push('paidAiEnabled: true is forbidden. Paid AI providers are hard-disabled.');
-  if (body.paymentProcessingEnabled === true) errors.push('paymentProcessingEnabled: true is forbidden. Live payments are disabled.');
-  if (body.filingReady === true) errors.push('filingReady: true is forbidden. Generated study material requires independent advocate verification.');
-  if (findGoodLaw(body)) errors.push('good_law classification is forbidden; absent negative treatment never establishes good law.');
+  const forbidden = (name: string, message: string) => {
+    if (body[name] !== undefined && body[name] !== false) errors.push(message);
+  };
+  forbidden('externalTtsEnabled', 'externalTtsEnabled is forbidden. Narration is local browser speechSynthesis only.');
+  forbidden('paidAiEnabled', 'paidAiEnabled is forbidden. Paid AI providers are hard-disabled.');
+  forbidden('paymentProcessingEnabled', 'paymentProcessingEnabled is forbidden. Live payments are disabled.');
+  forbidden('filingReady', 'filingReady is forbidden. Generated study material requires independent advocate verification.');
+  if (findGoodLaw(raw)) errors.push('good_law classification is forbidden; absent negative treatment never establishes good law.');
 
   if (body.action === 'validate_storage') {
     const rawKind = typeof body.dataKind === 'string' ? body.dataKind : typeof body.recordType === 'string' ? body.recordType : 'ui_preference';
@@ -502,16 +556,22 @@ export function validateBilingualAudioRequest(raw: unknown): BilingualAudioValid
       dataKind = 'bookmark_metadata';
     } else {
       dataKind = 'client_note';
-      errors.push('Unknown storage record type "' + rawKind + '" is treated as sensitive and blocked.');
+      errors.push('Unknown storage record type is treated as sensitive and blocked.');
     }
+    const key = typeof body.key === 'string' && body.key.length <= 128 ? body.key : 'clpa-bilingual-audio-pref';
+    const value = typeof body.value === 'string' ? body.value.slice(0, 10000) : '';
     storageDecision = evaluateClientStorageWrite({
-      key: typeof body.key === 'string' ? body.key : 'clpa-bilingual-audio-pref',
-      value: typeof body.value === 'string' ? body.value : '',
+      key,
+      value,
       dataKind,
       isEncrypted: body.isEncrypted === true,
     });
     if (!storageDecision.allowed) errors.push(storageDecision.reason);
-    if (body.containsConfidentialClientData === true && body.isEncrypted !== true) {
+    if (
+      body.containsConfidentialClientData !== undefined &&
+      body.containsConfidentialClientData !== false &&
+      body.isEncrypted !== true
+    ) {
       errors.push('Confidential client data must never be persisted to unencrypted localStorage.');
     }
   }
@@ -539,14 +599,19 @@ export function compileBilingualAudioStudySheet(input: {
   itemId: string;
   locale?: unknown;
 }): BilingualAudioStudySheet {
-  const locale = normalizeLocale(input.locale);
-  const item = listNarrationItems().find((i) => i.id === input.itemId);
+  const snap = snapshotFields(input, ['itemId', 'locale']);
+  const rawItemId = snap?.itemId;
+  const locale = normalizeLocale(snap?.locale);
+  const item =
+    typeof rawItemId === 'string' && rawItemId.length <= 128
+      ? listNarrationItems().find((i) => i.id === rawItemId)
+      : undefined;
   const emptyReadiness = buildNonFilingReadyExportText({ itemId: 'none', title: 'none', body: '' }).readiness;
   if (!item) {
     return {
       ok: false,
-      errors: ['Unknown narration item "' + String(input.itemId ?? '') + '".'],
-      itemId: String(input.itemId ?? ''),
+      errors: ['Unknown narration item.'],
+      itemId: boundedEcho(rawItemId),
       locale,
       text: '',
       filingReady: false,
