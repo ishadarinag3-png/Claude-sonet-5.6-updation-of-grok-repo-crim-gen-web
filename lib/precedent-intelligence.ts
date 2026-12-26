@@ -7,6 +7,8 @@ import type { LanguageMode } from '@/lib/legal-data';
 import {
   PRECEDENT_TREATMENT_STATUSES,
   canPersistToUnencryptedLocalStorage,
+  hasBogusVerificationClaim,
+  snapshotFields,
   validateFourPartVerification,
   validatePrecedentRelationship,
   validatePrecedentTreatment,
@@ -15,6 +17,18 @@ import {
   type PrecedentRelationshipInput,
   type PrecedentTreatmentStatus,
 } from '@/lib/legal-verification';
+
+/** Freeze shared constants (and nested own objects) so no caller can
+ * inject a fake verified link or rewrite the disclaimer at runtime. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
 
 export type PrecedentLanguage = LanguageMode | 'en-pa';
 
@@ -29,13 +43,13 @@ export type PrecedentRelationshipType = Exclude<
   'unverified' | 'no_negative_treatment_found'
 >;
 
-export const PRECEDENT_RELATIONSHIP_TYPES: readonly PrecedentRelationshipType[] = [
+export const PRECEDENT_RELATIONSHIP_TYPES: readonly PrecedentRelationshipType[] = Object.freeze([
   'positively_verified_with_evidence',
   'distinguished',
   'doubted',
   'overruled_in_part',
   'overruled',
-] as const;
+] as const);
 
 export interface EvidenceBackedPrecedentLink extends PrecedentRelationshipInput {
   id: string;
@@ -125,19 +139,19 @@ export interface PrecedentSubmissionValidationResult {
   storagePolicy: PrecedentStoragePolicy;
 }
 
-export const PRECEDENT_INTELLIGENCE_DISCLAIMER: LocalizedPrecedentText = {
+export const PRECEDENT_INTELLIGENCE_DISCLAIMER: LocalizedPrecedentText = Object.freeze({
   en: 'Evidence-Gated Precedent Intelligence: Absence of negative treatment NEVER implies "good_law". Every precedent link requires complete source, paragraph/excerpt, verification record ID, reviewer, timestamp, and 4-part Sole-Owner verification. All current relationships are explicitly labeled synthetic structural demos — never cite in court.',
   pa: 'ਸਬੂਤ-ਅਧਾਰਤ ਪੂਰਵ-ਨਿਰਣਾ ਸੂਝ: ਨਕਾਰਾਤਮਕ ਟਿੱਪਣੀ ਨਾ ਮਿਲਣ ਦਾ ਅਰਥ ਕਦੇ ਵੀ "good_law" ਨਹੀਂ ਹੁੰਦਾ। ਹਰ ਸਬੰਧ ਲਈ ਪੂਰਾ ਸਰੋਤ, ਪੈਰਾ ਹਵਾਲਾ, ਤਸਦੀਕ ਰਿਕਾਰਡ ID, ਸਮੀਖਿਅਕ, ਸਮਾਂ ਅਤੇ 4-ਭਾਗੀ ਮਾਲਕ-ਤਸਦੀਕ ਲਾਜ਼ਮੀ ਹੈ। ਮੌਜੂਦਾ ਸਬੰਧ ਸਿਰਫ਼ ਨਕਲੀ ਡੈਮੋ ਹਨ — ਅਦਾਲਤ ਵਿੱਚ ਹਵਾਲਾ ਨਾ ਦਿਓ।',
   hi: 'साक्ष्य-आधारित पूर्वनिर्णय बुद्धिमत्ता: नकारात्मक टिप्पणी न मिलने का अर्थ कभी भी "good_law" नहीं होता। प्रत्येक संबंध के लिए पूर्ण स्रोत, पैरा उद्धरण, सत्यापन रिकॉर्ड ID, समीक्षक, समय और 4-भाग स्वामी-सत्यापन अनिवार्य है। वर्तमान संबंध केवल सिंथेटिक डेमो हैं — न्यायालय में उद्धृत न करें।',
-};
+});
 
-export const RELATIONSHIP_TYPE_LABELS: Record<PrecedentRelationshipType, LocalizedPrecedentText> = {
+export const RELATIONSHIP_TYPE_LABELS: Record<PrecedentRelationshipType, LocalizedPrecedentText> = Object.freeze({
   positively_verified_with_evidence: TREATMENT_BADGE_LABELS.positively_verified_with_evidence,
   distinguished: TREATMENT_BADGE_LABELS.distinguished,
   doubted: TREATMENT_BADGE_LABELS.doubted,
   overruled_in_part: TREATMENT_BADGE_LABELS.overruled_in_part,
   overruled: TREATMENT_BADGE_LABELS.overruled,
-};
+});
 
 export const PRECEDENT_INTELLIGENCE_UI_COPY: Record<
   'en' | 'pa' | 'hi',
@@ -157,7 +171,7 @@ export const PRECEDENT_INTELLIGENCE_UI_COPY: Record<
     validatorSubtitle: string;
     backToSearch: string;
   }
-> = {
+> = deepFreeze({
   en: {
     eyebrow: 'Phase 43 · Evidence-Backed Precedent Intelligence',
     heading: 'Precedent Intelligence & How Later Courts Treated Cases',
@@ -212,16 +226,23 @@ export const PRECEDENT_INTELLIGENCE_UI_COPY: Record<
       'सर्वर-साइड प्रवर्तन जांचें: good_law, अधूरा साक्ष्य, और केवल-URL पेलोड HTTP 422 के साथ अस्वीकार किए जाते हैं।',
     backToSearch: 'निर्णय और उद्धरण खोज पर वापस जाएं',
   },
-};
+});
 
 export function formatPrecedentLocalizedText(
   text: LocalizedPrecedentText,
   language: PrecedentLanguage
 ): string {
+  const snapshot = snapshotFields(text, ['en', 'pa', 'hi']);
+  if (!snapshot) return '';
+  const en = typeof snapshot.en === 'string' ? snapshot.en : '';
+  const pa = typeof snapshot.pa === 'string' ? snapshot.pa : '';
+  const hi = typeof snapshot.hi === 'string' ? snapshot.hi : '';
   if (language === 'en-pa' || language === 'bilingual') {
-    return `${text.en} · ${text.pa}`;
+    return `${en} · ${pa}`;
   }
-  return text[language];
+  if (language === 'pa') return pa;
+  if (language === 'hi') return hi;
+  return en;
 }
 
 function makeDraftFourPart(officialSourceUrl: string): FourPartVerificationRecord {
@@ -241,7 +262,7 @@ function makeDraftFourPart(officialSourceUrl: string): FourPartVerificationRecor
  * Curated structural precedent relationships built strictly on existing INDEXED_JUDGMENT_RECORDS IDs.
  * Zero real Indian judgments, citations, bench names, or overruling histories are fabricated.
  */
-export const PRECEDENT_RELATIONSHIP_GRAPH: EvidenceBackedPrecedentLink[] = [
+export const PRECEDENT_RELATIONSHIP_GRAPH: EvidenceBackedPrecedentLink[] = deepFreeze([
   {
     id: 'rel-demo-01',
     citingCaseId: 'synth-demo-phhc-db-bsa-23',
@@ -352,7 +373,7 @@ export const PRECEDENT_RELATIONSHIP_GRAPH: EvidenceBackedPrecedentLink[] = [
       hi: 'डिवीजन बेंच डेमो को BNSS/CrPC संक्रमण नमूना रिकॉर्ड से जोड़ने वाला संरचनात्मक डेमो।',
     },
   },
-];
+]);
 
 export function assertPrecedentStorageSafety(): PrecedentStoragePolicy {
   const clientNoteCheck = canPersistToUnencryptedLocalStorage({
@@ -374,12 +395,12 @@ export function assertPrecedentStorageSafety(): PrecedentStoragePolicy {
   };
 }
 
-const NEGATIVE_SEVERITY_ORDER: readonly PrecedentRelationshipType[] = [
+const NEGATIVE_SEVERITY_ORDER: readonly PrecedentRelationshipType[] = Object.freeze([
   'overruled',
   'overruled_in_part',
   'doubted',
   'distinguished',
-] as const;
+] as const);
 
 /**
  * Deterministically derives honest precedent status strictly from evidence-backed links
@@ -391,21 +412,58 @@ export function derivePrecedentStatusFromEvidence(
   targetVerification?: FourPartVerificationRecord
 ): DerivedPrecedentStatusResult {
   const indexedTarget: IndexedJudgmentRecord | undefined = INDEXED_JUDGMENT_RECORDS.find(
-    (r) => r.id === targetCaseId
+    (r) => typeof targetCaseId === 'string' && r.id === targetCaseId
   );
   const effectiveTargetVerification = targetVerification ?? indexedTarget?.fourPartVerification;
   const targetFourPartCheck = validateFourPartVerification(effectiveTargetVerification);
 
-  const incoming = links.filter((l) => l.targetCaseId === targetCaseId);
-  const validLinks: EvidenceBackedPrecedentLink[] = [];
+  const safeTargetId = typeof targetCaseId === 'string' ? targetCaseId : '';
+  const validLinks: Array<{
+    id: string;
+    relationshipType: string;
+    paragraphOrExcerptRef: string;
+    fourPartVerification: unknown;
+  }> = [];
   let rejectedEvidenceFreeCount = 0;
 
-  for (const link of incoming) {
-    const check = validatePrecedentRelationship(link);
-    if (check.ok && link.citingCaseId !== link.targetCaseId) {
-      validLinks.push(link);
-    } else {
-      rejectedEvidenceFreeCount += 1;
+  if (Array.isArray(links)) {
+    for (const link of links) {
+      const snapshot = snapshotFields(link, [
+        'id',
+        'citingCaseId',
+        'targetCaseId',
+        'relationshipType',
+        'sourceReference',
+        'paragraphOrExcerptRef',
+        'verificationRecordId',
+        'reviewerId',
+        'reviewedAt',
+        'fourPartVerification',
+      ]);
+      if (!snapshot || snapshot.targetCaseId !== safeTargetId) {
+        if (snapshot && typeof snapshot.targetCaseId === 'string' && snapshot.targetCaseId !== safeTargetId) {
+          continue;
+        }
+        if (snapshot) rejectedEvidenceFreeCount += 1;
+        continue;
+      }
+      const check = validatePrecedentRelationship(
+        snapshot as unknown as PrecedentRelationshipInput
+      );
+      if (
+        check.ok &&
+        !hasBogusVerificationClaim(link) &&
+        snapshot.citingCaseId !== snapshot.targetCaseId
+      ) {
+        validLinks.push({
+          id: typeof snapshot.id === 'string' ? snapshot.id : '',
+          relationshipType: snapshot.relationshipType as string,
+          paragraphOrExcerptRef: snapshot.paragraphOrExcerptRef as string,
+          fourPartVerification: snapshot.fourPartVerification,
+        });
+      } else {
+        rejectedEvidenceFreeCount += 1;
+      }
     }
   }
 
@@ -413,9 +471,9 @@ export function derivePrecedentStatusFromEvidence(
     const match = validLinks.find((l) => l.relationshipType === negType);
     if (match) {
       return {
-        targetCaseId,
+        targetCaseId: safeTargetId,
         derivedStatus: negType,
-        fourPartVerified: targetFourPartCheck.ok && validateFourPartVerification(match.fourPartVerification).ok,
+        fourPartVerified: targetFourPartCheck.ok && validateFourPartVerification(match.fourPartVerification as FourPartVerificationRecord).ok,
         validEvidenceCount: validLinks.length,
         rejectedEvidenceFreeCount,
         rationale: `Derived "${negType}" from evidence-backed link ${match.id} (${match.paragraphOrExcerptRef}).`,
@@ -426,11 +484,11 @@ export function derivePrecedentStatusFromEvidence(
   const verifiedPositive = validLinks.find(
     (l) =>
       l.relationshipType === 'positively_verified_with_evidence' &&
-      validateFourPartVerification(l.fourPartVerification).ok
+      validateFourPartVerification(l.fourPartVerification as FourPartVerificationRecord).ok
   );
   if (verifiedPositive && targetFourPartCheck.ok) {
     return {
-      targetCaseId,
+      targetCaseId: safeTargetId,
       derivedStatus: 'positively_verified_with_evidence',
       fourPartVerified: true,
       validEvidenceCount: validLinks.length,
@@ -441,7 +499,7 @@ export function derivePrecedentStatusFromEvidence(
 
   if (targetFourPartCheck.ok) {
     return {
-      targetCaseId,
+      targetCaseId: safeTargetId,
       derivedStatus: 'no_negative_treatment_found',
       fourPartVerified: true,
       validEvidenceCount: validLinks.length,
@@ -452,7 +510,7 @@ export function derivePrecedentStatusFromEvidence(
   }
 
   return {
-    targetCaseId,
+    targetCaseId: safeTargetId,
     derivedStatus: 'unverified',
     fourPartVerified: false,
     validEvidenceCount: validLinks.length,
@@ -472,46 +530,68 @@ export function validatePrecedentRelationshipSubmission(
   payload: PrecedentSubmissionPayload
 ): PrecedentSubmissionValidationResult {
   const storagePolicy = assertPrecedentStorageSafety();
+  const snapshot = snapshotFields(payload, [
+    'citingCaseId',
+    'targetCaseId',
+    'relationshipType',
+    'sourceReference',
+    'paragraphOrExcerptRef',
+    'verificationRecordId',
+    'reviewerId',
+    'reviewedAt',
+    'fourPartVerification',
+  ]);
+  if (!snapshot) {
+    return { ok: false, errors: ['Invalid precedent submission payload.'], storagePolicy };
+  }
   const errors: string[] = [];
+  if (hasBogusVerificationClaim(payload)) {
+    errors.push('Declared verified/good-law/Level A claims are rejected.');
+  }
+  const relationshipType = snapshot.relationshipType;
+  const citingCaseId = snapshot.citingCaseId;
+  const targetCaseId = snapshot.targetCaseId;
 
-  if (payload.relationshipType === 'good_law') {
+  if (relationshipType === 'good_law') {
     errors.push(
       'Forbidden relationshipType "good_law": absence of negative treatment never establishes good law. Use an explicit evidence-backed treatment status.'
     );
   }
 
   if (
-    typeof payload.citingCaseId === 'string' &&
-    typeof payload.targetCaseId === 'string' &&
-    payload.citingCaseId.trim() === payload.targetCaseId.trim()
+    typeof citingCaseId === 'string' &&
+    typeof targetCaseId === 'string' &&
+    citingCaseId.trim() === targetCaseId.trim()
   ) {
     errors.push('Self-citation rejected: citingCaseId and targetCaseId must reference distinct case records.');
   }
 
   const relCheck = validatePrecedentRelationship({
-    citingCaseId: payload.citingCaseId ?? '',
-    targetCaseId: payload.targetCaseId ?? '',
-    relationshipType: payload.relationshipType as PrecedentRelationshipInput['relationshipType'],
-    sourceReference: payload.sourceReference ?? '',
-    paragraphOrExcerptRef: payload.paragraphOrExcerptRef ?? '',
-    verificationRecordId: payload.verificationRecordId ?? '',
-    reviewerId: payload.reviewerId ?? '',
-    reviewedAt: payload.reviewedAt ?? '',
+    citingCaseId: (citingCaseId as string) ?? '',
+    targetCaseId: (targetCaseId as string) ?? '',
+    relationshipType: relationshipType as PrecedentRelationshipInput['relationshipType'],
+    sourceReference: (snapshot.sourceReference as string) ?? '',
+    paragraphOrExcerptRef: (snapshot.paragraphOrExcerptRef as string) ?? '',
+    verificationRecordId: (snapshot.verificationRecordId as string) ?? '',
+    reviewerId: (snapshot.reviewerId as string) ?? '',
+    reviewedAt: (snapshot.reviewedAt as string) ?? '',
   });
   if (!relCheck.ok) {
     errors.push(...relCheck.errors);
   }
 
-  const fourPartCheck = validateFourPartVerification(payload.fourPartVerification);
+  const fourPartCheck = validateFourPartVerification(
+    snapshot.fourPartVerification as Partial<FourPartVerificationRecord> | undefined
+  );
   if (!fourPartCheck.ok) {
     errors.push(...fourPartCheck.errors);
   }
 
-  if (payload.relationshipType && payload.relationshipType !== 'good_law') {
+  if (typeof relationshipType === 'string' && relationshipType && relationshipType !== 'good_law') {
     const treatmentCheck = validatePrecedentTreatment({
-      status: payload.relationshipType,
+      status: relationshipType,
       evidenceCount: relCheck.ok ? 1 : 0,
-      verification: payload.fourPartVerification as FourPartVerificationRecord | undefined,
+      verification: snapshot.fourPartVerification as FourPartVerificationRecord | undefined,
     });
     if (!treatmentCheck.ok) {
       errors.push(...treatmentCheck.errors);
@@ -530,7 +610,7 @@ export function validatePrecedentRelationshipSubmission(
   return {
     ok: true,
     errors: [],
-    derivedStatusPreview: payload.relationshipType as PrecedentTreatmentStatus,
+    derivedStatusPreview: relationshipType as PrecedentTreatmentStatus,
     storagePolicy,
   };
 }
@@ -539,8 +619,28 @@ export function queryPrecedentIntelligence(
   query: PrecedentIntelligenceQuery = {}
 ): PrecedentIntelligenceQueryResult {
   const storagePolicy = assertPrecedentStorageSafety();
+  const querySnapshot = snapshotFields(query, ['caseId', 'relationshipType', 'derivedStatus']);
+  if (
+    !querySnapshot ||
+    (querySnapshot.caseId !== undefined && typeof querySnapshot.caseId !== 'string') ||
+    (querySnapshot.relationshipType !== undefined && typeof querySnapshot.relationshipType !== 'string') ||
+    (querySnapshot.derivedStatus !== undefined && typeof querySnapshot.derivedStatus !== 'string')
+  ) {
+    return {
+      ok: false,
+      error: 'Invalid precedent intelligence query.',
+      chains: [],
+      relationships: [],
+      cases: [],
+      storagePolicy,
+      disclaimer: PRECEDENT_INTELLIGENCE_DISCLAIMER,
+    };
+  }
+  const queryCaseId = querySnapshot.caseId as string | undefined;
+  const queryRelationshipType = querySnapshot.relationshipType as string | undefined;
+  const queryDerivedStatus = querySnapshot.derivedStatus as string | undefined;
 
-  if (query.derivedStatus === 'good_law' || query.relationshipType === 'good_law') {
+  if (queryDerivedStatus === 'good_law' || queryRelationshipType === 'good_law') {
     return {
       ok: false,
       error:
@@ -554,13 +654,13 @@ export function queryPrecedentIntelligence(
   }
 
   if (
-    query.derivedStatus &&
-    query.derivedStatus !== 'all' &&
-    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(query.derivedStatus)
+    queryDerivedStatus &&
+    queryDerivedStatus !== 'all' &&
+    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(queryDerivedStatus)
   ) {
     return {
       ok: false,
-      error: `Unsupported derivedStatus "${query.derivedStatus}".`,
+      error: `Unsupported derivedStatus "${queryDerivedStatus}".`,
       chains: [],
       relationships: [],
       cases: [],
@@ -570,13 +670,13 @@ export function queryPrecedentIntelligence(
   }
 
   if (
-    query.relationshipType &&
-    query.relationshipType !== 'all' &&
-    !(PRECEDENT_RELATIONSHIP_TYPES as readonly string[]).includes(query.relationshipType)
+    queryRelationshipType &&
+    queryRelationshipType !== 'all' &&
+    !(PRECEDENT_RELATIONSHIP_TYPES as readonly string[]).includes(queryRelationshipType)
   ) {
     return {
       ok: false,
-      error: `Unsupported relationshipType "${query.relationshipType}".`,
+      error: `Unsupported relationshipType "${queryRelationshipType}".`,
       chains: [],
       relationships: [],
       cases: [],
@@ -626,27 +726,27 @@ export function queryPrecedentIntelligence(
   }));
 
   let filteredChains = allChains;
-  if (query.caseId && query.caseId !== 'all') {
-    filteredChains = filteredChains.filter((c) => c.caseId === query.caseId);
+  if (queryCaseId && queryCaseId !== 'all') {
+    filteredChains = filteredChains.filter((c) => c.caseId === queryCaseId);
   }
-  if (query.derivedStatus && query.derivedStatus !== 'all') {
-    filteredChains = filteredChains.filter((c) => c.derivedStatus === query.derivedStatus);
+  if (queryDerivedStatus && queryDerivedStatus !== 'all') {
+    filteredChains = filteredChains.filter((c) => c.derivedStatus === queryDerivedStatus);
   }
 
   let filteredRelationships = [...PRECEDENT_RELATIONSHIP_GRAPH];
-  if (query.caseId && query.caseId !== 'all') {
+  if (queryCaseId && queryCaseId !== 'all') {
     filteredRelationships = filteredRelationships.filter(
-      (l) => l.citingCaseId === query.caseId || l.targetCaseId === query.caseId
+      (l) => l.citingCaseId === queryCaseId || l.targetCaseId === queryCaseId
     );
   }
-  if (query.relationshipType && query.relationshipType !== 'all') {
+  if (queryRelationshipType && queryRelationshipType !== 'all') {
     filteredRelationships = filteredRelationships.filter(
-      (l) => l.relationshipType === query.relationshipType
+      (l) => l.relationshipType === queryRelationshipType
     );
     filteredChains = filteredChains.map((c) => ({
       ...c,
-      citingLinks: c.citingLinks.filter((l) => l.relationshipType === query.relationshipType),
-      citedByLinks: c.citedByLinks.filter((l) => l.relationshipType === query.relationshipType),
+      citingLinks: c.citingLinks.filter((l) => l.relationshipType === queryRelationshipType),
+      citedByLinks: c.citedByLinks.filter((l) => l.relationshipType === queryRelationshipType),
     }));
   }
 
