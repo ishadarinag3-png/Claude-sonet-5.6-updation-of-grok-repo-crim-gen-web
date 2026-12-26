@@ -26,13 +26,16 @@ import {
  * composes the disposition register (lib/privacy-disposition.server.ts)
  * with its CAS persistence
  * (lib/privacy-disposition-persistence.server.ts) behind injected
- * persistence. No live backend, environment lookup, network, route/UI
- * wiring, payment or external AI: a future owner-approved durable
- * adapter plugs in as a PrivacyDispositionCasBackend with kind
- * 'durable' / durable: true (pass `requireDurable: true` to refuse
- * volatile state), or a pre-built persistence object is injected
- * directly. Exactly one of `backend` / `persistence` must be injected;
- * there is no default store and no local fallback.
+ * persistence. No live backend, network, route/UI wiring, payment or
+ * external AI: a future owner-approved durable adapter plugs in as a
+ * PrivacyDispositionCasBackend with kind 'durable' / durable: true, or
+ * a pre-built persistence object is injected directly. Exactly one of
+ * `backend` / `persistence` must be injected. Production refuses a
+ * non-durable store outright (either path), and callers that must not
+ * run on volatile state in any environment pass `requireDurable: true`,
+ * matching the Gate 0 register / user-rights / consent-retention /
+ * audit-log / session-revocation boundaries. There is deliberately no
+ * default, live or fallback store, and no in-memory store is minted.
  *
  * Every mutation is load-modify-save: load the full register state,
  * apply exactly one register operation (quarantine intake or one
@@ -131,8 +134,11 @@ export interface PrivacyDispositionServiceOptions {
   persistence?: PrivacyDispositionServicePersistence;
   /** Bounded CAS attempts per mutation. Required, 1..1000; no default. */
   maxAttempts: number;
-  /** Refuse a non-durable store. Default false. */
+  /** Refuse a non-durable store even outside production. Default false (production always refuses). */
   requireDurable?: boolean;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
+  env?: Record<string, string | undefined>;
   /** Backend path only: register identity. Default 'default'. */
   registerId?: string;
   /** Backend path only: entry cap, enforced by persistence. */
@@ -245,7 +251,7 @@ function sanitise(err: unknown): PrivacyDispositionServiceError | null {
 }
 
 const OPTION_FIELDS: ReadonlySet<string> = new Set([
-  'backend', 'persistence', 'maxAttempts', 'requireDurable', 'registerId', 'maxEntries',
+  'backend', 'persistence', 'maxAttempts', 'requireDurable', 'env', 'registerId', 'maxEntries',
 ]);
 
 export class PrivacyDispositionService {
@@ -281,6 +287,26 @@ export class PrivacyDispositionService {
         'Exactly one of backend / persistence must be injected; no default store exists. Failing closed.',
       );
     }
+    if (
+      options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean'
+    ) {
+      fail(
+        'UNAVAILABLE',
+        'Privacy disposition store unavailable: requireDurable must be a boolean; failing closed.',
+      );
+    }
+    if (
+      options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))
+    ) {
+      fail(
+        'UNAVAILABLE',
+        'Privacy disposition store unavailable: env declaration is malformed; failing closed.',
+      );
+    }
     let persistence: PrivacyDispositionServicePersistence;
     try {
       persistence = options.persistence ?? new CasPrivacyDispositionRegister(options.backend!, {
@@ -297,9 +323,18 @@ export class PrivacyDispositionService {
     if (
       typeof persistence.loadState !== 'function' ||
       typeof persistence.save !== 'function' ||
-      (persistence.kind === 'durable') !== (persistence.durable === true)
+      (persistence.kind !== 'durable' && persistence.kind !== 'in-memory') ||
+      typeof persistence.durable !== 'boolean' ||
+      (persistence.kind === 'durable') !== persistence.durable
     ) {
       fail('INVALID_INPUT', 'Injected privacy disposition persistence is malformed; failing closed.');
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+    if (nodeEnv === 'production' && !persistence.durable) {
+      fail(
+        'UNAVAILABLE',
+        'Durable privacy disposition store is not configured; privacy disposition fails closed in production rather than falling back to in-memory state.',
+      );
     }
     if (options.requireDurable === true && !persistence.durable) {
       fail(
