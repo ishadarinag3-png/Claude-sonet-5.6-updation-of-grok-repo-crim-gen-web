@@ -60,7 +60,7 @@ describe('PA/HI home hero/body/pricing residual parity (infra-i18n-residual)', (
   });
 
   test('pricing copy stays tri-lingual with honesty banner in PA/HI', () => {
-    const pricing = read('app/pricing/page.tsx');
+    const pricing = read('lib/commercial/pricing-copy.ts');
     assert.match(pricing, /pa: '[^']*[\u0A00-\u0A7F]/);
     assert.match(pricing, /hi: '[^']*[\u0900-\u097F]/);
     assert.ok(pricing.includes('payments are not enabled'), 'EN honesty banner');

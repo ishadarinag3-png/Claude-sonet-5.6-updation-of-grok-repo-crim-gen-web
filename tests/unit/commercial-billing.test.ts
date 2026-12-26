@@ -174,8 +174,10 @@ describe('Sandbox billing — webhook HMAC + idempotency', () => {
 });
 
 describe('Sandbox billing — pricing preview honesty (source scan)', () => {
-  it('pricing page is trilingual, not-for-purchase, disabled CTA, seed-derived', () => {
-    const src = fs.readFileSync(path.join(process.cwd(), 'app/pricing/page.tsx'), 'utf8');
+  it('pricing page is selected-language trilingual copy, not-for-purchase, disabled CTA, seed-derived', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'app/pricing/page.tsx'), 'utf8')
+      + fs.readFileSync(path.join(process.cwd(), 'lib/commercial/pricing-copy.ts'), 'utf8')
+      + fs.readFileSync(path.join(process.cwd(), 'components/pricing/PricingPreviewClient.tsx'), 'utf8');
     assert.ok(src.includes('SEED_PLANS'), 'prices derive from seed plans');
     assert.ok(src.includes('payments are not enabled'), 'honest banner EN');
     assert.ok(src.includes('ਭੁਗਤਾਨ ਸਮਰੱਥ ਨਹੀਂ'), 'honest banner PA');

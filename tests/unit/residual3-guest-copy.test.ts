@@ -16,15 +16,14 @@ const JARGON = /localStorage|good_law|Phase 42|ਫੇਜ਼ 42|चरण 42|4-Pa
 
 describe('residual3 guest copy', () => {
   test('pricing uses singular seat for 1 and plural otherwise in EN/PA/HI', () => {
-    const src = readFileSync(join(process.cwd(), 'app/pricing/page.tsx'), 'utf8');
+    const src = readFileSync(join(process.cwd(), 'lib/commercial/pricing-copy.ts'), 'utf8')
+      + readFileSync(join(process.cwd(), 'components/pricing/PricingPreviewClient.tsx'), 'utf8');
     assert.ok(src.includes("seat: { en: 'seat', pa: 'ਸੀਟ', hi: 'सीट' }"));
     assert.ok(src.includes("seats: { en: 'seats', pa: 'ਸੀਟਾਂ', hi: 'सीटें' }"));
-    for (const lang of ['en', 'pa', 'hi']) {
-      assert.ok(
-        src.includes(`plan.seatsIncluded === 1 ? COPY.seat.${lang} : COPY.seats.${lang}`),
-        `pricing must branch singular/plural for ${lang} (never "1 seats")`,
-      );
-    }
+    assert.ok(
+      src.includes('plan.seatsIncluded === 1 ? PRICING_COPY.seat : PRICING_COPY.seats'),
+      'pricing must branch singular/plural in selected language (never "1 seats")',
+    );
     // Both branches are actually exercised by the seed plans shown to guests.
     const shown = SEED_PLANS.filter((p) => p.status === 'published' && p.visibility === 'public');
     assert.ok(shown.some((p) => p.seatsIncluded === 1), 'a 1-seat plan is shown');

@@ -268,6 +268,15 @@ export interface UiStrings {
     sectionDiagrams: string;
     sectionDrafting: string;
   };
+  homeSections: {
+    launcherKicker: string; launcherHeading: string; launcherBody: string;
+    labStatus: string; labMatter: string; labHeading: string; labBody: string;
+    labOpenTracker: string; labEvidenceWorkbench: string; labSpecialStatutes: string;
+    draftModuleReview: string; contentPending: string; officePath: string;
+    evidenceKicker: string; evidenceHeading: string; evidenceBody: string;
+    evidenceModulesStatus: string; draftChapterReview: string; pending: string;
+    openDraftChapter: string; inspectScope: string;
+  };
   sharedChrome: {
     dialog: {
       closeDialog: string;
@@ -1109,6 +1118,29 @@ const EN_STRINGS: UiStrings = {
     sectionDiagrams: 'Inspect, Reorder & Customize Courtroom Flow Diagrams',
     sectionDrafting: 'Training Criminal Pleadings & Filing Checklists',
   },
+  homeSections: {
+    launcherKicker: 'Practical Question Launcher · Courtroom Orientation',
+    launcherHeading: 'Where Does This File Go Next?',
+    launcherBody: 'Entry points for real procedural bottlenecks faced by junior advocates in Punjab courts. Each question opens a draft module under legal review; nothing here is verified yet.',
+    labStatus: 'Interactive Punjab Practice Lab',
+    labMatter: 'MATTER-PB-SYN-001 · Fictional Training Matter',
+    labHeading: 'Trace One File End-to-End: Application → Scrutiny Objection → Correction → Virtual Courtroom → Next-Hearing Sheet',
+    labBody: 'Prepare a fictional application, encounter a real scrutiny objection, correct and resubmit without losing history across language changes or reloads, argue before a server-evaluated virtual bench, and export your educational next-hearing preparation sheet.',
+    labOpenTracker: 'Open Judicial File Movement Tracker',
+    labEvidenceWorkbench: 'Evidence Workbench',
+    labSpecialStatutes: '18 Special Statutes',
+    draftModuleReview: 'Draft module — under review',
+    contentPending: 'Content pending',
+    officePath: 'Office path',
+    evidenceKicker: 'Evidence Law Spotlight · Navigation Foundation',
+    evidenceHeading: 'Criminal Evidence Academy',
+    evidenceBody: 'Draft Bharatiya Sakshya Adhiniyam (BSA 2023) & Indian Evidence Act (IEA 1872) evidence-law topics drawn from Modules 04, 07, and 08 — under legal review—electronic certificates, Sec. 23 discovery memos, Exhibits vs Marks, and structured cross-examination.',
+    evidenceModulesStatus: 'Modules 04, 07 & 08 · draft',
+    draftChapterReview: 'Draft chapter — under review',
+    pending: 'Pending',
+    openDraftChapter: 'Open draft chapter',
+    inspectScope: 'Inspect Scope',
+  },
   sharedChrome: {
     dialog: {
       closeDialog: 'Close dialog',
@@ -1945,6 +1977,30 @@ const PA_STRINGS: UiStrings = {
     sectionAiChamber: 'ਵਰਚੁਅਲ ਜੂਨੀਅਰ ਵਕੀਲ ਚੈਂਬਰ · AI ਕਾਨੂੰਨੀ ਬੁੱਧੀ',
     sectionDiagrams: 'ਅਦਾਲਤੀ ਪ੍ਰਵਾਹ ਚਿੱਤਰ ਵੇਖੋ, ਮੁੜ-ਕ੍ਰਮਬੱਧ ਅਤੇ ਅਨੁਕੂਲਿਤ ਕਰੋ',
     sectionDrafting: 'ਸਿਖਲਾਈ ਫੌਜਦਾਰੀ ਅਰਜ਼ੀਆਂ ਅਤੇ ਫਾਈਲਿੰਗ ਚੈੱਕਲਿਸਟਾਂ',
+  },
+  // TODO(Sim review): PA home launcher/evidence chrome drafts, monkey/sim-pricing-home 2026-12-26.
+  homeSections: {
+    launcherKicker: 'ਅਮਲੀ ਸਵਾਲ ਲਾਂਚਰ · ਅਦਾਲਤੀ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼',
+    launcherHeading: 'ਇਹ ਫਾਈਲ ਅੱਗੇ ਕਿੱਥੇ ਜਾਵੇਗੀ?',
+    launcherBody: 'ਪੰਜਾਬ ਦੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ ਜੂਨੀਅਰ ਵਕੀਲਾਂ ਨੂੰ ਆਉਣ ਵਾਲੀਆਂ ਅਸਲ ਪ੍ਰਕਿਰਿਆਤਮਕ ਰੁਕਾਵਟਾਂ ਲਈ ਸ਼ੁਰੂਆਤੀ ਬਿੰਦੂ। ਹਰ ਸਵਾਲ ਕਾਨੂੰਨੀ ਸਮੀਖਿਆ ਅਧੀਨ ਡਰਾਫ਼ਟ ਮਾਡਿਊਲ ਖੋਲ੍ਹਦਾ ਹੈ; ਇੱਥੇ ਕੁਝ ਵੀ ਅਜੇ ਤਸਦੀਕਸ਼ੁਦਾ ਨਹੀਂ ਹੈ।',
+    labStatus: 'ਇੰਟਰਐਕਟਿਵ ਪੰਜਾਬ ਪ੍ਰੈਕਟਿਸ ਲੈਬ',
+    labMatter: 'MATTER-PB-SYN-001 · ਕਾਲਪਨਿਕ ਸਿਖਲਾਈ ਮਾਮਲਾ',
+    labHeading: 'ਇੱਕ ਫਾਈਲ ਸ਼ੁਰੂ ਤੋਂ ਅੰਤ ਤੱਕ ਟਰੇਸ ਕਰੋ: ਅਰਜ਼ੀ → ਜਾਂਚ ਇਤਰਾਜ਼ → ਸੋਧ → ਵਰਚੁਅਲ ਅਦਾਲਤ → ਅਗਲੀ ਸੁਣਵਾਈ ਸ਼ੀਟ',
+    labBody: 'ਕਾਲਪਨਿਕ ਅਰਜ਼ੀ ਤਿਆਰ ਕਰੋ, ਅਸਲ ਜਾਂਚ ਇਤਰਾਜ਼ ਦਾ ਸਾਹਮਣਾ ਕਰੋ, ਭਾਸ਼ਾ ਬਦਲਣ ਜਾਂ ਰੀਲੋਡ ਨਾਲ ਇਤਿਹਾਸ ਗੁਆਏ ਬਿਨਾਂ ਸੋਧ ਕੇ ਮੁੜ ਦਾਖਲ ਕਰੋ, ਸਰਵਰ-ਮੁਲਾਂਕਣ ਵਰਚੁਅਲ ਬੈਂਚ ਅੱਗੇ ਬਹਿਸ ਕਰੋ ਅਤੇ ਸਿੱਖਿਆਤਮਕ ਅਗਲੀ-ਸੁਣਵਾਈ ਤਿਆਰੀ ਸ਼ੀਟ ਨਿਰਯਾਤ ਕਰੋ।',
+    labOpenTracker: 'ਨਿਆਂਇਕ ਫਾਈਲ ਗਤੀ ਟਰੈਕਰ ਖੋਲ੍ਹੋ',
+    labEvidenceWorkbench: 'ਸਬੂਤ ਵਰਕਬੈਂਚ',
+    labSpecialStatutes: '18 ਵਿਸ਼ੇਸ਼ ਕਾਨੂੰਨ',
+    draftModuleReview: 'ਡਰਾਫ਼ਟ ਮਾਡਿਊਲ — ਸਮੀਖਿਆ ਅਧੀਨ',
+    contentPending: 'ਸਮੱਗਰੀ ਬਾਕੀ ਹੈ',
+    officePath: 'ਦਫ਼ਤਰ ਦਾ ਰਸਤਾ',
+    evidenceKicker: 'ਸਬੂਤ ਕਾਨੂੰਨ ਸੁਰਖੀ · ਨੈਵੀਗੇਸ਼ਨ ਬੁਨਿਆਦ',
+    evidenceHeading: 'ਫੌਜਦਾਰੀ ਸਬੂਤ ਅਕੈਡਮੀ',
+    evidenceBody: 'ਮਾਡਿਊਲ 04, 07 ਅਤੇ 08 ਤੋਂ ਲਏ ਡਰਾਫ਼ਟ ਭਾਰਤੀ ਸਾਖਸ਼ਯ ਅਧਿਨਿਯਮ (BSA 2023) ਅਤੇ ਭਾਰਤੀ ਸਬੂਤ ਐਕਟ (IEA 1872) ਵਿਸ਼ੇ — ਕਾਨੂੰਨੀ ਸਮੀਖਿਆ ਅਧੀਨ — ਇਲੈਕਟ੍ਰਾਨਿਕ ਸਰਟੀਫਿਕੇਟ, ਧਾਰਾ 23 ਖੋਜ ਮੈਮੋ, ਪ੍ਰਦਰਸ਼ਨ ਬਨਾਮ ਨਿਸ਼ਾਨ ਅਤੇ ਸੰਰਚਿਤ ਜਿਰ੍ਹਾ।',
+    evidenceModulesStatus: 'ਮਾਡਿਊਲ 04, 07 ਅਤੇ 08 · ਡਰਾਫ਼ਟ',
+    draftChapterReview: 'ਡਰਾਫ਼ਟ ਅਧਿਆਇ — ਸਮੀਖਿਆ ਅਧੀਨ',
+    pending: 'ਬਾਕੀ ਹੈ',
+    openDraftChapter: 'ਡਰਾਫ਼ਟ ਅਧਿਆਇ ਖੋਲ੍ਹੋ',
+    inspectScope: 'ਦਾਇਰਾ ਜਾਂਚੋ',
   },  // TODO(Sim review): new PA shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
@@ -2804,6 +2860,30 @@ const HI_STRINGS: UiStrings = {
     sectionAiChamber: 'वर्चुअल कनिष्ठ अधिवक्ता चैंबर · AI विधिक बुद्धिमत्ता',
     sectionDiagrams: 'न्यायालय प्रवाह चित्र देखें, पुनः क्रमबद्ध और अनुकूलित करें',
     sectionDrafting: 'प्रशिक्षण आपराधिक याचिकाएँ और फ़ाइलिंग चेकलिस्ट',
+  },
+  // TODO(Sim review): HI home launcher/evidence chrome drafts, monkey/sim-pricing-home 2026-12-26.
+  homeSections: {
+    launcherKicker: 'व्यावहारिक प्रश्न लॉन्चर · न्यायालय अभिविन्यास',
+    launcherHeading: 'यह फ़ाइल आगे कहाँ जाएगी?',
+    launcherBody: 'पंजाब न्यायालयों में कनिष्ठ अधिवक्ताओं को आने वाली वास्तविक प्रक्रियात्मक बाधाओं के प्रवेश बिंदु। प्रत्येक प्रश्न विधिक समीक्षाधीन ड्राफ्ट मॉड्यूल खोलता है; यहाँ कुछ भी अभी सत्यापित नहीं है।',
+    labStatus: 'इंटरैक्टिव पंजाब प्रैक्टिस लैब',
+    labMatter: 'MATTER-PB-SYN-001 · काल्पनिक प्रशिक्षण मामला',
+    labHeading: 'एक फ़ाइल आरंभ से अंत तक ट्रेस करें: आवेदन → जाँच आपत्ति → सुधार → वर्चुअल न्यायालय → अगली सुनवाई शीट',
+    labBody: 'काल्पनिक आवेदन तैयार करें, वास्तविक जाँच आपत्ति का सामना करें, भाषा परिवर्तन या रीलोड से इतिहास खोए बिना सुधारकर पुनः दाखिल करें, सर्वर-मूल्यांकित वर्चुअल पीठ के समक्ष बहस करें और शैक्षणिक अगली-सुनवाई तैयारी शीट निर्यात करें।',
+    labOpenTracker: 'न्यायिक फ़ाइल गति ट्रैकर खोलें',
+    labEvidenceWorkbench: 'साक्ष्य वर्कबेंच',
+    labSpecialStatutes: '18 विशेष क़ानून',
+    draftModuleReview: 'ड्राफ्ट मॉड्यूल — समीक्षाधीन',
+    contentPending: 'सामग्री लंबित है',
+    officePath: 'कार्यालय मार्ग',
+    evidenceKicker: 'साक्ष्य क़ानून सुर्खी · नेविगेशन आधार',
+    evidenceHeading: 'आपराधिक साक्ष्य अकादमी',
+    evidenceBody: 'मॉड्यूल 04, 07 और 08 से लिए गए ड्राफ्ट भारतीय साक्ष्य अधिनियम (BSA 2023) और भारतीय साक्ष्य अधिनियम (IEA 1872) विषय — विधिक समीक्षाधीन — इलेक्ट्रॉनिक प्रमाणपत्र, धारा 23 खोज ज्ञापन, प्रदर्श बनाम चिह्न और संरचित जिरह।',
+    evidenceModulesStatus: 'मॉड्यूल 04, 07 और 08 · ड्राफ्ट',
+    draftChapterReview: 'ड्राफ्ट अध्याय — समीक्षाधीन',
+    pending: 'लंबित है',
+    openDraftChapter: 'ड्राफ्ट अध्याय खोलें',
+    inspectScope: 'दायरा जाँचें',
   },  // TODO(Sim review): new HI shared-chrome translations, monkey/shared-chrome-i18n 2026-12-25.
   sharedChrome: {
     dialog: {
