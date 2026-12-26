@@ -176,6 +176,91 @@ function hasExactKeys(record: Record<string, unknown>, fields: ReadonlySet<strin
   return keys.length === fields.size && keys.every((key) => fields.has(key));
 }
 
+/**
+ * Deep-snapshot plain data exactly once (each field read a single time),
+ * so flipping getters cannot present one status/record to validation
+ * and another to storage. Non-plain objects pass through untouched for
+ * the validators to reject; cycles and throwing getters throw.
+ */
+function snapshotPlain(value: unknown, seen = new WeakSet<object>()): unknown {
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new Error('cyclic value');
+    seen.add(value);
+    const out = value.map((item) => snapshotPlain(item, seen));
+    seen.delete(value);
+    return out;
+  }
+  if (isRecord(value)) {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    if (seen.has(value)) throw new Error('cyclic value');
+    seen.add(value);
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = snapshotPlain(item, seen);
+    seen.delete(value);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Snapshot + strictly validate an injected CAS backend and options
+ * exactly once. Bogus kind, non-boolean/truthy-string durable or
+ * requireDurable, unknown option fields and flipping getters are
+ * refused; the returned backend calls the captured methods with the
+ * original receiver, so later mutation cannot swap them.
+ */
+function snapshotCasBackend<B extends { kind: string; durable: boolean; read: unknown; compareAndSwap: unknown }>(
+  backend: B,
+  options: unknown,
+  optionFields: ReadonlySet<string>,
+  label: string,
+): { backend: B; options: Record<string, unknown> } {
+  let kind: unknown; let durable: unknown; let read: unknown; let compareAndSwap: unknown;
+  let opts: Record<string, unknown>;
+  try {
+    if (!backend || (typeof backend !== 'object' && typeof backend !== 'function')) {
+      fail('UNAVAILABLE', `A ${label} CAS backend must be injected; no local fallback exists. Failing closed.`);
+    }
+    const b = backend as Record<string, unknown>;
+    kind = b.kind; durable = b.durable; read = b.read; compareAndSwap = b.compareAndSwap;
+    if (options === undefined) opts = {};
+    else if (!isRecord(options)) {
+      fail('INVALID_INPUT', `${label} options are invalid; refusing configuration.`);
+    } else opts = { ...options };
+  } catch (e) {
+    if (e instanceof Error && e.name.endsWith('PersistenceError')) throw e;
+    fail('UNAVAILABLE', `${label} backend/options could not be read; failing closed.`);
+  }
+  if (typeof read !== 'function' || typeof compareAndSwap !== 'function') {
+    fail('UNAVAILABLE', `A ${label} CAS backend must be injected; no local fallback exists. Failing closed.`);
+  }
+  if ((kind !== 'durable' && kind !== 'in-memory') || typeof durable !== 'boolean') {
+    fail('INVALID_INPUT', `${label} backend kind/durable declaration is malformed; refusing it.`);
+  }
+  if ((kind === 'durable') !== durable) {
+    fail('UNAVAILABLE', `${label} backend kind/durable declaration is inconsistent; refusing it.`);
+  }
+  for (const key of Object.keys(opts!)) {
+    if (!optionFields.has(key)) {
+      fail('INVALID_INPUT', `${label} options have unknown fields; refusing configuration.`);
+    }
+  }
+  if (opts!.requireDurable !== undefined && typeof opts!.requireDurable !== 'boolean') {
+    fail('INVALID_INPUT', `${label} requireDurable must be a boolean; refusing configuration.`);
+  }
+  if (opts!.requireDurable === true && durable !== true) {
+    fail('UNAVAILABLE', `Durable ${label} store is required but not configured; failing closed rather than falling back to in-memory state.`);
+  }
+  const captured = {
+    kind, durable,
+    read: (key: string) => (read as Function).call(backend, key),
+    compareAndSwap: (key: string, expected: number | null, next: unknown) =>
+      (compareAndSwap as Function).call(backend, key, expected, next),
+  };
+  return { backend: captured as B, options: opts! };
+}
+
 /** Canonical JSON: object keys sorted recursively, so checksums are stable. */
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
@@ -225,6 +310,11 @@ function validatedSources(
   rawSources: unknown,
   code: 'INVALID_INPUT' | 'CORRUPT_RECORD',
 ): readonly Gate0SourceEntry[] {
+  let snapshot: unknown;
+  try { snapshot = snapshotPlain(rawSources); } catch {
+    fail(code, 'Gate 0 sources could not be read; failing closed.');
+  }
+  rawSources = snapshot;
   if (!validateGate0Register({ sources: rawSources }).valid) {
     fail(
       code,
@@ -325,8 +415,12 @@ export function parseGate0RegisterEnvelope(
   expectedRegisterId?: string,
 ): Gate0RegisterEnvelope {
   const corrupt = (message: string): never => fail('CORRUPT_RECORD', message);
-  if (!isRecord(raw)) corrupt('Stored Gate 0 register record is corrupt; failing closed.');
-  const record = raw as Record<string, unknown>;
+  let snapshot: unknown;
+  try { snapshot = snapshotPlain(raw); } catch {
+    corrupt('Stored Gate 0 register record could not be read; failing closed.');
+  }
+  if (!isRecord(snapshot)) corrupt('Stored Gate 0 register record is corrupt; failing closed.');
+  const record = snapshot as Record<string, unknown>;
   if (!hasExactKeys(record, ENVELOPE_FIELDS)) {
     corrupt('Stored Gate 0 register record has unknown or missing fields; failing closed.');
   }
@@ -375,10 +469,12 @@ export class InMemoryGate0RegisterCasBackend implements Gate0RegisterCasBackend 
 
   /** Dev/test seeding of a raw stored value (including corrupt fixtures). */
   seedRawForTests(key: string, raw: unknown): void {
+    if (typeof key !== 'string' || !key) fail('INVALID_INPUT', 'Store key is invalid; refusing.');
     this.records.set(key, structuredClone(raw));
   }
 
   async read(key: string): Promise<unknown | null> {
+    if (typeof key !== 'string' || !key) fail('INVALID_INPUT', 'Store key is invalid; refusing.');
     const raw = this.records.get(key);
     return raw === undefined ? null : structuredClone(raw);
   }
@@ -388,6 +484,14 @@ export class InMemoryGate0RegisterCasBackend implements Gate0RegisterCasBackend 
     expectedVersion: number | null,
     next: Gate0RegisterEnvelope,
   ): Promise<boolean> {
+    if (typeof key !== 'string' || !key
+      || (expectedVersion !== null
+        && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1))) {
+      return false;
+    }
+    let validated: Gate0RegisterEnvelope;
+    try { validated = parseGate0RegisterEnvelope(next); } catch { return false; }
+    if (validated.version !== (expectedVersion ?? 0) + 1) return false;
     const current = this.records.get(key);
     const currentVersion =
       isRecord(current) && Number.isSafeInteger(current.version)
@@ -396,7 +500,7 @@ export class InMemoryGate0RegisterCasBackend implements Gate0RegisterCasBackend 
     if (current === undefined ? expectedVersion !== null : currentVersion !== expectedVersion) {
       return false;
     }
-    this.records.set(key, structuredClone(next));
+    this.records.set(key, structuredClone(validated));
     return true;
   }
 }
@@ -422,28 +526,11 @@ export class CasGate0Register {
   private readonly key: string;
 
   constructor(backend: Gate0RegisterCasBackend, options: CasGate0RegisterOptions = {}) {
-    if (
-      !backend ||
-      typeof backend.read !== 'function' ||
-      typeof backend.compareAndSwap !== 'function'
-    ) {
-      fail(
-        'UNAVAILABLE',
-        'A Gate 0 register CAS backend must be injected; no local fallback exists. Failing closed.',
-      );
-    }
-    if ((backend.kind === 'durable') !== (backend.durable === true)) {
-      fail(
-        'UNAVAILABLE',
-        'Gate 0 register backend kind/durable declaration is inconsistent; refusing it.',
-      );
-    }
-    if (options.requireDurable === true && !backend.durable) {
-      fail(
-        'UNAVAILABLE',
-        'Durable Gate 0 register store is required but not configured; failing closed rather than falling back to in-memory state.',
-      );
-    }
+    const snap = snapshotCasBackend<Gate0RegisterCasBackend>(
+      backend, options, new Set(['registerId', 'requireDurable']), 'Gate 0 register',
+    );
+    options = snap.options as typeof options;
+    backend = snap.backend;
     this.registerId = options.registerId ?? 'default';
     this.key = gate0RegisterKey(this.registerId); // validates registerId
     this.backend = backend;
@@ -459,7 +546,10 @@ export class CasGate0Register {
     } catch {
       fail('UNAVAILABLE', 'Gate 0 register store read failed; failing closed.');
     }
-    if (raw === null || raw === undefined) return null;
+    if (raw === undefined) {
+      fail('UNAVAILABLE', 'Store read returned no value; failing closed.');
+    }
+    if (raw === null) return null;
     return parseGate0RegisterEnvelope(raw, this.registerId);
   }
 
@@ -505,6 +595,11 @@ export class CasGate0Register {
     ) {
       fail('INVALID_INPUT', 'Gate 0 register expectedVersion must be null or a positive integer.');
     }
+    let recordSnap: unknown;
+    try { recordSnap = snapshotPlain(record); } catch {
+      fail('INVALID_INPUT', 'Gate 0 register record could not be read; failing closed.');
+    }
+    record = recordSnap as Gate0RegisterRecord;
     if (!isRecord(record) || !hasExactKeys(record, new Set(['sources']))) {
       fail('INVALID_INPUT', 'Gate 0 register record shape is invalid; failing closed.');
     }

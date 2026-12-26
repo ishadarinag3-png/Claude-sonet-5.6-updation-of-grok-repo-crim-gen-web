@@ -116,10 +116,64 @@ const DISPOSITIONS: ReadonlySet<string> = new Set(['extracted', 'rejected', 'qua
 const VARIANTS: ReadonlySet<string> = new Set(['canonical', 'duplicate', 'translation']);
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const MAX_ID_CHARS = 256;
+const MAX_RECORDS = 100_000;
+const INPUT_FIELDS: ReadonlySet<string> = new Set([
+  'synthetic', 'fetchedCount', 'records', 'publishableIds', 'requireNonOverlappingChunks',
+]);
+const RECORD_FIELDS: ReadonlySet<string> = new Set([
+  'id', 'caseId', 'disposition', 'level', 'canonicalTextHash',
+  'officialMatchEvidence', 'variant', 'publishable', 'textLength', 'chunks',
+]);
+const CHUNK_FIELDS: ReadonlySet<string> = new Set(['id', 'start', 'end']);
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+/** Exact id: non-empty, unpadded, bounded, no control characters. */
+function isExactId(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && v.length <= MAX_ID_CHARS
+    && v.trim() === v && !/[\u0000-\u001f\u007f]/.test(v);
+}
 
 export function verifyCorpusReconciliation(
-  input: CorpusReconciliationInput,
+  rawInput: CorpusReconciliationInput,
 ): CorpusReconciliationReport {
+  // Snapshot input, records and chunks exactly once: flipping getters
+  // cannot present one disposition/level to counting and another to the
+  // publishable/leak checks. Throwing getters fail closed.
+  let input: CorpusReconciliationInput;
+  try {
+    if (!isRecord(rawInput)) {
+      const counts0: CorpusReconciliationReport['counts'] = {
+        fetched: 0, records: 0, extracted: 0, rejected: 0, quarantined: 0,
+        uniqueJudgments: 0, duplicateOrTranslationRecords: 0,
+        duplicateCanonicalRecords: 0, chunks: 0, publishable: 0,
+        uniqueLevelCounts: { A: 0, B: 0, C: 0, D: 0 },
+      };
+      return finish(counts0, new Map([['MALFORMED_INPUT', 1]]));
+    }
+    const snap: Record<string, unknown> = { ...rawInput };
+    if (Array.isArray(snap.records)) {
+      snap.records = (snap.records as unknown[]).map((r) => {
+        if (!isRecord(r)) return r;
+        const rec: Record<string, unknown> = { ...r };
+        if (Array.isArray(rec.chunks)) {
+          rec.chunks = (rec.chunks as unknown[]).map((c) => (isRecord(c) ? { ...c } : c));
+        }
+        return rec;
+      });
+    }
+    if (Array.isArray(snap.publishableIds)) snap.publishableIds = [...snap.publishableIds];
+    input = snap as unknown as CorpusReconciliationInput;
+  } catch {
+    const counts0: CorpusReconciliationReport['counts'] = {
+      fetched: 0, records: 0, extracted: 0, rejected: 0, quarantined: 0,
+      uniqueJudgments: 0, duplicateOrTranslationRecords: 0,
+      duplicateCanonicalRecords: 0, chunks: 0, publishable: 0,
+      uniqueLevelCounts: { A: 0, B: 0, C: 0, D: 0 },
+    };
+    return finish(counts0, new Map([['MALFORMED_INPUT', 1]]));
+  }
   const failureCounts = new Map<CorpusReconciliationFailureCode, number>();
   const fail = (code: CorpusReconciliationFailureCode, n = 1) =>
     failureCounts.set(code, (failureCounts.get(code) ?? 0) + n);
@@ -131,9 +185,14 @@ export function verifyCorpusReconciliation(
     uniqueLevelCounts: { A: 0, B: 0, C: 0, D: 0 },
   };
 
-  if (!input || typeof input !== 'object' || !Array.isArray(input.records)) {
+  if (!Array.isArray(input.records) || input.records.length > MAX_RECORDS) {
     fail('MALFORMED_INPUT');
     return finish(counts, failureCounts);
+  }
+  if (Object.keys(input).some((k) => !INPUT_FIELDS.has(k))) fail('MALFORMED_INPUT');
+  if (input.requireNonOverlappingChunks !== undefined
+    && typeof input.requireNonOverlappingChunks !== 'boolean') {
+    fail('MALFORMED_INPUT');
   }
   if (input.synthetic !== true) fail('NOT_SYNTHETIC');
   if (!Number.isSafeInteger(input.fetchedCount) || input.fetchedCount < 0) {
@@ -152,11 +211,19 @@ export function verifyCorpusReconciliation(
   const uniqueQuarantined = new Set<string>();
   let canonicalExtracted = 0;
 
-  for (const record of input.records) {
-    if (!record || typeof record !== 'object' || !nonEmpty(record.id)
-      || !nonEmpty(record.caseId) || !DISPOSITIONS.has(record.disposition)
+  for (const rawRecord of input.records) {
+    const record = rawRecord as CorpusManifestRecord;
+    if (!isRecord(rawRecord) || !isExactId(record.id)
+      || !isExactId(record.caseId) || !DISPOSITIONS.has(record.disposition)
       || (record.level !== undefined && !LEVELS.has(record.level))
-      || (record.variant !== undefined && !VARIANTS.has(record.variant))) {
+      || (record.variant !== undefined && !VARIANTS.has(record.variant))
+      || (record.publishable !== undefined && typeof record.publishable !== 'boolean')
+      || (record.officialMatchEvidence !== undefined
+        && record.officialMatchEvidence !== null
+        && typeof record.officialMatchEvidence !== 'string')
+      || (record.textLength !== undefined
+        && !(Number.isSafeInteger(record.textLength) && (record.textLength as number) >= 0))
+      || Object.keys(record).some((k) => !RECORD_FIELDS.has(k))) {
       fail('MALFORMED_RECORD');
       continue;
     }
@@ -183,6 +250,9 @@ export function verifyCorpusReconciliation(
       fail('QUARANTINED_LEVEL_NOT_D');
     }
     if (record.disposition === 'quarantined' && record.publishable === true) fail('QUARANTINE_LEAK');
+    if (record.disposition === 'rejected' && record.publishable === true) {
+      fail('PUBLISHABLE_NOT_EXTRACTED');
+    }
 
     if (variant !== 'canonical' && record.disposition === 'extracted') {
       counts.duplicateOrTranslationRecords += 1;
@@ -195,7 +265,7 @@ export function verifyCorpusReconciliation(
     if (variant === 'canonical' && record.disposition === 'extracted'
       && record.level !== undefined && record.level !== 'D') {
       canonicalExtracted += 1;
-      const key = `${record.caseId}\n${record.canonicalTextHash}`;
+      const key = JSON.stringify([record.caseId, record.canonicalTextHash]);
       const evidenced = record.level !== 'A' || nonEmpty(record.officialMatchEvidence);
       const prior = uniqueExtracted.get(key);
       if (prior === undefined) uniqueExtracted.set(key, { caseId: record.caseId, level: record.level, evidenced });
@@ -205,7 +275,7 @@ export function verifyCorpusReconciliation(
       }
     }
     if (variant === 'canonical' && record.disposition === 'quarantined') {
-      uniqueQuarantined.add(`${record.caseId}\n${record.canonicalTextHash}`);
+      uniqueQuarantined.add(JSON.stringify([record.caseId, record.canonicalTextHash]));
     }
 
     if (record.chunks !== undefined) {
@@ -219,9 +289,15 @@ export function verifyCorpusReconciliation(
       const chunkIds = new Set<string>();
       const ranges: CorpusChunkRange[] = [];
       for (const chunk of record.chunks) {
+        if (isRecord(chunk) && Object.keys(chunk).some((k) => !CHUNK_FIELDS.has(k))) {
+          fail('MALFORMED_RECORD');
+        }
         if (chunk?.id !== undefined) {
-          if (chunkIds.has(chunk.id)) fail('DUPLICATE_CHUNK_ID');
-          chunkIds.add(chunk.id);
+          if (!isExactId(chunk.id)) fail('MALFORMED_RECORD');
+          else {
+            if (chunkIds.has(chunk.id)) fail('DUPLICATE_CHUNK_ID');
+            chunkIds.add(chunk.id);
+          }
         }
         const valid = chunk && Number.isSafeInteger(chunk.start)
           && Number.isSafeInteger(chunk.end)

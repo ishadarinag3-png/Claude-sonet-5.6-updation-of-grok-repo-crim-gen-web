@@ -53,13 +53,13 @@ export const CONSENT_VOCABULARY_MAPPING_VERSION = 1;
 export const CONSENT_VOCABULARY_MAPPING_FINGERPRINT =
   'c2ad907feb7d26dbe9f9b00059e5aa51fd8ae344ebb8b8ca57e7b220dacfb484';
 
-export const CONSENT_VOCABULARY_POLICY = {
+export const CONSENT_VOCABULARY_POLICY = Object.freeze({
   mode: 'preview',
   ownerApproved: false,
   deletionEnabled: false,
   dryRunOnly: true,
   version: CONSENT_VOCABULARY_MAPPING_VERSION,
-} as const;
+} as const);
 
 export type ConsentVocabulary = 'ledger' | 'user_rights';
 
@@ -82,7 +82,8 @@ export interface ConsentVocabularyMappingEntry {
   rationale: string;
 }
 
-export const CONSENT_VOCABULARY_MAPPING: readonly ConsentVocabularyMappingEntry[] = [
+export const CONSENT_VOCABULARY_MAPPING: readonly ConsentVocabularyMappingEntry[] =
+  Object.freeze(([
   {
     from: 'ledger',
     sourcePurpose: 'account',
@@ -155,7 +156,7 @@ export const CONSENT_VOCABULARY_MAPPING: readonly ConsentVocabularyMappingEntry[
     rationale:
       "Reverse of the marketing candidate: target 'marketing' reads wider than source, so this direction widens and fails closed.",
   },
-] as const;
+] as ConsentVocabularyMappingEntry[]).map((entry) => Object.freeze(entry)));
 
 const VOCABULARY_PURPOSES: Record<ConsentVocabulary, readonly string[]> = {
   ledger: LEDGER_CONSENT_PURPOSES,
@@ -166,6 +167,44 @@ const OTHER_VOCABULARY: Record<ConsentVocabulary, ConsentVocabulary> = {
   ledger: 'user_rights',
   user_rights: 'ledger',
 };
+
+const STATUSES: ReadonlySet<string> = new Set(['exact', 'narrower', 'broader', 'unmapped']);
+const USES: ReadonlySet<string> = new Set([
+  'retention_deletion_eligibility', 'consent_processing',
+]);
+const ENTRY_FIELDS: ReadonlySet<string> = new Set([
+  'from', 'sourcePurpose', 'targetPurpose', 'status', 'pendingOwnerDecision', 'rationale',
+]);
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Snapshot table entries exactly once; malformed shapes become nulls. */
+function snapshotTable(table: unknown): (Record<string, unknown> | null)[] | null {
+  try {
+    if (!Array.isArray(table) || table.length > 64) return null;
+    return table.map((e) => (isRecord(e) ? { ...e } : null));
+  } catch {
+    return null;
+  }
+}
+
+/** Strict entry shape: bogus status/target/pending can never be usable. */
+function isValidEntry(e: Record<string, unknown> | null): e is Record<string, unknown> {
+  if (e === null) return false;
+  if (Object.keys(e).some((k) => !ENTRY_FIELDS.has(k))) return false;
+  if (e.from !== 'ledger' && e.from !== 'user_rights') return false;
+  const from = e.from as ConsentVocabulary;
+  if (typeof e.sourcePurpose !== 'string'
+    || !VOCABULARY_PURPOSES[from].includes(e.sourcePurpose)) return false;
+  if (typeof e.status !== 'string' || !STATUSES.has(e.status)) return false;
+  if (typeof e.pendingOwnerDecision !== 'boolean') return false;
+  if (typeof e.rationale !== 'string' || !e.rationale.trim()) return false;
+  if (e.status === 'unmapped') return e.targetPurpose === null;
+  return typeof e.targetPurpose === 'string'
+    && VOCABULARY_PURPOSES[OTHER_VOCABULARY[from]].includes(e.targetPurpose);
+}
 
 /* ------------------------------------------------------------------ */
 /* Fingerprint + table validation                                      */
@@ -194,7 +233,14 @@ export function computeMappingFingerprint(
   version: number,
   table: readonly ConsentVocabularyMappingEntry[],
 ): string {
-  const sorted = [...table].sort((a, b) =>
+  if (!Number.isSafeInteger(version) || version < 1) {
+    throw new Error('mapping fingerprint requires a positive integer version');
+  }
+  const entries = snapshotTable(table);
+  if (entries === null || entries.some((e) => !isValidEntry(e))) {
+    throw new Error('mapping fingerprint requires a well-formed mapping table');
+  }
+  const sorted = (entries as Record<string, unknown>[]).sort((a, b) =>
     `${a.from}:${a.sourcePurpose}`.localeCompare(`${b.from}:${b.sourcePurpose}`),
   );
   return createHash('sha256')
@@ -217,37 +263,19 @@ export function validateConsentVocabularyMapping(
   table: readonly ConsentVocabularyMappingEntry[],
 ): ConsentVocabularyValidation {
   const failures: string[] = [];
+  const entries = snapshotTable(table);
+  if (entries === null) {
+    return { ok: false, failures: ['mapping table must be an array within bounds'] };
+  }
   const seen = new Set<string>();
-  for (const entry of table) {
-    const key = `${entry.from}:${entry.sourcePurpose}`;
+  for (const entry of entries) {
+    if (entry === null) { failures.push('mapping entry must be an object'); continue; }
+    const key = `${String(entry.from)}:${String(entry.sourcePurpose)}`;
     if (seen.has(key)) failures.push(`duplicate entry ${key}`);
     seen.add(key);
-    if (entry.from !== 'ledger' && entry.from !== 'user_rights') {
-      failures.push(`unknown vocabulary in entry ${key}`);
-      continue;
-    }
-    if (!VOCABULARY_PURPOSES[entry.from].includes(entry.sourcePurpose)) {
-      failures.push(`source purpose not in ${entry.from} vocabulary: ${key}`);
-    }
-    if (!['exact', 'narrower', 'broader', 'unmapped'].includes(entry.status)) {
-      failures.push(`unknown status in entry ${key}`);
-    }
-    if (entry.status === 'unmapped' && entry.targetPurpose !== null) {
-      failures.push(`unmapped entry must have null target: ${key}`);
-    }
-    if (entry.status !== 'unmapped') {
-      if (
-        entry.targetPurpose === null ||
-        !VOCABULARY_PURPOSES[OTHER_VOCABULARY[entry.from]].includes(entry.targetPurpose)
-      ) {
-        failures.push(`target purpose not in opposite vocabulary: ${key}`);
-      }
-    }
-    if (entry.status !== 'exact' && entry.pendingOwnerDecision !== true) {
+    if (!isValidEntry(entry)) failures.push(`malformed entry ${key}`);
+    else if (entry.status !== 'exact' && entry.pendingOwnerDecision !== true) {
       failures.push(`non-exact entry must be pendingOwnerDecision: ${key}`);
-    }
-    if (!entry.rationale || !entry.rationale.trim()) {
-      failures.push(`entry missing rationale: ${key}`);
     }
   }
   for (const from of ['ledger', 'user_rights'] as const) {
@@ -294,18 +322,35 @@ export function mapConsentPurpose(
   input: { from: ConsentVocabulary; purpose: string; use: ConsentMappingUse },
   options: { table?: readonly ConsentVocabularyMappingEntry[] } = {},
 ): ConsentMappingDecision {
+  let from: unknown; let purpose: unknown; let use: unknown; let tableRaw: unknown;
+  let optionsOk = true;
+  try {
+    const snap: Record<string, unknown> = isRecord(input) ? { ...input } : {};
+    from = snap.from; purpose = snap.purpose; use = snap.use;
+    if (options === undefined) tableRaw = undefined;
+    else if (!isRecord(options)) optionsOk = false;
+    else {
+      const opts = { ...options };
+      if (Object.keys(opts).some((k) => k !== 'table')) optionsOk = false;
+      tableRaw = opts.table;
+    }
+  } catch {
+    optionsOk = false;
+  }
+  const validFrom = from === 'ledger' || from === 'user_rights'
+    ? (from as ConsentVocabulary) : null;
+  const validUse = typeof use === 'string' && USES.has(use)
+    ? (use as ConsentMappingUse) : null;
   const base = {
-    from: input.from,
-    use: input.use,
+    from: validFrom ?? ('ledger' as const),
+    use: validUse ?? ('retention_deletion_eligibility' as const),
     mappingVersion: CONSENT_VOCABULARY_MAPPING_VERSION,
     dryRun: true as const,
     deletionPerformed: false as const,
   };
-  const known =
-    (input.from === 'ledger' || input.from === 'user_rights') &&
-    typeof input.purpose === 'string' &&
-    VOCABULARY_PURPOSES[input.from].includes(input.purpose);
-  if (!known) {
+  const known = validFrom !== null && typeof purpose === 'string'
+    && VOCABULARY_PURPOSES[validFrom].includes(purpose);
+  if (!known || validUse === null || !optionsOk) {
     return {
       ...base,
       sourcePurpose: null,
@@ -316,14 +361,15 @@ export function mapConsentPurpose(
       reasons: ['unknown_source_purpose', 'unmapped_purpose'],
     };
   }
-  const table = options.table ?? CONSENT_VOCABULARY_MAPPING;
-  const entry = table.find(
-    (e) => e.from === input.from && e.sourcePurpose === input.purpose,
+  const entries = snapshotTable(tableRaw ?? CONSENT_VOCABULARY_MAPPING);
+  const matches = entries === null ? [] : entries.filter(
+    (e) => e !== null && e.from === validFrom && e.sourcePurpose === purpose,
   );
-  if (!entry) {
+  const entry = matches.length === 1 ? matches[0] : null;
+  if (entry === null || !isValidEntry(entry)) {
     return {
       ...base,
-      sourcePurpose: input.purpose,
+      sourcePurpose: purpose as string,
       mappedPurpose: null,
       status: 'unmapped',
       pendingOwnerDecision: true,
@@ -331,42 +377,42 @@ export function mapConsentPurpose(
       reasons: ['unmapped_purpose'],
     };
   }
+  const status = entry.status as ConsentMappingStatus;
+  const pending = entry.pendingOwnerDecision as boolean;
   const decision = {
     ...base,
-    sourcePurpose: entry.sourcePurpose,
-    mappedPurpose: entry.targetPurpose,
-    status: entry.status,
-    pendingOwnerDecision: entry.pendingOwnerDecision,
+    sourcePurpose: entry.sourcePurpose as string,
+    mappedPurpose: entry.targetPurpose as string | null,
+    status,
+    pendingOwnerDecision: pending,
   };
-  if (entry.status === 'unmapped') {
+  if (status === 'unmapped') {
     return { ...decision, usable: false, reasons: ['unmapped_purpose'] };
   }
-  if (entry.status === 'broader') {
+  if (status === 'broader') {
     return {
       ...decision,
       usable: false,
       reasons: [
         'broader_mapping_fails_closed',
-        ...(entry.pendingOwnerDecision ? ['pending_owner_decision' as const] : []),
+        ...(pending ? ['pending_owner_decision' as const] : []),
       ],
     };
   }
-  if (entry.pendingOwnerDecision) {
+  if (pending) {
     return {
       ...decision,
       usable: false,
       reasons: [
         'pending_owner_decision',
-        ...(entry.status === 'narrower' && input.use === 'retention_deletion_eligibility'
+        ...(status === 'narrower' && validUse === 'retention_deletion_eligibility'
           ? ['narrower_mapping_not_for_eligibility' as const]
           : []),
       ],
     };
   }
-  if (entry.status === 'narrower') {
-    // Approved narrowing may narrow consent processing, but eligibility
-    // (retention/deletion) requires exact scope in both directions.
-    return input.use === 'consent_processing'
+  if (status === 'narrower') {
+    return validUse === 'consent_processing'
       ? { ...decision, usable: true, reasons: ['narrower_mapping_approved'] }
       : { ...decision, usable: false, reasons: ['narrower_mapping_not_for_eligibility'] };
   }
@@ -399,8 +445,13 @@ export function evaluateMappedDeletionEligibility(
   input: { from: ConsentVocabulary; purpose: string } & DeletionEligibilityInput,
   options: { table?: readonly ConsentVocabularyMappingEntry[] } = {},
 ): MappedDeletionEligibility {
+  const snap: Record<string, unknown> = isRecord(input) ? { ...input } : {};
   const mapping = mapConsentPurpose(
-    { from: input.from, purpose: input.purpose, use: 'retention_deletion_eligibility' },
+    {
+      from: snap.from as ConsentVocabulary,
+      purpose: snap.purpose as string,
+      use: 'retention_deletion_eligibility',
+    },
     options,
   );
   if (!mapping.usable) {
@@ -408,15 +459,17 @@ export function evaluateMappedDeletionEligibility(
       eligible: false,
       dryRun: true,
       deletionPerformed: false,
-      category: String(input.category ?? ''),
+      category: typeof snap.category === 'string' ? snap.category : '',
       retentionDays: null,
       expiresAt: null,
       reasons: ['mapping_not_usable_for_eligibility'],
       mapping,
     };
   }
-  const { from: _from, purpose: _purpose, ...eligibilityInput } = input;
-  const result = evaluateDeletionEligibility(eligibilityInput);
+  const { from: _from, purpose: _purpose, ...eligibilityInput } = snap;
+  const result = evaluateDeletionEligibility(
+    eligibilityInput as unknown as DeletionEligibilityInput,
+  );
   return { ...result, mapping };
 }
 
@@ -440,25 +493,76 @@ export interface ConsentMappingAuditRecord {
   deletionPerformed: false;
 }
 
+const REASONS: ReadonlySet<string> = new Set([
+  'exact_mapping', 'narrower_mapping_approved',
+  'narrower_mapping_not_for_eligibility', 'broader_mapping_fails_closed',
+  'unmapped_purpose', 'unknown_source_purpose', 'pending_owner_decision',
+]);
+
 export function buildMappingAuditRecord(
   decision: ConsentMappingDecision,
   recordedAt: string,
 ): ConsentMappingAuditRecord {
+  if (typeof recordedAt !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(recordedAt)) {
+    throw new Error('mapping audit record requires a valid recordedAt');
+  }
   const ms = Date.parse(recordedAt);
   if (Number.isNaN(ms)) {
     throw new Error('mapping audit record requires a valid recordedAt');
   }
+  let snap: Record<string, unknown>;
+  try {
+    if (!isRecord(decision)) throw new Error('malformed');
+    snap = { ...decision };
+    if (Array.isArray(snap.reasons)) snap.reasons = [...snap.reasons];
+  } catch {
+    throw new Error('mapping audit record requires a well-formed decision');
+  }
+  const from = snap.from;
+  const sourceOk = snap.sourcePurpose === null
+    || (typeof snap.sourcePurpose === 'string'
+      && (from === 'ledger' || from === 'user_rights')
+      && VOCABULARY_PURPOSES[from as ConsentVocabulary].includes(snap.sourcePurpose));
+  const targetOk = snap.mappedPurpose === null
+    || (typeof snap.mappedPurpose === 'string'
+      && (from === 'ledger' || from === 'user_rights')
+      && VOCABULARY_PURPOSES[OTHER_VOCABULARY[from as ConsentVocabulary]]
+        .includes(snap.mappedPurpose));
+  const DECISION_FIELDS = new Set([
+    'from', 'sourcePurpose', 'mappedPurpose', 'status', 'pendingOwnerDecision',
+    'use', 'usable', 'reasons', 'mappingVersion', 'dryRun', 'deletionPerformed',
+  ]);
+  if (Object.keys(snap).some((k) => !DECISION_FIELDS.has(k))
+    || (from !== 'ledger' && from !== 'user_rights')
+    || typeof snap.use !== 'string' || !USES.has(snap.use)
+    || typeof snap.status !== 'string' || !STATUSES.has(snap.status)
+    || typeof snap.pendingOwnerDecision !== 'boolean'
+    || typeof snap.usable !== 'boolean'
+    || !Number.isSafeInteger(snap.mappingVersion)
+    || (snap.mappingVersion as number) < 1
+    || snap.dryRun !== true || snap.deletionPerformed !== false
+    || !sourceOk || !targetOk
+    || !Array.isArray(snap.reasons) || snap.reasons.length === 0
+    || snap.reasons.some((r) => typeof r !== 'string' || !REASONS.has(r))
+    // A usable claim must be internally consistent: exact/narrower,
+    // approved, with a real target. Anything else is malformed.
+    || (snap.usable === true && (snap.pendingOwnerDecision !== false
+      || snap.mappedPurpose === null
+      || (snap.status !== 'exact' && snap.status !== 'narrower')))) {
+    throw new Error('mapping audit record requires a well-formed decision');
+  }
   return {
-    mappingVersion: decision.mappingVersion,
+    mappingVersion: snap.mappingVersion as number,
     mappingFingerprint: CONSENT_VOCABULARY_MAPPING_FINGERPRINT,
-    from: decision.from,
-    sourcePurpose: decision.sourcePurpose,
-    targetPurpose: decision.mappedPurpose,
-    status: decision.status,
-    pendingOwnerDecision: decision.pendingOwnerDecision,
-    use: decision.use,
-    usable: decision.usable,
-    reasons: [...decision.reasons],
+    from: from as ConsentVocabulary,
+    sourcePurpose: snap.sourcePurpose as string | null,
+    targetPurpose: snap.mappedPurpose as string | null,
+    status: snap.status as ConsentMappingStatus,
+    pendingOwnerDecision: snap.pendingOwnerDecision as boolean,
+    use: snap.use as ConsentMappingUse,
+    usable: snap.usable as boolean,
+    reasons: [...(snap.reasons as ConsentMappingReason[])],
     recordedAt: new Date(ms).toISOString(),
     dryRun: true,
     deletionPerformed: false,
