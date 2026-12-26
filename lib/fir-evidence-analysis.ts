@@ -1,11 +1,45 @@
 import type { LanguageMode } from '@/lib/legal-data';
 import {
   canPersistToUnencryptedLocalStorage,
+  snapshotFields,
   evaluateBriefExportReadiness,
   type BriefExportReadiness,
   type EditorialStage,
 } from '@/lib/legal-verification';
 import { STATUTORY_MAPPINGS, type StatutoryMappingRecord } from '@/lib/statutory-comparison';
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function localizedText(field: unknown, key: 'en' | 'pa' | 'hi'): string {
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const value = snap?.[key];
+  return typeof value === 'string' ? value : '';
+}
+
+function localizedField(field: unknown): LocalizedText {
+  return {
+    en: localizedText(field, 'en'),
+    pa: localizedText(field, 'pa'),
+    hi: localizedText(field, 'hi'),
+  };
+}
+
+function stringList(value: unknown, maxItems: number, maxLength: number): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value.slice(0, maxItems)) {
+    if (typeof item === 'string' && item.length <= maxLength) out.push(item);
+  }
+  return out;
+}
 
 export interface LocalizedText {
   en: string;
@@ -1427,13 +1461,16 @@ export const FICTIONAL_CASE_DOSSIERS: FictionalCaseDossier[] = [
 ];
 
 export function formatAnalysisText(field: LocalizedText, language: LanguageMode): string {
-  if (language === 'pa') return field.pa;
-  if (language === 'hi') return field.hi;
-  if (language === 'bilingual') return `${field.en} · ${field.pa}`;
-  return field.en;
+  if (language === 'pa') return localizedText(field, 'pa');
+  if (language === 'hi') return localizedText(field, 'hi');
+  if (language === 'bilingual') {
+    return `${localizedText(field, 'en')} · ${localizedText(field, 'pa')}`;
+  }
+  return localizedText(field, 'en');
 }
 
 export function getDossierById(id: string): FictionalCaseDossier | undefined {
+  if (typeof id !== 'string' || !id.trim() || id.length > 200) return undefined;
   return FICTIONAL_CASE_DOSSIERS.find((d) => d.id === id);
 }
 
@@ -1464,7 +1501,7 @@ export function assertAnalysisStorageSafety(): {
 }
 
 function buildCustomNoteFindings(customNote: string): DiscrepancyFinding[] {
-  const trimmed = customNote.trim();
+  const trimmed = customNote.slice(0, 5000).trim();
   if (!trimmed) return [];
 
   const lower = trimmed.toLowerCase();
@@ -1584,13 +1621,91 @@ function buildCustomNoteFindings(customNote: string): DiscrepancyFinding[] {
   return findings;
 }
 
+const FINDING_CATEGORIES: readonly string[] = [
+  'timeline_delay',
+  'place_recovery',
+  'witness_vs_fir',
+  'electronic_chain',
+];
+const FINDING_SEVERITIES: readonly string[] = ['high', 'medium', 'check'];
+
+/**
+ * A caller-supplied dossier/analysis is never trusted as-is: findings
+ * with bogus category/severity, blank or duplicate ids, or malformed
+ * refs are dropped so counts can never become NaN or fabricated.
+ */
+function sanitizeFindings(value: unknown): DiscrepancyFinding[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: DiscrepancyFinding[] = [];
+  for (const raw of value.slice(0, 200)) {
+    const snap = snapshotFields(raw, [
+      'id',
+      'category',
+      'severity',
+      'title',
+      'summary',
+      'sourceExcerptRefs',
+      'linkedStatutoryMappingIds',
+      'crossExaminationPrompts',
+      'isCustomNoteFinding',
+    ]);
+    if (!snap) continue;
+    if (typeof snap.id !== 'string' || !snap.id.trim() || snap.id.length > 200) continue;
+    if (seen.has(snap.id)) continue;
+    if (typeof snap.category !== 'string' || !FINDING_CATEGORIES.includes(snap.category)) {
+      continue;
+    }
+    if (typeof snap.severity !== 'string' || !FINDING_SEVERITIES.includes(snap.severity)) {
+      continue;
+    }
+    seen.add(snap.id);
+    const prompts = snapshotFields(snap.crossExaminationPrompts, ['en', 'pa', 'hi']);
+    out.push({
+      id: snap.id,
+      category: snap.category as ContradictionCategory,
+      severity: snap.severity as ContradictionSeverity,
+      title: localizedField(snap.title),
+      summary: localizedField(snap.summary),
+      sourceExcerptRefs: stringList(snap.sourceExcerptRefs, 50, 500),
+      linkedStatutoryMappingIds: stringList(snap.linkedStatutoryMappingIds, 50, 200),
+      crossExaminationPrompts: {
+        en: stringList(prompts?.en, 50, 2000),
+        pa: stringList(prompts?.pa, 50, 2000),
+        hi: stringList(prompts?.hi, 50, 2000),
+      },
+      ...(snap.isCustomNoteFinding === true ? { isCustomNoteFinding: true } : {}),
+    });
+  }
+  return out;
+}
+
+/** Dossiers carry no 4-part verification record, so a declared
+ *  "verified" (or bogus) stage is never echoed back as fact. */
+function safeEditorialStage(value: unknown): EditorialStage {
+  return value === 'legal_review' ? 'legal_review' : 'draft';
+}
+
 export function analyzeCaseContradictions(
   dossier: FictionalCaseDossier,
   options: ContradictionAnalysisOptions = {}
 ): ContradictionAnalysisResult {
   const storagePolicy = assertAnalysisStorageSafety();
-  const customNoteFindings = options.customNote ? buildCustomNoteFindings(options.customNote) : [];
-  const allFindings = [...dossier.baselineDiscrepancies, ...customNoteFindings];
+  const dossierSnap = snapshotFields(dossier, [
+    'id',
+    'editorialStage',
+    'baselineDiscrepancies',
+  ]);
+  const optionsSnap = snapshotFields(options, ['category', 'severity', 'customNote']);
+  const customNote =
+    typeof optionsSnap?.customNote === 'string' ? optionsSnap.customNote : undefined;
+  const customNoteFindings = customNote ? buildCustomNoteFindings(customNote) : [];
+  const baseline = sanitizeFindings(dossierSnap?.baselineDiscrepancies);
+  const baselineIds = new Set(baseline.map((f) => f.id));
+  const allFindings = [
+    ...baseline,
+    ...customNoteFindings.filter((f) => !baselineIds.has(f.id)),
+  ];
 
   const categoryCounts: Record<ContradictionCategory, number> = {
     timeline_delay: 0,
@@ -1609,15 +1724,28 @@ export function analyzeCaseContradictions(
     severityCounts[finding.severity] += 1;
   }
 
-  const filtered = allFindings.filter((f) => {
-    if (options.category && options.category !== 'all' && f.category !== options.category) {
-      return false;
-    }
-    if (options.severity && options.severity !== 'all' && f.severity !== options.severity) {
-      return false;
-    }
-    return true;
-  });
+  const categoryFilter = optionsSnap?.category;
+  const severityFilter = optionsSnap?.severity;
+  const categoryValid =
+    categoryFilter === undefined ||
+    categoryFilter === 'all' ||
+    (typeof categoryFilter === 'string' && FINDING_CATEGORIES.includes(categoryFilter));
+  const severityValid =
+    severityFilter === undefined ||
+    severityFilter === 'all' ||
+    (typeof severityFilter === 'string' && FINDING_SEVERITIES.includes(severityFilter));
+  const filtered =
+    !categoryValid || !severityValid
+      ? []
+      : allFindings.filter((f) => {
+          if (categoryFilter && categoryFilter !== 'all' && f.category !== categoryFilter) {
+            return false;
+          }
+          if (severityFilter && severityFilter !== 'all' && f.severity !== severityFilter) {
+            return false;
+          }
+          return true;
+        });
 
   const mappingIdSet = new Set<string>();
   for (const finding of allFindings) {
@@ -1628,9 +1756,12 @@ export function analyzeCaseContradictions(
   const linkedMappings = STATUTORY_MAPPINGS.filter((m) => mappingIdSet.has(m.id));
 
   return {
-    dossierId: dossier.id,
+    dossierId:
+      typeof dossierSnap?.id === 'string' && dossierSnap.id.length <= 200
+        ? dossierSnap.id
+        : '',
     syntheticCaseFile: true,
-    editorialStage: dossier.editorialStage,
+    editorialStage: safeEditorialStage(dossierSnap?.editorialStage),
     totalFindingsBeforeFilter: allFindings.length,
     contradictions: filtered,
     customNoteFindings,
@@ -1650,11 +1781,37 @@ export function buildContradictionBriefExport(
   analysis: ContradictionAnalysisResult,
   language: LanguageMode = 'en'
 ): ContradictionBriefExport {
+  const dossierSnap = snapshotFields(dossier, [
+    'id',
+    'title',
+    'syntheticBadge',
+    'courtForum',
+    'editorialStage',
+    'firSummary',
+    'chargeSheetSummary',
+  ]);
+  const analysisSnap = snapshotFields(analysis, ['contradictions']);
+  const contradictions = sanitizeFindings(analysisSnap?.contradictions);
+  const lang: LanguageMode = ['en', 'pa', 'hi', 'bilingual'].includes(language)
+    ? language
+    : 'en';
+  const editorialStage = safeEditorialStage(dossierSnap?.editorialStage);
+  const firSnap = snapshotFields(dossierSnap?.firSummary, ['syntheticFirNumber']);
+  const challanSnap = snapshotFields(dossierSnap?.chargeSheetSummary, [
+    'syntheticChallanNumber',
+  ]);
+  const firNumber =
+    typeof firSnap?.syntheticFirNumber === 'string' ? firSnap.syntheticFirNumber : '';
+  const challanNumber =
+    typeof challanSnap?.syntheticChallanNumber === 'string'
+      ? challanSnap.syntheticChallanNumber
+      : '';
+
   const readiness = evaluateBriefExportReadiness(
-    analysis.contradictions.map((c) => ({
+    contradictions.map((c) => ({
       id: c.id,
-      title: formatAnalysisText(c.title, language),
-      editorialStage: dossier.editorialStage,
+      title: formatAnalysisText(c.title, lang),
+      editorialStage,
     }))
   );
 
@@ -1662,18 +1819,16 @@ export function buildContradictionBriefExport(
     '============================================================',
     readiness.disclaimer,
     '============================================================',
-    `Dossier: ${formatAnalysisText(dossier.title, language)}`,
-    `Badge: ${formatAnalysisText(dossier.syntheticBadge, language)}`,
-    `Court Forum: ${formatAnalysisText(dossier.courtForum, language)}`,
-    `Synthetic FIR: ${dossier.firSummary.syntheticFirNumber} | Challan: ${dossier.chargeSheetSummary.syntheticChallanNumber}`,
+    `Dossier: ${formatAnalysisText(localizedField(dossierSnap?.title), lang)}`,
+    `Badge: ${formatAnalysisText(localizedField(dossierSnap?.syntheticBadge), lang)}`,
+    `Court Forum: ${formatAnalysisText(localizedField(dossierSnap?.courtForum), lang)}`,
+    `Synthetic FIR: ${firNumber} | Challan: ${challanNumber}`,
     `Filing Ready: ${String(readiness.filingReady)} (Advocate Verification Mandatory)`,
     '',
     '--- CONTRADICTION & EVIDENCE GAP CHECKLIST ---',
-    ...analysis.contradictions.map(
+    ...contradictions.map(
       (c, idx) =>
-        `${idx + 1}. [${c.severity.toUpperCase()} · ${formatAnalysisText(CATEGORY_LABELS[c.category], language)}] ${formatAnalysisText(c.title, language)}
-   Summary: ${formatAnalysisText(c.summary, language)}
-   Refs: ${c.sourceExcerptRefs.join(' | ')}`
+        `${idx + 1}. [${c.severity.toUpperCase()} · ${formatAnalysisText(CATEGORY_LABELS[c.category], lang)}] ${formatAnalysisText(c.title, lang)}\n   Summary: ${formatAnalysisText(c.summary, lang)}\n   Refs: ${c.sourceExcerptRefs.join(' | ')}`
     ),
     '',
     '--- MANDATORY ADVOCATE VERIFICATION CHECKLIST ---',
@@ -1681,10 +1836,21 @@ export function buildContradictionBriefExport(
   ];
 
   return {
-    dossierId: dossier.id,
-    dossierTitle: formatAnalysisText(dossier.title, language),
+    dossierId:
+      typeof dossierSnap?.id === 'string' && dossierSnap.id.length <= 200
+        ? dossierSnap.id
+        : '',
+    dossierTitle: formatAnalysisText(localizedField(dossierSnap?.title), lang),
     generatedAt: new Date().toISOString(),
     readiness,
     summaryText: lines.join('\n'),
   };
 }
+
+// Shared fictional dossiers/labels/glossary are immutable at runtime.
+deepFreeze(CONTRADICTION_CATEGORIES);
+deepFreeze(CATEGORY_LABELS);
+deepFreeze(SEVERITY_LABELS);
+deepFreeze(ANALYSIS_DISCLAIMER);
+deepFreeze(PUNJABI_CRIMINAL_GLOSSARY);
+deepFreeze(FICTIONAL_CASE_DOSSIERS);
