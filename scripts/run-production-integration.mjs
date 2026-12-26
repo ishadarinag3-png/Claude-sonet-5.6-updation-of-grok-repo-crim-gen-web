@@ -42,10 +42,11 @@
  *       SMOKE_BASE_URL and stops cleanly on SIGTERM/SIGINT.
  */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ensureStandaloneNodeModules } from './standalone-node-modules.mjs';
 import { parseIntegrationArgs, sanitizeChildEnv } from './script-guards.mjs';
 
@@ -59,8 +60,13 @@ try {
 }
 const serverPort = proxyPort + 1;
 const base = `http://127.0.0.1:${proxyPort}`;
+// Repo-anchored, never caller-cwd relative: running from elsewhere must
+// not copy into, or spawn, a different tree that happens to have .next.
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const standaloneDir = join(repoRoot, '.next', 'standalone');
+const serverEntry = join(standaloneDir, 'server.js');
 
-if (!existsSync('.next/standalone/server.js')) {
+if (!existsSync(serverEntry)) {
   console.error('Missing .next/standalone/server.js — run `bun run build` first.');
   process.exit(2);
 }
@@ -69,21 +75,43 @@ if (!existsSync('.next/standalone/server.js')) {
 // checkout. Real traced directories are never touched.
 try {
   ensureStandaloneNodeModules({
-    standaloneNodeModules: '.next/standalone/node_modules',
-    repoNodeModules: 'node_modules',
+    standaloneNodeModules: join(standaloneDir, 'node_modules'),
+    repoNodeModules: join(repoRoot, 'node_modules'),
   });
 } catch (err) {
   console.error(err instanceof Error ? err.message : String(err));
   process.exit(2);
 }
 // Standalone output needs public/ and static assets alongside (as in CI).
-if (existsSync('public')) cpSync('public', '.next/standalone/public', { recursive: true });
-cpSync('.next/static', '.next/standalone/.next/static', { recursive: true });
+// Refuse symlinked copy destinations/parents: a planted symlink would
+// write outside the repo (same guard as scripts/start.mjs).
+function copyIntoStandalone(src, dest) {
+  for (const target of [standaloneDir, dirname(dest), dest]) {
+    if (existsSync(target) && lstatSync(target).isSymbolicLink()) {
+      throw new Error(`refusing to copy through symlinked path: ${target}`);
+    }
+  }
+  mkdirSync(dirname(dest), { recursive: true });
+  cpSync(src, dest, { recursive: true });
+}
+try {
+  const publicDir = join(repoRoot, 'public');
+  if (existsSync(publicDir)) copyIntoStandalone(publicDir, join(standaloneDir, 'public'));
+  const staticDir = join(repoRoot, '.next', 'static');
+  if (!existsSync(staticDir)) {
+    throw new Error('Missing .next/static — run `bun run build` first.');
+  }
+  copyIntoStandalone(staticDir, join(standaloneDir, '.next', 'static'));
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(2);
+}
 
 const stateDir = mkdtempSync(join(tmpdir(), 'clpa-integration-'));
 const quotaFile = join(stateDir, 'shared-quota.json');
 
-const server = spawn('node', ['.next/standalone/server.js'], {
+const server = spawn(process.execPath, [serverEntry], {
+  cwd: repoRoot,
   // Sanitized: parent secrets and armed payment/AI flags never inherit
   // into this local production server (payments/external AI stay OFF).
   env: sanitizeChildEnv(process.env, {
@@ -117,20 +145,31 @@ const proxy = http.createServer((req, res) => {
   headers['x-real-ip'] = '127.0.0.1';
   headers.host = `127.0.0.1:${serverPort}`;
   const upstream = http.request(
-    { host: '127.0.0.1', port: serverPort, path: req.url, method: req.method, headers },
+    {
+      host: '127.0.0.1',
+      port: serverPort,
+      path: req.url,
+      method: req.method,
+      headers,
+      timeout: 60_000,
+    },
     (up) => {
       res.writeHead(up.statusCode ?? 502, up.headers);
       up.pipe(res);
     }
   );
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
   upstream.on('error', () => {
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' });
-    res.end('integration proxy: upstream unavailable');
+    if (!res.writableEnded) res.end('integration proxy: upstream unavailable');
   });
+  req.on('error', () => upstream.destroy());
+  res.on('error', () => upstream.destroy());
   req.pipe(upstream);
 });
 
 let cleaned = false;
+let ready = false;
 function cleanup() {
   if (cleaned) return;
   cleaned = true;
@@ -139,8 +178,17 @@ function cleanup() {
   setTimeout(() => server.kill('SIGKILL'), 3000).unref();
   rmSync(stateDir, { recursive: true, force: true });
 }
-process.on('SIGTERM', () => { cleanup(); process.exit(0); });
+// SIGTERM is a clean stop only for a ready --serve harness (CI teardown);
+// mid-test it must not masquerade as a passing run.
+process.on('SIGTERM', () => { cleanup(); process.exit(serveOnly && ready ? 0 : 143); });
 process.on('SIGINT', () => { cleanup(); process.exit(130); });
+server.on('error', (err) => {
+  if (!cleaned) {
+    console.error(`Production server failed to spawn (${err.code ?? 'spawn error'}).`);
+    cleanup();
+    process.exit(1);
+  }
+});
 server.on('exit', (code) => {
   if (!cleaned) {
     console.error(`Production server exited early (${code}).`);
@@ -149,13 +197,23 @@ server.on('exit', (code) => {
   }
 });
 
-await new Promise((resolve) => proxy.listen(proxyPort, '127.0.0.1', resolve));
+try {
+  await new Promise((resolveListen, rejectListen) => {
+    proxy.once('error', rejectListen);
+    proxy.listen(proxyPort, '127.0.0.1', resolveListen);
+  });
+} catch (err) {
+  // e.g. EADDRINUSE: clean up the spawned server instead of orphaning it.
+  console.error(`Integration proxy failed to listen (${err.code ?? 'listen error'}).`);
+  cleanup();
+  process.exit(2);
+}
 
-let ready = false;
 for (let attempt = 0; attempt < 60 && !ready; attempt++) {
   try {
     const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(2000) });
     ready = res.ok;
+    await res.body?.cancel().catch(() => {});
   } catch { /* not up yet */ }
   if (!ready) await new Promise((r) => setTimeout(r, 1000));
 }
@@ -171,10 +229,17 @@ if (serveOnly) {
   await new Promise(() => {}); // until SIGTERM/SIGINT
 } else {
   const tests = spawn('bun', ['test', 'tests/integration'], {
+    cwd: repoRoot,
     env: sanitizeChildEnv(process.env, { SMOKE_BASE_URL: base, INTEGRATION_BASE_URL: base, CLPAV4_BASE_URL: base, TEST_BASE_URL: base }),
     stdio: 'inherit',
   });
-  const code = await new Promise((resolve) => tests.on('exit', resolve));
+  const code = await new Promise((resolveExit) => {
+    tests.on('error', (err) => {
+      console.error(`Integration tests failed to spawn (${err.code ?? 'spawn error'}).`);
+      resolveExit(1);
+    });
+    tests.on('exit', resolveExit);
+  });
   cleanup();
   process.exit(code ?? 1);
 }

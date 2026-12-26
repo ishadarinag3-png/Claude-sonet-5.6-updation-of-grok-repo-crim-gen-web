@@ -15,7 +15,7 @@
  * exception register. Known hygiene issues are warnings with a register
  * entry, never silently ignored.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertNoArgs, redactForLog } from './script-guards.mjs';
@@ -29,6 +29,16 @@ try {
 // Anchored to this script's repo, never the caller's cwd: running from
 // elsewhere must not silently audit (and pass) a different tree.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Bounded text read: a corrupt/huge artefact fails the gate, not OOMs it. */
+function readBoundedText(path, maxBytes, label) {
+  const size = statSync(path).size;
+  if (size > maxBytes) {
+    throw new Error(`${label} is ${size} bytes, over the ${maxBytes}-byte read cap`);
+  }
+  return readFileSync(path, 'utf8');
+}
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 let failed = false;
 const fail = (msg) => { failed = true; console.error(`FAIL ${msg}`); };
 const warn = (msg) => console.log(`WARN ${msg}`);
@@ -58,7 +68,7 @@ const MISCLASSIFIED = ['@firebase/eslint-plugin-security-rules', '@types/dompuri
 
 /** bun.lock is JSON with trailing commas; strip them string-safely. */
 function parseBunLock(path) {
-  const text = readFileSync(path, 'utf8');
+  const text = readBoundedText(path, 32 * 1024 * 1024, 'lockfile');
   let out = '';
   let inString = false;
   let escaped = false;
@@ -92,13 +102,17 @@ function checkLockfile(relPath, pkgRelPath) {
     fail(`${relPath} is not parseable as a bun.lock (contents not echoed)`);
     return;
   }
-  const packages = lock.packages ?? {};
+  if (!isPlainObject(lock) || !isPlainObject(lock.packages)) {
+    fail(`${relPath}: lockfile has no packages object (contents not echoed)`);
+    return;
+  }
+  const packages = lock.packages;
   const versionsByName = new Map();
   let entries = 0;
   for (const [key, value] of Object.entries(packages)) {
     entries++;
     if (!Array.isArray(value) || typeof value[0] !== 'string') {
-      fail(`${relPath}: malformed entry ${key}`);
+      fail(`${relPath}: malformed entry ${redactForLog(key)}`);
       continue;
     }
     const spec = value[0];
@@ -125,18 +139,22 @@ function checkLockfile(relPath, pkgRelPath) {
   // package.json <-> lockfile workspace sync (drift = frozen install lies).
   let pkg;
   try {
-    pkg = JSON.parse(readFileSync(join(root, pkgRelPath), 'utf8'));
+    pkg = JSON.parse(readBoundedText(join(root, pkgRelPath), 4 * 1024 * 1024, pkgRelPath));
   } catch {
     fail(`${pkgRelPath} is not parseable JSON (contents not echoed)`);
     return;
   }
-  const ws = lock.workspaces?.[''] ?? {};
+  if (!isPlainObject(pkg)) {
+    fail(`${pkgRelPath} is not a JSON object (contents not echoed)`);
+    return;
+  }
+  const ws = isPlainObject(lock.workspaces?.['']) ? lock.workspaces[''] : {};
   for (const section of ['dependencies', 'devDependencies']) {
-    const declared = pkg[section] ?? {};
-    const locked = ws[section] ?? {};
+    const declared = isPlainObject(pkg[section]) ? pkg[section] : {};
+    const locked = isPlainObject(ws[section]) ? ws[section] : {};
     for (const [name, range] of Object.entries(declared)) {
       if (locked[name] !== range) {
-        fail(`${pkgRelPath} ${section}.${name}=${range} but lockfile workspace has ${locked[name] ?? '(absent)'}`);
+        fail(`${pkgRelPath} ${section}.${redactForLog(name)}=${redactForLog(range)} but lockfile workspace has ${redactForLog(locked[name] ?? '(absent)')}`);
       }
       if (!versionsByName.has(name)) {
         fail(`${pkgRelPath} direct dependency ${name} absent from ${relPath}`);
@@ -171,7 +189,12 @@ if (main) {
 // (Dependabot github-actions proposes the pins; never invent a SHA offline).
 const workflowPath = join(root, '.github/workflows/clpav4-quality.yml');
 if (existsSync(workflowPath)) {
-  const workflow = readFileSync(workflowPath, 'utf8');
+  let workflow = '';
+  try {
+    workflow = readBoundedText(workflowPath, 4 * 1024 * 1024, 'CI workflow');
+  } catch {
+    fail('.github/workflows/clpav4-quality.yml is unreadable or over the read cap');
+  }
   if (!workflow.includes('persist-credentials: false')) fail('CI checkout must set persist-credentials: false');
   if (!/permissions:\s*\n\s*contents: read/.test(workflow)) fail('CI must run with contents: read only');
   if (!workflow.includes('bun install --frozen-lockfile')) fail('CI must install with --frozen-lockfile');
