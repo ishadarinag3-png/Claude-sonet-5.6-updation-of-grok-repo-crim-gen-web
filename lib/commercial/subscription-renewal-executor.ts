@@ -82,18 +82,40 @@ export interface RenewalExecutorOptions {
 }
 
 /** Build initial sandbox state; duplicate uids are rejected. */
+const RESERVED_UIDS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+const SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set([
+  'trialing', 'active', 'past_due', 'cancelled', 'expired', 'paused',
+]);
+const BILLING_STATUSES: ReadonlySet<string> = new Set([
+  'incomplete', 'trialing', 'active', 'past_due', 'grace', 'suspended', 'cancelled', 'expired',
+]);
+const PLAN_ACTIONS: ReadonlySet<string> = new Set([
+  'none', 'renewal-due', 'grace-period', 'expire', 'already-terminal', 'refused',
+]);
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+function validIsoOrNull(value: unknown): boolean {
+  return value === null ||
+    (typeof value === 'string' && value.length <= 64 && ISO_WITH_ZONE.test(value) &&
+      Number.isFinite(Date.parse(value)));
+}
+
 export function createSandboxRenewalState(
   subscriptions: readonly SandboxRenewalSubscription[]
 ): SandboxRenewalState {
-  const byUid: Record<string, SandboxRenewalSubscription> = {};
-  for (const sub of subscriptions) {
-    if (!sub || typeof sub.uid !== 'string' || sub.uid.length === 0) {
-      throw new Error('Sandbox renewal state requires a non-empty uid per subscription.');
+  if (!Array.isArray(subscriptions)) {
+    throw new Error('Sandbox renewal state requires an array of subscriptions.');
+  }
+  const byUid: Record<string, SandboxRenewalSubscription> = Object.create(null);
+  for (const rawSub of [...subscriptions]) {
+    const sub = rawSub && typeof rawSub === 'object' ? { ...rawSub } : null;
+    if (!sub || typeof sub.uid !== 'string' || sub.uid.length === 0 ||
+        sub.uid.length > 200 || RESERVED_UIDS.has(sub.uid)) {
+      throw new Error('Sandbox renewal state requires a bounded non-reserved uid per subscription.');
     }
-    if (byUid[sub.uid]) {
+    if (Object.hasOwn(byUid, sub.uid)) {
       throw new Error(`Duplicate sandbox subscription uid: ${sub.uid}`);
     }
-    byUid[sub.uid] = { ...sub };
+    byUid[sub.uid] = sub;
   }
   return { subscriptions: byUid, appliedPlanKeys: [] };
 }
@@ -171,13 +193,34 @@ function result(
  */
 export function applyRenewalPlanDecision(
   state: SandboxRenewalState,
-  decision: RenewalPlanDecision,
-  options: RenewalExecutorOptions = {}
+  rawDecision: RenewalPlanDecision,
+  rawOptions: RenewalExecutorOptions = {}
 ): RenewalExecutorResult {
-  const sub =
-    decision && typeof decision.uid === 'string'
-      ? state.subscriptions[decision.uid]
+  // Snapshot decision + options + target subscription once; validate the
+  // state container shape (a string appliedPlanKeys would substring-match
+  // plan keys and fake a replay).
+  const decision: RenewalPlanDecision =
+    rawDecision && typeof rawDecision === 'object'
+      ? { ...rawDecision, reasons: Array.isArray(rawDecision.reasons) ? [...rawDecision.reasons] : rawDecision.reasons }
+      : rawDecision;
+  const options: RenewalExecutorOptions =
+    rawOptions && typeof rawOptions === 'object' ? { ...rawOptions } : {};
+  const stateSnap =
+    state && typeof state === 'object' ? { ...state } : null;
+  const stateMalformed =
+    !stateSnap ||
+    !stateSnap.subscriptions || typeof stateSnap.subscriptions !== 'object' ||
+    Array.isArray(stateSnap.subscriptions) ||
+    !Array.isArray(stateSnap.appliedPlanKeys) ||
+    stateSnap.appliedPlanKeys.some((k) => typeof k !== 'string');
+  const rawSub =
+    !stateMalformed && decision && typeof decision.uid === 'string' &&
+    !RESERVED_UIDS.has(decision.uid) &&
+    Object.hasOwn(stateSnap!.subscriptions, decision.uid)
+      ? stateSnap!.subscriptions[decision.uid]
       : undefined;
+  const sub =
+    rawSub && typeof rawSub === 'object' ? { ...rawSub } : undefined;
   const previousStatus = sub ? effectiveStatus(sub) : null;
   const refuse = (reasons: RenewalExecutorReason[]) =>
     result('refused', reasons, state, decision, previousStatus, previousStatus);
@@ -190,23 +233,58 @@ export function applyRenewalPlanDecision(
   ) {
     return refuse(['unknown-mode']);
   }
+  if (stateMalformed) return refuse(['tampered-decision']);
   if (
     !decision ||
     decision.dryRun !== true ||
     decision.chargeAttempted !== false ||
     decision.provider !== 'off' ||
     decision.live !== false ||
+    (decision.mode !== 'dry-run' && decision.mode !== 'sandbox') ||
+    !PLAN_ACTIONS.has(decision.action as string) ||
+    !Array.isArray(decision.reasons) ||
+    decision.reasons.some((r) => typeof r !== 'string') ||
     typeof decision.planKey !== 'string' ||
-    decision.planKey.length === 0
+    decision.planKey.length === 0 ||
+    decision.planKey.length > 512 ||
+    !(decision.dunningStep === null ||
+      (Number.isSafeInteger(decision.dunningStep) &&
+        decision.dunningStep >= 1 && decision.dunningStep <= 12)) ||
+    !validIsoOrNull(decision.dueAt) ||
+    !validIsoOrNull(decision.graceEndsAt) ||
+    !validIsoOrNull(decision.expiresAt) ||
+    !validIsoOrNull(decision.accessUntil) ||
+    !validIsoOrNull(decision.nextActionAt) ||
+    (decision.dunningStep === null) !== (decision.dunningStepKey === null) ||
+    (decision.dunningStep !== null &&
+      decision.dunningStepKey !== `dunning-${decision.dunningStep}`)
   ) {
     return refuse(['tampered-decision']);
   }
   if (decision.action === 'refused') return refuse(['planner-refused']);
-  if (!sub || decision.uid === null) return refuse(['unknown-subscription']);
-  if (!decision.planKey.startsWith(`renewal-plan:v1:${encodeURIComponent(decision.uid)}:`)) {
+  if (!sub || decision.uid === null || typeof decision.uid !== 'string' ||
+      sub.uid !== decision.uid ||
+      !SUBSCRIPTION_STATUSES.has(sub.status as string) ||
+      (sub.billingStatus !== undefined && !BILLING_STATUSES.has(sub.billingStatus as string)) ||
+      (sub.cancelAtPeriodEnd !== undefined && typeof sub.cancelAtPeriodEnd !== 'boolean')) {
+    return refuse(['unknown-subscription']);
+  }
+  // Plan key must encode this uid AND this action/step: a key minted for
+  // one action must not replay/confuse another.
+  const keyParts = decision.planKey.split(':');
+  const expectedTail = String(decision.dunningStep ?? '-');
+  if (
+    keyParts.length !== 6 ||
+    keyParts[0] !== 'renewal-plan' ||
+    keyParts[1] !== 'v1' ||
+    keyParts[2] !== encodeURIComponent(decision.uid) ||
+    keyParts[3].length === 0 ||
+    keyParts[4] !== decision.action ||
+    keyParts[5] !== expectedTail
+  ) {
     return refuse(['plan-key-mismatch']);
   }
-  if (state.appliedPlanKeys.includes(decision.planKey)) {
+  if (stateSnap!.appliedPlanKeys.includes(decision.planKey)) {
     return result(
       'already-applied',
       ['already-applied'],
@@ -244,9 +322,14 @@ export function applyRenewalPlanDecision(
     accessUntil: decision.accessUntil,
     nextActionAt: decision.nextActionAt,
   };
+  const nextSubscriptions: Record<string, SandboxRenewalSubscription> = Object.assign(
+    Object.create(null),
+    stateSnap!.subscriptions,
+    { [sub.uid]: nextSub }
+  );
   const nextState: SandboxRenewalState = {
-    subscriptions: { ...state.subscriptions, [sub.uid]: nextSub },
-    appliedPlanKeys: [...state.appliedPlanKeys, decision.planKey],
+    subscriptions: nextSubscriptions,
+    appliedPlanKeys: [...stateSnap!.appliedPlanKeys, decision.planKey],
   };
   return result(
     'applied',
@@ -263,8 +346,9 @@ export function planAndExecuteSandboxRenewal(
   state: SandboxRenewalState,
   input: RenewalPlanInput
 ): RenewalExecutorResult {
+  const mode = input && typeof input === 'object' ? { ...input }.mode : undefined;
   const decision = planSubscriptionRenewal(input);
-  return applyRenewalPlanDecision(state, decision, { mode: input.mode });
+  return applyRenewalPlanDecision(state, decision, { mode });
 }
 
 /** Apply decisions sequentially; replays within the batch dedupe by key. */
@@ -282,8 +366,10 @@ export function applyRenewalPlanDecisions(
 } {
   const results: RenewalExecutorResult[] = [];
   let current = state;
-  for (const decision of decisions) {
-    const applied = applyRenewalPlanDecision(current, decision, options);
+  const opts =
+    options && typeof options === 'object' ? { ...options } : {};
+  for (const decision of Array.isArray(decisions) ? [...decisions] : []) {
+    const applied = applyRenewalPlanDecision(current, decision, opts);
     results.push(applied);
     current = applied.state;
   }

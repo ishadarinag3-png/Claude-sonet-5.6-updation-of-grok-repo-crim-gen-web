@@ -1,4 +1,4 @@
-import type { FeatureKey } from './features';
+import { isFeatureKey, type FeatureKey } from './features';
 
 /**
  * Usage-credit ledger (pure logic): reserve -> commit / release.
@@ -54,27 +54,80 @@ export function assertValidAllowance(allowance: number | null): void {
   }
 }
 
+const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+// '__proto__'/'constructor' remain ordinary keys (null-prototype map).
+const KEY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._:-]{0,199}$/;
+const RESERVATION_STATUSES: ReadonlySet<string> = new Set([
+  'reserved', 'committed', 'released', 'expired',
+]);
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+function validIso(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 64 || !ISO_WITH_ZONE.test(value)) return false;
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return false;
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  return probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d;
+}
+function validNow(now: unknown): now is Date {
+  return now instanceof Date && Number.isFinite(now.getTime());
+}
+
 export function createUsageAccount(
   uid: string,
   period: string,
   allowance: number | null
 ): UsageAccount {
+  if (typeof uid !== 'string' || uid.length === 0 || uid.length > 200 || uid.trim() !== uid) {
+    throw new UsageLedgerError('INVALID_COST', 'Usage account uid must be a bounded string.');
+  }
+  if (typeof period !== 'string' || !PERIOD_PATTERN.test(period)) {
+    throw new UsageLedgerError('INVALID_COST', 'Usage account period must be YYYY-MM.');
+  }
   assertValidAllowance(allowance);
   // Null-prototype map: '__proto__'/'constructor' idempotency keys are
   // ordinary keys, never prototype access.
   return { uid, period, allowance, reservations: Object.create(null) };
 }
 
+/**
+ * Validated plain snapshot of an account. Malformed reservations (bogus
+ * status, negative/NaN/string cost, malformed dates, key mismatch) refuse
+ * instead of inflating available credits in summaries/reserve checks.
+ */
 function clone(account: UsageAccount): UsageAccount {
-  return {
-    ...account,
-    reservations: Object.assign(
-      Object.create(null),
-      Object.fromEntries(
-        Object.entries(account.reservations).map(([key, value]) => [key, { ...value }])
-      )
-    ),
-  };
+  const snap =
+    account && typeof account === 'object' ? { ...account } : null;
+  if (
+    !snap ||
+    typeof snap.uid !== 'string' || snap.uid.length === 0 || snap.uid.length > 200 ||
+    typeof snap.period !== 'string' || !PERIOD_PATTERN.test(snap.period) ||
+    !snap.reservations || typeof snap.reservations !== 'object' ||
+    Array.isArray(snap.reservations)
+  ) {
+    throw new UsageLedgerError('INVALID_COST', 'Malformed usage account.');
+  }
+  assertValidAllowance(snap.allowance);
+  const reservations: Record<string, CreditReservation> = Object.create(null);
+  for (const [key, raw] of Object.entries(snap.reservations)) {
+    const value = raw && typeof raw === 'object' ? { ...raw } : null;
+    if (
+      !value ||
+      value.idempotencyKey !== key ||
+      !KEY_PATTERN.test(key) ||
+      !isFeatureKey(value.feature) ||
+      !Number.isSafeInteger(value.cost) || (value.cost as number) < 0 ||
+      !RESERVATION_STATUSES.has(value.status as string) ||
+      !validIso(value.reservedAt) ||
+      !validIso(value.expiresAt) ||
+      (value.settledAt !== null && !validIso(value.settledAt)) ||
+      (value.status === 'reserved') !== (value.settledAt === null)
+    ) {
+      throw new UsageLedgerError('INVALID_TRANSITION', `Malformed reservation ${key}.`);
+    }
+    reservations[key] = value as CreditReservation;
+  }
+  return { uid: snap.uid, period: snap.period, allowance: snap.allowance, reservations };
 }
 
 export interface UsageSummary {
@@ -85,8 +138,11 @@ export interface UsageSummary {
   available: number | null;
 }
 
-export function summarizeUsage(account: UsageAccount, now: Date = new Date()): UsageSummary {
-  assertValidAllowance(account.allowance);
+export function summarizeUsage(rawAccount: UsageAccount, now: Date = new Date()): UsageSummary {
+  if (!validNow(now)) {
+    throw new UsageLedgerError('INVALID_COST', 'Usage summary requires a valid instant.');
+  }
+  const account = clone(rawAccount);
   let committed = 0;
   let reserved = 0;
   for (const reservation of Object.values(account.reservations)) {
@@ -123,12 +179,20 @@ export interface ReserveResult {
 
 const DEFAULT_RESERVATION_TTL_MS = 5 * 60_000;
 
-export function reserveCredits(account: UsageAccount, input: ReserveInput): ReserveResult {
-  if (!Number.isInteger(input.cost) || input.cost < 0) {
+export function reserveCredits(account: UsageAccount, rawInput: ReserveInput): ReserveResult {
+  const input =
+    rawInput && typeof rawInput === 'object' ? { ...rawInput } : ({} as ReserveInput);
+  if (!Number.isSafeInteger(input.cost) || input.cost < 0) {
     throw new UsageLedgerError('INVALID_COST', 'Credit cost must be a non-negative integer.');
   }
-  if (!input.idempotencyKey || input.idempotencyKey.length > 200) {
+  if (!isFeatureKey(input.feature)) {
+    throw new UsageLedgerError('INVALID_COST', 'Unknown feature for credit reservation.');
+  }
+  if (typeof input.idempotencyKey !== 'string' || !KEY_PATTERN.test(input.idempotencyKey)) {
     throw new UsageLedgerError('IDEMPOTENCY_CONFLICT', 'A bounded idempotency key is required.');
+  }
+  if (input.now !== undefined && !validNow(input.now)) {
+    throw new UsageLedgerError('INVALID_COST', 'Reservation instant must be a valid Date.');
   }
   const ttlMs = input.ttlMs ?? DEFAULT_RESERVATION_TTL_MS;
   if (!Number.isInteger(ttlMs) || ttlMs < 1_000 || ttlMs > 30 * 60_000) {
@@ -196,6 +260,12 @@ function settle(
   target: 'committed' | 'released',
   now: Date
 ): UsageAccount {
+  if (typeof idempotencyKey !== 'string' || !KEY_PATTERN.test(idempotencyKey)) {
+    throw new UsageLedgerError('UNKNOWN_RESERVATION', 'A bounded idempotency key is required.');
+  }
+  if (!validNow(now)) {
+    throw new UsageLedgerError('INVALID_TRANSITION', 'Settle instant must be a valid Date.');
+  }
   const next = clone(account);
   const reservation = next.reservations[idempotencyKey];
   if (!reservation) {

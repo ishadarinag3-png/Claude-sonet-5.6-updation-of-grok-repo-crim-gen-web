@@ -249,7 +249,28 @@ function dunningAt(
  * Plan one subscription's renewal/grace/expiry decision. Pure and
  * deterministic; never charges, persists, or notifies anyone.
  */
-export function planSubscriptionRenewal(input: RenewalPlanInput): RenewalPlanDecision {
+const RESERVED_UIDS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function planSubscriptionRenewal(rawInput: RenewalPlanInput): RenewalPlanDecision {
+  // Snapshot input + subscription + schedule + overrides once: the uid /
+  // plan key in the decision must be the values that were validated.
+  const input: RenewalPlanInput =
+    rawInput && typeof rawInput === 'object'
+      ? {
+          ...rawInput,
+          subscription:
+            rawInput.subscription && typeof rawInput.subscription === 'object'
+              ? { ...rawInput.subscription }
+              : rawInput.subscription,
+          policyOverrides:
+            rawInput.policyOverrides && typeof rawInput.policyOverrides === 'object'
+              ? { ...rawInput.policyOverrides }
+              : rawInput.policyOverrides,
+          dunningScheduleDays: Array.isArray(rawInput.dunningScheduleDays)
+            ? [...rawInput.dunningScheduleDays]
+            : rawInput.dunningScheduleDays,
+        }
+      : ({} as RenewalPlanInput);
   const mode = input.mode === 'sandbox' ? 'sandbox' : 'dry-run';
   const refuse = (reasons: RenewalPlanReason[]) => decision(input, mode, 'refused', reasons);
 
@@ -263,10 +284,15 @@ export function planSubscriptionRenewal(input: RenewalPlanInput): RenewalPlanDec
     !sub ||
     typeof sub.uid !== 'string' ||
     sub.uid.length === 0 ||
+    sub.uid.length > 200 ||
+    sub.uid.trim() !== sub.uid ||
+    RESERVED_UIDS.has(sub.uid) ||
     typeof sub.planId !== 'string' ||
     sub.planId.length === 0 ||
-    !Number.isInteger(sub.planVersion) ||
-    sub.planVersion < 1
+    sub.planId.length > 64 ||
+    !Number.isSafeInteger(sub.planVersion) ||
+    sub.planVersion < 1 ||
+    (sub.cancelAtPeriodEnd !== undefined && typeof sub.cancelAtPeriodEnd !== 'boolean')
   ) {
     return refuse(['invalid-subscription']);
   }
@@ -295,7 +321,9 @@ export function planSubscriptionRenewal(input: RenewalPlanInput): RenewalPlanDec
     return refuse(['invalid-renewal-lead']);
   }
   const schedule = input.dunningScheduleDays ?? RENEWAL_PLAN_POLICY.defaultDunningScheduleDays;
-  if (!validDunningSchedule(schedule)) return refuse(['invalid-dunning-schedule']);
+  if (!Array.isArray(schedule) || !validDunningSchedule(schedule)) {
+    return refuse(['invalid-dunning-schedule']);
+  }
 
   const policy = resolveLifecyclePolicy(input.policyOverrides);
   const status: SubscriptionStatus | BillingStatus = sub.billingStatus ?? sub.status;
@@ -406,8 +434,9 @@ export function planSubscriptionRenewal(input: RenewalPlanInput): RenewalPlanDec
 export function planSubscriptionRenewals(
   inputs: readonly RenewalPlanInput[]
 ): RenewalPlanDecision[] {
+  if (!Array.isArray(inputs)) return [];
   const byKey = new Map<string, RenewalPlanDecision>();
-  for (const input of inputs) {
+  for (const input of [...inputs]) {
     const planned = planSubscriptionRenewal(input);
     if (!byKey.has(planned.planKey)) byKey.set(planned.planKey, planned);
   }
