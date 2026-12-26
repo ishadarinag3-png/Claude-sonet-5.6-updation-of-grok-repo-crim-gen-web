@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { JudgmentDetailClient } from '@/components/JudgmentDetailClient';
 import { findArchiveJudgmentBySlug } from '@/lib/judgments-archive';
+import { isPublishedJudgmentSlug } from '@/lib/published-judgment.server';
 
 export async function generateMetadata({
   params,
@@ -28,5 +30,6 @@ export default async function JudgmentSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!findArchiveJudgmentBySlug(slug) && !(await isPublishedJudgmentSlug(slug))) notFound();
   return <JudgmentDetailClient slug={slug} />;
 }
