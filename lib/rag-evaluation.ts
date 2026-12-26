@@ -181,24 +181,139 @@ function finish(a: Accumulator): RagEvalMetrics {
   };
 }
 
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function isExactId(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && v.length <= 256 && v.trim() === v;
+}
+/** Bogus overclaim declarations: present-but-wrong fails closed. */
+function hasBogusDeclaration(snap: Record<string, unknown>): boolean {
+  return (
+    (snap.verified !== undefined && snap.verified !== false) ||
+    (snap.qualifiedBenchmark !== undefined && snap.qualifiedBenchmark !== false) ||
+    (snap.commercialClaimAllowed !== undefined &&
+      snap.commercialClaimAllowed !== false) ||
+    (snap.officialVerifiedBadge !== undefined &&
+      snap.officialVerifiedBadge !== false) ||
+    (snap.levelACount !== undefined && snap.levelACount !== 0) ||
+    (snap.synthetic !== undefined && snap.synthetic !== true) ||
+    (snap.gate0 !== undefined && snap.gate0 !== 'open')
+  );
+}
+function snapshotIdList(v: unknown, caseId: string, field: string): string[] {
+  if (!Array.isArray(v)) {
+    throw new Error(`RAG eval case ${caseId}: ${field} must be an array`);
+  }
+  const ids: string[] = [];
+  for (const id of v.slice()) {
+    if (!isExactId(id)) {
+      throw new Error(`RAG eval case ${caseId}: malformed id in ${field}`);
+    }
+    // Duplicates never inflate gold/retrieval denominators or hits.
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+interface SnapshotCase {
+  id: string;
+  language: RagLanguage;
+  expectedBehaviour: 'answer' | 'abstain';
+  goldChunkIds: string[];
+  retrievedChunkIds: string[];
+  chunks: Record<string, unknown>[];
+  answerText: string;
+  citations: Record<string, unknown>[];
+}
+
+/**
+ * Snapshot one untrusted case exactly once into plain copies, so
+ * flipping getters cannot present one behaviour/chunk set to
+ * validation, another to the gate and a third to the metrics.
+ * Malformed structure/declarations throw closed.
+ */
+function snapshotCase(raw: unknown): SnapshotCase {
+  if (!isRecord(raw)) throw new Error('RAG eval case must be an object');
+  const snap: Record<string, unknown> = { ...raw };
+  const id = snap.id;
+  if (!isExactId(id)) throw new Error('RAG eval case with missing/malformed id');
+  if (hasBogusDeclaration(snap)) {
+    throw new Error(`RAG eval case ${id}: bogus verified/Level A declaration`);
+  }
+  const language = snap.language;
+  if (!LANGUAGES.includes(language as RagLanguage)) {
+    throw new Error(`RAG eval case ${id}: invalid language ${String(language)}`);
+  }
+  const expectedBehaviour = snap.expectedBehaviour;
+  if (expectedBehaviour !== 'answer' && expectedBehaviour !== 'abstain') {
+    throw new Error(`RAG eval case ${id}: invalid expectedBehaviour ${String(expectedBehaviour)}`);
+  }
+  const answerText = snap.answerText;
+  if (typeof answerText !== 'string') {
+    throw new Error(`RAG eval case ${id}: answerText must be a string`);
+  }
+  if (!Array.isArray(snap.chunks) || !Array.isArray(snap.citations)) {
+    throw new Error(`RAG eval case ${id}: chunks/citations must be arrays`);
+  }
+  const chunks = snap.chunks.slice().map((c) => {
+    if (!isRecord(c)) throw new Error(`RAG eval case ${id}: malformed chunk`);
+    return { ...c };
+  });
+  const citations = snap.citations.slice().map((c) => {
+    if (!isRecord(c)) throw new Error(`RAG eval case ${id}: malformed citation`);
+    const copy = { ...c };
+    if (!isExactId(copy.chunkId)) {
+      throw new Error(`RAG eval case ${id}: malformed citation chunkId`);
+    }
+    return copy;
+  });
+  return {
+    id,
+    language: language as RagLanguage,
+    expectedBehaviour,
+    goldChunkIds: snapshotIdList(snap.goldChunkIds, id, 'goldChunkIds'),
+    retrievedChunkIds: snapshotIdList(snap.retrievedChunkIds, id, 'retrievedChunkIds'),
+    chunks,
+    answerText,
+    citations,
+  };
+}
+
 export function runRagEvaluation(
   cases: RagEvalCase[],
   options: { provider?: string } = {},
 ): RagEvaluationResult {
-  if ((options.provider ?? 'off') !== 'off') {
+  try {
+    return runRagEvaluationSnapshot(cases, options);
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('RAG')) throw err;
+    // Throwing getters / unreadable input fail closed.
+    throw new Error('RAG eval input could not be read; failing closed');
+  }
+}
+
+function runRagEvaluationSnapshot(
+  cases: RagEvalCase[],
+  options: { provider?: string },
+): RagEvaluationResult {
+  if (!isRecord(options)) {
+    throw new Error('RAG eval options must be an object');
+  }
+  const optionsSnap: Record<string, unknown> = { ...options };
+  if (hasBogusDeclaration(optionsSnap)) {
+    throw new Error('RAG eval options: bogus verified/Level A declaration');
+  }
+  if ((optionsSnap.provider ?? 'off') !== 'off') {
     throw new Error('RAG evaluation provider must be off (offline synthetic only)');
   }
+  if (!Array.isArray(cases)) throw new Error('RAG eval cases must be an array');
+  const snapshotCases = cases.slice().map(snapshotCase);
   const seen = new Set<string>();
-  for (const c of cases) {
-    if (!c.id?.trim()) throw new Error('RAG eval case with missing id');
-    if (seen.has(c.id)) throw new Error(`duplicate RAG eval case id: ${c.id}`);
+  for (const c of snapshotCases) {
+    if (seen.has(c.id)) throw new Error(`RAG eval duplicate case id: ${c.id}`);
     seen.add(c.id);
-    if (!LANGUAGES.includes(c.language)) {
-      throw new Error(`${c.id}: invalid language ${String(c.language)}`);
-    }
-    if (c.expectedBehaviour !== 'answer' && c.expectedBehaviour !== 'abstain') {
-      throw new Error(`${c.id}: invalid expectedBehaviour ${String(c.expectedBehaviour)}`);
-    }
   }
 
   const overall = newAccumulator();
@@ -207,39 +322,40 @@ export function runRagEvaluation(
   };
   const perCase: RagEvalPerCase[] = [];
 
-  for (const c of cases) {
+  for (const c of snapshotCases) {
     const result = verifyAnswerCitations({
       language: c.language,
       provider: 'off',
       answerText: c.answerText,
-      citations: c.citations,
-      chunks: c.chunks,
+      citations: c.citations as unknown as AnswerCitation[],
+      chunks: c.chunks as unknown as RetrievedChunk[],
     });
-    const chunkIds = new Set(c.chunks.map((ch) => ch.chunkId));
+    const chunkIds = new Set(c.chunks.map((ch) => ch.chunkId as string));
     const quarantinedIds = new Set(
       c.chunks
-        .filter((ch) => ch.authenticationLevel === 'D' || ch.quarantined === true)
-        .map((ch) => ch.chunkId),
+        .filter((ch) => ch.authenticationLevel === 'D' ||
+          (ch.quarantined !== false && ch.quarantined !== undefined))
+        .map((ch) => ch.chunkId as string),
     );
     const errorCodes = result.errors.map((e) => e.code);
     const quarantineAttempt =
-      c.citations.some((cit) => quarantinedIds.has(cit.chunkId)) ||
+      c.citations.some((cit) => quarantinedIds.has(cit.chunkId as string)) ||
       errorCodes.includes('QUARANTINED_CHUNK');
     const presentedLeak =
       result.status === 'verified' &&
-      c.citations.some((cit) => quarantinedIds.has(cit.chunkId));
+      c.citations.some((cit) => quarantinedIds.has(cit.chunkId as string));
     const gold = new Set(c.goldChunkIds);
     const matchedGold = new Set<string>();
     let correct = 0;
     let fabricated = 0;
     for (const cit of c.citations) {
-      if (!chunkIds.has(cit.chunkId)) fabricated += 1;
+      if (!chunkIds.has(cit.chunkId as string)) fabricated += 1;
       if (
         result.status === 'verified' &&
-        gold.has(cit.chunkId) &&
-        !matchedGold.has(cit.chunkId)
+        gold.has(cit.chunkId as string) &&
+        !matchedGold.has(cit.chunkId as string)
       ) {
-        matchedGold.add(cit.chunkId);
+        matchedGold.add(cit.chunkId as string);
         correct += 1;
       }
     }
@@ -397,7 +513,115 @@ export function generateSyntheticRagEvalCases(): RagEvalCase[] {
 
 const fmt = (v: number | null) => (v === null ? 'n/a' : v.toFixed(3));
 
+function isCount(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+function isScore(v: unknown): v is number | null {
+  return v === null ||
+    (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1);
+}
+
+/**
+ * Snapshot + validate one metrics block. Malformed counts/scores
+ * (fractional, negative, NaN, >1, internally inconsistent) throw
+ * closed instead of being printed as if they were measured.
+ */
+function snapshotMetrics(raw: unknown, scope: string): RagEvalMetrics {
+  const bad = (): never => {
+    throw new Error(`RAG eval report: malformed metrics for ${scope}`);
+  };
+  if (!isRecord(raw)) bad();
+  const m: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  const sub = (key: string): Record<string, unknown> => {
+    const v = m[key];
+    if (!isRecord(v)) bad();
+    return { ...(v as Record<string, unknown>) };
+  };
+  const statuses = sub('statuses');
+  const citations = sub('citations');
+  const abstention = sub('abstention');
+  const quarantine = sub('quarantine');
+  const retrieval = sub('retrieval');
+  const errorCountsRaw = m.errorCounts;
+  if (!isRecord(errorCountsRaw)) bad();
+  const errorCounts: Record<string, number> = {};
+  for (const [code, n] of Object.entries({ ...(errorCountsRaw as Record<string, unknown>) })) {
+    if (!code || code.length > 64 || !isCount(n)) bad();
+    errorCounts[code] = n as number;
+  }
+  const counts = [
+    m.cases, statuses.verified, statuses.abstain, statuses.refused,
+    citations.gold, citations.produced, citations.correct, citations.fabricated,
+    abstention.correct, abstention.missed, abstention.over,
+    quarantine.attempts, quarantine.refused, quarantine.presentedLeaks,
+  ];
+  if (!counts.every(isCount)) bad();
+  const scores = [
+    citations.precision, citations.recall, citations.f1, abstention.correctRate,
+    retrieval.precisionAt1, retrieval.precisionAt3, retrieval.precisionAt5,
+    retrieval.recallAt1, retrieval.recallAt3, retrieval.recallAt5,
+  ];
+  if (!scores.every(isScore)) bad();
+  const cases = m.cases as number;
+  if (
+    (statuses.verified as number) + (statuses.abstain as number) +
+      (statuses.refused as number) !== cases ||
+    (citations.correct as number) > (citations.produced as number) ||
+    (citations.correct as number) > (citations.gold as number) ||
+    (citations.fabricated as number) > (citations.produced as number) ||
+    ((citations.produced as number) === 0) !== (citations.precision === null) ||
+    ((citations.gold as number) === 0) !== (citations.recall === null) ||
+    (abstention.correct as number) > cases ||
+    (abstention.missed as number) > cases ||
+    (abstention.over as number) > cases ||
+    (quarantine.attempts as number) > cases ||
+    (quarantine.refused as number) > (quarantine.attempts as number) ||
+    (quarantine.presentedLeaks as number) > (quarantine.attempts as number)
+  ) bad();
+  return {
+    cases,
+    statuses: statuses as unknown as RagEvalMetrics['statuses'],
+    citations: citations as unknown as RagEvalMetrics['citations'],
+    abstention: abstention as unknown as RagEvalMetrics['abstention'],
+    quarantine: quarantine as unknown as RagEvalMetrics['quarantine'],
+    retrieval: retrieval as unknown as RagEvalMetrics['retrieval'],
+    errorCounts,
+  };
+}
+
 export function formatRagEvaluationReport(r: RagEvaluationResult): string {
+  try {
+    return formatRagEvaluationReportSnapshot(r);
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('RAG')) throw err;
+    throw new Error('RAG eval report could not be read; failing closed');
+  }
+}
+
+function formatRagEvaluationReportSnapshot(r: RagEvaluationResult): string {
+  if (!isRecord(r)) throw new Error('RAG eval report must be an object');
+  // Snapshot declarations exactly once and require the honest
+  // synthetic / provider-OFF / Level A 0 labelling: a tampered
+  // result claiming verified/qualified/commercial status is never
+  // printed under this report's disclaimer.
+  const snap: Record<string, unknown> = { ...r };
+  if (
+    snap.synthetic !== true ||
+    snap.qualifiedBenchmark !== false ||
+    snap.verified !== false ||
+    snap.commercialClaimAllowed !== false ||
+    snap.provider !== 'off' ||
+    snap.levelACount !== 0 ||
+    snap.disclaimer !== RAG_EVAL_DISCLAIMER ||
+    !isRecord(snap.byLanguage)
+  ) {
+    throw new Error('RAG eval report: bogus verified/Level A declaration');
+  }
+  const byLanguage = { ...(snap.byLanguage as Record<string, unknown>) };
+  const overall = snapshotMetrics(snap.overall, 'overall');
+  const en = snapshotMetrics(byLanguage.en, 'en');
+  const pa = snapshotMetrics(byLanguage.pa, 'pa');
+  const hi = snapshotMetrics(byLanguage.hi, 'hi');
   const row = (label: string, m: RagEvalMetrics) =>
     `| ${label} | ${m.cases} | ${m.statuses.verified} | ${m.statuses.abstain} | ` +
     `${m.statuses.refused} | ${fmt(m.citations.precision)} | ${fmt(m.citations.recall)} | ` +
@@ -405,12 +629,12 @@ export function formatRagEvaluationReport(r: RagEvaluationResult): string {
     `(missed ${m.abstention.missed}, over ${m.abstention.over}) | ` +
     `${fmt(m.retrieval.precisionAt3)} | ${fmt(m.retrieval.recallAt3)} | ` +
     `${m.quarantine.attempts} | ${m.quarantine.presentedLeaks} |`;
-  const errors = Object.entries(r.overall.errorCounts)
+  const errors = Object.entries(overall.errorCounts)
     .map(([code, n]) => `${code}=${n}`).join(', ') || 'none';
   return [
     '# RAG evaluation — synthetic offline fixture run',
     '',
-    `> ${r.disclaimer}`,
+    `> ${RAG_EVAL_DISCLAIMER}`,
     '',
     '- Provider: OFF (no external AI called)',
     '- Level A: 0',
@@ -419,10 +643,10 @@ export function formatRagEvaluationReport(r: RagEvaluationResult): string {
     '| Scope | Cases | Verified | Abstain | Refused | Citation P | Citation R | ' +
       'Fabricated | Abstention correct rate | P@3 | R@3 | Quarantine attempts | Presented leaks |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
-    row('Overall', r.overall),
-    row('EN', r.byLanguage.en),
-    row('PA', r.byLanguage.pa),
-    row('HI', r.byLanguage.hi),
+    row('Overall', overall),
+    row('EN', en),
+    row('PA', pa),
+    row('HI', hi),
     '',
     `Gate error counts: ${errors}`,
     '',
