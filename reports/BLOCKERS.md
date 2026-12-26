@@ -89,3 +89,40 @@ Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATE
 ## Scorecard refresh 2026-12-26 at 8bab546
 
 Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 81.6/100, subsystem-verified 53.4/100 — internal estimates under frozen method v1 in INFRASTRUCTURE-SCORECARD.md (was 80.2/52.2 at aa98d8f; arithmetic 80.20+1.42=81.62, 52.17+1.24=53.41). Manager-run at 8bab546: unit 1807/1807 (217 files), security 7/7, typecheck pass, targeted lint pass (not full lint); production build completed exit 0 at 3787337 (before the batch-2 merges), NOT at 8bab546 — no build result claimed for 8bab546; production integration 116/116 at 158f663 via harness, NOT re-run since 158f663 — carry both caveats exactly; tests/CI held at 98%/83% for that reason plus no green CI/emulator proof. Eight slices credited once each, discounted sandbox/interface/provider-OFF/dry-run, caps 90 impl/70 subsystem-verified while live dependency absent: consent CAS persistence 051c0ae, renewal scheduler dry-run 4356b33, consent async service 5932f58, renewal tick audit/CAS checkpoint f03ae3c, RAG evaluation gate 09e8c28, search evaluation gate a9d8d84, privacy disposition register c2dcac9, owner UID pin hardening 0ce2fcb. Quota/AI guard already at the 90% implemented cap, held 90%/63%. Row movements: auth 87->89/57->59, entitlements 82->86/53->56, search 73->75/43->45, RAG 58->60/34->36, admin 80->84/48->51, data pipeline 59->61/29->31. Emulator/rules: CI hardened with fail-closed emulator proof checks, but no recorded green CI run at a named head and no local Java — gate stays open, no proof claimed. Content separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D 216, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, indexing OFF, rules undeployed, Bob 0 commits. See INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-26 at dd6c01d
+
+This section supersedes the stale current-record implication of the
+`8bab546` section above (this file had no `32eb420` entry; intermediate
+heads are recorded in INFRASTRUCTURE-SCORECARD.md). Verified phases
+0/65 = 0%. Commercial launch gates 0/12 closed
+(CLPA-LAUNCH-GATES-2026-12-25 v1) — no gate closed by this refresh.
+Infrastructure implemented 84.2/100, subsystem-verified 55.6/100 —
+internal estimates under frozen method v1 (was 83.5/54.8 at `32eb420`;
+arithmetic in INFRASTRUCTURE-SCORECARD.md, sensitivity about +/-5).
+Manager-run at `dd6c01d`: unit 2075/2075 (240 files), security 7/7,
+typecheck pass, changed-file lint pass; build NOT run at `dd6c01d`
+(worker exit 0 at `7c10738`, 73/73 static pages; full lint worker exit
+0 at `7c10738`); production integration worker 116/116 at `7c10738`
+only after artefact symlink correction (pristine symlinked-worktree
+run failed cpu-profile, 0 tests), harness worker at `bf863be` base
+self-corrected 116/116 twice but standalone tracing completeness NOT
+proven (full repo tree after correction), NOT run at `dd6c01d` —
+unqualified evidence still needs a real-`node_modules` checkout/CI;
+no green CI/emulator claim, rules undeployed. Blockers unchanged in
+kind: Gate 0 source legality/privacy/counsel open, Level A 0 (grounding
+sanitisation `08b80f7` removed a false Verified claim; it creates no
+Level A record), privacy disposition open, live durable/shared
+store+quota open (BUG-002/003 residual: shared embedding
+abort/dedupe/timeout now done via `c27f7b0`/`2561494`/`70c041c`;
+per-instance cache + shared store still open, not closed), rules
+emulator-green + owner deployment decision open, owner live identity
+config open, live billing/pricing/conduct open (payments OFF),
+qualified RAG benchmark open (external AI OFF; empty-response 502
+hardening `db8f2f0`/`10d4110` is not a benchmark), PA/HI device/Sim
+sign-off open (Sim flag: deep-research steps English-only, new
+not-independently-verified step needs PA/HI if localised), staging/
+monitoring/backup/load + owner release open. Content
+separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D
+216, in-app sample/draft 25. Indexing OFF, Bob 0 commits. See
+INFRASTRUCTURE-SCORECARD.md.
