@@ -629,6 +629,168 @@ Phases 3-30 and 56-61 (teaching/practice content) have no dedicated
 infrastructure subsystem and earn no points here; that is deliberate —
 content is counted separately below.
 
+## Reviewability register — Knight King's Muse challenge accepted (2026-12-26)
+
+This register exists so an independent reviewer can re-derive, dispute or
+re-score every weighted figure above without trusting the scorer. It adds
+no new score and moves no figure: the current 84.9/100 implemented and
+55.8/100 subsystem-verified at `0625aaf` remain **internal estimates,
+estimates labelled only** — never verified phases (0/65), never launch
+gates (0/12), never commercial readiness. Any quotation of a weighted
+figure without the words "internal estimate", its head and its method
+version is a misquotation of this scorecard.
+
+### Method v1 baseline note
+
+- **Baseline:** method v1 was frozen prospectively on 2026-12-25 at
+  `1adb852`, where the figures under it were 74.3/100 implemented and
+  47.4/100 subsystem-verified (internal estimates). That pair is the
+  method v1 baseline; later movement is measured against it only under
+  the frozen weights, mapping and rubric below.
+- **Pre-baseline figures are not method v1:** 72.5/100 and 46.1/100 at
+  `b7134da` (and anything earlier) were scored before the weights were
+  frozen and before any phase mapping existed. They are retained as
+  history, labelled internal estimates, and must not be trended against
+  method v1 figures as if the method had been constant.
+- **Change control:** any change to a weight, the phase mapping or the
+  rubric creates method v2, requires the baseline and current figures
+  to be restated under both methods, and requires backwards movement to
+  be reported as backwards. Silent reweighting is prohibited.
+
+### Weight table — assigner and freeze status
+
+Every weight below was assigned by the **Muse scorecard lane** on
+2026-12-25, first recorded at `7f071b3` — not Babbu, not Knight King, not Sim, and not owner-approved. The weights were **not frozen before
+first scoring**; they were frozen prospectively from the method v1
+baseline at `1adb852`. A reviewer who disagrees with a weight should
+say which weight, what it should be, and re-derive the total under the
+sensitivity arithmetic below rather than disputing the decimal.
+
+| Subsystem | Weight | Assigner | First recorded | Freeze status |
+|---|---:|---|---|---|
+| App shell / routes | 10 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Auth / identity | 10 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Entitlements / billing | 12 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Quota / AI guard | 10 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Search | 10 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| RAG / AI grounding | 10 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Admin | 6 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| i18n EN/PA/HI | 8 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Accessibility / performance | 8 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Tests / CI | 6 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Deployment / ops | 5 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| Data pipeline (infra only) | 5 pts | Muse scorecard lane | `7f071b3`, 2026-12-25 | Frozen from method v1 baseline `1adb852` |
+| **Total** | **100 pts** |  |  | Denominator for both weighted estimates |
+
+### Scoring rubric (method v1)
+
+Subsystem implemented and subsystem-verified are integer percents scored
+against this rubric; weighted points = weight x percent / 100.
+
+| Band | Implemented means | Subsystem-verified additionally requires |
+|---|---|---|
+| 0% | No code in canonical | — |
+| 1-25% | Stub, sample data or interface sketch only | Unit tests locking the stub's contract |
+| 26-50% | Partial paths work; major routes/flows missing | Tests at a named head for the paths that exist |
+| 51-70% | Most paths work in preview/sandbox/dry-run | Test/axe evidence at a named head; gaps named in the evidence column |
+| 71-90% | Near-complete in preview; live dependency absent or unproven | Named-head evidence plus fail-closed behaviour proven for the absent live dependency |
+| 91-100% | Live dependency present and exercised | Live/staging evidence, legal/language/owner sign-off as applicable |
+
+Binding rules, restated for the reviewer:
+
+- **Caps:** while a subsystem's live dependency (live store, provider,
+  corpus, counsel, device/Sim sign-off) is absent, it cannot exceed 90%
+  implemented or 70% subsystem-verified, however much interface code
+  exists. Rows already at the 90% cap earn no further implemented
+  movement until the live dependency exists.
+- **Discounts:** mock/sample/synthetic/dry-run/sandbox/provider-OFF work
+  is discounted below equivalent live work; interface composition over
+  existing interfaces earns less than the interfaces themselves.
+- **Single credit:** each merged slice is credited once, in one row;
+  wiring/alerting/composition of a slice earns no second credit in
+  another row. The evidence column names the credited row.
+- **Movement:** credited only for code merged into canonical with tests
+  actually run at a named head. Test-count growth alone earns no
+  movement (see the test-jump category record below).
+- **No phase/gate conversion:** points never move a phase status or
+  close a launch gate. Phase mapping is many-to-many and indicative
+  only (table in the method v1 section above, repeated per item
+  below); phases 3-30 and 56-61 earn no infrastructure points.
+
+### Evidence links per subsystem item
+
+Current estimate per item (implemented / subsystem-verified, internal
+estimates at `0625aaf`), its indicative phase mapping, where a reviewer
+checks the claim, and what keeps it from scoring higher. Links are
+relative to this file; commit hashes in the subsystem table above pin
+the credited slices.
+
+| Subsystem item | Phase mapping (of 65, indicative) | Estimate impl. / subsys.-ver. | Evidence links | Why not higher |
+|---|---|---|---|---|
+| App shell / routes | 1-10, 31-34 | 86% / 54% | [SEO-I18N](SEO-I18N-2026-12-25.md), [PWA policy](PWA-OFFLINE-POLICY.md), [PHASE-COMPLETION](PHASE-COMPLETION.md) | Indexing OFF, routes over sample/draft data |
+| Auth / identity | 1-2, 35, 40 | 90% / 60% | [SECURITY-AUDIT](SECURITY-AUDIT.md), [owner-identity](../lib/owner-identity.server.ts), [session-revocation tests](../tests/unit/session-revocation-service.test.ts) | At 90% cap; live UID pin/MFA/App Check and live revocation adapter unproven, rules undeployed |
+| Entitlements / billing | 33, 55, 63-65 | 86% / 56% | [COMMERCIAL-READINESS](COMMERCIAL-READINESS.md), [billing coordinator](../lib/commercial/billing-coordinator.server.ts), [billing scenario tests](../tests/unit/billing-scenario.test.ts) | Sandbox only; no live provider/GST filing/refund, payments OFF |
+| Quota / AI guard | 35, 55, 62-65 | 90% / 63% | [API-RATE-LIMIT](API-RATE-LIMIT-2026-12-25.md), [api-rate-limit](../lib/api-rate-limit.server.ts), [ratelimit tests](../tests/unit/infra-api-ratelimit.test.ts) | At 90% cap; no live cross-instance store, external AI OFF |
+| Search | 41-48 | 82% / 52% | [JUDGMENT-SEARCH-INTEGRATION](JUDGMENT-SEARCH-INTEGRATION.md), [judgment-query](../lib/judgment-query.ts), [search route tests](../tests/unit/search-route.test.ts) | Pilot not integrated, no live index, indexing OFF |
+| RAG / AI grounding | 49-55, 62 | 68% / 42% | [RAG-ARCHITECTURE](RAG-ARCHITECTURE.md), [RAG-EVALUATION](RAG-EVALUATION.md), [citation tests](../tests/unit/rag-citation-verification.test.ts) | Provider OFF, no qualified benchmark, Level A 0 |
+| Admin | 1-2, 36-39 | 90% / 55% | [DELEGATED-ADMIN-RULES](DELEGATED-ADMIN-RULES.md), [audit-wire](../lib/audit-wire.server.ts), [consent tests](../tests/unit/consent-service.test.ts) | At 90% cap; no live durable audit/consent store, rules undeployed |
+| i18n EN/PA/HI | 11-30 (language layer only) | 84% / 46% | [I18N-RESIDUAL-AUDIT](I18N-RESIDUAL-AUDIT-2026-12-25.md), [ui-strings](../lib/i18n/ui-strings.ts), [deep-research i18n tests](../tests/unit/i18n-deep-research.test.ts) | PA/HI are Sim drafts, not approved; verified held without sign-off |
+| Accessibility / performance | 31-32, all guest routes | 88% / 64% | [AXE-RERUN](AXE-RERUN-2026-12-25-c44a264.md), [PERFORMANCE-REPORT](PERFORMANCE-REPORT.md), [axe tests](../tests/unit/infra-axe-rerun-c44a264.test.ts) | Per-device/Lighthouse/Sim sign-off owed |
+| Tests / CI | Cross-cutting, no phase of its own | 99% / 85% | [TEST-RESULTS](TEST-RESULTS.md), [scorecard lock tests](../tests/unit/infra-scorecard-denominators.test.ts), [integration harness tests](../tests/unit/infra-integration-harness.test.ts) | No green CI/emulator proof at a named head; build/integration not re-run at `0625aaf` |
+| Deployment / ops | 34-40 | 90% / 60% | [DEPLOYMENT-READINESS](DEPLOYMENT-READINESS.md), [STAGING-READINESS](STAGING-READINESS.md), [RELEASE-PREFLIGHT](RELEASE-PREFLIGHT.md) | At 90% cap; no live staging/monitoring/backup/load |
+| Data pipeline (infra only) | 41-48 (infra only, not content) | 67% / 36% | [GATE0 evidence pack](GATE0-PER-SOURCE-EVIDENCE-PACK-2026-12-25.md), [source register](JUDGMENT-SOURCE-REGISTER.md), [gate0 tests](../tests/unit/gate0-register.test.ts) | Gate 0 open, no source cleared, Level A 0, pilot unintegrated |
+
+### Sensitivity — worked arithmetic
+
+Sensitivity is about +/-5 points on each weighted total. That is a
+judgement range, **not** a statistical confidence interval, and the
+decimals in 84.9/55.8 are arithmetic, not precision. Worked examples a
+reviewer can check:
+
+- One subsystem mis-scored by 10 percentage points moves the total by
+  weight x 10% : the largest row (entitlements/billing, 12 pts) moves
+  it by 1.2 points; a 5-pt row (deployment/ops, data pipeline) by 0.5.
+- Every subsystem mis-scored by 5 percentage points in the same
+  direction moves the total by exactly 5.0 points (weights sum to
+  100). Independent errors in mixed directions partially cancel, which
+  is why +/-5 is the outer judgement range, not the expected error.
+- Applied to the current estimates: implemented 84.9 reads as roughly
+  79.9 to 89.9, and subsystem-verified 55.8 as roughly 50.8 to 60.8.
+  Movement smaller than about 1 point between refreshes is inside
+  scoring noise unless it traces to named merged slices, as each
+  movement paragraph above does.
+- Weight disagreement is separate from scoring disagreement: moving
+  2 pts of weight from data pipeline (67% implemented) to search (82%)
+  would raise implemented by 2 x (82-67)% = 0.3 points with no code
+  change — exactly why weights are frozen under method v1 and any
+  reweighting requires method v2 with restatement.
+
+### Test-jump category record
+
+The unit-count chain (786 -> 1066 -> 1232 -> ... -> 2147 at `0625aaf`)
+is new test files merged with the slices they lock, not re-counting of
+the same tests; exact per-head counts are in
+[TEST-RESULTS](TEST-RESULTS.md) and the unit-count section below. By
+category, the added files lock:
+
+| Category | Example locking tests | What the category proves / does not prove |
+|---|---|---|
+| Observability / rate limiting | `infra-obs-wire`, `infra-api-ratelimit`, `infra-uid-ratelimit` | Request IDs, fail-closed guards, verified-uid identity; not live traffic behaviour |
+| Search | `search-route`, `infra-search-cursor`, `infra-search-quota` | Parser/cursor/quota contracts on synthetic data; not live-corpus relevance |
+| Billing / entitlements | `billing-scenario`, `invoice-sandbox`, `infra-invoice-sequence` | Sandbox lifecycle/GST arithmetic; not live payments |
+| RAG grounding | `rag-citation-verification`, `rag-grounding`, `privacy-leak-oracle` | Citation/abstention/quarantine contracts, provider OFF; not a qualified benchmark |
+| Auth / owner / session | `owner-identity`, `infra-owner-pin`, `session-revocation-service` | Fail-closed identity/revocation interfaces; not live Firebase configuration |
+| Admin / consent / audit | `consent-service`, `infra-audit-wire`, `owner-decisions-service` | Hash-chain/CAS interfaces over injected stores; not a live durable store |
+| Data / Gate 0 / privacy | `gate0-register`, `gate0-evidence-pack`, `privacy-disposition-service` | Register shape/process locks; no source cleared, no hold-out dispositioned |
+| i18n / accessibility | `i18n-deep-research`, `infra-pahi-axe`, `infra-axe-rerun-c44a264` | Draft chrome presence and axe packs at named heads; not Sim language sign-off |
+| Ops / preflight | `ops-health`, `infra-release-preflight`, `infra-staging-readiness` | Fail-closed readiness composition; not live staging or alert delivery |
+| Scorecard / denominators | `infra-scorecard-denominators` | Exact fractions and estimate labelling in this file; not the truth of any estimate |
+
+Test-count growth therefore earns no score movement by itself: the
+tests/CI row has been held at 99%/85% across recent refreshes precisely
+because green CI/emulator proof and current-head build/integration
+evidence are still absent, however large the suite grows.
+
 ## Unit-count jump and integration record
 
 - **Unit 786 -> 1066 -> 1232 -> 1355 -> 1504 -> 1607 -> 1708 -> 1807 -> 1872 -> 1920 -> 2024 -> 2075 -> 2099:** the jump is new test files merged with the
