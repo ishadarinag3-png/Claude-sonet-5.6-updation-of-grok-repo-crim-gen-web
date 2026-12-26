@@ -147,13 +147,15 @@ export function CriminalRoadmapSection() {
             aria-label={strings.homeAria.filterCaseLifecyclePhases}
             className="flex flex-wrap items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
-            {PHASE_FILTERS.map((phase) => (
+            {PHASE_FILTERS.map((phase, phaseIndex) => (
               <button
                 key={phase}
+                id={`roadmap-phase-tab-${phaseIndex}`}
                 type="button"
                 suppressHydrationWarning
                 role="tab"
                 aria-selected={selectedPhase === phase}
+                aria-controls="roadmap-phase-panel"
                   tabIndex={selectedPhase === phase ? 0 : -1}
                 onClick={() => {
                   setSelectedPhase(phase);
@@ -176,7 +178,12 @@ export function CriminalRoadmapSection() {
         </div>
 
         {/* Two-Zone Sandbox Layout: Stage Selector Rail + Detailed Operational Sheet */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div
+          role="tabpanel"
+          id="roadmap-phase-panel"
+          aria-labelledby={`roadmap-phase-tab-${PHASE_FILTERS.indexOf(selectedPhase)}`}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        >
           <div className="lg:col-span-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] max-h-[560px] overflow-y-auto divide-y divide-[var(--border-hairline)]">
             {filtered.map((stage) => {
               const isSelected = stage.id === activeStage.id;
