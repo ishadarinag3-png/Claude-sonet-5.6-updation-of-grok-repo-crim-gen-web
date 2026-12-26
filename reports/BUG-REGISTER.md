@@ -94,3 +94,30 @@ build **not run this run** (resource constraint) and not claimed. Phases
 undeployed; Bob 0 commits.
 ## BUG-001/BUG-002 durable-store boundary — branch `monkey/resume-durable-store` (2026-12-25, not merged, not deployed)
 Monkey work, not Bob's (Bob baseline `1bb231a`, 0 commits). Added tested entitlement/quota store interface + dev/test-only bounded in-memory implementation; production paid/AI-quota paths fail closed 503 without a durable adapter and startup refuses production external AI/live payments until one is wired. BUG-001/BUG-002 remain open/partial: durable transactional adapter, AI-route reserve/commit wiring, shared quota/lease store, subscription store and rules deployment are still required. Payments/external AI OFF; phases 0/65 verified. Verified: targeted 47/47, unit 770/770, security 7/7, typecheck/lint/build pass.
+
+## Refresh 2026-12-27 early IST at canonical `5fa0c05` — apiroutes5 fixes; BUG-001…BUG-010 statuses unchanged
+
+New defects found and fixed in canonical by apiroutes5 `a32d21b`
+(residual audit of all 43 API routes; Monkey work, not Bob's):
+(1) webhook `safeAlert` recursed into itself, so duplicate/
+quarantine/capacity ops alerts never fired — fixed; (2) zod issue
+echo unbounded on judgment-search/courtroom/search (unknown-key
+names and per-element issues echoed in full) — capped; (3) courtroom
+schemas non-strict, smuggled flags silently stripped — now strict,
+refused; (4) checkout/webhook unknown internal errors rethrown as
+framework 500 — now constant generic JSON. Billing verified
+hard-disabled outside sandbox; payments/external AI remain OFF.
+Also merged since `9b6430e`: a11y next15 button-type guard `8369509`
+(all 414 buttons explicit type, 0 risky — no implicit-submit defect
+found) and full-verification record `587549c` at `6b7a03f` (docs
+only). No BUG-001…BUG-010 status change is evidenced by these
+slices; the 2026-12-25 ~14:36 IST refresh above remains the operative
+status note (BUG-001/002/003/004/006 partial/open, BUG-007/008 open
+for the app, BUG-005/009/010 implemented in canonical, not
+live-closed). Manager-verified at `5fa0c05`: unit 3461/3461 (356
+files), security 7/7, tsc exit 0; build/lint/integration not claimed
+for `5fa0c05` (last full verification worker-run at `6b7a03f`: unit
+3450/3450, security 7/7, tsc/lint/build exit 0, integration 116/116
+via harness). Phases 0/65 verified; gates 0/12; Gate 0 open; Level A
+0; pilot separate/unintegrated; rules undeployed; no green
+CI/emulator proof; Bob baseline `1bb231a`, 0 commits.

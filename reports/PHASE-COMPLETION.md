@@ -46,3 +46,27 @@ Verified phases 0/65 = 0%. Infrastructure implemented 72.5/100, subsystem-verifi
 ## Scorecard method v1 refresh 2026-12-25 at 1adb852
 
 Verified phases 0/65 = 0%. Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1). Infrastructure implemented 74.3/100, subsystem-verified 47.4/100 — internal estimates under method v1 frozen prospectively in INFRASTRUCTURE-SCORECARD.md; prior 72.5/46.1 at b7134da were internal estimates, weights not frozen before first scoring. Unit 1232/1232 at 1adb852; production integration 116/116 at b7134da via harness, not re-run at 1adb852. Content separate: Level A 0, live pilot Level B 10,731, in-app sample/draft 25. Gate 0 open, payments/external AI OFF, rules undeployed, indexing OFF. See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 early IST at canonical `5fa0c05` — counts unchanged
+
+Verified phases **0/65 = 0%**; distribution unchanged (implemented-
+unverified 2/65, partial 53/65, placeholder/sample/infrastructure
+6/65, blocked 3/65, not implemented 1/65). Slices since the
+`9b6430e` reports refresh (8 commits): a11y next15 button-type guard
+`8369509` (414 buttons all explicit type, 0 risky), full-verification
+record at `6b7a03f` `587549c` (docs only; worker-run unit 3450/3450,
+security 7/7, tsc/lint/build exit 0, integration 116/116 via harness),
+apiroutes5 `a32d21b` (webhook safeAlert recursion fixed, zod issue
+echo capped, courtroom strict schemas, generic billing 500s;
+payments verified hard-disabled outside sandbox). Manager-verified
+at `5fa0c05`: unit 3461/3461 (356 files), security 7/7, tsc exit 0;
+build/lint/integration not claimed for `5fa0c05`. Infrastructure
+figures **held** at 85.9/100 implemented and 56.4/100 subsystem-
+verified (internal estimates scored at `b00f094`/`a42a3b9`; 203
+commits since, not yet credited point-by-point under method v1 — no
+invented movement). Commercial launch gates 0/12 closed. Content
+separate: Level A 0, live pilot Level B 10,731 / Level D 216, in-app
+sample/draft 25, pilot unintegrated. Gate 0 open, payments/external
+AI/indexing OFF, firestore/storage rules undeployed, no green
+CI/emulator proof, Bob baseline `1bb231a` 0 commits. See
+INFRASTRUCTURE-SCORECARD.md.
