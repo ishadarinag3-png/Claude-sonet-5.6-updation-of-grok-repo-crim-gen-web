@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Fail-closed: Firebase Storage is not used by the app (no client uploads).
+// Deny all reads/writes until an owner-approved storage design with
+// owner-only paths, type/size bounds exists. UNDEPLOYED — local proof only.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
