@@ -712,6 +712,32 @@ export interface UiStrings {
     noEntries: string;
     deleteNoteAria: string;
   };
+  // Precedent inspector panel (judgments portal) chrome only: aria labels,
+  // eyebrow/heading/intro, checklist counter, input/button labels, result
+  // year/verify labels, protocol heading/hint, basis label. Checklist step
+  // data and inspection result data stay as authored in
+  // lib/punjab-criminal-laws. PA/HI are drafts for Sim review (not
+  // approved). {completed}/{total}/{year}/{portal}/{basis} are substituted
+  // by the client; the mono citation-format examples sit between
+  // introBefore/introBetween/introAfter.
+  precedentInspector: {
+    sectionAria: string;
+    eyebrow: string;
+    heading: string;
+    introBefore: string;
+    introBetween: string;
+    introAfter: string;
+    checklistCount: string;
+    libraryLink: string;
+    inputAria: string;
+    inputPlaceholder: string;
+    inspectButton: string;
+    yearLabel: string;
+    verifyLive: string;
+    protocolHeading: string;
+    inspectFirstHint: string;
+    basisLabel: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1439,6 +1465,29 @@ const EN_STRINGS: UiStrings = {
     filterChecklist: 'checklist',
     noEntries: 'No saved entries in this folder yet. Save checklists from the Criminal Roadmap, drafts from the Drafting Lab, or create a note on the left.',
     deleteNoteAria: 'Delete {title}',
+  },
+  precedentInspector: {
+    sectionAria: 'Precedent and Neutral Citation Inspector',
+    eyebrow: 'Phase 05 · Precedent & Citation Inspection Workbench (M10)',
+    heading:
+      'Neutral Citation Format Validator & Courtroom Verification Checklist',
+    introBefore: 'Inspect Indian Neutral Citation structure (',
+    introBetween: ' or ',
+    introAfter:
+      ') and complete the 6-point advocate verification protocol before handing up any precedent in court. Format recognition is not legal verification. Manual checks do not establish binding authority or subsequent treatment.',
+    checklistCount: 'Checklist: {completed}/{total} checked',
+    libraryLink: 'Precedent Library & Source Registry',
+    inputAria:
+      'Enter Indian Neutral Citation or Law Reporter citation to inspect',
+    inputPlaceholder:
+      'e.g., 2024:INSC:0001 or 2025:PHHC:000123 or 2024 (2) RCR (Criminal) 100',
+    inspectButton: 'Inspect Citation Format',
+    yearLabel: 'Year {year}',
+    verifyLive: 'Verify Live on {portal}',
+    protocolHeading: '6-Point Courtroom Precedent Readiness Protocol',
+    inspectFirstHint:
+      'Inspect a recognized citation format before recording manual checks.',
+    basisLabel: 'Basis: {basis}',
   },
 };
 
@@ -2177,6 +2226,30 @@ const PA_STRINGS: UiStrings = {
     noEntries: 'ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਅਜੇ ਕੋਈ ਸੰਭਾਲੀ ਐਂਟਰੀ ਨਹੀਂ। ਫੌਜਦਾਰੀ ਰੋਡਮੈਪ ਤੋਂ ਚੈੱਕਲਿਸਟਾਂ, ਡਰਾਫਟਿੰਗ ਲੈਬ ਤੋਂ ਡਰਾਫਟ ਸੰਭਾਲੋ, ਜਾਂ ਖੱਬੇ ਪਾਸੇ ਨੋਟ ਬਣਾਓ।',
     deleteNoteAria: 'ਮਿਟਾਓ {title}',
   },
+  // TODO(Sim review): PA precedent-inspector draft translations,
+  // infra-i18n-residual7 2026-12-26. Not approved; checklist/result
+  // data unchanged.
+  precedentInspector: {
+    sectionAria: 'ਮਿਸਾਲ ਅਤੇ ਨਿਊਟਰਲ ਹਵਾਲਾ ਨਿਰੀਖਕ',
+    eyebrow: 'ਪੜਾਅ 05 · ਮਿਸਾਲ ਅਤੇ ਹਵਾਲਾ ਨਿਰੀਖਣ ਵਰਕਬੈਂਚ (M10)',
+    heading: 'ਨਿਊਟਰਲ ਹਵਾਲਾ ਫਾਰਮੈਟ ਪ੍ਰਮਾਣਕ ਅਤੇ ਅਦਾਲਤੀ ਤਸਦੀਕ ਚੈੱਕਲਿਸਟ',
+    introBefore: 'ਭਾਰਤੀ ਨਿਊਟਰਲ ਹਵਾਲੇ ਦੀ ਬਣਤਰ ਦੀ ਜਾਂਚ ਕਰੋ (',
+    introBetween: ' ਜਾਂ ',
+    introAfter:
+      ') ਅਤੇ ਅਦਾਲਤ ਵਿੱਚ ਕੋਈ ਵੀ ਮਿਸਾਲ ਪੇਸ਼ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ 6-ਨੁਕਤੀ ਵਕੀਲ ਤਸਦੀਕ ਪ੍ਰੋਟੋਕੋਲ ਪੂਰਾ ਕਰੋ। ਫਾਰਮੈਟ ਦੀ ਪਛਾਣ ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਨਹੀਂ ਹੈ। ਹੱਥੀਂ ਜਾਂਚਾਂ ਬੰਧਨਕਾਰੀ ਅਧਿਕਾਰ ਜਾਂ ਬਾਅਦ ਦੇ ਵਿਵਹਾਰ ਨੂੰ ਸਥਾਪਤ ਨਹੀਂ ਕਰਦੀਆਂ।',
+    checklistCount: 'ਚੈੱਕਲਿਸਟ: {completed}/{total} ਜਾਂਚੀਆਂ',
+    libraryLink: 'ਮਿਸਾਲ ਲਾਇਬ੍ਰੇਰੀ ਅਤੇ ਸਰੋਤ ਰਜਿਸਟਰੀ',
+    inputAria: 'ਜਾਂਚ ਲਈ ਭਾਰਤੀ ਨਿਊਟਰਲ ਹਵਾਲਾ ਜਾਂ ਲਾਅ ਰਿਪੋਰਟਰ ਹਵਾਲਾ ਦਾਖਲ ਕਰੋ',
+    inputPlaceholder:
+      'ਉਦਾਹਰਣ ਵਜੋਂ, 2024:INSC:0001 ਜਾਂ 2025:PHHC:000123 ਜਾਂ 2024 (2) RCR (Criminal) 100',
+    inspectButton: 'ਹਵਾਲਾ ਫਾਰਮੈਟ ਜਾਂਚੋ',
+    yearLabel: 'ਸਾਲ {year}',
+    verifyLive: '{portal} ਉੱਤੇ ਲਾਈਵ ਤਸਦੀਕ ਕਰੋ',
+    protocolHeading: '6-ਨੁਕਤੀ ਅਦਾਲਤੀ ਮਿਸਾਲ ਤਿਆਰੀ ਪ੍ਰੋਟੋਕੋਲ',
+    inspectFirstHint:
+      'ਹੱਥੀਂ ਜਾਂਚਾਂ ਦਰਜ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪਛਾਣਿਆ ਹਵਾਲਾ ਫਾਰਮੈਟ ਜਾਂਚੋ।',
+    basisLabel: 'ਅਧਾਰ: {basis}',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -2913,6 +2986,30 @@ const HI_STRINGS: UiStrings = {
     filterChecklist: 'चेकलिस्ट',
     noEntries: 'इस फ़ोल्डर में अभी कोई सहेजी प्रविष्टि नहीं। आपराधिक रोडमैप से चेकलिस्ट, ड्राफ्टिंग लैब से ड्राफ्ट सहेजें, या बाईं ओर नोट बनाएँ।',
     deleteNoteAria: 'हटाएँ {title}',
+  },
+  // TODO(Sim review): HI precedent-inspector draft translations,
+  // infra-i18n-residual7 2026-12-26. Not approved; checklist/result
+  // data unchanged.
+  precedentInspector: {
+    sectionAria: 'पूर्व निर्णय और न्यूट्रल उद्धरण निरीक्षक',
+    eyebrow: 'चरण 05 · पूर्व निर्णय और उद्धरण निरीक्षण वर्कबेंच (M10)',
+    heading: 'न्यूट्रल उद्धरण प्रारूप सत्यापक और न्यायालय सत्यापन चेकलिस्ट',
+    introBefore: 'भारतीय न्यूट्रल उद्धरण की संरचना का निरीक्षण करें (',
+    introBetween: ' या ',
+    introAfter:
+      ') और न्यायालय में कोई भी पूर्व निर्णय प्रस्तुत करने से पहले 6-बिंदु अधिवक्ता सत्यापन प्रोटोकॉल पूरा करें। प्रारूप की पहचान विधिक सत्यापन नहीं है। मैनुअल जाँच बाध्यकारी अधिकार या बाद के व्यवहार को स्थापित नहीं करती।',
+    checklistCount: 'चेकलिस्ट: {completed}/{total} जाँची गई',
+    libraryLink: 'पूर्व निर्णय पुस्तकालय और स्रोत रजिस्ट्री',
+    inputAria: 'निरीक्षण के लिए भारतीय न्यूट्रल उद्धरण या लॉ रिपोर्टर उद्धरण दर्ज करें',
+    inputPlaceholder:
+      'उदाहरण के लिए, 2024:INSC:0001 या 2025:PHHC:000123 या 2024 (2) RCR (Criminal) 100',
+    inspectButton: 'उद्धरण प्रारूप जाँचें',
+    yearLabel: 'वर्ष {year}',
+    verifyLive: '{portal} पर लाइव सत्यापन करें',
+    protocolHeading: '6-बिंदु न्यायालय पूर्व निर्णय तैयारी प्रोटोकॉल',
+    inspectFirstHint:
+      'मैनुअल जाँच दर्ज करने से पहले पहचाना गया उद्धरण प्रारूप जाँचें।',
+    basisLabel: 'आधार: {basis}',
   },
 };
 
