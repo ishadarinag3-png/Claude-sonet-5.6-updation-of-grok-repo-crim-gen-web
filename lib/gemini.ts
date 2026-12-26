@@ -177,10 +177,10 @@ export async function alertOnAiRouteProviderFailure(
 
 /**
  * Empty/unusable provider payload returned as a 5xx by an AI route
- * (no SVG payload, no research interaction id, no embedding vector):
- * reason-coded warning claiming the generic api-server-error slot so
- * the observability wrapper does not double-alert. Never throws;
- * the route response is unchanged.
+ * (no SVG payload, no research interaction id, no embedding vector,
+ * no answer/analysis text): reason-coded warning claiming the
+ * generic api-server-error slot so the observability wrapper does
+ * not double-alert. Never throws; the route response is unchanged.
  */
 export async function alertOnAiEmptyProviderResponse(
   input: { operation: string; method: string; pathname: string; status: number },
@@ -202,4 +202,55 @@ export async function alertOnAiEmptyProviderResponse(
   } catch {
     return null;
   }
+}
+
+/** Stable client-visible code for an empty/unusable provider text payload. */
+export const AI_EMPTY_PROVIDER_RESPONSE_CODE = 'AI_EMPTY_PROVIDER_RESPONSE';
+
+export type AiProviderTextResult =
+  | { ok: true; text: string }
+  | {
+      ok: false;
+      status: 502;
+      code: typeof AI_EMPTY_PROVIDER_RESPONSE_CODE;
+      error: string;
+    };
+
+/**
+ * Gate a text-generating provider response: missing or
+ * whitespace-only text is a provider failure, not an answer. Alerts
+ * via alertOnAiEmptyProviderResponse (claiming the generic 5xx slot)
+ * and returns a 502 result the route sends as a jsonNoStore error,
+ * so clients can distinguish failure from a real answer. Non-empty
+ * text is returned byte-identical. Usage commit/release is the
+ * caller's concern and is untouched here: the provider did the work.
+ */
+export async function requireAiProviderText(
+  input: {
+    text: string | null | undefined;
+    operation: string;
+    method: string;
+    pathname: string;
+    error: string;
+  },
+  alertDispatcher?: AlertDispatcher
+): Promise<AiProviderTextResult> {
+  if (typeof input.text === 'string' && input.text.trim().length > 0) {
+    return { ok: true, text: input.text };
+  }
+  await alertOnAiEmptyProviderResponse(
+    {
+      operation: input.operation,
+      method: input.method,
+      pathname: input.pathname,
+      status: 502,
+    },
+    alertDispatcher
+  );
+  return {
+    ok: false,
+    status: 502,
+    code: AI_EMPTY_PROVIDER_RESPONSE_CODE,
+    error: input.error,
+  };
 }
