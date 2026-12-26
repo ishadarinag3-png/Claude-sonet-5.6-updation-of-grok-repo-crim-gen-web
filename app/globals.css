@@ -249,9 +249,22 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:focus-visible,
+[contenteditable]:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* WCAG 2.2 §2.5.8 (AA) target-size floor: standalone controls are at
+   least 24x24 CSS px. Components mostly use min-h-11 already; this
+   covers residuals. Inline text links are exempt and untouched, as
+   are checkbox/radio inputs whose label is the target. */
+button,
+summary,
+select,
+[role="button"] {
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
 }
 
 /* ==========================================================================
@@ -558,5 +571,67 @@ small {
 @media (min-width: 1024px) {
   .pb-mobile-nav {
     padding-bottom: 0;
+  }
+}
+
+/* ==========================================================================
+   Forced colours (Windows High Contrast) & contrast preference
+   Box-shadow focus rings (Tailwind focus-visible:ring-*) are dropped
+   in forced-colours mode, so the outline indicator must switch to a
+   system colour there; links/buttons take system colours instead of
+   author colours the OS would override unpredictably.
+   ========================================================================== */
+@media (forced-colors: active) {
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible,
+  [contenteditable]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  a {
+    color: LinkText;
+  }
+  button,
+  [role="button"],
+  summary {
+    color: ButtonText;
+    border-color: ButtonBorder;
+  }
+  input,
+  select,
+  textarea {
+    color: FieldText;
+    background-color: Field;
+    border-color: ButtonBorder;
+  }
+}
+
+/* Users who ask the OS for more contrast get stronger muted ink and
+   hairlines plus a thicker focus outline, in both colour modes. */
+@media (prefers-contrast: more) {
+  :root {
+    --ink-muted: #3D3539;
+    --border-hairline: #8A7D6B;
+    --border-subtle: #8A7D6B;
+  }
+  .dark {
+    --ink-muted: #EFE0C9;
+    --border-hairline: #8FA3C0;
+    --border-subtle: #8FA3C0;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible,
+  [contenteditable]:focus-visible {
+    outline-width: 3px;
   }
 }
