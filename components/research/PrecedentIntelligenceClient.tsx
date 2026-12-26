@@ -274,6 +274,7 @@ export function PrecedentIntelligenceClient() {
             type="button"
             onClick={() => toggleLink(link.id)}
             aria-expanded={isExpanded}
+            aria-controls={`precedent-evidence-${link.id}`}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--ink-primary)] border border-[var(--border-hairline)] hover:border-[var(--accent-burgundy)]"
           >
             {isExpanded ? (
@@ -289,7 +290,7 @@ export function PrecedentIntelligenceClient() {
         </div>
 
         {isExpanded && (
-          <div className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] space-y-2.5 text-xs">
+          <div id={`precedent-evidence-${link.id}`} className="p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] space-y-2.5 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--ink-primary)]">
               <p className="break-all">
                 <strong>Source Reference:</strong> {link.sourceReference}
