@@ -165,3 +165,48 @@ residual tab chrome English), staging/monitoring/backup/load + owner
 release open. Content separate/unchanged: Level A 0, live pilot
 Level B 10,731 / Level D 216, in-app sample/draft 25. Indexing OFF,
 Bob baseline `1bb231a`, 0 commits. See INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-26 at 46139cd
+
+This section supersedes the stale current-record implication of the
+`37966a2` section above (intermediate heads `0625aaf`/`05376e7` are
+recorded in INFRASTRUCTURE-SCORECARD.md). Verified phases 0/65 = 0%.
+Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1)
+— no gate closed by this refresh. Infrastructure implemented 85.8/100,
+subsystem-verified 56.3/100 — internal estimates under frozen method
+v1 (was 85.5/56.1 at `05376e7`; arithmetic 85.49+0.16 i18n+0.08
+accessibility+0.10 data pipeline=85.83, 56.07+0.00 i18n held+0.08+0.05
+data+0.05 ops=56.25, sensitivity about +/-5; never shorten
+subsystem-verified to "verified"). Worker-run at `46139cd`: unit
+2266/2266 (261 files), security 7/7, typecheck (tsc) pass; production
+build NOT run at `46139cd` (last exit 0 at `37966a2`); production
+integration NOT re-run at `46139cd` (last worker 116/116 at `7c10738`
+via harness only after artefact symlink correction — pristine
+symlinked-worktree run failed cpu-profile, 0 tests; harness worker at
+`bf863be` base self-corrected 116/116 twice but standalone tracing
+completeness NOT proven, full repo tree after correction — unqualified
+evidence still needs a real-`node_modules` checkout/CI); no green
+CI/emulator claim, rules undeployed. Eleven slices credited once each,
+discounted interface/draft/classification, caps respected (i18n and
+deployment/ops now at the 90% implemented cap): judgment-detail,
+settings and notebook PA/HI chrome drafts `033da3d`/`f138a22`/`4408bcd`
+(i18n 88->90 implemented, verified held 46; Sim drafts, not approved),
+disclosure-toggle aria `d74fe24`/`45f66b5`/`06ffbe3` (accessibility
+88->89/64->65 as one group; no axe rerun/device proof), async Gate 0
+register service `cf88796` (data pipeline 69->71/37->38; interface, no
+source cleared), ops-alert classification
+`d74dc42`/`36312bd`/`9b948bf`/`623153f` (ops implemented held at cap,
+60->61 verified as one group; no live alert delivery). Tests/CI held
+99/85. Blockers unchanged in kind: Gate 0 source legality/privacy/
+counsel open, Level A 0, privacy disposition open, live durable/shared
+store+quota open (BUG-002/003 residual: per-instance cache + shared
+store still open, not closed), rules emulator-green + owner deployment
+decision open, owner live identity config open, live
+billing/pricing/conduct open (payments OFF), qualified RAG benchmark
+open (external AI OFF), PA/HI device/Sim sign-off open (new chrome
+drafts await Sim review; residual English chrome remains),
+staging/monitoring/backup/load + owner release open. Content
+separate/unchanged: Level A 0, live pilot Level B 10,731 / Level D
+216, in-app sample/draft 25; pilot separate and unintegrated. Indexing
+OFF, Bob baseline `1bb231a`, 0 commits. See
+INFRASTRUCTURE-SCORECARD.md.

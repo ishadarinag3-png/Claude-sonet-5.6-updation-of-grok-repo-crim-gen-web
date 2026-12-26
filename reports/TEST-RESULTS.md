@@ -658,3 +658,44 @@ proof claimed, rules undeployed. Content separate/unchanged: Level A
 Gate 0 open, payments/external AI OFF, indexing OFF, rules
 undeployed, Bob baseline `1bb231a`, 0 commits. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Scorecard refresh 2026-12-26 at 46139cd
+
+This section supersedes the stale current-record implication of the
+`37966a2` section above (intermediate heads `0625aaf`/`05376e7` are
+recorded in INFRASTRUCTURE-SCORECARD.md). Verified phases 0/65 = 0%.
+Commercial launch gates 0/12 closed (CLPA-LAUNCH-GATES-2026-12-25 v1).
+Infrastructure implemented 85.8/100, subsystem-verified 56.3/100 —
+internal estimates under frozen method v1 in
+INFRASTRUCTURE-SCORECARD.md (was 85.5/56.1 at `05376e7`; arithmetic
+85.49+0.16 i18n+0.08 accessibility+0.10 data pipeline=85.83,
+56.07+0.00 i18n held+0.08+0.05 data+0.05 ops=56.25; sensitivity about
++/-5; never shorten subsystem-verified to "verified"). Worker-run at
+`46139cd` in worktree `CLPAV4-infra-scorecard19` (symlinked
+`node_modules`, not committed): unit **2266 pass / 0 fail (261 files)**,
+security **7/7**, typecheck (tsc) pass. Production build NOT run at
+`46139cd` (last exit 0 at `37966a2`). Production integration NOT re-run
+at `46139cd` — last worker evidence 116/116 at `7c10738` via harness
+only after artefact symlink correction (pristine symlinked-worktree run
+failed on cpu-profile, 0 tests); harness worker at `bf863be` base
+self-corrected 116/116 twice but standalone tracing completeness NOT
+proven (full repo tree after correction); unqualified evidence still
+needs a real-`node_modules` checkout/CI. Tests/CI held at 99%/85%: suite
+growth (2199->2266) earns no movement while build/integration are not
+current-head results and there is no green CI/emulator proof. Eleven
+slices credited once each, discounted interface/draft/classification,
+caps respected (i18n and deployment/ops at the 90% implemented cap):
+judgment-detail PA/HI chrome `033da3d`, settings PA/HI chrome `f138a22`,
+notebook EN/PA/HI chrome `4408bcd` (i18n 88->90 implemented, verified
+held 46; Sim drafts, not approved), disclosure-toggle aria
+`d74fe24`/`45f66b5`/`06ffbe3` (accessibility 88->89/64->65 as one
+group; no axe rerun/device proof), async Gate 0 register service
+`cf88796` (data pipeline 69->71/37->38; interface, no source cleared),
+ops-alert classification `d74dc42`/`36312bd`/`9b948bf`/`623153f` (ops
+implemented held at cap, 60->61 verified as one group; no live alert
+delivery). Emulator/rules: no recorded green CI run at a named head, no
+local Java — gate stays open, no proof claimed, rules undeployed.
+Content separate/unchanged: Level A 0, live pilot Level B 10,731 /
+Level D 216, in-app sample/draft 25; pilot separate and unintegrated.
+Gate 0 open, payments/external AI OFF, indexing OFF, rules undeployed,
+Bob baseline `1bb231a`, 0 commits. See INFRASTRUCTURE-SCORECARD.md.
