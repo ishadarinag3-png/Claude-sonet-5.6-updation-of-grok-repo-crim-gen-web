@@ -153,15 +153,43 @@ const LABELS = {
   indexing: 'off',
 } as const;
 
-/** Plain data object: object literal / null-prototype, no accessors,
- *  no symbol keys. Anything else is rejected rather than read. */
-function isPlainRecord(v: unknown): v is Record<string, unknown> {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
-  const proto: unknown = Object.getPrototypeOf(v);
-  if (proto !== Object.prototype && proto !== null) return false;
-  if (Object.getOwnPropertySymbols(v).length > 0) return false;
-  return Object.values(Object.getOwnPropertyDescriptors(v))
-    .every((d) => 'value' in d);
+/**
+ * Snapshot a plain data object in a single descriptor pass: object
+ * literal / null-prototype, enumerable data properties only, no
+ * accessors, no symbol keys, no non-enumerable smuggled fields.
+ * Values are taken from the descriptors themselves, never re-read
+ * through the object, so a proxy whose descriptors flip between
+ * reads cannot validate one config and supply another. Anything
+ * else is rejected rather than read.
+ */
+function snapshotPlainRecord(v: unknown): Record<string, unknown> | null {
+  try {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+    const proto: unknown = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) return null;
+    if (Object.getOwnPropertySymbols(v).length > 0) return null;
+    const descriptors = Object.getOwnPropertyDescriptors(v);
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(descriptors)) {
+      const d = descriptors[key];
+      if (!d.enumerable || !('value' in d)) return null;
+      out[key] = d.value;
+    }
+    // Verification pass: a proxy whose descriptors flip between reads
+    // (presenting one section while keys are enumerated and another
+    // when values are taken) is rejected, not snapshotted.
+    const again = Object.getOwnPropertyDescriptors(v);
+    const keys = Object.keys(descriptors);
+    if (Object.keys(again).length !== keys.length) return null;
+    for (const key of keys) {
+      const d = again[key];
+      if (!d || !d.enumerable || !('value' in d) ||
+          !Object.is(d.value, out[key])) return null;
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 function validThreshold(kind: ThresholdKind, v: unknown): v is number {
@@ -182,7 +210,7 @@ function validDate(v: unknown): v is string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   if (!m) return false;
   const year = Number(m[1]); const month = Number(m[2]); const day = Number(m[3]);
-  if (month < 1 || month > 12 || day < 1) return false;
+  if (year < 1900 || month < 1 || month > 12 || day < 1) return false;
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day <= daysInMonth[month - 1];
@@ -212,27 +240,29 @@ export function validateOwnerEvalThresholdConfig(
     },
   });
 
-  if (!isPlainRecord(input)) {
+  const inputRecord = snapshotPlainRecord(input);
+  if (!inputRecord) {
     add('config', 'config-not-object');
     return fail();
   }
 
-  for (const key of Object.keys(input)) {
+  for (const key of Object.keys(inputRecord)) {
     if (!(TOP_KEYS as readonly string[]).includes(key)) add('config', 'unknown-key');
   }
 
   // --- Identifiers and owner approval (required; no approval, no use). ---
-  const configId = input.configId;
+  const configId = inputRecord.configId;
   if (configId === undefined) add('configId', 'missing');
   else if (!validIdentifier(configId)) add('configId', 'invalid-value');
 
   let referenceId: unknown;
   let approvedOn: unknown;
-  const approval = input.ownerApproval;
-  if (approval === undefined) {
+  const approvalRaw = inputRecord.ownerApproval;
+  const approval = approvalRaw === undefined ? undefined : snapshotPlainRecord(approvalRaw);
+  if (approvalRaw === undefined) {
     add('ownerApproval.referenceId', 'missing');
     add('ownerApproval.approvedOn', 'missing');
-  } else if (!isPlainRecord(approval)) {
+  } else if (!approval) {
     add('ownerApproval', 'invalid-value');
     add('ownerApproval.referenceId', 'missing');
     add('ownerApproval.approvedOn', 'missing');
@@ -261,14 +291,13 @@ export function validateOwnerEvalThresholdConfig(
     section: 'search' | 'rag', specs: ThresholdSpec[],
   ): Record<string, number> => {
     const out: Record<string, number> = {};
-    const raw = input[section];
+    const raw = inputRecord[section];
     let record: Record<string, unknown> | null = null;
     if (raw === undefined) {
       // Fall through: every core field is listed missing below.
-    } else if (!isPlainRecord(raw)) {
+    } else if (!(record = snapshotPlainRecord(raw))) {
       add(section, 'invalid-value');
     } else {
-      record = raw;
       const known = new Set(specs.map((s) => s.key));
       for (const key of Object.keys(record)) {
         if (!known.has(key)) add(section, 'unknown-key');
