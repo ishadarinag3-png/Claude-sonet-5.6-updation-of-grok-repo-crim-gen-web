@@ -390,6 +390,6 @@ describe('corpus embedding shared-computation timeout', () => {
     // the provider; the shared timeout tracks the route time budget.
     assert.match(route, /async \(texts, signal\) => \{/);
     assert.match(route, /contents: \[\.\.\.texts\],\s*\n\s*config: \{ abortSignal: signal \},/);
-    assert.match(route, /\{ timeoutMs: SEMANTIC_SEARCH_QUOTA\.timeoutMs \}/);
+    assert.match(route, /timeoutMs: SEMANTIC_SEARCH_QUOTA\.timeoutMs,/);
   });
 });

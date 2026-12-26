@@ -1,6 +1,5 @@
 import { withApiObservability } from '@/lib/api-observability.server';
 import { NextRequest } from 'next/server';
-import { z } from 'zod';
 import {
   getGeminiClient,
   formatGeminiError,
@@ -24,6 +23,14 @@ import {
 } from '@/lib/ai-route-guard.server';
 import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 import { createCorpusEmbeddingCache } from '@/lib/corpus-embeddings.server';
+import {
+  GEMINI_EMBEDDING_MODEL,
+  extractEmbeddingVectors,
+  extractQueryEmbeddingVector,
+  parseSemanticSearchRequest,
+  rankSemanticMatches,
+  resolveSemanticSearchEmbeddingConfig,
+} from '@/lib/semantic-search.server';
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 
@@ -34,25 +41,6 @@ const SEMANTIC_SEARCH_QUOTA = {
   maxConcurrentPerUser: 2,
   timeoutMs: 30_000,
 };
-
-const searchSchema = z.object({
-  query: z.string().min(2).max(500),
-  topK: z.number().int().min(1).max(15).default(8),
-});
-
-function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length !== b.length || a.length === 0) return 0;
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  return denom === 0 ? 0 : dot / denom;
-}
 
 // Shared corpus embedding (BUG-002/003 residual): concurrent first
 // requests share one in-flight provider computation; a request's
@@ -67,18 +55,34 @@ function cosineSimilarity(a: number[], b: number[]): number {
 // inside the embed call so external-AI OFF / missing-key errors
 // surface at request time, not import time, and no per-request abort
 // signal is passed to this shared call — only the internal one.
+// Declared embedding dimension (lib/semantic-search.server.ts): no
+// dimension is documented in this codebase, so none is invented —
+// the owner declares it via CLPA_SEMANTIC_SEARCH_EMBEDDING_DIMENSION
+// once verified against the provider. Resolved once here, matching
+// the process-lifetime cache. A bogus declaration is carried as
+// configError and fails every request closed (503, before usage
+// reserve/provider) rather than being silently ignored; the cache
+// below is only used when configError is null. When declared, the
+// cache rejects a consistently-wrong-dimension corpus as incomplete
+// instead of caching it.
+const embeddingConfig = resolveSemanticSearchEmbeddingConfig();
 const corpusEmbeddings = createCorpusEmbeddingCache(
   SEARCHABLE_KNOWLEDGE_CORPUS,
   async (texts, signal) => {
     const ai = getGeminiClient();
     const result = await ai.models.embedContent({
-      model: 'gemini-embedding-2',
+      model: GEMINI_EMBEDDING_MODEL,
       contents: [...texts],
       config: { abortSignal: signal },
     });
-    return (result.embeddings ?? []).map((embedding) => embedding.values);
+    return extractEmbeddingVectors(result);
   },
-  { timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs }
+  {
+    timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs,
+    ...(embeddingConfig.expectedDimension !== undefined
+      ? { expectedDimension: embeddingConfig.expectedDimension }
+      : {}),
+  }
 );
 
 async function handlePOST(req: NextRequest) {
@@ -97,6 +101,15 @@ async function handlePOST(req: NextRequest) {
     const entitlement = await requireAiEntitlement(caller, 'ai.semantic_search');
     lease = acquireAiQuotaLease(caller, SEMANTIC_SEARCH_QUOTA);
 
+    // Bogus declared embedding dimension: fail closed before reading
+    // the body, reserving usage or touching the provider.
+    if (embeddingConfig.configError) {
+      return jsonNoStore(
+        { error: 'Semantic search is misconfigured.', code: 'SEMANTIC_SEARCH_MISCONFIGURED' },
+        { status: 503 }
+      );
+    }
+
     assertJsonContentType(req);
     const rawBytes = await readBoundedRequestBytes(req, MAX_JSON_BODY_BYTES);
     let body: unknown;
@@ -106,15 +119,15 @@ async function handlePOST(req: NextRequest) {
       return jsonNoStore({ error: 'Invalid JSON request payload.' }, { status: 400 });
     }
 
-    const parsed = searchSchema.safeParse(body);
-    if (!parsed.success) {
+    const parsed = parseSemanticSearchRequest(body);
+    if (!parsed) {
       return jsonNoStore(
         { error: 'Please enter a search query (2–500 characters).' },
         { status: 400 }
       );
     }
 
-    const { query, topK } = parsed.data;
+    const { query, topK } = parsed;
     usage = await reserveAiRouteUsage(req, caller, entitlement, 'ai.semantic_search');
     const ai = getGeminiClient();
 
@@ -123,18 +136,25 @@ async function handlePOST(req: NextRequest) {
       (signal) => Promise.all([
         corpusEmbeddings.get(signal),
         ai.models.embedContent({
-          model: 'gemini-embedding-2',
+          model: GEMINI_EMBEDDING_MODEL,
           contents: [query],
           config: { abortSignal: signal },
         }),
       ])
     );
 
-    const queryVector = queryEmbedRes.embeddings?.[0]?.values ?? [];
-    if (queryVector.length === 0) {
-      // Empty provider embedding: alerted 502 with the stable
-      // empty-provider code, consistent with the text routes.
-      // Usage was already committed and stands.
+    // Exactly one finite query vector, of the declared dimension when
+    // declared, and dimension-consistent with the corpus: anything
+    // else is an empty/unusable provider payload (alerted 502, usage
+    // already committed and stands), never all-zero/NaN scores.
+    const queryVector = extractQueryEmbeddingVector(
+      queryEmbedRes,
+      embeddingConfig.expectedDimension
+    );
+    const ranked = queryVector
+      ? rankSemanticMatches(corpus, queryVector, topK, embeddingConfig.expectedDimension)
+      : null;
+    if (!ranked) {
       await alertOnAiEmptyProviderResponse({
         operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: 502,
       });
@@ -144,22 +164,9 @@ async function handlePOST(req: NextRequest) {
       );
     }
 
-    const ranked = corpus
-      .map((doc) => ({
-        id: doc.id,
-        type: doc.type,
-        title: doc.title,
-        titlePa: doc.titlePa,
-        subtitle: doc.subtitle,
-        href: doc.href,
-        score: Number(cosineSimilarity(queryVector, doc.vector).toFixed(4)),
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, topK);
-
     return jsonNoStore({
       query,
-      modelUsed: 'gemini-embedding-2',
+      modelUsed: GEMINI_EMBEDDING_MODEL,
       matches: ranked,
     });
   } catch (error: unknown) {
