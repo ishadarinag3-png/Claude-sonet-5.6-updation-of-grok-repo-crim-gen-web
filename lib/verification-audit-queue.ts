@@ -3,7 +3,10 @@ import {
   STATUTORY_CORRESPONDENCE_CATEGORIES,
   canPersistToUnencryptedLocalStorage,
   evaluateBriefExportReadiness,
+  hasBogusVerificationClaim,
   isOfficialLegalDomainUrl,
+  isValidReviewTimestamp,
+  snapshotFields,
   validateFourPartVerification,
   validatePrecedentRelationship,
   validatePrecedentTreatment,
@@ -62,10 +65,25 @@ export function formatAuditText(
   text: LocalizedAuditText,
   lang: AuditLanguageMode
 ): string {
-  if (lang === 'pa') return text.pa;
-  if (lang === 'hi') return text.hi;
-  if (lang === 'en-pa') return `${text.en} · ${text.pa}`;
-  return text.en;
+  const snapshot = snapshotFields(text, ['en', 'pa', 'hi']);
+  if (!snapshot) return '';
+  const en = typeof snapshot.en === 'string' ? snapshot.en : '';
+  const pa = typeof snapshot.pa === 'string' ? snapshot.pa : '';
+  const hi = typeof snapshot.hi === 'string' ? snapshot.hi : '';
+  if (lang === 'pa') return pa;
+  if (lang === 'hi') return hi;
+  if (lang === 'en-pa') return `${en} · ${pa}`;
+  return en;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
 }
 
 export const VERIFICATION_AUDIT_POLICY = Object.freeze({
@@ -83,24 +101,24 @@ export const VERIFICATION_AUDIT_POLICY = Object.freeze({
   demoDataBadge: 'DRAFT · SYNTHETIC DEMO' as const,
 });
 
-export const VERIFICATION_AUDIT_DISCLAIMER: LocalizedAuditText = {
+export const VERIFICATION_AUDIT_DISCLAIMER: LocalizedAuditText = Object.freeze({
   en: 'SOLE-OWNER GOVERNANCE & EDITORIAL STAGING CONSOLE · Audits all 7 Mandatory Legal-Architecture Corrections and Commercial/BCI Rule 36 locks across CLPAV4 modules. All audit summaries and staging evaluations are strictly FILING-READY: FALSE and require independent verification against official court/gazette records.',
   pa: 'ਸੋਲ-ਓਨਰ ਗਵਰਨੈਂਸ ਅਤੇ ਐਡੀਟੋਰੀਅਲ ਸਟੇਜਿੰਗ ਕੰਸੋਲ · CLPAV4 ਮਾਡਿਊਲਾਂ ਵਿੱਚ 7 ਲਾਜ਼ਮੀ ਕਾਨੂੰਨੀ-ਆਰਕੀਟੈਕਚਰ ਸੁਧਾਰਾਂ ਅਤੇ BCI ਨਿਯਮ 36 ਲਾਕਾਂ ਦਾ ਆਡਿਟ ਕਰਦਾ ਹੈ। ਸਾਰੇ ਆਡਿਟ ਸਾਰ ਲਾਜ਼ਮੀ ਤੌਰ ’ਤੇ FILING-READY: FALSE ਹਨ।',
   hi: 'सोल-ओनर गवर्नेंस एवं एडिटोरियल स्टेजिंग कंसोल · CLPAV4 मॉड्यूल में सभी 7 अनिवार्य विधिक-संरचना सुधारों व BCI नियम 36 लॉक का ऑडिट करता है। सभी ऑडिट सारांश अनिवार्य रूप से FILING-READY: FALSE हैं।',
-};
+});
 
-export const AUDIT_MODULE_KEYS = [
+export const AUDIT_MODULE_KEYS = Object.freeze([
   'statutory_mapping',
   'judgment',
   'precedent',
   'punjab_update',
   'bilingual_term',
   'workflow',
-] as const;
+] as const);
 
 export type AuditModuleKey = (typeof AUDIT_MODULE_KEYS)[number];
 
-export const AUDIT_MODULE_LABELS: Record<AuditModuleKey, LocalizedAuditText> = {
+export const AUDIT_MODULE_LABELS: Record<AuditModuleKey, LocalizedAuditText> = deepFreeze({
   statutory_mapping: {
     en: 'Statutory Mappings (Phase 41)',
     pa: 'ਕਾਨੂੰਨੀ ਤੁਲਨਾ (ਫੇਜ਼ 41)',
@@ -131,7 +149,7 @@ export const AUDIT_MODULE_LABELS: Record<AuditModuleKey, LocalizedAuditText> = {
     pa: 'ਅਦਾਲਤੀ ਕਾਰਜ-ਪ੍ਰਣਾਲੀ (ਫੇਜ਼ 62)',
     hi: 'न्यायालय कार्य-प्रणाली (फेज़ 62)',
   },
-};
+});
 
 export interface AuditRuleResult {
   ruleId: string;
@@ -770,8 +788,10 @@ export function listEditorialReviewQueue(filter?: {
     });
   }
 
-  if (filter?.module && filter.module !== 'all') {
-    return queue.filter((item) => item.moduleKey === filter.module);
+  const filterSnapshot = snapshotFields(filter ?? {}, ['module']);
+  const moduleFilter = filterSnapshot?.module;
+  if (typeof moduleFilter === 'string' && moduleFilter && moduleFilter !== 'all') {
+    return queue.filter((item) => item.moduleKey === moduleFilter);
   }
   return queue;
 }
@@ -779,29 +799,73 @@ export function listEditorialReviewQueue(filter?: {
 export function evaluateEditorialReviewDecision(
   input: EditorialReviewDecisionInput
 ): EditorialReviewDecisionResult {
+  const snapshot = snapshotFields(input, [
+    'recordId',
+    'moduleKey',
+    'targetStatus',
+    'officialSourceUrl',
+    'documentVerified',
+    'caseIdentityVerified',
+    'relevantParagraphsVerified',
+    'subsequentTreatmentChecked',
+    'reviewerId',
+    'sourceReference',
+    'paragraphRefs',
+    'reviewedAt',
+    'officialUrlOnly',
+    'filingReady',
+    'containsConfidentialClientData',
+    'recordType',
+    'isEncrypted',
+    'paidAiEnabled',
+    'paymentProcessingEnabled',
+  ]);
+  if (!snapshot) {
+    return {
+      ok: false,
+      status: 422,
+      error: 'Invalid editorial review input_.',
+      violatedRules: ['Invalid editorial review input_.'],
+    };
+  }
+  // From here on only the snapshot is read: each field was read once.
+  const input_ = snapshot as unknown as EditorialReviewDecisionInput;
   const violatedRules: string[] = [];
 
-  if (input.filingReady === true) {
+  if (hasBogusVerificationClaim(input)) {
+    violatedRules.push('Declared verified/good-law/Level A claims are rejected.');
+  }
+  // Lock flags must be strict booleans when present: a truthy
+  // "true"/1 declaration never widens a hard lock.
+  for (const flag of ['filingReady', 'paidAiEnabled', 'paymentProcessingEnabled', 'officialUrlOnly'] as const) {
+    const value = snapshot[flag];
+    if (value !== undefined && typeof value !== 'boolean') {
+      violatedRules.push(`Rule 6/7: ${flag} must be a strict boolean when declared.`);
+    }
+  }
+
+  if (input_.filingReady === true) {
     violatedRules.push(
       'Rule 6: filingReady=true is forbidden. All editorial reviews and compiled outputs remain strictly FILING-READY: FALSE.'
     );
   }
 
-  if (input.paidAiEnabled === true || input.paymentProcessingEnabled === true) {
+  if (input_.paidAiEnabled === true || input_.paymentProcessingEnabled === true) {
     violatedRules.push(
       'Rule 7: Paid AI and live payment processing are hard-disabled across CLPAV4.'
     );
   }
 
   if (
-    input.containsConfidentialClientData === true ||
-    input.recordType === 'client_note' ||
-    input.recordType === 'case_file_note'
+    (input_.containsConfidentialClientData !== undefined &&
+      input_.containsConfidentialClientData !== false) ||
+    input_.recordType === 'client_note' ||
+    input_.recordType === 'case_file_note'
   ) {
     const storageCheck = canPersistToUnencryptedLocalStorage({
-      recordType: input.recordType || 'client_note',
-      containsConfidentialClientData: Boolean(input.containsConfidentialClientData ?? true),
-      isEncrypted: Boolean(input.isEncrypted),
+      recordType: input_.recordType || 'client_note',
+      containsConfidentialClientData: (input_.containsConfidentialClientData ?? true) as boolean,
+      isEncrypted: input_.isEncrypted as boolean,
     });
     if (!storageCheck.allowed) {
       violatedRules.push(
@@ -810,52 +874,55 @@ export function evaluateEditorialReviewDecision(
     }
   }
 
-  const trimmedRecordId = typeof input.recordId === 'string' ? input.recordId.trim() : '';
+  const trimmedRecordId = typeof input_.recordId === 'string' ? input_.recordId.trim() : '';
   if (!trimmedRecordId) {
     violatedRules.push('A non-empty recordId is required for Sole-Owner editorial review.');
   }
 
-  if (!AUDIT_MODULE_KEYS.includes(input.moduleKey as AuditModuleKey)) {
+  if (!AUDIT_MODULE_KEYS.includes(input_.moduleKey as AuditModuleKey)) {
     violatedRules.push(
-      `Invalid moduleKey '${String(input.moduleKey)}'. Expected one of: ${AUDIT_MODULE_KEYS.join(', ')}.`
+      `Invalid moduleKey '${String(input_.moduleKey)}'. Expected one of: ${AUDIT_MODULE_KEYS.join(', ')}.`
     );
   }
 
-  if (input.targetStatus === 'good_law') {
+  if (input_.targetStatus === 'good_law') {
     violatedRules.push(
       "Rule 1: Classification 'good_law' is strictly forbidden. Use 'no_negative_treatment_found' or evidence-backed 'positively_verified_with_evidence'."
     );
   } else if (
-    !PRECEDENT_TREATMENT_STATUSES.includes(input.targetStatus as PrecedentTreatmentStatus)
+    !PRECEDENT_TREATMENT_STATUSES.includes(input_.targetStatus as PrecedentTreatmentStatus)
   ) {
     violatedRules.push(
-      `Invalid targetStatus '${String(input.targetStatus)}'. Must be one of: ${PRECEDENT_TREATMENT_STATUSES.join(', ')}.`
+      `Invalid targetStatus '${String(input_.targetStatus)}'. Must be one of: ${PRECEDENT_TREATMENT_STATUSES.join(', ')}.`
     );
   }
 
-  if (input.officialUrlOnly === true) {
+  if (input_.officialUrlOnly === true) {
     violatedRules.push(
       'Rule 3: Relying solely on an official-domain URL is forbidden; all 4 verification checklist items are required.'
     );
   }
 
-  const reviewerId = typeof input.reviewerId === 'string' ? input.reviewerId.trim() : '';
+  const reviewerId = typeof input_.reviewerId === 'string' ? input_.reviewerId.trim() : '';
   const sourceReference =
-    typeof input.sourceReference === 'string' ? input.sourceReference.trim() : '';
+    typeof input_.sourceReference === 'string' ? input_.sourceReference.trim() : '';
   const officialSourceUrl =
-    typeof input.officialSourceUrl === 'string' ? input.officialSourceUrl.trim() : '';
+    typeof input_.officialSourceUrl === 'string' ? input_.officialSourceUrl.trim() : '';
+  if (input_.reviewedAt !== undefined && !isValidReviewTimestamp(input_.reviewedAt)) {
+    violatedRules.push('reviewedAt must be a valid, non-future ISO review timestamp when declared.');
+  }
   const reviewedAt =
-    typeof input.reviewedAt === 'string' && input.reviewedAt.trim().length >= 10
-      ? input.reviewedAt.trim()
+    typeof input_.reviewedAt === 'string' && isValidReviewTimestamp(input_.reviewedAt)
+      ? input_.reviewedAt.trim()
       : new Date().toISOString();
 
   const allFourChecked =
-    input.documentVerified === true &&
-    input.caseIdentityVerified === true &&
-    input.relevantParagraphsVerified === true &&
-    input.subsequentTreatmentChecked === true;
+    input_.documentVerified === true &&
+    input_.caseIdentityVerified === true &&
+    input_.relevantParagraphsVerified === true &&
+    input_.subsequentTreatmentChecked === true;
 
-  if (input.targetStatus === 'positively_verified_with_evidence') {
+  if (input_.targetStatus === 'positively_verified_with_evidence') {
     if (!allFourChecked) {
       violatedRules.push(
         'Rule 3: Promoting to positively_verified_with_evidence requires ALL 4 verification booleans (documentVerified, caseIdentityVerified, relevantParagraphsVerified, subsequentTreatmentChecked) to be true.'
@@ -873,13 +940,13 @@ export function evaluateEditorialReviewDecision(
     }
     const fourPartCheck = validateFourPartVerification({
       officialSourceUrl,
-      documentVerified: input.documentVerified === true,
-      caseIdentityVerified: input.caseIdentityVerified === true,
-      relevantParagraphsVerified: input.relevantParagraphsVerified === true,
-      subsequentTreatmentChecked: input.subsequentTreatmentChecked === true,
+      documentVerified: input_.documentVerified === true,
+      caseIdentityVerified: input_.caseIdentityVerified === true,
+      relevantParagraphsVerified: input_.relevantParagraphsVerified === true,
+      subsequentTreatmentChecked: input_.subsequentTreatmentChecked === true,
       verifiedParagraphRefs:
-        Array.isArray(input.paragraphRefs) && input.paragraphRefs.length > 0
-          ? input.paragraphRefs
+        Array.isArray(input_.paragraphRefs) && input_.paragraphRefs.length > 0
+          ? input_.paragraphRefs
           : sourceReference
             ? [sourceReference]
             : [],
@@ -889,9 +956,27 @@ export function evaluateEditorialReviewDecision(
     if (!fourPartCheck.ok) {
       violatedRules.push(`Rule 3: ${fourPartCheck.errors.join(' ')}`);
     }
+  } else if (input_.targetStatus === 'no_negative_treatment_found') {
+    // Claiming no negative treatment requires the subsequent-treatment
+    // check itself, on an official source — never assumed.
+    if (input_.subsequentTreatmentChecked !== true) {
+      violatedRules.push(
+        'Rule 1/3: no_negative_treatment_found requires subsequentTreatmentChecked=true; absence is never assumed.'
+      );
+    }
+    if (!isOfficialLegalDomainUrl(officialSourceUrl)) {
+      violatedRules.push(
+        'Rule 3: no_negative_treatment_found requires an HTTPS official-domain source URL.'
+      );
+    }
+    if (!reviewerId || !sourceReference) {
+      violatedRules.push(
+        'Rule 2: Non-unverified editorial decisions require both reviewerId and sourceReference.'
+      );
+    }
   } else if (
-    PRECEDENT_TREATMENT_STATUSES.includes(input.targetStatus as PrecedentTreatmentStatus) &&
-    input.targetStatus !== 'unverified'
+    PRECEDENT_TREATMENT_STATUSES.includes(input_.targetStatus as PrecedentTreatmentStatus) &&
+    input_.targetStatus !== 'unverified'
   ) {
     if (!reviewerId || !sourceReference) {
       violatedRules.push(
@@ -909,7 +994,7 @@ export function evaluateEditorialReviewDecision(
     };
   }
 
-  const approvedStatus = input.targetStatus as PrecedentTreatmentStatus;
+  const approvedStatus = input_.targetStatus as PrecedentTreatmentStatus;
   const officialDomainMatched = isOfficialLegalDomainUrl(officialSourceUrl);
   const recommendedEditorialStage: EditorialStage =
     approvedStatus === 'positively_verified_with_evidence' && allFourChecked
@@ -921,7 +1006,7 @@ export function evaluateEditorialReviewDecision(
   return {
     ok: true,
     recordId: trimmedRecordId,
-    moduleKey: input.moduleKey as AuditModuleKey,
+    moduleKey: input_.moduleKey as AuditModuleKey,
     approvedStatus,
     recommendedEditorialStage,
     fourPartVerified: allFourChecked,
@@ -939,27 +1024,56 @@ export function evaluateEditorialReviewDecision(
 export function compilePrintableAuditReport(
   input: CompileAuditReportInput = {}
 ): CompiledAuditReportResult {
+  const snapshot = snapshotFields(input, [
+    'moduleFilter',
+    'filingReady',
+    'containsConfidentialClientData',
+    'recordType',
+    'isEncrypted',
+    'paidAiEnabled',
+    'paymentProcessingEnabled',
+  ]);
+  if (!snapshot) {
+    return {
+      ok: false,
+      status: 422,
+      error: 'Invalid audit report input.',
+      violatedRules: ['Invalid audit report input.'],
+    };
+  }
+  const input_ = snapshot as unknown as CompileAuditReportInput;
   const violatedRules: string[] = [];
 
-  if (input.filingReady === true) {
+  if (hasBogusVerificationClaim(input)) {
+    violatedRules.push('Declared verified/good-law/Level A claims are rejected.');
+  }
+  for (const flag of ['filingReady', 'paidAiEnabled', 'paymentProcessingEnabled'] as const) {
+    const value = snapshot[flag];
+    if (value !== undefined && typeof value !== 'boolean') {
+      violatedRules.push(`Rule 6/7: ${flag} must be a strict boolean when declared.`);
+    }
+  }
+
+  if (input_.filingReady === true) {
     violatedRules.push(
       'Rule 6: Audit summaries cannot be marked filingReady=true. Always FILING-READY: FALSE.'
     );
   }
-  if (input.paidAiEnabled === true || input.paymentProcessingEnabled === true) {
+  if (input_.paidAiEnabled === true || input_.paymentProcessingEnabled === true) {
     violatedRules.push(
       'Rule 7: Paid AI and live payment processing remain hard-disabled.'
     );
   }
   if (
-    input.containsConfidentialClientData === true ||
-    input.recordType === 'client_note' ||
-    input.recordType === 'case_file_note'
+    (input_.containsConfidentialClientData !== undefined &&
+      input_.containsConfidentialClientData !== false) ||
+    input_.recordType === 'client_note' ||
+    input_.recordType === 'case_file_note'
   ) {
     const check = canPersistToUnencryptedLocalStorage({
-      recordType: input.recordType || 'client_note',
-      containsConfidentialClientData: Boolean(input.containsConfidentialClientData ?? true),
-      isEncrypted: Boolean(input.isEncrypted),
+      recordType: input_.recordType || 'client_note',
+      containsConfidentialClientData: (input_.containsConfidentialClientData ?? true) as boolean,
+      isEncrypted: input_.isEncrypted as boolean,
     });
     if (!check.allowed) {
       violatedRules.push(
@@ -968,7 +1082,7 @@ export function compilePrintableAuditReport(
     }
   }
 
-  const moduleFilter = input.moduleFilter ?? 'all';
+  const moduleFilter = input_.moduleFilter ?? 'all';
   if (
     moduleFilter !== 'all' &&
     !AUDIT_MODULE_KEYS.includes(moduleFilter as AuditModuleKey)

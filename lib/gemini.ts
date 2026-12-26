@@ -90,7 +90,8 @@ export const AI_EMPTY_PROVIDER_RESPONSE_CODE = 'AI_EMPTY_PROVIDER_RESPONSE';
 function errorText(error: unknown): string {
   try {
     if (error instanceof Error) {
-      return typeof error.message === 'string' ? error.message : '';
+      const message: unknown = error.message;
+      return typeof message === 'string' ? message : '';
     }
     return typeof error === 'string' ? error : '';
   } catch {
@@ -98,23 +99,33 @@ function errorText(error: unknown): string {
   }
 }
 
-/** Well-formed alert routing input; anything else alerts nothing. */
-function isAlertInput(
+/**
+ * Well-formed alert routing input, snapshotted with each field read
+ * exactly once; anything else (including flipping/throwing getters)
+ * alerts nothing.
+ */
+function snapshotAlertInput(
   input: unknown
-): input is { operation: string; method: string; pathname: string; status: number } {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return false;
-  const candidate = input as Record<string, unknown>;
-  return (
-    typeof candidate.operation === 'string' &&
-    candidate.operation.trim().length > 0 &&
-    typeof candidate.method === 'string' &&
-    candidate.method.trim().length > 0 &&
-    typeof candidate.pathname === 'string' &&
-    candidate.pathname.trim().length > 0 &&
-    Number.isInteger(candidate.status) &&
-    (candidate.status as number) >= 100 &&
-    (candidate.status as number) <= 599
-  );
+): { operation: string; method: string; pathname: string; status: number } | null {
+  try {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+    const candidate = input as Record<string, unknown>;
+    const operation = candidate.operation;
+    const method = candidate.method;
+    const pathname = candidate.pathname;
+    const status = candidate.status;
+    if (
+      typeof operation !== 'string' || operation.trim().length === 0 ||
+      typeof method !== 'string' || method.trim().length === 0 ||
+      typeof pathname !== 'string' || pathname.trim().length === 0 ||
+      !Number.isInteger(status) || (status as number) < 100 || (status as number) > 599
+    ) {
+      return null;
+    }
+    return { operation, method, pathname, status: status as number };
+  } catch {
+    return null;
+  }
 }
 
 export function formatGeminiError(
@@ -131,9 +142,11 @@ export function formatGeminiError(
   // stable empty-provider code, like the route's empty query vector).
   if (error instanceof CorpusEmbeddingsTimeoutError) {
     // A malformed timeout declaration must not print NaN/Infinity.
+    let timeoutMs: unknown;
+    try { timeoutMs = error.timeoutMs; } catch { timeoutMs = undefined; }
     const seconds =
-      Number.isFinite(error.timeoutMs) && error.timeoutMs > 0
-        ? ` (${Math.round(error.timeoutMs / 1000)}s)`
+      typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
+        ? ` (${Math.round(timeoutMs / 1000)}s)`
         : '';
     return {
       status: 504,
@@ -201,7 +214,9 @@ export function classifyAiProviderFailure(
     return 'provider_empty_response';
   }
   if (error instanceof AiGuardError) {
-    return error.status === 504 &&
+    let status: unknown;
+    try { status = error.status; } catch { status = undefined; }
+    return status === 504 &&
       errorText(error).includes('exceeded the server time budget')
       ? 'provider_timeout'
       : null;
@@ -238,20 +253,21 @@ export async function alertOnAiRouteProviderFailure(
   alertDispatcher?: AlertDispatcher
 ): Promise<AlertDispatchResult | null> {
   try {
-    if (!isAlertInput(input)) return null;
+    const snapshot = snapshotAlertInput(input);
+    if (!snapshot) return null;
     const category = classifyAiProviderFailure(error);
     if (!category) return null;
     return await alertOnAiProviderFailure(
       {
         category,
-        operation: input.operation,
+        operation: snapshot.operation,
         error,
-        ...(input.status >= 500
+        ...(snapshot.status >= 500
           ? {
               claimApiServerErrorSlot: {
-                method: input.method,
-                pathname: input.pathname,
-                status: input.status,
+                method: snapshot.method,
+                pathname: snapshot.pathname,
+                status: snapshot.status,
               },
             }
           : {}),
@@ -275,15 +291,16 @@ export async function alertOnAiEmptyProviderResponse(
   alertDispatcher?: AlertDispatcher
 ): Promise<AlertDispatchResult | null> {
   try {
-    if (!isAlertInput(input)) return null;
+    const snapshot = snapshotAlertInput(input);
+    if (!snapshot) return null;
     return await alertOnAiProviderFailure(
       {
         category: 'provider_empty_response',
-        operation: input.operation,
+        operation: snapshot.operation,
         claimApiServerErrorSlot: {
-          method: input.method,
-          pathname: input.pathname,
-          status: input.status,
+          method: snapshot.method,
+          pathname: snapshot.pathname,
+          status: snapshot.status,
         },
       },
       alertDispatcher
@@ -322,20 +339,37 @@ export async function requireAiProviderText(
   alertDispatcher?: AlertDispatcher
 ): Promise<AiProviderTextResult> {
   // Malformed input is an empty/unusable provider payload outcome
-  // (502), never a throw and never a fabricated answer.
-  const candidate =
-    typeof input === 'object' && input !== null && !Array.isArray(input)
-      ? input
-      : null;
-  if (candidate && typeof candidate.text === 'string' && candidate.text.trim().length > 0) {
-    return { ok: true, text: candidate.text };
+  // (502), never a throw and never a fabricated answer. Every field
+  // is read exactly once: a flipping getter cannot pass the non-empty
+  // check and then hand back empty/non-string text.
+  let text: unknown;
+  let operation: unknown;
+  let method: unknown;
+  let pathname: unknown;
+  let errorMessage: unknown;
+  let readable = false;
+  try {
+    if (typeof input === 'object' && input !== null && !Array.isArray(input)) {
+      const candidate = input as Record<string, unknown>;
+      text = candidate.text;
+      operation = candidate.operation;
+      method = candidate.method;
+      pathname = candidate.pathname;
+      errorMessage = candidate.error;
+      readable = true;
+    }
+  } catch {
+    readable = false;
   }
-  if (candidate) {
+  if (readable && typeof text === 'string' && text.trim().length > 0) {
+    return { ok: true, text };
+  }
+  if (readable) {
     await alertOnAiEmptyProviderResponse(
       {
-        operation: candidate.operation,
-        method: candidate.method,
-        pathname: candidate.pathname,
+        operation: operation as string,
+        method: method as string,
+        pathname: pathname as string,
         status: 502,
       },
       alertDispatcher
@@ -346,8 +380,8 @@ export async function requireAiProviderText(
     status: 502,
     code: AI_EMPTY_PROVIDER_RESPONSE_CODE,
     error:
-      candidate && typeof candidate.error === 'string' && candidate.error.trim()
-        ? candidate.error
+      readable && typeof errorMessage === 'string' && errorMessage.trim()
+        ? errorMessage
         : 'Unable to generate a response.',
   };
 }
