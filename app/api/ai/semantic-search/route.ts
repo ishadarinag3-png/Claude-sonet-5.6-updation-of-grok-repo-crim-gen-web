@@ -175,11 +175,18 @@ async function handlePOST(req: NextRequest) {
     }
     const formatted = formatGeminiError(error);
     // Reason-coded provider alert: the 403/429/404 mappings are
-    // invisible to the generic 5xx alert; 500 claims its slot.
+    // invisible to the generic 5xx alert; 5xx claims its slot. Typed
+    // corpus-embedding failures arrive here too: timeout formats as
+    // the route-budget 504/provider_timeout and incomplete vectors as
+    // 502/AI_EMPTY_PROVIDER_RESPONSE/provider_empty_response (shared
+    // classification in lib/gemini.ts); usage was released above.
     await alertOnAiRouteProviderFailure(error, {
       operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: formatted.status,
     });
-    return jsonNoStore({ error: formatted.message }, { status: formatted.status });
+    return jsonNoStore(
+      { error: formatted.message, ...(formatted.code ? { code: formatted.code } : {}) },
+      { status: formatted.status }
+    );
   } finally {
     lease?.release();
   }
