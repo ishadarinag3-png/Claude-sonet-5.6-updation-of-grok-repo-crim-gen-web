@@ -523,6 +523,22 @@ small {
   html {
     scroll-behavior: auto;
   }
+  /* Honour reduced motion everywhere, not only the scales emblem:
+     Tailwind animate-*/transition-* utilities are used across the
+     app with no motion-reduce: variants, and Settings promises
+     animation is automatically disabled. !important is required —
+     utility classes out-specify the universal selector. Durations
+     are near-zero rather than none so state changes still settle
+     instantly and nothing waits on a transition/animation event. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
   .scales-beam-animated,
   .scales-pan-counter-animated {
     animation: none !important;
