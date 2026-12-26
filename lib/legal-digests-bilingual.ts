@@ -161,16 +161,36 @@ export const DIGESTS_DISCLAIMER: LocalizedText = {
 
 export const RELATED_FIR_GLOSSARY_COUNT = PUNJABI_CRIMINAL_GLOSSARY.length;
 
+// Read each input field exactly once (flipping/throwing getters must not
+// change a decision mid-check); malformed input snapshots to null.
+function snapshotFields(
+  input: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  try {
+    const out: Record<string, unknown> = {};
+    for (const field of fields) {
+      out[field] = (input as Record<string, unknown>)[field];
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export function formatDigestBilingualText(
   field: LocalizedText,
   language: DigestLanguageMode
 ): string {
-  if (language === 'pa') return field.pa;
-  if (language === 'hi') return field.hi;
+  const snap = snapshotFields(field, ['en', 'pa', 'hi']);
+  const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+  if (language === 'pa') return text(snap?.pa);
+  if (language === 'hi') return text(snap?.hi);
   if (language === 'bilingual' || language === 'en-pa') {
-    return `${field.en} · ${field.pa}`;
+    return `${text(snap?.en)} · ${text(snap?.pa)}`;
   }
-  return field.en;
+  return text(snap?.en);
 }
 
 export function validateDigestPreferenceStorage(input: {
@@ -179,11 +199,36 @@ export function validateDigestPreferenceStorage(input: {
   isEncrypted?: boolean;
   clientNotes?: string;
 }): { allowed: boolean; reason: string } {
-  const hasNotes = typeof input.clientNotes === 'string' && input.clientNotes.trim().length > 0;
+  const snap = snapshotFields(input, [
+    'recordType',
+    'containsConfidentialClientData',
+    'isEncrypted',
+    'clientNotes',
+  ]);
+  if (!snap) {
+    return { allowed: false, reason: 'Invalid storage-policy input; persistence refused.' };
+  }
+  // Any present notes payload counts, not only well-formed strings; an
+  // oversized string is refused rather than scanned/trimmed unboundedly.
+  const notes = snap.clientNotes;
+  const hasNotes =
+    notes !== undefined &&
+    notes !== null &&
+    !(typeof notes === 'string' && notes.length <= 20_000 && notes.trim().length === 0);
   return canPersistToUnencryptedLocalStorage({
-    recordType: hasNotes ? 'client_note' : (input.recordType ?? 'ui_preference'),
-    containsConfidentialClientData: Boolean(input.containsConfidentialClientData || hasNotes),
-    isEncrypted: Boolean(input.isEncrypted),
+    recordType: hasNotes
+      ? 'client_note'
+      : ((snap.recordType === undefined
+          ? 'ui_preference'
+          : snap.recordType) as OfflineStorageRecordType),
+    // Only an explicit false (or an absent flag with no notes) is
+    // non-confidential; malformed declarations stay confidential.
+    containsConfidentialClientData:
+      hasNotes ||
+      (snap.containsConfidentialClientData !== undefined &&
+        snap.containsConfidentialClientData !== false),
+    // Only strict true counts: Boolean('yes') must not widen storage.
+    isEncrypted: snap.isEncrypted === true,
   });
 }
 
@@ -506,17 +551,35 @@ function resolveLinkedMappings(ids: readonly string[]): StatutoryMappingRecord[]
   const uniqueIds = Array.from(new Set(ids));
   return uniqueIds
     .map((id) => STATUTORY_MAPPINGS.find((m) => m.id === id))
-    .filter((m): m is StatutoryMappingRecord => Boolean(m));
+    .filter((m): m is StatutoryMappingRecord => Boolean(m))
+    .map((m) => structuredClone(m));
 }
 
 export function buildPersonalisedLegalDigest(
   preferences: PersonalisedDigestPreferences = {}
 ): PersonalisedLegalDigestResult {
+  const prefs = snapshotFields(preferences, [
+    'courts',
+    'topics',
+    'cadence',
+    'language',
+    'recordType',
+    'containsConfidentialClientData',
+    'isEncrypted',
+    'clientNotes',
+  ]);
+  if (!prefs) {
+    const storageDecision = {
+      allowed: false,
+      reason: 'Invalid digest preferences; digest refused.',
+    };
+    return { ok: false, error: storageDecision.reason, policy: DIGESTS_BILINGUAL_POLICY, storageDecision };
+  }
   const storageDecision = validateDigestPreferenceStorage({
-    recordType: preferences.recordType,
-    containsConfidentialClientData: preferences.containsConfidentialClientData,
-    isEncrypted: preferences.isEncrypted,
-    clientNotes: preferences.clientNotes,
+    recordType: prefs.recordType as OfflineStorageRecordType | undefined,
+    containsConfidentialClientData: prefs.containsConfidentialClientData as boolean | undefined,
+    isEncrypted: prefs.isEncrypted as boolean | undefined,
+    clientNotes: prefs.clientNotes as string | undefined,
   });
 
   if (!storageDecision.allowed) {
@@ -528,26 +591,51 @@ export function buildPersonalisedLegalDigest(
     };
   }
 
-  const selectedCourts: LegalUpdateCourt[] =
-    preferences.courts && preferences.courts.length > 0
-      ? preferences.courts.filter((c): c is LegalUpdateCourt =>
-          (LEGAL_UPDATE_COURTS as readonly string[]).includes(c)
-        )
-      : [...LEGAL_UPDATE_COURTS];
+  // A supplied selection that matches nothing (or is malformed/unbounded)
+  // is refused: it must never widen to every court/topic. Only an absent
+  // or empty selection keeps the existing "all" behaviour.
+  const select = <T extends string>(
+    value: unknown,
+    allowed: readonly T[]
+  ): T[] | null => {
+    if (value === undefined) return [...allowed];
+    if (!Array.isArray(value) || value.length > 64) return null;
+    if (value.length === 0) return [...allowed];
+    let entries: unknown[];
+    try {
+      entries = Array.from(value as unknown[]);
+    } catch {
+      return null;
+    }
+    const picked = Array.from(
+      new Set(entries.filter((e): e is T => (allowed as readonly unknown[]).includes(e)))
+    );
+    return picked.length > 0 ? picked : null;
+  };
 
-  const selectedTopics: LegalUpdateTopic[] =
-    preferences.topics && preferences.topics.length > 0
-      ? preferences.topics.filter((t): t is LegalUpdateTopic =>
-          (LEGAL_UPDATE_TOPICS as readonly string[]).includes(t)
-        )
-      : [...LEGAL_UPDATE_TOPICS];
+  const selectedCourts = select(prefs.courts, LEGAL_UPDATE_COURTS);
+  const selectedTopics = select(prefs.topics, LEGAL_UPDATE_TOPICS);
+  if (!selectedCourts || !selectedTopics) {
+    const reason = 'Invalid court/topic selection; digest refused.';
+    return {
+      ok: false,
+      error: reason,
+      policy: DIGESTS_BILINGUAL_POLICY,
+      storageDecision: { allowed: false, reason },
+    };
+  }
 
   const cadence: DigestCadence =
-    preferences.cadence && (DIGEST_CADENCES as readonly string[]).includes(preferences.cadence)
-      ? preferences.cadence
+    typeof prefs.cadence === 'string' &&
+    (DIGEST_CADENCES as readonly string[]).includes(prefs.cadence)
+      ? (prefs.cadence as DigestCadence)
       : 'weekly';
 
-  const language: DigestLanguageMode = preferences.language ?? 'bilingual';
+  const language: DigestLanguageMode =
+    typeof prefs.language === 'string' &&
+    ['en', 'pa', 'hi', 'bilingual', 'en-pa'].includes(prefs.language)
+      ? (prefs.language as DigestLanguageMode)
+      : 'bilingual';
 
   const filtered = PUNJAB_LEGAL_UPDATES.filter((item) => {
     const courtMatch = selectedCourts.length === 0 || selectedCourts.includes(item.court);
@@ -556,7 +644,7 @@ export function buildPersonalisedLegalDigest(
     return courtMatch && topicMatch;
   }).sort((a, b) => b.draftPreparedDate.localeCompare(a.draftPreparedDate));
 
-  const items = cadence === 'daily' ? filtered.slice(0, 3) : filtered;
+  const items = structuredClone(cadence === 'daily' ? filtered.slice(0, 3) : filtered);
 
   const mappingIds = items.flatMap((item) => item.linkedStatutoryMappingIds);
   const linkedStatutoryMappings = resolveLinkedMappings(mappingIds);
@@ -643,11 +731,18 @@ export function searchBilingualLegalLexicon(
   query: string = '',
   category?: LexiconCategory | 'all'
 ): BilingualLexiconSearchResult[] {
+  if (typeof query !== 'string' || query.length > 1_000) return [];
+  // A bogus category matches nothing; only absent/'all' means every category.
+  if (
+    category !== undefined &&
+    category !== 'all' &&
+    !(LEXICON_CATEGORIES as readonly string[]).includes(category)
+  ) {
+    return [];
+  }
   const normalizedQuery = query.trim().toLowerCase();
   const activeCategory =
-    category && category !== 'all' && (LEXICON_CATEGORIES as readonly string[]).includes(category)
-      ? category
-      : null;
+    category && category !== 'all' ? category : null;
 
   return BILINGUAL_LEGAL_LEXICON.filter((entry) => {
     if (activeCategory && entry.category !== activeCategory) {
@@ -682,3 +777,23 @@ export function searchBilingualLegalLexicon(
     linkedStatutoryMappings: resolveLinkedMappings(entry.linkedStatutoryMappingIds),
   }));
 }
+
+// Shared constants/labels/lexicon are read-only at runtime so a caller
+// cannot rewrite the synthetic-demo markers or labels for other surfaces.
+function deepFreezeCatalogue(value: unknown): void {
+  const seen = new Set<object>();
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || typeof current !== 'object' || seen.has(current)) continue;
+    seen.add(current);
+    for (const nested of Object.values(current)) stack.push(nested);
+    Object.freeze(current);
+  }
+}
+deepFreezeCatalogue(DIGEST_CADENCES);
+deepFreezeCatalogue(LEXICON_CATEGORIES);
+deepFreezeCatalogue(CADENCE_LABELS);
+deepFreezeCatalogue(LEXICON_CATEGORY_LABELS);
+deepFreezeCatalogue(DIGESTS_DISCLAIMER);
+deepFreezeCatalogue(BILINGUAL_LEGAL_LEXICON);

@@ -100,3 +100,19 @@ export const SAMPLE_JUDGMENTS: JudgmentRecord[] = [
     isSample: true,
   },
 ];
+
+// Shared catalogue data is read-only at runtime: a caller mutating an entry
+// (e.g. clearing a sample/verification marker) must not rewrite it for every
+// other surface. Types stay as declared for existing importers.
+function deepFreezeCatalogue(value: unknown): void {
+  const seen = new Set<object>();
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || typeof current !== 'object' || seen.has(current)) continue;
+    seen.add(current);
+    for (const nested of Object.values(current)) stack.push(nested);
+    Object.freeze(current);
+  }
+}
+deepFreezeCatalogue(SAMPLE_JUDGMENTS);
