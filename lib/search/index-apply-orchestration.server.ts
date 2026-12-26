@@ -2,6 +2,7 @@ import { dispatchOpsAlert, type AlertDispatcher } from '../ops-alerting.server';
 import type { IndexIngestionPlan } from './index-ingestion.server';
 import {
   IndexApplyError,
+  snapshotIndexIngestionPlan,
   type IndexApplyLedger,
   type IndexApplyResult,
   type IndexIngestWriter,
@@ -95,6 +96,7 @@ export type IndexApplyOrchestrationStatus =
   | 'partial_failure';
 
 export type IndexApplyOrchestrationReason =
+  | 'invalid_input'
   | 'live_mode_refused'
   | 'missing_ledger_store'
   | 'missing_simulated_writer'
@@ -214,41 +216,95 @@ export async function runIndexApplyOrchestration(
   input: IndexApplyOrchestrationInput,
   deps: IndexApplyOrchestrationDeps = {},
 ): Promise<IndexApplyOrchestrationResult> {
-  const simulate = input?.mode === 'simulate';
+  // Snapshot input and deps exactly once: mode, plan, bounds, token
+  // and the writer/store declarations judged at the gates must be
+  // the ones used in every later stage (flipping getters).
+  const declaredMode = input?.mode;
+  const simulate = declaredMode === 'simulate';
 
   // 1. Mode gate first: live mode never reaches a store or writer.
-  if (!input || (input.mode !== 'dry_run' && input.mode !== 'simulate')) {
+  if (!input || (declaredMode !== 'dry_run' && declaredMode !== 'simulate')) {
     return refused(['live_mode_refused']);
   }
-
-  // 2. Injected store/writer gates.
-  const store = deps?.ledgerStore;
+  const plan = snapshotIndexIngestionPlan(input.plan);
+  const declaredBatchSize = input.batchSize;
+  const declaredMaxBatches = input.maxBatches;
+  const declaredCheckpointToken = input.checkpointToken;
+  const declaredOperation = input.operation;
   if (
-    !store ||
-    typeof store.read !== 'function' ||
-    typeof store.compareAndSwap !== 'function'
+    (declaredOperation !== undefined && typeof declaredOperation !== 'string') ||
+    (declaredCheckpointToken !== undefined &&
+      declaredCheckpointToken !== null &&
+      (typeof declaredCheckpointToken !== 'string' ||
+        declaredCheckpointToken.length === 0))
+  ) {
+    return refused(['invalid_input'], { simulated: simulate });
+  }
+  const declaredWriter = deps?.writer;
+  const declaredStore = deps?.ledgerStore;
+  const alertDispatcher = deps?.alertDispatcher;
+  const alertTracker = deps?.alertTracker;
+  const now = deps?.now;
+  const declaredEnv = deps?.env;
+  const env =
+    declaredEnv && typeof declaredEnv === 'object'
+      ? { ...declaredEnv }
+      : declaredEnv;
+
+  // 2. Injected store/writer gates, on snapshotted declarations.
+  const storeRead =
+    declaredStore && typeof declaredStore === 'object'
+      ? declaredStore.read
+      : undefined;
+  const storeCas =
+    declaredStore && typeof declaredStore === 'object'
+      ? declaredStore.compareAndSwap
+      : undefined;
+  if (
+    !declaredStore ||
+    typeof storeRead !== 'function' ||
+    typeof storeCas !== 'function'
   ) {
     return refused(['missing_ledger_store'], { simulated: simulate });
   }
+  const storeKind = declaredStore.kind;
+  const storeDurable = declaredStore.durable;
+  const store: IndexApplyLedgerStore = {
+    kind: storeKind,
+    durable: storeDurable,
+    read: (key) => storeRead.call(declaredStore, key),
+    compareAndSwap: (key, expectedVersion, next) =>
+      storeCas.call(declaredStore, key, expectedVersion, next),
+  };
+  let writer: SimulatedIndexApplyWriter | undefined;
   if (simulate) {
-    if (!deps.writer || typeof deps.writer.applyBatch !== 'function') {
+    const applyBatch =
+      declaredWriter && typeof declaredWriter === 'object'
+        ? declaredWriter.applyBatch
+        : undefined;
+    if (!declaredWriter || typeof applyBatch !== 'function') {
       return refused(['missing_simulated_writer'], { simulated: true });
     }
-    if (deps.writer.kind !== 'simulated' || deps.writer.live !== false) {
+    if (declaredWriter.kind !== 'simulated' || declaredWriter.live !== false) {
       return refused(['writer_not_simulated'], { simulated: true });
     }
-    if (store.kind !== 'in-memory' || store.durable !== false) {
+    if (storeKind !== 'in-memory' || storeDurable !== false) {
       return refused(['ledger_store_not_simulation_safe'], {
         simulated: true,
       });
     }
+    writer = {
+      kind: 'simulated',
+      live: false,
+      applyBatch: (batch) => applyBatch.call(declaredWriter, batch),
+    };
   }
 
   const alerting = {
-    operation: input.operation ?? 'index-apply-orchestration',
-    alertDispatcher: deps.alertDispatcher,
-    tracker: deps.alertTracker,
-    now: deps.now,
+    operation: declaredOperation ?? 'index-apply-orchestration',
+    alertDispatcher,
+    tracker: alertTracker,
+    now,
   };
 
   // 3. Applier dry-run preflight through the alerting wrapper:
@@ -258,13 +314,13 @@ export async function runIndexApplyOrchestration(
   let preflight: IndexApplyResult;
   try {
     preflight = await applyIndexIngestionPlanWithAlerting(
-      input.plan,
+      plan,
       NEVER_CALLED_WRITER,
       {
         dryRun: true,
-        batchSize: input.batchSize,
-        maxBatches: input.maxBatches,
-        checkpoint: input.checkpointToken ?? undefined,
+        batchSize: declaredBatchSize,
+        maxBatches: declaredMaxBatches,
+        checkpoint: declaredCheckpointToken ?? undefined,
       },
       alerting,
     );
@@ -292,7 +348,7 @@ export async function runIndexApplyOrchestration(
   let ledger;
   let summary;
   try {
-    ledger = createDurableIndexApplyLedger(store, { env: deps.env });
+    ledger = createDurableIndexApplyLedger(store, { env });
     summary = await ledger.summary(planFingerprint);
   } catch (error) {
     return refused(['ledger_unavailable'], {
@@ -367,12 +423,11 @@ export async function runIndexApplyOrchestration(
   //    wrapper. The per-batch ledger adapter turns the applier's
   //    post-ack record(keys) into recordBatch(keys, checkpointAfter)
   //    so keys + checkpoint commit in a single CAS.
-  const writer = deps.writer as SimulatedIndexApplyWriter;
   const endBatch = Math.min(
     preflight.totalBatches,
-    startBatch + (input.maxBatches ?? preflight.totalBatches),
+    startBatch + (declaredMaxBatches ?? preflight.totalBatches),
   );
-  let currentToken: string | null = input.checkpointToken ?? null;
+  let currentToken: string | null = declaredCheckpointToken ?? null;
 
   for (let batchIndex = startBatch; batchIndex < endBatch; batchIndex += 1) {
     let recordedThisBatch = false;
@@ -397,8 +452,8 @@ export async function runIndexApplyOrchestration(
     };
 
     const batchResult = await applyIndexIngestionPlanWithAlerting(
-      input.plan,
-      writer,
+      plan,
+      writer as SimulatedIndexApplyWriter,
       {
         batchSize: preflight.batchSize,
         maxBatches: 1,
@@ -465,10 +520,10 @@ export async function runIndexApplyOrchestration(
             },
             {
               operation: alerting.operation,
-              now: deps.now ? deps.now() : undefined,
+              now: now ? now() : undefined,
             },
           );
-          if (alert) await dispatchOpsAlert(alert, deps.alertDispatcher);
+          if (alert) await dispatchOpsAlert(alert, alertDispatcher);
         } catch {
           // Alerting failure never masks the orchestration outcome.
         }

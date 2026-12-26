@@ -137,6 +137,38 @@ function emptyCounts(): IndexSnapshotLevelCounts {
   return { A: 0, B: 0, C: 0, D: 0 };
 }
 
+/**
+ * Plain-copy snapshot of a manifest, reading every own field (and the
+ * nested per-level counts) exactly once. Verification, policy checks
+ * and caller echoes must all judge the same values: a flipping
+ * getter must not show clean counts to integrity and leaking counts
+ * to nobody. Unexpected fields are preserved so they still refuse.
+ */
+export function snapshotIndexSnapshotManifest(
+  manifest: IndexSnapshotManifest,
+): IndexSnapshotManifest {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return manifest;
+  }
+  const copy: Record<string, unknown> = {};
+  for (const key of Object.keys(manifest)) {
+    const value = (manifest as unknown as Record<string, unknown>)[key];
+    if (
+      (key === 'recordCountsByLevel' || key === 'chunkCountsByLevel') &&
+      value && typeof value === 'object' && !Array.isArray(value)
+    ) {
+      const counts: Record<string, unknown> = {};
+      for (const levelKey of Object.keys(value)) {
+        counts[levelKey] = (value as Record<string, unknown>)[levelKey];
+      }
+      copy[key] = counts;
+    } else {
+      copy[key] = value;
+    }
+  }
+  return copy as unknown as IndexSnapshotManifest;
+}
+
 function manifestHashFor(m: Omit<IndexSnapshotManifest, 'manifestHash'>): string {
   // Fixed key order: canonical payload, independent of input ordering.
   const payload = JSON.stringify({
@@ -178,17 +210,23 @@ export function buildIndexSnapshotManifest(input: {
   officialVerifiedClaim?: boolean;
 }): IndexSnapshotManifest {
   if (!input || typeof input !== 'object') throw invalid('Snapshot input is required.');
-  if (typeof input.corpusVersion !== 'string' || !CORPUS_VERSION_PATTERN.test(input.corpusVersion)) {
+  // Snapshot every input field exactly once (flipping getters).
+  const corpusVersion = input.corpusVersion;
+  const createdAt = input.createdAt;
+  const declaredSchemaVersion = input.schemaVersion;
+  const declaredOfficialVerifiedClaim = input.officialVerifiedClaim;
+  const declaredEntries = input.entries;
+  if (typeof corpusVersion !== 'string' || !CORPUS_VERSION_PATTERN.test(corpusVersion)) {
     throw invalid('corpusVersion must be a bounded version identifier.');
   }
-  if (parseTimestamp(input.createdAt) === null) {
+  if (parseTimestamp(createdAt) === null) {
     throw invalid('createdAt must be a valid ISO timestamp.');
   }
-  const schemaVersion = input.schemaVersion ?? INDEX_SNAPSHOT_SCHEMA_VERSION;
+  const schemaVersion = declaredSchemaVersion ?? INDEX_SNAPSHOT_SCHEMA_VERSION;
   if (!Number.isInteger(schemaVersion) || schemaVersion < 1 || schemaVersion > 999) {
     throw invalid('schemaVersion must be a positive integer.');
   }
-  const officialVerifiedClaim = input.officialVerifiedClaim ?? false;
+  const officialVerifiedClaim = declaredOfficialVerifiedClaim ?? false;
   if (typeof officialVerifiedClaim !== 'boolean') {
     throw invalid('officialVerifiedClaim must be a boolean.');
   }
@@ -198,7 +236,7 @@ export function buildIndexSnapshotManifest(input: {
       'Official-verified claim refused while the Level A count is 0.',
     );
   }
-  const rawEntries: unknown = input.entries;
+  const rawEntries: unknown = declaredEntries;
   if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
     throw invalid('A snapshot requires at least one entry.');
   }
@@ -212,12 +250,24 @@ export function buildIndexSnapshotManifest(input: {
   let quarantinedInSearchableIndex = 0;
   const tuples: string[] = [];
 
-  for (const entry of input.entries) {
-    if (!entry || typeof entry !== 'object') throw invalid('Snapshot entry is malformed.');
-    // Counts-only boundary: text/ids/PII fields are refused, not ignored.
-    if (Object.keys(entry).some((key) => !ENTRY_KEYS.has(key))) {
+  // Snapshot entries first: validation, counts, leakage and the
+  // fingerprint tuple must all judge the same field values.
+  const entries = (rawEntries as IndexSnapshotEntryInput[]).map((raw) => {
+    if (!raw || typeof raw !== 'object') return raw;
+    if (Object.keys(raw).some((key) => !ENTRY_KEYS.has(key))) {
       throw invalid('Snapshot entry carries an unexpected field; counts and hashes only.');
     }
+    return {
+      level: raw.level,
+      chunkCount: raw.chunkCount,
+      contentHash: raw.contentHash,
+      indexed: raw.indexed,
+      quarantine: raw.quarantine,
+      privacyHoldout: raw.privacyHoldout,
+    } as IndexSnapshotEntryInput;
+  });
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') throw invalid('Snapshot entry is malformed.');
     if (!LEVELS.includes(entry.level)) throw invalid('Snapshot entry has an unknown level.');
     if (
       !Number.isInteger(entry.chunkCount) ||
@@ -249,10 +299,17 @@ export function buildIndexSnapshotManifest(input: {
     .update(JSON.stringify(tuples), 'utf8')
     .digest('hex');
 
+  const totalChunksAll = LEVELS.reduce(
+    (sum: number, l: AuthenticationLevel) => sum + chunkCountsByLevel[l], 0,
+  );
+  if (totalChunksAll > MAX_COUNT) {
+    // A manifest the verifier itself would refuse must not be built.
+    throw invalid('Snapshot chunk total exceeds the bounded maximum.');
+  }
   const base: Omit<IndexSnapshotManifest, 'manifestHash'> = {
     schemaVersion,
-    corpusVersion: input.corpusVersion,
-    createdAt: input.createdAt,
+    corpusVersion,
+    createdAt,
     recordCountsByLevel,
     chunkCountsByLevel,
     totalRecords: LEVELS.reduce((sum: number, l: AuthenticationLevel) => sum + recordCountsByLevel[l], 0),
@@ -277,10 +334,16 @@ export function buildIndexSnapshotManifest(input: {
  * hash). Policy (leakage, claims, staleness) is the rollback decision.
  */
 export function verifyIndexSnapshotManifest(
-  manifest: IndexSnapshotManifest,
+  declaredManifest: IndexSnapshotManifest,
 ): { ok: boolean; reasons: IndexSnapshotReason[] } {
   const reasons = new Set<IndexSnapshotReason>();
-  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+  if (!declaredManifest || typeof declaredManifest !== 'object' || Array.isArray(declaredManifest)) {
+    return { ok: false, reasons: ['invalid_manifest'] };
+  }
+  let manifest: IndexSnapshotManifest;
+  try {
+    manifest = snapshotIndexSnapshotManifest(declaredManifest);
+  } catch {
     return { ok: false, reasons: ['invalid_manifest'] };
   }
   let byteLength: number;
@@ -393,29 +456,44 @@ export function decideIndexSnapshotRollback(input: {
   maxAgeMs: number;
 }): IndexSnapshotRollbackDecision {
   const reasons = new Set<IndexSnapshotReason>();
-  const target = input?.target;
+  // Snapshot input and target exactly once: verification and every
+  // policy check below judge the same values.
+  let target: IndexSnapshotManifest | undefined;
+  try {
+    target = input?.target
+      ? snapshotIndexSnapshotManifest(input.target)
+      : input?.target;
+  } catch {
+    target = undefined;
+    reasons.add('invalid_manifest');
+  }
+  const expectedCorpusVersion = input?.expectedCorpusVersion;
+  const declaredNow = input?.now;
+  const maxAgeMs = input?.maxAgeMs;
+  const currentCreatedAt = input?.currentCreatedAt;
 
-  const nowMs = parseTimestamp(input?.now);
+  const nowMs = parseTimestamp(declaredNow);
   const currentSchemaVersion = input?.currentSchemaVersion ?? INDEX_SNAPSHOT_SCHEMA_VERSION;
   if (
-    typeof input?.expectedCorpusVersion !== 'string' ||
-    !CORPUS_VERSION_PATTERN.test(input.expectedCorpusVersion) ||
+    typeof expectedCorpusVersion !== 'string' ||
+    !CORPUS_VERSION_PATTERN.test(expectedCorpusVersion) ||
     nowMs === null ||
-    !Number.isFinite(input?.maxAgeMs) ||
-    input.maxAgeMs <= 0 ||
+    !Number.isFinite(maxAgeMs) ||
+    (maxAgeMs as number) <= 0 ||
     !Number.isInteger(currentSchemaVersion) ||
     currentSchemaVersion < 1 ||
-    (input?.currentCreatedAt !== undefined && parseTimestamp(input.currentCreatedAt) === null)
+    currentSchemaVersion > 999 ||
+    (currentCreatedAt !== undefined && parseTimestamp(currentCreatedAt) === null)
   ) {
     reasons.add('invalid_decision_context');
   }
 
-  const verification = verifyIndexSnapshotManifest(target);
+  const verification = verifyIndexSnapshotManifest(target as IndexSnapshotManifest);
   for (const reason of verification.reasons) reasons.add(reason);
 
   const usable =
     !!target && typeof target === 'object' && !Array.isArray(target);
-  if (usable) {
+  if (usable && target) {
     if (isCount(target.levelDInSearchableIndex) && target.levelDInSearchableIndex > 0) {
       reasons.add('level_d_leakage');
     }
@@ -437,18 +515,18 @@ export function decideIndexSnapshotRollback(input: {
     }
     if (
       typeof target.corpusVersion === 'string' &&
-      typeof input?.expectedCorpusVersion === 'string' &&
-      target.corpusVersion !== input.expectedCorpusVersion
+      typeof expectedCorpusVersion === 'string' &&
+      target.corpusVersion !== expectedCorpusVersion
     ) {
       reasons.add('foreign_corpus');
     }
     const createdMs = parseTimestamp(target.createdAt);
     if (createdMs !== null && nowMs !== null) {
       if (createdMs > nowMs) reasons.add('future_snapshot');
-      else if (Number.isFinite(input?.maxAgeMs) && nowMs - createdMs > input.maxAgeMs) {
+      else if (Number.isFinite(maxAgeMs) && nowMs - createdMs > (maxAgeMs as number)) {
         reasons.add('stale_snapshot');
       }
-      const currentMs = parseTimestamp(input?.currentCreatedAt);
+      const currentMs = parseTimestamp(currentCreatedAt);
       if (currentMs !== null && createdMs >= currentMs) {
         reasons.add('not_older_than_current');
       }
@@ -463,7 +541,7 @@ export function decideIndexSnapshotRollback(input: {
     dryRun: true,
     rollbackPerformed: false,
     reasons: [...reasons],
-    target: usable
+    target: usable && target
       ? {
           corpusVersion: String(target.corpusVersion ?? ''),
           schemaVersion: Number(target.schemaVersion ?? 0),

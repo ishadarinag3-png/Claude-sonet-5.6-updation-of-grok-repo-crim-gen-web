@@ -4,6 +4,7 @@ import {
   type PrivacyDispositionState,
 } from '../privacy-disposition.server';
 import {
+  IndexIngestionError,
   planIndexIngestion,
   type IndexIngestionChunkRecord,
   type IndexIngestionPlan,
@@ -165,14 +166,17 @@ async function checkDisposition(
   }
   try {
     const entry = validatePrivacyDisposition(raw);
-    if (entry.itemId !== privacyItemId) {
+    // Snapshot the validated fields once; eligibility and the reason
+    // code must judge the same state.
+    const itemId = entry.itemId;
+    const state = entry.state;
+    if (itemId !== privacyItemId) {
       return { eligible: false, reason: 'corruptOrLookupFailed' };
     }
     if (dispositionEligibility(entry).eligible) return { eligible: true };
-    return {
-      eligible: false,
-      reason: STATE_REASONS[entry.state as keyof typeof STATE_REASONS],
-    };
+    const reason = STATE_REASONS[state as keyof typeof STATE_REASONS];
+    if (!reason) return { eligible: false, reason: 'corruptOrLookupFailed' };
+    return { eligible: false, reason };
   } catch {
     // Corrupt/forged stored record fails closed.
     return { eligible: false, reason: 'corruptOrLookupFailed' };
@@ -190,17 +194,53 @@ export async function planIndexIngestionWithPrivacyDisposition(
   manifest: readonly IndexManifestEntry[] = [],
   deps: PrivacyIngestionDeps = {},
 ): Promise<PrivacyAwareIndexIngestionResult> {
+  if (!Array.isArray(records) || !Array.isArray(manifest)) {
+    throw new IndexIngestionError(
+      'INVALID_INPUT',
+      'Ingestion records and manifest must be arrays; refusing to plan.',
+    );
+  }
+  // Snapshot deps once: a flipping getter must not swap the lookup
+  // (or register) between the shape check and its use.
+  const declaredLookup = deps?.lookup;
+  const declaredRegister = deps?.register;
+  const registerGet =
+    declaredRegister && typeof declaredRegister === 'object'
+      ? declaredRegister.get
+      : undefined;
   const lookup: PrivacyDispositionLookup | null =
-    typeof deps?.lookup === 'function'
-      ? deps.lookup
-      : deps?.register && typeof deps.register.get === 'function'
-        ? (id) => deps.register!.get(id)
+    typeof declaredLookup === 'function'
+      ? declaredLookup
+      : typeof registerGet === 'function'
+        ? (id) => registerGet.call(declaredRegister, id)
         : null;
 
-  const stripped: IndexIngestionChunkRecord[] = records.map((record) => {
-    const { privacyItemId: _privacyItemId, ...rest } = record ?? {};
-    return rest as IndexIngestionChunkRecord;
+  // Snapshot each record's known fields AND its privacyItemId exactly
+  // once. Previously the id was read during stripping and again in
+  // the disposition loop, so a flipping getter could present an id
+  // to the strip and none to the check, bypassing disposition
+  // entirely. Unknown fields (e.g. a forged badge claim) are dropped.
+  const snapshots = records.map((record) => {
+    if (!record || typeof record !== 'object') {
+      return {
+        base: {} as IndexIngestionChunkRecord,
+        privacyItemId: undefined as unknown,
+      };
+    }
+    return {
+      base: {
+        judgmentId: record.judgmentId,
+        chunkId: record.chunkId,
+        level: record.level,
+        quarantine: record.quarantine,
+        privacyHoldout: record.privacyHoldout,
+        textHash: record.textHash,
+        updatedAt: record.updatedAt,
+      } as IndexIngestionChunkRecord,
+      privacyItemId: record.privacyItemId as unknown,
+    };
   });
+  const stripped: IndexIngestionChunkRecord[] = snapshots.map((s) => s.base);
 
   // Planner validation first (duplicate chunkIds, manifest shape):
   // a batch that cannot be planned fails closed before any lookup.
@@ -230,10 +270,9 @@ export async function planIndexIngestionWithPrivacyDisposition(
   const ineligibleChunkIds = new Set<string>();
   const rewritten: IndexIngestionChunkRecord[] = [];
 
-  for (let i = 0; i < records.length; i += 1) {
-    const record = records[i];
-    const base = stripped[i];
-    const privacyItemId = record?.privacyItemId;
+  for (let i = 0; i < snapshots.length; i += 1) {
+    const base = snapshots[i].base;
+    const privacyItemId = snapshots[i].privacyItemId;
     if (privacyItemId === undefined) {
       privacy.withoutPrivacyId += 1;
       rewritten.push(base);

@@ -186,6 +186,7 @@ const ID_MAX_LENGTH = 128;
 const HASH_MAX_LENGTH = 256;
 const KEY_PATTERN = /^[0-9a-f]{64}$/;
 const TOMBSTONE_REASONS = ['level_d', 'quarantined', 'privacy_holdout'];
+const REJECT_REASONS = [...TOMBSTONE_REASONS, 'stale_update', 'invalid_record'];
 
 function isBoundedId(value: unknown): value is string {
   return (
@@ -213,10 +214,24 @@ function invalidPlan(): IndexApplyError {
  */
 function validatePlan(plan: IndexIngestionPlan): IndexWriterOperation[] {
   if (!plan || typeof plan !== 'object') throw invalidPlan();
-  if (!Array.isArray(plan.upserts) || !Array.isArray(plan.tombstones)) {
+  // Snapshot plan declarations and lists exactly once. A plan that
+  // does not declare dryRun:true is not a planner plan; truthy
+  // strings ('true'/'false') and a live declaration refuse whole.
+  const declaredDryRun = plan.dryRun;
+  const declaredUpserts = plan.upserts;
+  const declaredTombstones = plan.tombstones;
+  const declaredRejected = plan.rejected;
+  const declaredNoops = plan.noops;
+  if (
+    declaredDryRun !== true ||
+    !Array.isArray(declaredUpserts) ||
+    !Array.isArray(declaredTombstones) ||
+    !Array.isArray(declaredRejected) ||
+    !Array.isArray(declaredNoops)
+  ) {
     throw invalidPlan();
   }
-  const total = plan.upserts.length + plan.tombstones.length;
+  const total = declaredUpserts.length + declaredTombstones.length;
   if (total > MAX_PLAN_OPERATIONS) {
     throw new IndexApplyError(
       'PLAN_TOO_LARGE',
@@ -228,7 +243,17 @@ function validatePlan(plan: IndexIngestionPlan): IndexWriterOperation[] {
   const seenKeys = new Set<string>();
   const operations: IndexWriterOperation[] = [];
 
-  for (const tombstone of plan.tombstones) {
+  for (const declared of declaredTombstones) {
+    // Snapshot fields once: validation and the emitted operation
+    // must judge the same values (flipping getters).
+    const tombstone =
+      declared && typeof declared === 'object'
+        ? {
+            chunkId: declared.chunkId,
+            reason: declared.reason,
+            idempotencyKey: declared.idempotencyKey,
+          }
+        : declared;
     if (
       !tombstone ||
       typeof tombstone !== 'object' ||
@@ -251,7 +276,19 @@ function validatePlan(plan: IndexIngestionPlan): IndexWriterOperation[] {
     });
   }
 
-  for (const upsert of plan.upserts) {
+  for (const declared of declaredUpserts) {
+    const upsert =
+      declared && typeof declared === 'object'
+        ? {
+            chunkId: declared.chunkId,
+            judgmentId: declared.judgmentId,
+            level: declared.level,
+            officialVerifiedBadge: declared.officialVerifiedBadge,
+            idempotencyKey: declared.idempotencyKey,
+            textHash: declared.textHash,
+            updatedAt: declared.updatedAt,
+          }
+        : declared;
     if (
       !upsert ||
       typeof upsert !== 'object' ||
@@ -268,6 +305,7 @@ function validatePlan(plan: IndexIngestionPlan): IndexWriterOperation[] {
       upsert.textHash.trim().length === 0 ||
       upsert.textHash.length > HASH_MAX_LENGTH ||
       typeof upsert.updatedAt !== 'string' ||
+      upsert.updatedAt.length > 64 ||
       !Number.isFinite(Date.parse(upsert.updatedAt)) ||
       typeof upsert.idempotencyKey !== 'string' ||
       // The key must recompute from the entry's own fields, so a
@@ -292,7 +330,74 @@ function validatePlan(plan: IndexIngestionPlan): IndexWriterOperation[] {
     });
   }
 
+  // Rejected/noop entries are never written, but a malformed or
+  // overlapping declaration means the plan is not a planner plan:
+  // refuse whole rather than apply the writable subset of a bogus
+  // batch (no partial apply).
+  for (const declared of declaredRejected) {
+    const rejected =
+      declared && typeof declared === 'object'
+        ? { chunkId: declared.chunkId, reason: declared.reason }
+        : declared;
+    if (
+      !rejected ||
+      typeof rejected !== 'object' ||
+      !(rejected.chunkId === null || isBoundedId(rejected.chunkId)) ||
+      !REJECT_REASONS.includes(rejected.reason) ||
+      (rejected.chunkId !== null && seenChunkIds.has(rejected.chunkId))
+    ) {
+      throw invalidPlan();
+    }
+    if (rejected.chunkId !== null) seenChunkIds.add(rejected.chunkId);
+  }
+  for (const noop of declaredNoops) {
+    if (!isBoundedId(noop) || seenChunkIds.has(noop)) throw invalidPlan();
+    seenChunkIds.add(noop);
+  }
+
   return operations;
+}
+
+/**
+ * Plain-copy snapshot of a plan, reading every known field exactly
+ * once. Coordinators that validate a plan and then apply it in
+ * stages (preflight, then per-batch) must pass this snapshot to
+ * every stage, so a flipping getter cannot validate one plan and
+ * apply another. Malformed shapes pass through for validatePlan to
+ * refuse with its typed error.
+ */
+export function snapshotIndexIngestionPlan(
+  plan: IndexIngestionPlan,
+): IndexIngestionPlan {
+  if (!plan || typeof plan !== 'object') return plan;
+  const copyEntry = <T extends object>(entry: T, keys: readonly string[]): T => {
+    if (!entry || typeof entry !== 'object') return entry;
+    const copy: Record<string, unknown> = {};
+    for (const key of keys) copy[key] = (entry as Record<string, unknown>)[key];
+    return copy as T;
+  };
+  const upserts = plan.upserts;
+  const tombstones = plan.tombstones;
+  const rejected = plan.rejected;
+  const noops = plan.noops;
+  return {
+    dryRun: plan.dryRun,
+    upserts: Array.isArray(upserts)
+      ? upserts.map((u) =>
+          copyEntry(u, [
+            'chunkId', 'judgmentId', 'level', 'officialVerifiedBadge',
+            'idempotencyKey', 'textHash', 'updatedAt',
+          ]),
+        )
+      : upserts,
+    tombstones: Array.isArray(tombstones)
+      ? tombstones.map((t) => copyEntry(t, ['chunkId', 'reason', 'idempotencyKey']))
+      : tombstones,
+    rejected: Array.isArray(rejected)
+      ? rejected.map((r) => copyEntry(r, ['chunkId', 'reason']))
+      : rejected,
+    noops: Array.isArray(noops) ? [...noops] : noops,
+  } as IndexIngestionPlan;
 }
 
 function planFingerprint(operations: readonly IndexWriterOperation[]): string {
@@ -335,6 +440,12 @@ export function decodeIndexApplyCheckpoint(
   if (
     !candidate ||
     typeof candidate !== 'object' ||
+    Array.isArray(candidate) ||
+    // No extra declarations (e.g. a forged live flag) in a token.
+    Object.keys(candidate).some(
+      (key) =>
+        !['v', 'planFingerprint', 'batchSize', 'nextBatchIndex', 'totalBatches'].includes(key),
+    ) ||
     candidate.v !== 1 ||
     typeof candidate.planFingerprint !== 'string' ||
     !KEY_PATTERN.test(candidate.planFingerprint) ||
@@ -345,6 +456,7 @@ export function decodeIndexApplyCheckpoint(
     (candidate.nextBatchIndex as number) < 0 ||
     !Number.isInteger(candidate.totalBatches) ||
     (candidate.totalBatches as number) < 0 ||
+    (candidate.totalBatches as number) > MAX_PLAN_OPERATIONS ||
     (candidate.nextBatchIndex as number) >
       (candidate.totalBatches as number)
   ) {
@@ -396,11 +508,33 @@ export async function applyIndexIngestionPlan(
   writer: IndexIngestWriter,
   options: IndexApplyOptions = {},
 ): Promise<IndexApplyResult> {
+  // Snapshot options exactly once (flipping getters). A truthy-string
+  // dryRun ('false' included) must never silently become a real
+  // apply, and an empty/non-string checkpoint must never silently
+  // restart from batch zero.
+  const declaredOptions = options ?? {};
+  const declaredDryRun = declaredOptions.dryRun;
+  const declaredBatchSize = declaredOptions.batchSize;
+  const declaredMaxBatches = declaredOptions.maxBatches;
+  const declaredCheckpoint = declaredOptions.checkpoint;
+  const declaredLedger = declaredOptions.ledger;
+  if (declaredDryRun !== undefined && typeof declaredDryRun !== 'boolean') {
+    throw invalidPlan();
+  }
+  if (
+    declaredCheckpoint !== undefined &&
+    (typeof declaredCheckpoint !== 'string' || declaredCheckpoint.length === 0)
+  ) {
+    throw new IndexApplyError(
+      'INVALID_CHECKPOINT',
+      'Index apply checkpoint is malformed or corrupted; refusing to resume.',
+    );
+  }
   const operations = validatePlan(plan);
   const fingerprint = planFingerprint(operations);
 
-  const checkpoint = options.checkpoint
-    ? decodeIndexApplyCheckpoint(options.checkpoint)
+  const checkpoint = declaredCheckpoint
+    ? decodeIndexApplyCheckpoint(declaredCheckpoint)
     : null;
   if (checkpoint && checkpoint.planFingerprint !== fingerprint) {
     throw new IndexApplyError(
@@ -408,10 +542,12 @@ export async function applyIndexIngestionPlan(
       'Checkpoint belongs to a different plan; refusing to resume.',
     );
   }
-  const batchSize = resolveBatchSize(options.batchSize, checkpoint);
+  const batchSize = resolveBatchSize(declaredBatchSize, checkpoint);
   if (
-    options.maxBatches !== undefined &&
-    (!Number.isInteger(options.maxBatches) || options.maxBatches < 1)
+    declaredMaxBatches !== undefined &&
+    (!Number.isInteger(declaredMaxBatches) ||
+      declaredMaxBatches < 1 ||
+      declaredMaxBatches > MAX_PLAN_OPERATIONS)
   ) {
     throw new IndexApplyError(
       'INVALID_MAX_BATCHES',
@@ -429,7 +565,7 @@ export async function applyIndexIngestionPlan(
   }
 
   const base = {
-    dryRun: options.dryRun === true,
+    dryRun: declaredDryRun === true,
     planFingerprint: fingerprint,
     batchSize,
     totalOperations: operations.length,
@@ -449,13 +585,34 @@ export async function applyIndexIngestionPlan(
     };
   }
 
+  // Validate writer/ledger shape before the first batch and capture
+  // their methods once, so a malformed seam fails before any write
+  // instead of mid-apply, and a flipping getter cannot swap them.
+  const applyBatch =
+    writer && typeof writer === 'object' ? writer.applyBatch : undefined;
+  if (typeof applyBatch !== 'function') throw invalidPlan();
+  const ledgerHas =
+    declaredLedger && typeof declaredLedger === 'object'
+      ? declaredLedger.has
+      : undefined;
+  const ledgerRecord =
+    declaredLedger && typeof declaredLedger === 'object'
+      ? declaredLedger.record
+      : undefined;
+  if (
+    declaredLedger !== undefined &&
+    (typeof ledgerHas !== 'function' || typeof ledgerRecord !== 'function')
+  ) {
+    throw invalidPlan();
+  }
+
   let batchesCommitted = 0;
   let upsertsApplied = 0;
   let tombstonesApplied = 0;
   let operationsSkippedIdempotent = 0;
   const endBatch = Math.min(
     totalBatches,
-    startBatch + (options.maxBatches ?? totalBatches),
+    startBatch + (declaredMaxBatches ?? totalBatches),
   );
 
   const checkpointAt = (nextBatchIndex: number): string =>
@@ -474,13 +631,27 @@ export async function applyIndexIngestionPlan(
 
     // Ledger layer: skip operations already recorded as applied.
     let toSend = batchOperations;
-    if (options.ledger) {
+    if (declaredLedger) {
       toSend = [];
       for (const operation of batchOperations) {
         let recorded: boolean;
         try {
-          recorded = await options.ledger.has(operation.idempotencyKey);
+          recorded = await ledgerHas!.call(declaredLedger, operation.idempotencyKey);
         } catch {
+          return {
+            ...base,
+            status: 'partial_failure',
+            batchesCommitted,
+            upsertsApplied,
+            tombstonesApplied,
+            operationsSkippedIdempotent,
+            nextBatchIndex: batchIndex,
+            checkpoint: checkpointAt(batchIndex),
+            failure: { batchIndex, reason: 'ledger_failed' },
+          };
+        }
+        if (typeof recorded !== 'boolean') {
+          // A truthy-string 'false' must not skip an unapplied op.
           return {
             ...base,
             status: 'partial_failure',
@@ -504,7 +675,7 @@ export async function applyIndexIngestionPlan(
     if (toSend.length > 0) {
       let ack: IndexBatchAck;
       try {
-        ack = await writer.applyBatch({
+        ack = await applyBatch.call(writer, {
           batchIndex,
           totalBatches,
           batchIdempotencyKey: sha256Hex(
@@ -530,11 +701,9 @@ export async function applyIndexIngestionPlan(
           failure: { batchIndex, reason: 'writer_failed' },
         };
       }
-      if (
-        !ack ||
-        typeof ack !== 'object' ||
-        (ack.status !== 'applied' && ack.status !== 'already_applied')
-      ) {
+      const ackStatus =
+        ack && typeof ack === 'object' ? ack.status : undefined;
+      if (ackStatus !== 'applied' && ackStatus !== 'already_applied') {
         // Unconfirmed commit: checkpoint must not advance.
         return {
           ...base,
@@ -548,7 +717,7 @@ export async function applyIndexIngestionPlan(
           failure: { batchIndex, reason: 'writer_ack_invalid' },
         };
       }
-      if (ack.status === 'already_applied') {
+      if (ackStatus === 'already_applied') {
         operationsSkippedIdempotent += toSend.length;
       } else {
         for (const operation of toSend) {
@@ -556,9 +725,10 @@ export async function applyIndexIngestionPlan(
           else tombstonesApplied += 1;
         }
       }
-      if (options.ledger) {
+      if (declaredLedger) {
         try {
-          await options.ledger.record(
+          await ledgerRecord!.call(
+            declaredLedger,
             toSend.map((op) => op.idempotencyKey),
           );
         } catch {

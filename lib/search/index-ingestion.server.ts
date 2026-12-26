@@ -116,7 +116,11 @@ export interface IndexIngestionPlan {
 }
 
 export class IndexIngestionError extends Error {
-  readonly code: 'DUPLICATE_CHUNK_ID' | 'DUPLICATE_MANIFEST_CHUNK_ID' | 'INVALID_MANIFEST';
+  readonly code:
+    | 'DUPLICATE_CHUNK_ID'
+    | 'DUPLICATE_MANIFEST_CHUNK_ID'
+    | 'INVALID_MANIFEST'
+    | 'INVALID_INPUT';
 
   constructor(code: IndexIngestionError['code'], message: string) {
     super(message);
@@ -152,10 +156,61 @@ export function computeIngestionIdempotencyKey(record: {
   chunkId: string;
   textHash: string;
 }): string {
+  // Snapshot each field exactly once: a flipping getter must not let
+  // validation see one identity and the hash another. Bogus fields
+  // fail typed instead of being coerced into a plausible key.
+  const judgmentId = record?.judgmentId;
+  const chunkId = record?.chunkId;
+  const textHash = record?.textHash;
+  if (
+    !isBoundedId(judgmentId) ||
+    !isBoundedId(chunkId) ||
+    typeof textHash !== 'string' ||
+    textHash.trim().length === 0 ||
+    textHash.length > HASH_MAX_LENGTH
+  ) {
+    throw new IndexIngestionError(
+      'INVALID_INPUT',
+      'Idempotency key inputs are malformed; refusing to derive a key.',
+    );
+  }
   return createHash('sha256')
-    .update(JSON.stringify([record.judgmentId, record.chunkId, record.textHash]), 'utf8')
+    .update(JSON.stringify([judgmentId, chunkId, textHash]), 'utf8')
     .digest('hex');
 }
+
+/**
+ * Plain-copy snapshot of one chunk record, reading each known field
+ * exactly once. Every later check (validity, exclusion, staleness,
+ * key, upsert) judges this snapshot, so a flipping getter cannot
+ * present a clean record to validation and a quarantined / Level D /
+ * differently-identified one to the plan. Unknown fields are dropped.
+ */
+function snapshotRecord(record: IndexIngestionChunkRecord): IndexIngestionChunkRecord {
+  if (!record || typeof record !== 'object') return record;
+  return {
+    judgmentId: record.judgmentId,
+    chunkId: record.chunkId,
+    level: record.level,
+    quarantine: record.quarantine,
+    privacyHoldout: record.privacyHoldout,
+    textHash: record.textHash,
+    updatedAt: record.updatedAt,
+  };
+}
+
+function snapshotManifestEntry(entry: IndexManifestEntry): IndexManifestEntry {
+  if (!entry || typeof entry !== 'object') return entry;
+  return {
+    judgmentId: entry.judgmentId,
+    chunkId: entry.chunkId,
+    level: entry.level,
+    idempotencyKey: entry.idempotencyKey,
+    updatedAt: entry.updatedAt,
+  };
+}
+
+const KEY_PATTERN = /^[0-9a-f]{64}$/;
 
 function exclusionReason(
   record: IndexIngestionChunkRecord,
@@ -196,7 +251,7 @@ function assertValidManifest(
       !isBoundedId(entry.chunkId) ||
       !['A', 'B', 'C'].includes(entry.level) ||
       typeof entry.idempotencyKey !== 'string' ||
-      entry.idempotencyKey.length === 0 ||
+      !KEY_PATTERN.test(entry.idempotencyKey) ||
       parseTimestamp(entry.updatedAt) === null
     ) {
       // A manifest we cannot trust cannot be diffed safely; fail
@@ -231,12 +286,22 @@ export function planIndexIngestion(
   records: readonly IndexIngestionChunkRecord[],
   manifest: readonly IndexManifestEntry[] = [],
 ): IndexIngestionPlan {
-  const manifestByChunkId = assertValidManifest(manifest);
+  if (!Array.isArray(records) || !Array.isArray(manifest)) {
+    throw new IndexIngestionError(
+      'INVALID_INPUT',
+      'Ingestion records and manifest must be arrays; refusing to plan.',
+    );
+  }
+  // Snapshot before any judgement: duplicate scan, validation,
+  // exclusion and upsert construction all see the same values.
+  const snapshotRecords = records.map(snapshotRecord);
+  const snapshotManifest = manifest.map(snapshotManifestEntry);
+  const manifestByChunkId = assertValidManifest(snapshotManifest);
 
   // Duplicate chunkIds make the batch ambiguous (which copy wins?),
   // so the whole plan fails closed before anything is planned.
   const seenChunkIds = new Set<string>();
-  for (const record of records) {
+  for (const record of snapshotRecords) {
     const chunkId = record?.chunkId;
     if (typeof chunkId !== 'string' || chunkId.length === 0) continue;
     if (seenChunkIds.has(chunkId)) {
@@ -253,7 +318,7 @@ export function planIndexIngestion(
   const rejected: RejectedIndexRecord[] = [];
   const noops: string[] = [];
 
-  for (const record of records) {
+  for (const record of snapshotRecords) {
     if (!isValidRecord(record)) {
       rejected.push({
         chunkId: isBoundedId(record?.chunkId) ? record.chunkId : null,
@@ -332,6 +397,9 @@ export async function planIndexIngestionWithAlerting(
   manifest: readonly IndexManifestEntry[] = [],
   options?: { alertDispatcher?: AlertDispatcher }
 ): Promise<IndexIngestionPlan> {
+  const batchSize = Array.isArray(records) ? records.length : 0;
+  const manifestSize = Array.isArray(manifest) ? manifest.length : 0;
+  const alertDispatcher = options?.alertDispatcher;
   try {
     return planIndexIngestion(records, manifest);
   } catch (error) {
@@ -341,9 +409,9 @@ export async function planIndexIngestionWithAlerting(
           operation: 'ingestion-plan',
           reason: 'ingestion_plan_failed',
           error,
-          counts: { batchSize: records.length, manifestSize: manifest.length },
+          counts: { batchSize, manifestSize },
         },
-        options?.alertDispatcher
+        alertDispatcher
       );
     }
     throw error;
