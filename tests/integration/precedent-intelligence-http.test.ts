@@ -30,7 +30,13 @@ describe('Phase 43 — Evidence-Backed Precedent Intelligence Live HTTP Integrat
     assert.equal(badRes.headers.get('cache-control'), 'no-store');
   });
 
-  test('POST /api/precedent-intelligence rejects evidence-free links, good_law, and URL-only verification with 422, and accepts complete 4-part evidence with 200', async () => {
+  // Owner authorisation precedes validation (dd0809c): anonymous
+  // callers get 401 and cannot probe submission-validation detail,
+  // whether the payload is evidence-free, good_law, URL-only, or
+  // complete. The 422 validation contract itself is covered at lib
+  // level in tests/unit/precedent-intelligence.test.ts; this harness
+  // has no authenticated sole-owner path.
+  test('POST /api/precedent-intelligence requires Sole-Owner auth before validation (401 anonymous, incl. evidence-free, good_law and URL-only attempts)', async () => {
     const missingEvidence = await fetch(`${BASE_URL}/api/precedent-intelligence`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -46,7 +52,7 @@ describe('Phase 43 — Evidence-Backed Precedent Intelligence Live HTTP Integrat
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(missingEvidence.status, 422);
+    assert.equal(missingEvidence.status, 401);
     assert.equal(missingEvidence.headers.get('cache-control'), 'no-store');
 
     const goodLaw = await fetch(`${BASE_URL}/api/precedent-intelligence`, {
@@ -64,7 +70,8 @@ describe('Phase 43 — Evidence-Backed Precedent Intelligence Live HTTP Integrat
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(goodLaw.status, 422);
+    assert.equal(goodLaw.status, 401);
+    assert.equal(goodLaw.headers.get('cache-control'), 'no-store');
 
     const urlOnly = await fetch(`${BASE_URL}/api/precedent-intelligence`, {
       method: 'POST',
@@ -91,7 +98,8 @@ describe('Phase 43 — Evidence-Backed Precedent Intelligence Live HTTP Integrat
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(urlOnly.status, 422);
+    assert.equal(urlOnly.status, 401);
+    assert.equal(urlOnly.headers.get('cache-control'), 'no-store');
 
     const valid = await fetch(`${BASE_URL}/api/precedent-intelligence`, {
       method: 'POST',
