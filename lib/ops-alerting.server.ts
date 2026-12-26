@@ -28,6 +28,9 @@ import type { OpsHealth } from './ops-health.server';
  * yet, so the builder below is the integration point when one lands)
  * and the privacy-disposition service failures
  * (lib/privacy-disposition-service.server.ts; likewise no route call
+ * site yet, so its builder below is the integration point) and the
+ * owner-decisions service rejections/persistence failures
+ * (lib/owner-decisions-service.server.ts; likewise no route call
  * site yet, so its builder below is the integration point).
  * No live provider is
  * wired and none can
@@ -58,6 +61,7 @@ export type AlertSignalType =
   | 'rag_gate_rejection'
   | 'gate0_register_failure'
   | 'privacy_disposition_failure'
+  | 'owner_decisions_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -127,6 +131,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'rag_gate_rejection',
   'gate0_register_failure',
   'privacy_disposition_failure',
+  'owner_decisions_failure',
   'health_degradation',
   'generic',
 ];
@@ -141,6 +146,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   rag_gate_rejection: 'warning',
   gate0_register_failure: 'warning',
   privacy_disposition_failure: 'warning',
+  owner_decisions_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -2097,6 +2103,162 @@ export async function alertOnPrivacyDispositionFailure(
   try {
     return await dispatchOpsAlert(
       buildPrivacyDispositionFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Owner-decisions failure reason codes: the register rejection codes
+ * lib/owner-decisions.server.ts returns (surfaced unchanged by
+ * lib/owner-decisions-service.server.ts `reasons`), the service's own
+ * `version-conflict` rejection, and the persistence error codes it
+ * throws (lib/owner-decisions-persistence.server.ts; raw
+ * VERSION_CONFLICT is retried inside the service and normally never
+ * surfaces, allowlisted for direct persistence callers as in the
+ * Gate 0 builder). Only these allowlisted codes and their counts may
+ * reach an alert — never a decision/option id, owner reference or
+ * date. Unknown runtime codes bucket as UNCLASSIFIED and are never
+ * echoed. Register-integrity / availability failures (corrupt,
+ * unavailable, invalid-input persistence; invalid register or a
+ * catalogue decision missing from it) and governance-breach attempts
+ * the register refused (recording over an already-recorded decision
+ * without a superseding reference, or with a mismatched one) are
+ * critical. Ordinary validation rejections and CAS version conflicts
+ * (bounded contention, already retried by the service) are warning.
+ * Alerting records no decision: launchGateClosed stays false, Gate 0
+ * stays open, Level A stays 0 and deletion is never performed.
+ */
+export type OwnerDecisionsFailureReasonCode =
+  | 'CORRUPT_RECORD'
+  | 'UNAVAILABLE'
+  | 'INVALID_INPUT'
+  | 'invalid-register'
+  | 'decision-not-in-register'
+  | 'duplicate-decision'
+  | 'supersede-reference-mismatch'
+  | 'invalid-input'
+  | 'unexpected-field'
+  | 'unknown-decision'
+  | 'unknown-option'
+  | 'invalid-owner-reference'
+  | 'invalid-decision-date'
+  | 'nothing-to-supersede'
+  | 'version-conflict'
+  | 'VERSION_CONFLICT'
+  | 'UNCLASSIFIED';
+
+const OWNER_DECISIONS_REASON_CODES: readonly OwnerDecisionsFailureReasonCode[] = [
+  'CORRUPT_RECORD',
+  'UNAVAILABLE',
+  'INVALID_INPUT',
+  'invalid-register',
+  'decision-not-in-register',
+  'duplicate-decision',
+  'supersede-reference-mismatch',
+  'invalid-input',
+  'unexpected-field',
+  'unknown-decision',
+  'unknown-option',
+  'invalid-owner-reference',
+  'invalid-decision-date',
+  'nothing-to-supersede',
+  'version-conflict',
+  'VERSION_CONFLICT',
+  'UNCLASSIFIED',
+];
+
+const OWNER_DECISIONS_CRITICAL_CODES: ReadonlySet<OwnerDecisionsFailureReasonCode> =
+  new Set([
+    'CORRUPT_RECORD',
+    'UNAVAILABLE',
+    'INVALID_INPUT',
+    'invalid-register',
+    'decision-not-in-register',
+    'duplicate-decision',
+    'supersede-reference-mismatch',
+  ]);
+
+export interface OwnerDecisionsFailureInput {
+  /** Coarse call-site label, e.g. 'owner-record-decision'. */
+  operation?: string;
+  /** Service rejection reason codes only; ids/refs/dates must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown persistence failure, if any: only an allowlisted `code`
+   * is extracted — never its message, which may embed backend detail.
+   */
+  error?: unknown;
+}
+
+export function buildOwnerDecisionsFailureAlert(
+  input: OwnerDecisionsFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'owner-decisions');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const code = (input.error as { code?: unknown }).code;
+    // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+    rawCodes.push(
+      typeof code === 'string' &&
+        (OWNER_DECISIONS_REASON_CODES as readonly string[]).includes(code)
+        ? code
+        : 'UNCLASSIFIED'
+    );
+  }
+  const reasonCounts: Partial<Record<OwnerDecisionsFailureReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (OWNER_DECISIONS_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as OwnerDecisionsFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (OWNER_DECISIONS_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the register.
+  const primary =
+    OWNER_DECISIONS_REASON_CODES.find(
+      (code) => OWNER_DECISIONS_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    OWNER_DECISIONS_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'owner_decisions_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Owner decisions failure (${primary}) during ${operation}: ${totalRejections} reason(s); decision semantics unchanged, no decision recorded, no launch gate closed, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `owner-decisions:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Owner-decisions failure call site (future route/service wrapper;
+ * none is wired yet). Reason codes/counts only. Provider stays OFF
+ * (local log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the service
+ * result the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never record, supersede or delete an
+ * owner decision or close a launch gate.
+ */
+export async function alertOnOwnerDecisionsFailure(
+  input: OwnerDecisionsFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildOwnerDecisionsFailureAlert(input),
       dispatcher
     );
   } catch {
