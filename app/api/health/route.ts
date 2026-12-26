@@ -16,6 +16,15 @@ export const dynamic = 'force-dynamic';
  * never changes the probe response); a healthy probe stays silent.
  */
 export async function GET(request: Request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED' },
+      {
+        status: 405,
+        headers: { 'Cache-Control': 'no-store, max-age=0', Allow: 'GET' },
+      }
+    );
+  }
   return withApiObservability(
     request,
     async () => handleGet()
@@ -25,7 +34,11 @@ export async function GET(request: Request) {
 async function handleGet() {
   const health = evaluateOpsHealth();
   if (!health.servingReady) {
-    await alertOnHealthDegradation(health);
+    try {
+      await alertOnHealthDegradation(health);
+    } catch {
+      // Alerting never changes the probe response.
+    }
   }
   return NextResponse.json(health, {
     status: health.servingReady ? 200 : 503,

@@ -11,6 +11,9 @@ import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 export const dynamic = 'force-dynamic';
 
+// Checkout responses carry a session id / caller uid: never cacheable.
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+
 /**
  * Checkout is disabled in preview/off/live (no real provider implemented).
  * In explicit sandbox mode it returns a fake session that grants nothing;
@@ -23,13 +26,25 @@ async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
   if (isKillSwitchActive('payments')) {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled. No purchase is offered.', mode },
-      { status: 503 }
+      { status: 503, headers: NO_STORE_HEADERS }
     );
   }
   if (mode !== 'sandbox') {
     return NextResponse.json(
       { code: 'PAYMENTS_DISABLED', message: 'Payments are not enabled. No purchase is offered.', mode },
-      { status: 503 }
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
+  }
+  // Even in sandbox, a checkout session is bound to the verified caller:
+  // authorisation precedes body parsing, so an anonymous caller gets 401
+  // regardless of body shape and no unauthenticated bytes are parsed. A
+  // caller-supplied uid must never create a session for someone else.
+  // The wrapper verified any presented token; anonymous reaches here only
+  // for the payments-disabled response above.
+  if (!caller) {
+    return NextResponse.json(
+      { code: 'UNAUTHORIZED' },
+      { status: 401, headers: NO_STORE_HEADERS }
     );
   }
   let body: Record<string, unknown>;
@@ -41,34 +56,35 @@ async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
     if (error instanceof RequestBodyError && error.status !== 400) {
       return NextResponse.json(
         { code: error.status === 415 ? 'UNSUPPORTED_MEDIA_TYPE' : 'PAYLOAD_TOO_LARGE' },
-        { status: error.status }
+        { status: error.status, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json({ code: 'INVALID_JSON' }, { status: 400 });
-  }
-  // Even in sandbox, a checkout session is bound to the verified caller:
-  // a caller-supplied uid must never create a session for someone else.
-  // The wrapper verified any presented token; anonymous reaches here only
-  // for the payments-disabled response above.
-  if (!caller) {
-    return NextResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+    return NextResponse.json({ code: 'INVALID_JSON' }, { status: 400, headers: NO_STORE_HEADERS });
   }
   const { uid, planId } = (body ?? {}) as { uid?: unknown; planId?: unknown };
   if (
     (uid !== undefined && uid !== caller.uid) ||
     typeof planId !== 'string' || !planId || planId.length > 64
   ) {
-    return NextResponse.json({ code: 'INVALID_REQUEST' }, { status: 400 });
+    return NextResponse.json({ code: 'INVALID_REQUEST' }, { status: 400, headers: NO_STORE_HEADERS });
   }
   try {
     const session = await selectPaymentProvider().createCheckout({
       uid: caller.uid,
       planId: planId as PlanId,
     });
-    return NextResponse.json({ ...session, mode, sandbox: true });
+    // Route-level invariants win over anything the provider returns:
+    // sandbox only, and checkout creation never grants entitlement.
+    return NextResponse.json(
+      { ...session, mode, sandbox: true, entitlementGranted: false },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     if (error instanceof PaymentDisabledError) {
-      return NextResponse.json({ code: error.code, message: error.message }, { status: error.status });
+      return NextResponse.json(
+        { code: error.code, message: error.message },
+        { status: error.status, headers: NO_STORE_HEADERS }
+      );
     }
     throw error;
   }
@@ -78,6 +94,12 @@ async function handlePOST(request: Request, caller: VerifiedAiCaller | null) {
 // limiter; anonymous keeps the payments-disabled response under IP
 // limiting. Production fails closed without a durable shared store.
 export async function POST(request: Request) {
+  if (request.method !== 'POST') {
+    return NextResponse.json(
+      { code: 'METHOD_NOT_ALLOWED' },
+      { status: 405, headers: { ...NO_STORE_HEADERS, Allow: 'POST' } }
+    );
+  }
   return withVerifiedUidApiRateLimit(
     request,
     {},

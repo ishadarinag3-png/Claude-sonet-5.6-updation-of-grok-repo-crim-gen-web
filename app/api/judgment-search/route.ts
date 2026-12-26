@@ -10,7 +10,11 @@ import {
   type BenchStrengthKey,
   type CourtFacetKey,
 } from '@/lib/judgment-search';
-import type { EditorialStage } from '@/lib/legal-verification';
+import {
+  EDITORIAL_STAGES,
+  PRECEDENT_TREATMENT_STATUSES,
+  type EditorialStage,
+} from '@/lib/legal-verification';
 import { isKillSwitchActive } from '@/lib/staging-readiness.server';
 
 const VALID_COURTS = new Set<string>(['all', 'supreme_court', 'phhc', 'district_sessions']);
@@ -22,45 +26,73 @@ const VALID_BENCHES = new Set<string>([
   'unspecified',
 ]);
 
-const VerificationSubmissionSchema = z.object({
-  recordId: z.string().min(1),
-  fromStage: z.enum(['draft', 'legal_review', 'verified']),
-  toStage: z.enum(['draft', 'legal_review', 'verified']),
-  actorIsSoleOwner: z.boolean().optional(),
-  precedentTreatment: z.string().min(1),
-  verification: z
-    .object({
-      officialSourceUrl: z.string(),
-      documentVerified: z.boolean(),
-      caseIdentityVerified: z.boolean(),
-      relevantParagraphsVerified: z.boolean(),
-      subsequentTreatmentChecked: z.boolean(),
-      verifiedParagraphRefs: z.array(z.string()),
-      reviewerId: z.string(),
-      reviewedAt: z.string(),
-    })
-    .optional(),
-  precedentRelationships: z
-    .array(
-      z.object({
-        citingCaseId: z.string(),
-        targetCaseId: z.string(),
-        relationshipType: z.enum([
-          'positively_verified_with_evidence',
-          'distinguished',
-          'doubted',
-          'overruled_in_part',
-          'overruled',
-        ]),
-        sourceReference: z.string(),
-        paragraphOrExcerptRef: z.string(),
-        verificationRecordId: z.string(),
-        reviewerId: z.string(),
-        reviewedAt: z.string(),
+// Strict, bounded submission shape: unknown keys (approvalGranted,
+// isOwner, ...) and unbounded strings/arrays are malformed, never
+// stripped or evaluated.
+const VerificationSubmissionSchema = z
+  .object({
+    recordId: z.string().min(1).max(128),
+    fromStage: z.enum(['draft', 'legal_review', 'verified']),
+    toStage: z.enum(['draft', 'legal_review', 'verified']),
+    actorIsSoleOwner: z.boolean().optional(),
+    precedentTreatment: z.string().min(1).max(64),
+    verification: z
+      .object({
+        officialSourceUrl: z.string().max(2048),
+        documentVerified: z.boolean(),
+        caseIdentityVerified: z.boolean(),
+        relevantParagraphsVerified: z.boolean(),
+        subsequentTreatmentChecked: z.boolean(),
+        verifiedParagraphRefs: z.array(z.string().max(128)).max(50),
+        reviewerId: z.string().max(128),
+        reviewedAt: z.string().max(64),
       })
-    )
-    .default([]),
-});
+      .strict()
+      .optional(),
+    precedentRelationships: z
+      .array(
+        z
+          .object({
+            citingCaseId: z.string().max(128),
+            targetCaseId: z.string().max(128),
+            relationshipType: z.enum([
+              'positively_verified_with_evidence',
+              'distinguished',
+              'doubted',
+              'overruled_in_part',
+              'overruled',
+            ]),
+            sourceReference: z.string().max(2048),
+            paragraphOrExcerptRef: z.string().max(128),
+            verificationRecordId: z.string().max(128),
+            reviewerId: z.string().max(128),
+            reviewedAt: z.string().max(64),
+          })
+          .strict()
+      )
+      .max(50)
+      .default([]),
+  })
+  .strict();
+
+const ALLOWED_GET_PARAMS: ReadonlySet<string> = new Set([
+  'q',
+  'court',
+  'bench',
+  'yearFrom',
+  'yearTo',
+  'statute',
+  'treatment',
+  'editorialStage',
+]);
+const MAX_QUERY_CHARS = 500;
+
+function invalidQuery(error: string) {
+  return NextResponse.json(
+    { ok: false, error },
+    { status: 422, headers: { 'Cache-Control': 'no-store' } }
+  );
+}
 
 async function handleGET(request: Request) {
   if (isKillSwitchActive('judgmentSearch')) {
@@ -70,6 +102,15 @@ async function handleGET(request: Request) {
     );
   }
   const { searchParams } = new URL(request.url);
+  // Unknown or duplicated parameters fail closed generically: raw
+  // parameter names/values are never echoed back.
+  const seenParams = new Set<string>();
+  for (const key of searchParams.keys()) {
+    if (!ALLOWED_GET_PARAMS.has(key) || seenParams.has(key)) {
+      return invalidQuery('Unsupported search parameter.');
+    }
+    seenParams.add(key);
+  }
   const q = searchParams.get('q') ?? undefined;
   const courtRaw = searchParams.get('court') ?? 'all';
   const benchRaw = searchParams.get('bench') ?? 'all';
@@ -83,29 +124,49 @@ async function handleGET(request: Request) {
     | undefined;
 
   if (!VALID_COURTS.has(courtRaw)) {
-    return NextResponse.json(
-      { ok: false, error: `Unsupported court facet "${courtRaw}".` },
-      { status: 422, headers: { 'Cache-Control': 'no-store' } }
-    );
+    return invalidQuery('Unsupported court facet.');
   }
 
   if (!VALID_BENCHES.has(benchRaw)) {
-    return NextResponse.json(
-      { ok: false, error: `Unsupported bench facet "${benchRaw}".` },
-      { status: 422, headers: { 'Cache-Control': 'no-store' } }
-    );
+    return invalidQuery('Unsupported bench facet.');
   }
 
-  const yearFrom = yearFromRaw ? Number(yearFromRaw) : undefined;
-  const yearTo = yearToRaw ? Number(yearToRaw) : undefined;
   if (
-    (yearFromRaw && (!Number.isInteger(yearFrom) || (yearFrom as number) < 1950)) ||
-    (yearToRaw && (!Number.isInteger(yearTo) || (yearTo as number) < 1950))
+    (q !== undefined && q.length > MAX_QUERY_CHARS) ||
+    (statute !== undefined && statute.length > MAX_QUERY_CHARS)
   ) {
-    return NextResponse.json(
-      { ok: false, error: 'yearFrom and yearTo must be valid integer years >= 1950.' },
-      { status: 422, headers: { 'Cache-Control': 'no-store' } }
-    );
+    return invalidQuery('Search query is too long.');
+  }
+  if (
+    treatment !== undefined &&
+    treatment !== 'all' &&
+    !(PRECEDENT_TREATMENT_STATUSES as readonly string[]).includes(treatment)
+  ) {
+    // Includes good_law: that classification is never available, and the
+    // raw value is never echoed.
+    return invalidQuery('Unsupported precedent treatment filter.');
+  }
+  if (
+    editorialStage !== undefined &&
+    editorialStage !== 'all' &&
+    !(EDITORIAL_STAGES as readonly string[]).includes(editorialStage)
+  ) {
+    return invalidQuery('Unsupported editorial stage filter.');
+  }
+
+  // Strict four-digit years only: hex/exponent/whitespace forms that
+  // Number() would coerce are malformed.
+  const parseYear = (raw: string | null): number | undefined | null =>
+    raw === null ? undefined : /^\d{4}$/.test(raw) ? Number(raw) : null;
+  const yearFrom = parseYear(yearFromRaw);
+  const yearTo = parseYear(yearToRaw);
+  if (
+    yearFrom === null ||
+    yearTo === null ||
+    (yearFrom !== undefined && (yearFrom < 1950 || yearFrom > 2100)) ||
+    (yearTo !== undefined && (yearTo < 1950 || yearTo > 2100))
+  ) {
+    return invalidQuery('yearFrom and yearTo must be valid integer years >= 1950.');
   }
 
   const result = searchJudgments({
@@ -149,9 +210,15 @@ async function handleGET(request: Request) {
 }
 
 async function handlePOST(request: Request) {
+  if (isKillSwitchActive('judgmentSearch')) {
+    return NextResponse.json(
+      { ok: false, code: 'SEARCH_DISABLED', error: 'Judgment search is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
   let body: unknown;
   try {
-    body = await readJsonObject(request);
+    body = await readJsonObject(request, 64 * 1024);
   } catch (error) {
     const oversized = bodyTooLargeResponse(error);
     if (oversized) return oversized;
@@ -173,19 +240,28 @@ async function handlePOST(request: Request) {
     );
   }
 
-  // First validate the proposed transition. This is a dry-run, not approval.
-  const proposed = { ...parsed.data, actorIsSoleOwner: true };
-  let verdict = validateJudgmentVerificationSubmission(proposed);
-  if (verdict.ok && (proposed.toStage === 'verified' || proposed.fromStage === 'verified' || verdict.isPositivelyVerified)) {
+  // Owner authorisation precedes any evaluation of a verified-involved
+  // submission (to/from verified, positively-verified treatment or
+  // relationship): an anonymous caller gets 401 with no evaluation detail,
+  // whether the proof is complete or not. This is a dry-run, not approval.
+  const verifiedInvolved =
+    parsed.data.toStage === 'verified' ||
+    parsed.data.fromStage === 'verified' ||
+    parsed.data.precedentTreatment === 'positively_verified_with_evidence' ||
+    parsed.data.precedentRelationships.some(
+      (rel) => rel.relationshipType === 'positively_verified_with_evidence'
+    );
+  if (verifiedInvolved) {
     try {
       await requireSoleOwner(request);
     } catch (error) {
       return ownerAuthorizationError(error);
     }
   }
-  if (proposed.toStage !== 'verified' && !verdict.isPositivelyVerified) {
-    verdict = validateJudgmentVerificationSubmission({ ...proposed, actorIsSoleOwner: false });
-  }
+  const verdict = validateJudgmentVerificationSubmission({
+    ...parsed.data,
+    actorIsSoleOwner: verifiedInvolved,
+  });
   return NextResponse.json(
     {
       ...verdict,
@@ -206,9 +282,21 @@ async function handlePOST(request: Request) {
 // (lib/api-rate-limit.server.ts; production fails closed without a
 // durable shared store / trusted proxy identity).
 export async function GET(request: Request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return NextResponse.json(
+      { ok: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'GET' } }
+    );
+  }
   return withApiRateLimit(request, {}, () => handleGET(request));
 }
 
 export async function POST(request: Request) {
+  if (request.method !== 'POST') {
+    return NextResponse.json(
+      { ok: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+      { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'POST' } }
+    );
+  }
   return withApiRateLimit(request, {}, () => handlePOST(request));
 }
