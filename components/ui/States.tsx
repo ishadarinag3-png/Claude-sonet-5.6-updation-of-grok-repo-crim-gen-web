@@ -73,11 +73,12 @@ export function LoadingState({
   const { language } = useAcademy();
   const text = label ?? getUiStrings(language).sharedChrome.states.loadingRecords;
   return (
-    <div aria-busy="true" aria-live="polite" className="space-y-3">
-      <p className="text-xs text-[var(--ink-muted)]">{text}</p>
+    <div aria-busy="true" className="space-y-3">
+      <p aria-live="polite" className="text-xs text-[var(--ink-muted)]">{text}</p>
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
+          aria-hidden="true"
           className="h-24 border border-[var(--border-hairline)] bg-[var(--bg-surface)] animate-pulse"
         />
       ))}

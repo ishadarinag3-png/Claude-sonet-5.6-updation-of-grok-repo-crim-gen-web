@@ -138,6 +138,7 @@ export function DesktopSidebar() {
                         key={item.href}
                         href={item.href}
                         title={sidebarCollapsed ? item.label : undefined}
+                        aria-label={sidebarCollapsed ? item.label : undefined}
                         aria-current={isActive ? 'page' : undefined}
                         data-priority-route={PRIORITY_WORKBENCH_PATHS.has(item.href) ? 'true' : undefined}
                         className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
@@ -162,6 +163,7 @@ export function DesktopSidebar() {
             <Link
               href="/admin"
               title={sidebarCollapsed ? strings.chrome.ownerAdminStudio : undefined}
+              aria-label={sidebarCollapsed ? strings.chrome.ownerAdminStudio : undefined}
               aria-current={pathname === '/admin' ? 'page' : undefined}
               className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
                 pathname === '/admin'
