@@ -1021,3 +1021,49 @@ frozen method v1 (never shorten subsystem-verified to
 `b00f094` is still owed. Owner decisions pending (all ten, none
 made). No commercial coverage or launch claim. See
 INFRASTRUCTURE-SCORECARD.md.
+## Full verification 2026-12-27 ~03:04 IST at canonical `35a11c8`
+
+Freshly run in worktree `CLPAV4-infra-fullverify6` on branch
+`monkey/infra-fullverify6`, branched from canonical `35a11c8`
+(`merge: reports refresh at de60b30 57efc67`, clean). `node_modules`
+was symlinked from canonical (`../CLPAV4/node_modules`) for the run
+and is not committed; no dependency was installed or changed, so
+this is not a clean-install proof. No code was changed in this
+slice; this section is the only file change.
+
+| Check | Command | Result | Exit |
+|---|---|---|---|
+| Unit | `bun test tests/unit` | **3607 pass / 0 fail**, 3607 tests across 369 files (13.55s) | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail**, 7 tests across 1 file | 0 |
+| Typecheck | `npx tsc --noEmit` | no output | 0 |
+| Lint | `npm run lint` (`eslint .`) | no findings output | 0 |
+| Build | `npm run build` (`next build`) | compiled successfully in 102s, static pages 73/73, First Load JS shared by all 104 kB | 0 |
+| Integration (direct) | `bun test tests/integration` | **0 pass / 116 fail**, 116 tests across 29 files | 1 |
+| Integration (production harness) | `npm run test:integration:production -- --port 3366` | **116 pass / 0 fail**, 116 tests across 29 files (8.60s) | 0 |
+
+Direct-integration caveat, exactly: the direct run had no server
+listening, so every HTTP test failed to connect to the default
+`http://127.0.0.1:3000` base URL. First failure verbatim-short:
+`(fail) Phase 63 Advanced Legal Tutor HTTP Integration
+(/api/advanced-legal-tutor & /practice-tutor) > GET
+/api/advanced-legal-tutor returns catalog, safety locks, and
+Cache-Control: no-store` with `TypeError: ECONNREFUSED: Unable to
+connect.` The same 116 tests then passed through the documented
+production harness (`scripts/run-production-integration.mjs`),
+which serves the production build loopback-only behind its trusted
+proxy with a single-host temp file-backed durable quota store
+enabled only for integration, child env sanitized, payments and
+external AI OFF, no secret used, nothing bound to a non-loopback
+interface. The harness repoints only a broken gitignored standalone
+artefact symlink at the repo `node_modules` realpath; standalone
+tracing completeness is not proven by this run, and unqualified
+evidence still needs a real-`node_modules` checkout / CI. Direct
+production without the harness still fails closed by design.
+
+Caveats, unchanged by this run: verified phases **0/65**,
+commercial launch gates **0/12**, Gate 0 open, Level A 0, content
+counts separate (pilot separate and unintegrated), payments and
+external AI OFF, Firestore and storage rules **undeployed**, no
+green CI claim and no emulator/rules proof claim, Bob baseline
+`1bb231a`, 0 commits. No deployment, commercial coverage or
+launch claim.
