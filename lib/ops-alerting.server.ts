@@ -55,7 +55,10 @@ import type { OpsHealth } from './ops-health.server';
  * no alert call site yet, so its builder below is the integration
  * point) and the RAG provenance binding rejections
  * (lib/rag-provenance.server.ts; likewise no alert call site yet, so
- * its builder below is the integration point).
+ * its builder below is the integration point) and the index apply
+ * ledger failures (lib/search/index-apply-ledger.server.ts; likewise
+ * no alert call site yet, so its builder below is the integration
+ * point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -94,6 +97,7 @@ export type AlertSignalType =
   | 'billing_state_failure'
   | 'corpus_reconciliation_failure'
   | 'rag_provenance_failure'
+  | 'index_apply_ledger_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -172,6 +176,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'billing_state_failure',
   'corpus_reconciliation_failure',
   'rag_provenance_failure',
+  'index_apply_ledger_failure',
   'health_degradation',
   'generic',
 ];
@@ -195,6 +200,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   billing_state_failure: 'warning',
   corpus_reconciliation_failure: 'warning',
   rag_provenance_failure: 'warning',
+  index_apply_ledger_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -3733,6 +3739,189 @@ export async function alertOnRagProvenanceFailure(
   try {
     return await dispatchOpsAlert(
       buildRagProvenanceFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Index apply ledger failure reason codes: the
+ * IndexApplyLedgerErrorCode vocabulary
+ * lib/search/index-apply-ledger.server.ts throws (the durable
+ * applied-keys + resume-checkpoint record behind the index-ingestion
+ * applier). Only these allowlisted codes and their counts may reach
+ * an alert — never a plan fingerprint, idempotency key/hash,
+ * checkpoint detail or judgment/chunk content. Unknown runtime codes
+ * bucket as UNCLASSIFIED and are never echoed; normal result
+ * statuses are deliberately not allowlisted, so they can never be
+ * echoed as failures. STORE_CORRUPT (a stored record failing
+ * structural validation, never repaired/reset because resetting
+ * would forget applied keys and re-apply operations),
+ * CHECKPOINT_REGRESSION (the resume point moving backwards),
+ * CHECKPOINT_MISMATCH (batch shape conflicting with the recorded
+ * checkpoint for the plan) and STORE_UNAVAILABLE (the durable home
+ * itself missing or failing, with no in-memory fallback in
+ * production) are critical: each threatens idempotent skip, resume
+ * consistency or the ledger's durable home, and an operator must see
+ * it. The remaining codes are the fail-closed ledger working:
+ * INVALID_INPUT is malformed-input rejection, and
+ * LEDGER_CAPACITY_EXCEEDED / LEDGER_CONTENTION are backpressure
+ * (nothing recorded, applied keys never evicted; retry or an owner
+ * archival decision resolves them) — warning, cooldown-deduped.
+ * Alerting applies, records, publishes and clears nothing: Gate 0
+ * stays open, Level A stays 0 and no official-verified badge is
+ * granted.
+ */
+export type IndexApplyLedgerFailureReasonCode =
+  | 'INVALID_INPUT'
+  | 'CHECKPOINT_MISMATCH'
+  | 'CHECKPOINT_REGRESSION'
+  | 'LEDGER_CAPACITY_EXCEEDED'
+  | 'LEDGER_CONTENTION'
+  | 'STORE_UNAVAILABLE'
+  | 'STORE_CORRUPT'
+  | 'UNCLASSIFIED';
+
+const INDEX_APPLY_LEDGER_REASON_CODES: readonly IndexApplyLedgerFailureReasonCode[] =
+  [
+    'INVALID_INPUT',
+    'CHECKPOINT_MISMATCH',
+    'CHECKPOINT_REGRESSION',
+    'LEDGER_CAPACITY_EXCEEDED',
+    'LEDGER_CONTENTION',
+    'STORE_UNAVAILABLE',
+    'STORE_CORRUPT',
+    'UNCLASSIFIED',
+  ];
+
+const INDEX_APPLY_LEDGER_CRITICAL_CODES: ReadonlySet<IndexApplyLedgerFailureReasonCode> =
+  new Set([
+    'CHECKPOINT_MISMATCH',
+    'CHECKPOINT_REGRESSION',
+    'STORE_UNAVAILABLE',
+    'STORE_CORRUPT',
+  ]);
+
+/** Per-entry count cap: a hostile count can never inflate an alert. */
+const INDEX_APPLY_LEDGER_MAX_COUNT = 1_000_000;
+
+/**
+ * Classify a raw index apply ledger error code into an allowlisted
+ * category. Only an allowlisted code is recognised; anything else
+ * (which may embed a fingerprint or key) buckets as UNCLASSIFIED and
+ * is never returned or echoed.
+ */
+export function classifyIndexApplyLedgerFailureCode(
+  raw: unknown
+): IndexApplyLedgerFailureReasonCode {
+  if (
+    typeof raw === 'string' &&
+    (INDEX_APPLY_LEDGER_REASON_CODES as readonly string[]).includes(raw)
+  ) {
+    return raw as IndexApplyLedgerFailureReasonCode;
+  }
+  return 'UNCLASSIFIED';
+}
+
+export interface IndexApplyLedgerFailureInput {
+  /** Coarse call-site label, e.g. 'record-batch'. */
+  operation?: string;
+  /** Ledger error codes only; fingerprints/keys must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Counted ledger failures, if any: only each allowlisted `code`
+   * and its sanitised count are extracted — never a fingerprint or
+   * key. A non-positive/non-integer count counts once; counts are
+   * capped per entry and added arithmetically, never looped.
+   */
+  failures?: readonly { code: unknown; count?: unknown }[];
+  /**
+   * Thrown failure, if any: only its classified category is
+   * extracted — never its message or embedded ids. The classified
+   * failure is counted once, alongside any explicit codes/failures.
+   */
+  error?: unknown;
+}
+
+export function buildIndexApplyLedgerFailureAlert(
+  input: IndexApplyLedgerFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'index-apply-ledger');
+  const reasonCounts: Partial<
+    Record<IndexApplyLedgerFailureReasonCode, number>
+  > = {};
+  let totalFailures = 0;
+  let critical = false;
+  const add = (raw: unknown, count: unknown = 1) => {
+    const code = classifyIndexApplyLedgerFailureCode(raw);
+    const n =
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? Math.min(count, INDEX_APPLY_LEDGER_MAX_COUNT)
+        : 1;
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + n;
+    totalFailures += n;
+    if (INDEX_APPLY_LEDGER_CRITICAL_CODES.has(code)) critical = true;
+  };
+  for (const raw of input.reasonCodes ?? []) add(raw);
+  for (const failure of input.failures ?? []) {
+    if (!failure || typeof failure !== 'object') {
+      add('UNCLASSIFIED');
+    } else {
+      add(failure.code, failure.count);
+    }
+  }
+  if (input.error !== undefined && input.error !== null) {
+    // A forged/non-allowlisted failure still counts, as UNCLASSIFIED.
+    const code =
+      typeof input.error === 'object'
+        ? (input.error as { code?: unknown }).code
+        : undefined;
+    add(code);
+  }
+  if (totalFailures === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalFailures = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the ledger.
+  const primary =
+    INDEX_APPLY_LEDGER_REASON_CODES.find(
+      (code) =>
+        INDEX_APPLY_LEDGER_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    INDEX_APPLY_LEDGER_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'index_apply_ledger_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Index apply ledger failure (${primary}) during ${operation}: ${totalFailures} reason(s); ledger semantics unchanged, nothing applied, recorded, published or cleared by alerting, Gate 0 stays open, Level A stays 0, no official-verified badge granted.`,
+    dedupeKey: `index-apply-ledger:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalFailures, reasonCounts },
+  };
+}
+
+/**
+ * Index apply ledger failure call site (future ingestion/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the ledger result/error the caller returns is
+ * identical whether or not alerting succeeds, and alerting can
+ * never apply or record an operation, clear a checkpoint, close
+ * Gate 0 or grant a Level A badge.
+ */
+export async function alertOnIndexApplyLedgerFailure(
+  input: IndexApplyLedgerFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildIndexApplyLedgerFailureAlert(input),
       dispatcher
     );
   } catch {
