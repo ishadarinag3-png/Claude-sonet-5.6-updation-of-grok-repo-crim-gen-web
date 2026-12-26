@@ -9,7 +9,9 @@ export interface AuthoritativeSource {
   scope: string;
 }
 
-export const OFFICIAL_AUTHORITATIVE_SOURCES: AuthoritativeSource[] = [
+// Frozen below: no caller can inject a bogus 'official' source or
+// rewrite a listed URL on the shared constant. Declared type preserved.
+export const OFFICIAL_AUTHORITATIVE_SOURCES: AuthoritativeSource[] = Object.freeze([
   {
     name: 'India Code (Legislative Department)',
     category: 'Central Bare Acts & Commencement Notifications',
@@ -46,4 +48,4 @@ export const OFFICIAL_AUTHORITATIVE_SOURCES: AuthoritativeSource[] = [
     url: 'https://egazette.gov.in/',
     scope: 'Commencement notifications (01 July 2024 criminal law commencement) and amendments.',
   },
-];
+].map((source) => Object.freeze(source))) as AuthoritativeSource[];
