@@ -148,8 +148,13 @@ export function resolveEntitlement(
   const nowMs = (options.now ?? new Date()).getTime();
 
   if (
-    options.ownerIdentityVerified !== false &&
-    caller.emailVerified &&
+    // Only explicit true (or legacy undefined) counts as verified: a
+    // non-boolean flag ('false', 0, 1, null) must never grant owner.
+    (options.ownerIdentityVerified === undefined ||
+      options.ownerIdentityVerified === true) &&
+    caller.emailVerified === true &&
+    typeof caller.email === 'string' &&
+    typeof options.ownerEmail === 'string' &&
     caller.email.trim().toLowerCase() === options.ownerEmail.trim().toLowerCase()
   ) {
     return {
@@ -241,7 +246,7 @@ export function resolveEntitlement(
 }
 
 export function hasFeature(snapshot: EntitlementSnapshot, feature: FeatureKey): boolean {
-  return snapshot.features.includes(feature);
+  return Array.isArray(snapshot?.features) && snapshot.features.includes(feature);
 }
 
 /**
@@ -272,8 +277,18 @@ export function requireEntitlement(
       cheapestPlanForFeature(feature)
     );
   }
-  const allowance = snapshot.quotas.aiCreditsPerMonth;
-  if (quotaCost > 0 && allowance !== null && quotaCost > allowance) {
+  const allowance = snapshot.quotas?.aiCreditsPerMonth;
+  if (
+    quotaCost > 0 &&
+    allowance !== null &&
+    // A bogus allowance (undefined, string, NaN, negative) must fail
+    // closed: comparisons against it are false and would otherwise
+    // bypass the credit check entirely.
+    (typeof allowance !== 'number' ||
+      !Number.isFinite(allowance) ||
+      allowance < 0 ||
+      quotaCost > allowance)
+  ) {
     throw new EntitlementError(
       'INSUFFICIENT_CREDITS',
       feature,
