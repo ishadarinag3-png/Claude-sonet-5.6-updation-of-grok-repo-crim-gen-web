@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { creditCostForFeature, type FeatureKey } from './features';
+import { creditCostForFeature, isFeatureKey, type FeatureKey } from './features';
 import {
   DurableStoreUnavailableError,
   resolveEntitlementQuotaStore,
@@ -56,9 +56,98 @@ export interface ReserveAiUsageOptions {
   store?: EntitlementQuotaStore;
   /** Ops-alert dispatcher for quota-store failures (provider OFF). */
   alertDispatcher?: AlertDispatcher;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   now?: Date;
   ttlMs?: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function unavailable(message: string): never {
+  throw new DurableStoreUnavailableError(message);
+}
+
+/**
+ * Validate every declaration that could otherwise mint a bypass, and
+ * resolve NODE_ENV against process.env so env:{} cannot mask production.
+ * Returns the resolved NODE_ENV. Malformed declarations fail closed 503
+ * before any owner/zero-cost bypass, store resolution or provider work.
+ */
+function validateReserveOptions(options: ReserveAiUsageOptions): string | undefined {
+  if (!isRecord(options)) {
+    unavailable('AI usage options are malformed; failing closed.');
+  }
+  if (
+    options.env !== undefined &&
+    (!isRecord(options.env) ||
+      (options.env.NODE_ENV !== undefined &&
+        typeof options.env.NODE_ENV !== 'string'))
+  ) {
+    unavailable('AI usage env declaration is malformed; failing closed.');
+  }
+  if (!isFeatureKey(options.feature)) {
+    // An unknown feature would price at 0 credits and bypass reservation.
+    unavailable('AI usage feature declaration is malformed; failing closed.');
+  }
+  if (
+    !isRecord(options.caller) ||
+    typeof options.caller.uid !== 'string' ||
+    !options.caller.uid ||
+    options.caller.uid.length > 128
+  ) {
+    unavailable('AI usage caller declaration is malformed; failing closed.');
+  }
+  const snapshot: unknown = options.snapshot;
+  if (
+    !isRecord(snapshot) ||
+    typeof snapshot.isOwner !== 'boolean' ||
+    !isRecord(snapshot.quotas) ||
+    (snapshot.uid !== undefined && snapshot.uid !== options.caller.uid)
+  ) {
+    unavailable('AI usage entitlement snapshot is malformed; failing closed.');
+  }
+  if (
+    options.idempotencyKey !== undefined &&
+    options.idempotencyKey !== null &&
+    typeof options.idempotencyKey !== 'string'
+  ) {
+    unavailable('AI usage idempotency key declaration is malformed; failing closed.');
+  }
+  if (
+    options.now !== undefined &&
+    (!(options.now instanceof Date) || !Number.isFinite(options.now.getTime()))
+  ) {
+    unavailable('AI usage timestamp declaration is malformed; failing closed.');
+  }
+  if (
+    options.ttlMs !== undefined &&
+    (!Number.isInteger(options.ttlMs) ||
+      options.ttlMs < 1_000 ||
+      options.ttlMs > 30 * 60_000)
+  ) {
+    unavailable('AI usage reservation TTL declaration is malformed; failing closed.');
+  }
+  if (options.store !== undefined) {
+    const store: unknown = options.store;
+    if (
+      !isRecord(store) ||
+      typeof store.durable !== 'boolean' ||
+      (store.kind !== undefined &&
+        store.kind !== 'durable' &&
+        store.kind !== 'in-memory') ||
+      (store.kind !== undefined && (store.kind === 'durable') !== store.durable) ||
+      typeof store.reserveUsage !== 'function' ||
+      typeof store.commitUsage !== 'function' ||
+      typeof store.releaseUsage !== 'function'
+    ) {
+      unavailable('Injected entitlement/quota store is malformed; failing closed.');
+    }
+  }
+  return options.env?.NODE_ENV ?? process.env.NODE_ENV;
 }
 
 function periodLabel(now: Date): string {
@@ -75,15 +164,21 @@ function boundedKey(raw: string | null | undefined, feature: FeatureKey): string
 }
 
 export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<AiUsageHandle> {
+  const nodeEnv = validateReserveOptions(options);
   const cost = creditCostForFeature(options.feature);
   const key = boundedKey(options.idempotencyKey, options.feature);
   if (options.snapshot.isOwner || cost === 0) {
     return { idempotencyKey: key, cost, ownerBypass: options.snapshot.isOwner,
       commit: async () => {}, release: async () => {} };
   }
-  const env = options.env ?? process.env;
+  const allowance: unknown = options.snapshot.quotas.aiCreditsPerMonth;
+  if (!Number.isInteger(allowance) || (allowance as number) < 0) {
+    // Null allowance means unlimited and is owner-only (handled above);
+    // a non-owner snapshot carrying it must not mint unlimited credits.
+    unavailable('AI usage credit allowance declaration is malformed; failing closed.');
+  }
   let store = options.store;
-  if (store && env.NODE_ENV === 'production' && !store.durable) {
+  if (store && nodeEnv === 'production' && !store.durable) {
     const error = new DurableStoreUnavailableError(
       'In-memory entitlement/quota store is development/test only; production requires a durable store.'
     );
@@ -95,8 +190,10 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
   }
   // Resolver failures alert inside resolveEntitlementQuotaStore; keeping
   // this outside the reserve try below avoids a duplicate alert.
+  // Pass the resolved NODE_ENV through so an env object without NODE_ENV
+  // cannot bypass the resolver's production check.
   store ??= resolveEntitlementQuotaStore({
-    env: options.env,
+    env: { ...options.env, NODE_ENV: nodeEnv },
     alertDispatcher: options.alertDispatcher,
   });
   const now = options.now ?? new Date();
@@ -105,7 +202,7 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
   try {
     result = await store.reserveUsage({
       uid: options.caller.uid, period,
-      allowance: options.snapshot.quotas.aiCreditsPerMonth,
+      allowance: allowance as number,
       idempotencyKey: key, feature: options.feature, cost,
       ttlMs: options.ttlMs, now,
     });
@@ -116,6 +213,16 @@ export async function reserveAiUsage(options: ReserveAiUsageOptions): Promise<Ai
       throw new EntitlementError('INSUFFICIENT_CREDITS', options.feature, error.message);
     }
     if (error instanceof UsageLedgerError) throw new AiUsageReplayError(error.message);
+    await alertOnQuotaStoreFailure(
+      { operation: 'ai-usage-reserve', error },
+      options.alertDispatcher
+    );
+    throw error;
+  }
+  if (!isRecord(result) || typeof result.replayed !== 'boolean') {
+    const error = new DurableStoreUnavailableError(
+      'Entitlement/quota store returned a malformed reservation result; failing closed.'
+    );
     await alertOnQuotaStoreFailure(
       { operation: 'ai-usage-reserve', error },
       options.alertDispatcher
@@ -185,6 +292,9 @@ export async function runWithAiUsageReservation<T>(
   options: ReserveAiUsageOptions,
   work: () => Promise<T>
 ): Promise<T> {
+  if (typeof work !== 'function') {
+    throw new TypeError('AI usage work must be a function; no reservation was made.');
+  }
   const usage = await reserveAiUsage(options);
   try {
     const value = await work();

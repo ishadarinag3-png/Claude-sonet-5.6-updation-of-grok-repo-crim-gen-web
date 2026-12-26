@@ -123,6 +123,10 @@ const MAX_TTL_MS = 30 * 60_000;
 const MAX_WINDOW_MS = 24 * 60 * 60_000;
 const MAX_LIMIT = 100_000;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function assertBoundedInt(value: number, label: string, min: number, max: number): void {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new SharedQuotaRequestError(`${label} must be an integer between ${min} and ${max}.`);
@@ -134,24 +138,47 @@ function validateRequest(request: SharedQuotaAcquireRequest): {
   concurrencyTtlMs: number;
   nowMs: number;
 } {
+  if (!isRecord(request)) {
+    throw new SharedQuotaRequestError('A shared quota acquire request is required.');
+  }
+  if (
+    request.signal !== undefined &&
+    (!isRecord(request.signal) ||
+      (request.signal.aborted !== undefined &&
+        typeof request.signal.aborted !== 'boolean'))
+  ) {
+    throw new SharedQuotaRequestError('signal declaration is malformed.');
+  }
   if (request.signal?.aborted) {
     throw new SharedQuotaRequestError('Client disconnected before the AI request started.', 499);
   }
-  if (!ROUTE_KEY_PATTERN.test(request.routeKey ?? '')) {
+  if (typeof request.routeKey !== 'string' || !ROUTE_KEY_PATTERN.test(request.routeKey)) {
     throw new SharedQuotaRequestError('A bounded routeKey is required.');
   }
-  if (!request.uid || request.uid.length > UID_MAX_LENGTH) {
+  if (
+    typeof request.uid !== 'string' ||
+    !request.uid ||
+    request.uid.length > UID_MAX_LENGTH
+  ) {
     throw new SharedQuotaRequestError('A bounded uid is required.');
   }
   assertBoundedInt(request.maxRequestsPerWindow, 'maxRequestsPerWindow', 1, MAX_LIMIT);
   assertBoundedInt(request.windowMs, 'windowMs', 1_000, MAX_WINDOW_MS);
   assertBoundedInt(request.maxConcurrentPerUser, 'maxConcurrentPerUser', 1, MAX_LIMIT);
+  if (request.concurrencyTtlMs !== undefined) {
+    assertBoundedInt(request.concurrencyTtlMs, 'concurrencyTtlMs', MIN_TTL_MS, MAX_TTL_MS);
+  }
   const concurrencyTtlMs =
     request.concurrencyTtlMs ?? SHARED_QUOTA_DEFAULT_CONCURRENCY_TTL_MS;
-  assertBoundedInt(concurrencyTtlMs, 'concurrencyTtlMs', MIN_TTL_MS, MAX_TTL_MS);
+  if (request.nowMs !== undefined && typeof request.nowMs !== 'number') {
+    throw new SharedQuotaRequestError('nowMs must be a finite non-negative timestamp.');
+  }
   const nowMs = request.nowMs ?? Date.now();
   if (!Number.isFinite(nowMs) || nowMs < 0) {
     throw new SharedQuotaRequestError('nowMs must be a finite non-negative timestamp.');
+  }
+  if (request.ip !== undefined && typeof request.ip !== 'string') {
+    throw new SharedQuotaRequestError('ip must be a valid IP address or unknown.');
   }
   let ipKey: string | null = null;
   if (request.ip && request.ip !== 'unknown') {
@@ -161,6 +188,56 @@ function validateRequest(request: SharedQuotaAcquireRequest): {
     ipKey = `${request.routeKey}:ip:${request.ip.slice(0, 64)}`;
   }
   return { ipKey, concurrencyTtlMs, nowMs };
+}
+
+/**
+ * Lease handle shared by both store implementations. Bogus
+ * deferUntilSettled arguments (non-thenable work, NaN/negative grace)
+ * throw instead of silently freeing the concurrency slot early, and the
+ * throw happens before ownership transfers so release() still works.
+ */
+function makeLeaseHandle(
+  leaseId: string,
+  expiresAtMs: number,
+  releaseLease: (leaseId: string) => Promise<void>
+): SharedQuotaLeaseHandle {
+  let released = false;
+  let deferred = false;
+  const doRelease = async (): Promise<void> => {
+    if (released) return;
+    released = true;
+    await releaseLease(leaseId);
+  };
+  return {
+    leaseId,
+    expiresAtMs,
+    release: async () => {
+      if (!deferred) await doRelease();
+    },
+    deferUntilSettled: (work, graceMs = 60_000) => {
+      if (released || deferred) return;
+      if (
+        !work ||
+        (typeof work !== 'object' && typeof work !== 'function') ||
+        typeof (work as Promise<unknown>).then !== 'function' ||
+        !Number.isFinite(graceMs) ||
+        graceMs < 0 ||
+        graceMs > MAX_TTL_MS
+      ) {
+        throw new SharedQuotaRequestError(
+          'deferUntilSettled requires promise work and a bounded graceMs.'
+        );
+      }
+      deferred = true;
+      const graceTimer = setTimeout(() => void doRelease(), graceMs);
+      graceTimer.unref?.();
+      const settle = () => {
+        clearTimeout(graceTimer);
+        void doRelease();
+      };
+      work.then(settle, settle);
+    },
+  };
 }
 
 interface QuotaBucket { timestamps: number[]; expiresAt: number }
@@ -190,6 +267,28 @@ export class InMemorySharedQuotaStore implements SharedQuotaStore {
   private lastQuotaSweepMs = 0;
 
   constructor(options: InMemorySharedQuotaStoreOptions = {}) {
+    const rawOptions: unknown = options;
+    if (!isRecord(rawOptions)) {
+      throw new SharedQuotaStoreUnavailableError(
+        'In-memory shared quota store options are malformed; failing closed.'
+      );
+    }
+    // A NaN/string/Infinity cap would silently disable the fail-closed
+    // key bound (every comparison false), so caps must be bounded ints.
+    const caps: unknown[] = [options.maxQuotaKeys, options.maxConcurrencyKeys];
+    for (const cap of caps) {
+      if (
+        cap !== undefined &&
+        (typeof cap !== 'number' ||
+          !Number.isInteger(cap) ||
+          cap < 1 ||
+          cap > 1_000_000)
+      ) {
+        throw new SharedQuotaStoreUnavailableError(
+          'In-memory shared quota store caps must be bounded integers; failing closed.'
+        );
+      }
+    }
     this.maxQuotaKeys = options.maxQuotaKeys ?? SHARED_QUOTA_STORE_MAX_KEYS;
     this.maxConcurrencyKeys = options.maxConcurrencyKeys ?? SHARED_QUOTA_STORE_MAX_KEYS;
   }
@@ -317,31 +416,7 @@ export class InMemorySharedQuotaStore implements SharedQuotaStore {
     }
     this.leaseIndex.set(leaseId, concKey);
 
-    let released = false;
-    let deferred = false;
-    const doRelease = async (): Promise<void> => {
-      if (released) return;
-      released = true;
-      await this.release(leaseId);
-    };
-    return {
-      leaseId,
-      expiresAtMs,
-      release: async () => {
-        if (!deferred) await doRelease();
-      },
-      deferUntilSettled: (work, graceMs = 60_000) => {
-        if (released || deferred) return;
-        deferred = true;
-        const graceTimer = setTimeout(() => void doRelease(), Math.max(0, graceMs));
-        graceTimer.unref?.();
-        const settle = () => {
-          clearTimeout(graceTimer);
-          void doRelease();
-        };
-        work.then(settle, settle);
-      },
-    };
+    return makeLeaseHandle(leaseId, expiresAtMs, (id) => this.release(id));
   }
 
   async release(leaseId: string): Promise<void> {
@@ -390,7 +465,13 @@ export class FileSharedQuotaStore implements SharedQuotaStore {
   private readonly alertDispatcher?: AlertDispatcher;
 
   constructor(file: string, options: { alertDispatcher?: AlertDispatcher } = {}) {
-    if (!path.isAbsolute(file)) {
+    const rawOptions: unknown = options;
+    if (!isRecord(rawOptions)) {
+      throw new SharedQuotaStoreUnavailableError(
+        'File shared quota store options are malformed; failing closed.'
+      );
+    }
+    if (typeof file !== 'string' || !path.isAbsolute(file)) {
       throw new SharedQuotaStoreUnavailableError(
         'File shared quota store requires an absolute state file path.'
       );
@@ -564,26 +645,7 @@ export class FileSharedQuotaStore implements SharedQuotaStore {
       state.leases[leaseId] = concKey;
       this.persist(state);
 
-      let released = false;
-      let deferred = false;
-      const doRelease = async (): Promise<void> => {
-        if (released) return;
-        released = true;
-        await this.release(leaseId);
-      };
-      return {
-        leaseId,
-        expiresAtMs,
-        release: async () => { if (!deferred) await doRelease(); },
-        deferUntilSettled: (work, graceMs = 60_000) => {
-          if (released || deferred) return;
-          deferred = true;
-          const timer = setTimeout(() => void doRelease(), Math.max(0, graceMs));
-          timer.unref?.();
-          const settle = () => { clearTimeout(timer); void doRelease(); };
-          work.then(settle, settle);
-        },
-      };
+      return makeLeaseHandle(leaseId, expiresAtMs, (id) => this.release(id));
     });
   }
 
@@ -666,6 +728,8 @@ function resolveFileStoreForIntegration(
 }
 
 export interface ResolveSharedQuotaStoreOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: SharedQuotaStore;
@@ -688,6 +752,12 @@ let sharedInMemoryStore: InMemorySharedQuotaStore | null = null;
 export function resolveSharedQuotaStore(
   options: ResolveSharedQuotaStoreOptions = {}
 ): SharedQuotaStore {
+  const rawOptions: unknown = options;
+  if (!isRecord(rawOptions)) {
+    throw new SharedQuotaStoreUnavailableError(
+      'Shared quota store options are malformed; failing closed rather than falling back to in-memory state.'
+    );
+  }
   try {
     return resolveSharedQuotaStoreInner(options);
   } catch (error) {
@@ -703,12 +773,44 @@ export function resolveSharedQuotaStore(
   }
 }
 
+const KNOWN_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_SHARED_QUOTA_STORE',
+  'CLPA_SHARED_QUOTA_STORE_FILE',
+  'CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION',
+  'CLPA_HOST',
+  'HOSTNAME',
+] as const;
+
 function resolveSharedQuotaStoreInner(
   options: ResolveSharedQuotaStoreOptions
 ): SharedQuotaStore {
+  if (
+    options.env !== undefined &&
+    (!isRecord(options.env) ||
+      KNOWN_ENV_KEYS.some(
+        (key) =>
+          options.env?.[key] !== undefined &&
+          typeof options.env[key] !== 'string'
+      ))
+  ) {
+    throw new SharedQuotaStoreUnavailableError(
+      'Shared quota store env declaration is malformed; failing closed.'
+    );
+  }
   const env = options.env ?? process.env;
-  if (options.durableStore) {
-    if (!options.durableStore.durable || options.durableStore.kind !== 'durable') {
+  // NODE_ENV resolves against process.env: env:{} must not mask a
+  // production process and unlock the in-memory store.
+  const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+  if (options.durableStore !== undefined) {
+    const store: unknown = options.durableStore;
+    if (
+      !isRecord(store) ||
+      store.kind !== 'durable' ||
+      store.durable !== true ||
+      typeof store.acquire !== 'function' ||
+      typeof store.release !== 'function'
+    ) {
       throw new SharedQuotaStoreUnavailableError(
         'Injected shared quota store is not a durable store; refusing it.'
       );
@@ -717,7 +819,7 @@ function resolveSharedQuotaStoreInner(
   }
   const fileStore = resolveFileStoreForIntegration(env, options.alertDispatcher);
   if (fileStore) return fileStore;
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     throw new SharedQuotaStoreUnavailableError(
       'Durable shared quota/concurrency lease store is not configured; AI quota paths fail closed in production. In-memory quota state is development/test only.'
     );
