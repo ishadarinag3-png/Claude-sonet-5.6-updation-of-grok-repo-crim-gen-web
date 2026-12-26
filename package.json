@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test tests/unit",
     "test:smoke": "bun test tests/integration",
+    "content-index": "bun scripts/write-content-index.ts",
     "clean": "next clean"
   },
   "dependencies": {

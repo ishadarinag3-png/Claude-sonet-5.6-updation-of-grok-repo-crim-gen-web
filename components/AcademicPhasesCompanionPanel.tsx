@@ -9,10 +9,11 @@ import {
   FileText,
 } from 'lucide-react';
 import {
-  ACADEMIC_STUDY_PHASES,
-  countAcademicPhaseWords,
-  type AcademicStudyPhase,
-} from '@/lib/academic-phases/registry';
+  ACADEMIC_PHASE_SUMMARIES,
+  type AcademicPhaseSummary,
+} from '@/lib/academic-phases/summaries';
+import { ACADEMIC_PHASE_LOADERS } from '@/lib/academic-phases/loaders';
+import { useLazy } from '@/lib/use-lazy';
 
 /**
  * Academic Phases Deep Study Companion — shared expandable panel for AC02, AC03
@@ -31,8 +32,8 @@ export function AcademicPhasesCompanionPanel({
   const phases = useMemo(
     () =>
       onlyPhaseIds
-        ? ACADEMIC_STUDY_PHASES.filter((p) => onlyPhaseIds.includes(p.academicPhase))
-        : ACADEMIC_STUDY_PHASES,
+        ? ACADEMIC_PHASE_SUMMARIES.filter((p) => onlyPhaseIds.includes(p.academicPhase))
+        : ACADEMIC_PHASE_SUMMARIES,
     [onlyPhaseIds]
   );
 
@@ -55,10 +56,10 @@ function AcademicStudyPhaseBlock({
   phase,
   compactHeader,
 }: {
-  phase: AcademicStudyPhase;
+  phase: AcademicPhaseSummary;
   compactHeader: boolean;
 }) {
-  const words = useMemo(() => countAcademicPhaseWords(phase), [phase]);
+  const { value: loaded, failed, load } = useLazy(ACADEMIC_PHASE_LOADERS[phase.academicPhase]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -74,7 +75,7 @@ function AcademicStudyPhaseBlock({
 
   const expandAll = () => {
     const next: Record<string, boolean> = {};
-    for (const s of phase.sections) next[s.code] = true;
+    for (const s of loaded?.sections ?? []) next[s.code] = true;
     setOpenSections(next);
   };
 
@@ -99,7 +100,7 @@ function AcademicStudyPhaseBlock({
                 {phase.statusBadge}
               </span>
               <span className="font-mono-legal text-[12px] text-[var(--ink-muted)]">
-                {phase.sections.length} sections (S01–S25) · {words.toLocaleString()} words ·{' '}
+                {phase.sectionCount} sections (S01–S25) · {phase.wordCount.toLocaleString()} words ·{' '}
                 {phase.sourceModel}
               </span>
             </div>
@@ -128,7 +129,10 @@ function AcademicStudyPhaseBlock({
 
           <button
             type="button"
-            onClick={() => setPanelOpen((v) => !v)}
+            onClick={() => {
+              setPanelOpen((v) => !v);
+              load();
+            }}
             aria-expanded={panelOpen}
             aria-controls={anchorId + '-body'}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors shrink-0"
@@ -158,7 +162,19 @@ function AcademicStudyPhaseBlock({
           </p>
         </div>
 
-        {panelOpen && (
+        {panelOpen && !loaded && (
+          <p id={anchorId + '-body'} role="status" className="text-xs text-[var(--ink-secondary)]">
+            {failed ? (
+              <button type="button" onClick={load} className="underline">
+                Could not load this companion. Retry
+              </button>
+            ) : (
+              'Loading companion text…'
+            )}
+          </p>
+        )}
+
+        {panelOpen && loaded && (
           <div id={anchorId + '-body'} className="pt-3 border-t border-[var(--border-hairline)] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -189,9 +205,9 @@ function AcademicStudyPhaseBlock({
 
             {showMetadata && (
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 text-xs">
-                {phase.documentTitleLines.length > 0 && (
+                {loaded.documentTitleLines.length > 0 && (
                   <div className="space-y-1">
-                    {phase.documentTitleLines.map((line) => (
+                    {loaded.documentTitleLines.map((line) => (
                       <p key={line} className="font-medium text-[var(--ink-primary)]">
                         {line}
                       </p>
@@ -200,27 +216,27 @@ function AcademicStudyPhaseBlock({
                 )}
                 <p className="text-[var(--ink-secondary)]">
                   <span className="font-mono-legal text-[var(--accent-burgundy)]">
-                    {phase.proposedChapterId}
+                    {loaded.proposedChapterId}
                   </span>{' '}
-                  · Source: {phase.sourceModel} · Source length: {phase.sourceWordCount.toLocaleString()} words
+                  · Source: {loaded.sourceModel} · Source length: {loaded.sourceWordCount.toLocaleString()} words
                 </p>
-                {phase.stageCodes.length > 0 && (
+                {loaded.stageCodes.length > 0 && (
                   <div>
                     <p className="font-semibold uppercase tracking-wider text-[var(--ink-primary)]">Stage codes</p>
                     <ul className="list-disc pl-5 text-[var(--ink-secondary)]">
-                      {phase.stageCodes.map((s) => (
+                      {loaded.stageCodes.map((s) => (
                         <li key={s}>{s}</li>
                       ))}
                     </ul>
                   </div>
                 )}
-                {phase.sourceGaps.length > 0 && (
+                {loaded.sourceGaps.length > 0 && (
                   <div>
                     <p className="font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                       Source gaps (pending live verification)
                     </p>
                     <ul className="list-disc pl-5 text-[var(--ink-secondary)] space-y-1">
-                      {phase.sourceGaps.map((s) => (
+                      {loaded.sourceGaps.map((s) => (
                         <li key={s}>{s}</li>
                       ))}
                     </ul>
@@ -230,7 +246,7 @@ function AcademicStudyPhaseBlock({
             )}
 
             <div className="space-y-2">
-              {phase.sections.map((sec) => {
+              {loaded.sections.map((sec) => {
                 const isOpen = Boolean(openSections[sec.code]);
                 return (
                   <div

@@ -5,7 +5,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Copy, Check, Download, BookmarkPlus } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { DRAFTING_TEMPLATES } from '@/lib/legal-data';
+import { DRAFTING_TEMPLATES } from '@/lib/legal-reference';
 import { buildNonFilingReadyExportText } from '@/lib/storage-privacy-guard';
 
 export function DraftingLabSection() {

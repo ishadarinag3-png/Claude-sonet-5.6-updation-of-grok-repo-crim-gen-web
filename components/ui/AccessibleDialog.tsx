@@ -4,13 +4,8 @@ import React, { useRef, useState, useMemo, type RefObject } from 'react';
 import Link from 'next/link';
 import { X, Search, ArrowRight } from 'lucide-react';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
-import {
-  ACADEMY_COURSES,
-  CRIMINAL_CASE_ROADMAP,
-  PUNJAB_COURT_GLOSSARY,
-  STATUTE_TRANSITION_TABLE,
-  SAMPLE_JUDGMENTS,
-} from '@/lib/legal-data';
+import { CRIMINAL_CASE_ROADMAP, PUNJAB_COURT_GLOSSARY, STATUTE_TRANSITION_TABLE, SAMPLE_JUDGMENTS } from '@/lib/legal-reference';
+import { COURSE_CATALOG } from '@/lib/course-catalog';
 import {
   PRACTICAL_QUESTIONS,
   PRACTICE_DIRECTORIES,
@@ -117,7 +112,7 @@ export function GlobalSearchDialog({
       hits.push({id:'academy-development-roadmap',category:'Academy tools',title:'40-phase Development Roadmap',subtitle:'Academic workspaces and engineering acceptance requirements',href:'/development-roadmap',status:'available'});
     }
 
-    for (const course of ACADEMY_COURSES) {
+    for (const course of COURSE_CATALOG) {
       const modCode = String(course.moduleNumber).padStart(2, '0');
       if (
         course.title.toLowerCase().includes(q) ||

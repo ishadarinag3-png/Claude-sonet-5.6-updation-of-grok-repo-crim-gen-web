@@ -11,7 +11,7 @@ import {
   type PrecedentRelationshipInput,
   type PrecedentTreatmentStatus,
 } from './legal-verification';
-import { SAMPLE_JUDGMENTS, type LanguageMode } from './legal-data';
+import { SAMPLE_JUDGMENTS, type LanguageMode } from './legal-reference';
 import { SAMPLE_PRECEDENT_RECORDS, DRAFT_VERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
 import { STATUTORY_MAPPINGS, type StatutoryMappingRecord } from './statutory-comparison';
 

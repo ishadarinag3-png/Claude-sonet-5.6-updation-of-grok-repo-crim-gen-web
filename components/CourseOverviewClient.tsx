@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { ArrowRight, BookOpen, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { ACADEMY_COURSES, type AcademyCourse } from '@/lib/legal-data';
+import { type AcademyCourse } from '@/lib/legal-reference';
+import { COURSE_CATALOG } from '@/lib/course-catalog';
 import type { FirestoreLessonRow } from '@/lib/governance';
 import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -61,11 +62,11 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
     };
   }, [course.id]);
 
-  const courseIdx = ACADEMY_COURSES.findIndex((c) => c.id === course.id);
-  const prevCourse = courseIdx > 0 ? ACADEMY_COURSES[courseIdx - 1] : null;
+  const courseIdx = COURSE_CATALOG.findIndex((c) => c.id === course.id);
+  const prevCourse = courseIdx > 0 ? COURSE_CATALOG[courseIdx - 1] : null;
   const nextCourse =
-    courseIdx >= 0 && courseIdx < ACADEMY_COURSES.length - 1
-      ? ACADEMY_COURSES[courseIdx + 1]
+    courseIdx >= 0 && courseIdx < COURSE_CATALOG.length - 1
+      ? COURSE_CATALOG[courseIdx + 1]
       : null;
 
   const totalMcqs = course.lessons.reduce((sum, l) => sum + l.mcqs.length, 0);

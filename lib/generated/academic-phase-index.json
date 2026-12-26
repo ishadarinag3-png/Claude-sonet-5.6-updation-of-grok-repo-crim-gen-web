@@ -1,0 +1,955 @@
+{
+ "ac01": {
+  "meta": {
+   "academicPhase": "AC01",
+   "titleEn": "Academic Content Phase 01 (AC01) — Deep Study Companion",
+   "titlePa": "ਅਕਾਦਮਿਕ ਸਮੱਗਰੀ ਪੜਾਅ 01 (AC01) — ਡੂੰਘਾ ਅਧਿਐਨ ਸਾਥੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · All Sangrur & Sunam local desk details carry LOCAL PRACTICE—VERIFY notices until checked against official portals and court circulars.",
+   "researchAsOf": "2026-12-18",
+   "existingCourseSlug": "module-0-orientation-punjab-criminal-courts",
+   "existingParentLessonSlug": "navigating-court-offices-sangrur-sunam",
+   "sourcePages": 169
+  },
+  "stats": {
+   "trackerCount": 10,
+   "loadedChapterCount": 3,
+   "totalSectionsPa": 75,
+   "totalSectionsEn": 10,
+   "totalWordsPa": 36724,
+   "totalWordsEn": 6853,
+   "totalWords": 43577
+  },
+  "lessonLinks": [
+   {
+    "courseSlug": "module-0-orientation-punjab-criminal-courts",
+    "lessonSlug": "navigating-court-offices-sangrur-sunam"
+   },
+   {
+    "courseSlug": "module-0-orientation-punjab-criminal-courts",
+    "lessonSlug": "navigating-court-offices-sangrur-sunam"
+   },
+   {
+    "courseSlug": "module-0-orientation-punjab-criminal-courts",
+    "lessonSlug": "navigating-court-offices-sangrur-sunam"
+   }
+  ]
+ },
+ "phases": [
+  {
+   "academicPhase": "AC02",
+   "clpavPhase": 12,
+   "titleEn": "Custody, Remand, Bail, Superdari & Court Offices in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਵਿੱਚ ਹਿਰਾਸਤ, ਰਿਮਾਂਡ, ਜ਼ਮਾਨਤ, ਸਪੁਰਦਾਰੀ ਅਤੇ ਅਦਾਲਤੀ ਦਫ਼ਤਰ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 21886
+  },
+  {
+   "academicPhase": "AC03",
+   "clpavPhase": 13,
+   "titleEn": "Medical Legal Records & Forensic Chain in Punjab: MLR, Post-Mortem Report (PMR), FSL Mohali / Kharar / CFSL Chandigarh Chain of Custody, Scientific Reports, Malkhana Dispatch, and Cross-Examination on Medico-Legal Contradictions",
+   "titlePa": "ਪੰਜਾਬ ਵਿੱਚ ਡਾਕਟਰੀ-ਕਾਨੂੰਨੀ ਰਿਕਾਰਡ ਅਤੇ ਫੋਰੈਂਸਿਕ ਲੜੀ: ਐਮ.ਐਲ.ਆਰ., ਪੋਸਟ-ਮਾਰਟਮ ਰਿਪੋਰਟ, ਐਫ.ਐਸ.ਐਲ. ਮੋਹਾਲੀ / ਖਰੜ / ਸੀ.ਐਫ.ਐਸ.ਐਲ. ਚੰਡੀਗੜ੍ਹ ਦੀ ਹਿਰਾਸਤੀ ਲੜੀ, ਵਿਗਿਆਨਕ ਰਿਪੋਰਟਾਂ, ਮਾਲਖ਼ਾਨਾ ਰਵਾਨਗੀ, ਅਤੇ ਡਾਕਟਰੀ-ਕਾਨੂੰਨੀ ਵਿਰੋਧਾਭਾਸਾਂ ਉੱਤੇ ਜਿਰ੍ਹਾ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 20994
+  },
+  {
+   "academicPhase": "AC04",
+   "clpavPhase": 14,
+   "titleEn": "Evidence, Exhibits & Electronic Records (BSA 2023 vs IEA 1872): Statutory Crosswalk, Section 63 BSA / Section 65B IEA Certification, Digital Forensics (CCTV, CDR, Tower Location, WhatsApp, Hash Values), Marking & Exhibiting Documents, Secondary Evidence, Dying Declarations & Confessions (ss. 22-24 BSA) in Punjab Trial Courts",
+   "titlePa": "ਸ਼ਹਾਦਤ, ਪ੍ਰਦਰਸ਼ਨੀਆਂ ਅਤੇ ਇਲੈਕਟ੍ਰਾਨਿਕ ਰਿਕਾਰਡ (ਭਾਰਤੀ ਸਾਕਸ਼ਿਆ ਅਧਿਨਿਯਮ 2023 ਬਨਾਮ ਭਾਰਤੀ ਸ਼ਹਾਦਤ ਐਕਟ 1872): ਕਾਨੂੰਨੀ ਤੁਲਨਾਤਮਕ ਸਾਰਣੀ, ਧਾਰਾ 63 ਬੀ.ਐਸ.ਏ. / ਧਾਰਾ 65-ਬੀ ਪ੍ਰਮਾਣ-ਪੱਤਰ, ਸੀ.ਸੀ.ਟੀ.ਵੀ./ਸੀ.ਡੀ.ਆਰ./ਟਾਵਰ ਲੋਕੇਸ਼ਨ/ਵਟਸਐਪ/ਹੈਸ਼-ਵੈਲਿਊ ਸੰਭਾਲ, ਦਸਤਾਵੇਜ਼ਾਂ ਦੀ ਨਿਸ਼ਾਨਦੇਹੀ ਤੇ ਪ੍ਰਦਰਸ਼ਨੀ, ਦੂਜੈਲਾ ਸਬੂਤ, ਮਰਨ-ਕਿਨਾਰੇ ਬਿਆਨ ਅਤੇ ਇਕਬਾਲੀਆ ਬਿਆਨ (ਧਾਰਾਵਾਂ 22-24 ਬੀ.ਐਸ.ਏ.) - ਪੰਜਾਬ ਦੀਆਂ ਹੇਠਲੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ ਵਿਹਾਰਕ ਕਾਰਜ-ਵਿਧੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "relevancy-confessions-and-section-23-bsa-discovery"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 23546
+  },
+  {
+   "academicPhase": "AC05",
+   "clpavPhase": 15,
+   "titleEn": "Trial Advocacy, Charge Framing & Witness Examination: BNSS 2023 / BSA 2023 Practice in Sangrur, Sunam & Punjab and Haryana High Court",
+   "titlePa": "ਫੌਜਦਾਰੀ ਮੁਕੱਦਮੇ ਦੀ ਪੈਰਵੀ, ਦੋਸ਼-ਪੱਤਰ (ਚਾਰਜ) ਤੈਅ ਕਰਨਾ ਅਤੇ ਗਵਾਹਾਂ ਦੀ ਗਵਾਹੀ: ਸੰਗਰੂਰ, ਸੁਨਾਮ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਵਿੱਚ ਅਮਲੀ ਕਾਰਜ-ਪ੍ਰਣਾਲੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 27282
+  },
+  {
+   "academicPhase": "AC06",
+   "clpavPhase": 16,
+   "titleEn": "AC06 (CLPAV4 Phase 16): Vigilance, NDPS Act & Arms Act Practice in Punjab",
+   "titlePa": "ਵਿਜੀਲੈਂਸ, NDPS ਅਤੇ ਆਰਮਜ਼ ਐਕਟ — ਪੰਜਾਬ ਵਿਸ਼ੇਸ਼ ਕਾਨੂੰਨ ਅਭਿਆਸ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-3-ndps-special-statutes-punjab",
+     "lessonSlug": "ndps-mandatory-safeguards-42-50-52a"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 27182
+  },
+  {
+   "academicPhase": "AC07",
+   "clpavPhase": 17,
+   "titleEn": "MONOGRAPH AC07 (CLPAV4 PHASE 17): MATRIMONIAL CRIMINAL LAW AND PROTECTIVE REMEDIES IN PUNJAB",
+   "titlePa": "ਪੰਜਾਬ ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC07 (CLPAV4 ਫੇਜ਼ 17): ਪੰਜਾਬ ਵਿੱਚ ਵਿਆਹੁਤਾ ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਤੇ ਸੁਰੱਖਿਆਤਮਕ ਉਪਚਾਰ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 26238
+  },
+  {
+   "academicPhase": "AC08",
+   "clpavPhase": 18,
+   "titleEn": "Motor Accidents Criminal Prosecution & MACT Claims in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਵਿੱਚ ਮੋਟਰ ਐਕਸੀਡੈਂਟ ਫੌਜਦਾਰੀ ਮੁਕੱਦਮੇਬਾਜ਼ੀ ਅਤੇ ਐਮ.ਏ.ਸੀ.ਟੀ. (MACT) ਮੁਆਵਜ਼ਾ ਦਾਅਵੇ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 25216
+  },
+  {
+   "academicPhase": "AC09",
+   "clpavPhase": 19,
+   "titleEn": "AC09 (CLPAV4 Phase 19): Punjab Special Statutes, NI Act & Cyber/Financial Files",
+   "titlePa": "ਪੰਜਾਬ ਕ੍ਰਿਮੀਨਲ ਲਾਅ ਪ੍ਰੈਕਟਿਸ ਅਕੈਡਮੀ — ਵਿਸਤ੍ਰਿਤ ਅਭਿਆਸ-ਗ੍ਰੰਥ (ਮੋਨੋਗ੍ਰਾਫ AC09)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-3-ndps-special-statutes-punjab",
+     "lessonSlug": "ndps-mandatory-safeguards-42-50-52a"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 23757
+  },
+  {
+   "academicPhase": "AC10",
+   "clpavPhase": 20,
+   "titleEn": "AC10 (CLPAV4 Phase 20): Criminal Appeals, Revisions, Quashing & Post-Conviction Remedies in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਵਿੱਚ ਫ਼ੌਜਦਾਰੀ ਅਪੀਲਾਂ, ਨਿਗਰਾਨੀ (ਰਿਵੀਜ਼ਨ), ਕੁਆਸ਼ਿੰਗ ਅਤੇ ਸਜ਼ਾ ਤੋਂ ਬਾਅਦ ਦੇ ਉਪਚਾਰ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 27191
+  },
+  {
+   "academicPhase": "AC11",
+   "clpavPhase": 21,
+   "titleEn": "AC11 (CLPAV4 Phase 21): Criminal Judicial Hierarchy, Jurisdiction & District Court Orientation in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਵਿੱਚ ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤੀ ਢਾਂਚਾ, ਅਧਿਕਾਰ-ਖੇਤਰ ਅਤੇ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤ ਦੀ ਵਿਵਹਾਰਕ ਜਾਣ-ਪਛਾਣ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 26876
+  },
+  {
+   "academicPhase": "AC12",
+   "clpavPhase": 22,
+   "titleEn": "AC12 (CLPAV4 Phase 22): Court Staff, Ministerial Procedure, Registers & Certified Copies in Punjab District Courts",
+   "titlePa": "ਪੰਜਾਬ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ ਵਿੱਚ ਅਦਾਲਤੀ ਅਮਲਾ, ਦਫ਼ਤਰੀ ਕਾਰਵਾਈ, ਰਜਿਸਟਰ ਅਤੇ ਤਸਦੀਕਸ਼ੁਦਾ ਨਕਲਾਂ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 19767
+  },
+  {
+   "academicPhase": "AC13",
+   "clpavPhase": 23,
+   "titleEn": "AC13 (CLPAV4 Phase 23): Punjabi Court Language, Gurmukhi Legal Terminology & Vernacular Police/Judicial Records",
+   "titlePa": "ਪੰਜਾਬੀ ਅਦਾਲਤੀ ਭਾਸ਼ਾ, ਗੁਰਮੁਖੀ ਕਾਨੂੰਨੀ ਸ਼ਬਦਾਵਲੀ ਅਤੇ ਸਥਾਨਕ ਪੁਲਿਸ ਤੇ ਅਦਾਲਤੀ ਰਿਕਾਰਡ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 25731
+  },
+  {
+   "academicPhase": "AC14",
+   "clpavPhase": 24,
+   "titleEn": "AC14 (CLPAV4 Phase 24): Legal English, Latin Maxims & Criminal Courtroom Advocacy Communication",
+   "titlePa": "ਪੰਜਾਬ ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC14 (CLPAV4 ਫੇਜ਼ 24): ਕਾਨੂੰਨੀ ਅੰਗਰੇਜ਼ੀ, ਲਾਤੀਨੀ ਸਿਧਾਂਤ ਅਤੇ ਫੌਜਦਾਰੀ ਅਦਾਲਤੀ ਵਕਾਲਤ ਸੰਚਾਰ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 27109
+  },
+  {
+   "academicPhase": "AC15",
+   "clpavPhase": 25,
+   "titleEn": "AC15 (CLPAV4 Phase 25): Criminal Case Files, Pleadings Indexing, Pagination, Inspection & Record Room Management in Punjab District Courts & PHHC",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC15 (CLPAV4 ਫੇਜ਼ 25): ਫ਼ੌਜਦਾਰੀ ਕੇਸ ਫਾਈਲਾਂ, ਪਲੀਡਿੰਗਾਂ ਦੀ ਸੂਚੀਬੱਧਤਾ, ਪੰਨਾ-ਅੰਕਣ, ਮੁਆਇਨਾ ਅਤੇ ਰਿਕਾਰਡ ਰੂਮ ਪ੍ਰਬੰਧਨ (ਪੰਜਾਬ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 30314
+  },
+  {
+   "academicPhase": "AC16",
+   "clpavPhase": 26,
+   "titleEn": "AC16 (CLPAV4 Phase 26): Practical Criminal Applications, Interlocutory Reliefs & Drafting Architecture under BNSS 2023 in Punjab Courts",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC16 (CLPAV4 ਫੇਜ਼ 26): ਵਿਹਾਰਕ ਫ਼ੌਜਦਾਰੀ ਅਰਜ਼ੀਆਂ, ਦਰਮਿਆਨੀ ਰਾਹਤਾਂ ਅਤੇ ਡਰਾਫ਼ਟਿੰਗ ਢਾਂਚਾ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਦੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 36968
+  },
+  {
+   "academicPhase": "AC17",
+   "clpavPhase": 27,
+   "titleEn": "AC17 (CLPAV4 Phase 27): Summons, Warrants, Proclamation & Attachment — Coercive Processes & PO Quashing under BNSS 2023 in Punjab Courts",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC17 (CLPAV4 ਫੇਜ਼ 27): ਸੰਮਨ, ਵਾਰੰਟ, ਇਸ਼ਤਿਹਾਰ ਅਤੇ ਕੁਰਕੀ — ਜਬਰੀ ਕਾਰਵਾਈਆਂ ਅਤੇ ਭਗੌੜਾ (PO) ਐਲਾਨ ਰੱਦ ਕਰਵਾਉਣਾ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਦੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 35065
+  },
+  {
+   "academicPhase": "AC18",
+   "clpavPhase": 28,
+   "titleEn": "AC18 (CLPAV4 Phase 28): Bail Practice Deep Dive — Anticipatory, Regular, Default, Interim & High Court Bail Advocacy under BNSS 2023 in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC18 (CLPAV4 ਫੇਜ਼ 28): ਜ਼ਮਾਨਤ ਅਭਿਆਸ ਦਾ ਡੂੰਘਾ ਅਧਿਐਨ — ਪੇਸ਼ਗੀ, ਨਿਯਮਤ, ਡਿਫਾਲਟ, ਅੰਤਰਿਮ ਅਤੇ ਹਾਈ ਕੋਰਟ ਜ਼ਮਾਨਤ ਵਕਾਲਤ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-3-ndps-special-statutes-punjab",
+     "lessonSlug": "ndps-mandatory-safeguards-42-50-52a"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 39123
+  },
+  {
+   "academicPhase": "AC19",
+   "clpavPhase": 29,
+   "titleEn": "AC19 (CLPAV4 Phase 29): Charge-Sheet Scrutiny, Framing of Charge, Discharge & Pre-Trial Remedies under BNSS 2023 in Punjab Courts",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC19 (CLPAV4 ਫੇਜ਼ 29): ਚਲਾਨ ਦੀ ਜਾਂਚ-ਪੜਤਾਲ, ਦੋਸ਼ ਆਰੋਪਣ, ਡਿਸਚਾਰਜ ਅਤੇ ਮੁਕੱਦਮੇ ਤੋਂ ਪਹਿਲਾਂ ਦੇ ਉਪਾਅ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਦੀਆਂ ਅਦਾਲਤਾਂ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 39653
+  },
+  {
+   "academicPhase": "AC20",
+   "clpavPhase": 30,
+   "titleEn": "AC20 (CLPAV4 Phase 30): Sentencing, Probation, Community Service, Fine Recovery, Victim Compensation & Execution of Criminal Decrees under BNSS 2023 & BNS 2023 in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC20 (CLPAV4 ਫੇਜ਼ 30): ਸਜ਼ਾ, ਪਰੋਬੇਸ਼ਨ, ਭਾਈਚਾਰਕ ਸੇਵਾ, ਜੁਰਮਾਨਾ ਵਸੂਲੀ, ਪੀੜਤ ਮੁਆਵਜ਼ਾ ਅਤੇ ਫ਼ੌਜਦਾਰੀ ਹੁਕਮਾਂ ਦੀ ਤਾਮੀਲ (BNSS 2023 ਅਤੇ BNS 2023 ਅਧੀਨ ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 50647
+  },
+  {
+   "academicPhase": "AC21",
+   "clpavPhase": 2,
+   "titleEn": "AC21 (CLPAV4 Phase 02 Companion): FIR Registration, Zero FIR, e-FIR, Preliminary Inquiry & Police Investigation Safeguards under BNSS 2023 in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC21 (CLPAV4 ਫੇਜ਼ 02 ਸਾਥੀ): ਐਫ.ਆਈ.ਆਰ. ਦਰਜ ਕਰਨਾ, ਜ਼ੀਰੋ ਐਫ.ਆਈ.ਆਰ., ਈ-ਐਫ.ਆਈ.ਆਰ., ਮੁੱਢਲੀ ਜਾਂਚ ਅਤੇ ਪੁਲਿਸ ਜਾਂਚ ਦੇ ਸੁਰੱਖਿਆ ਉਪਾਅ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 45842
+  },
+  {
+   "academicPhase": "AC22",
+   "clpavPhase": 3,
+   "titleEn": "AC22 (CLPAV4 Phase 03 Companion): Private Criminal Complaints, s.223 BNSS Pre-Cognizance Notice to Accused, Inquiry, Summoning & Quashing in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC22 (CLPAV4 ਫੇਜ਼ 03 ਸਾਥੀ): ਨਿੱਜੀ ਫ਼ੌਜਦਾਰੀ ਸ਼ਿਕਾਇਤਾਂ, ਧਾਰਾ 223 BNSS ਅਧੀਨ ਮੁਲਜ਼ਮ ਨੂੰ ਸੰਗਿਆਨ ਤੋਂ ਪਹਿਲਾਂ ਨੋਟਿਸ, ਪੁੱਛ-ਪੜਤਾਲ, ਸੰਮਨ ਅਤੇ ਰੱਦ ਕਰਨਾ (ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 44971
+  },
+  {
+   "academicPhase": "AC23",
+   "clpavPhase": 4,
+   "titleEn": "AC23 (CLPAV4 Phase 04 Companion): Arrest, Police Remand, Judicial Custody, Handcuffing, Medical Safeguards & Illegal Detention Remedies under BNSS 2023 in Punjab",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC23 (CLPAV4 ਫੇਜ਼ 04 ਸਾਥੀ): ਗ੍ਰਿਫ਼ਤਾਰੀ, ਪੁਲਿਸ ਰਿਮਾਂਡ, ਨਿਆਂਇਕ ਹਿਰਾਸਤ, ਹੱਥਕੜੀਆਂ, ਮੈਡੀਕਲ ਸੁਰੱਖਿਆ ਉਪਾਅ ਅਤੇ ਗ਼ੈਰ-ਕਾਨੂੰਨੀ ਨਜ਼ਰਬੰਦੀ ਦੇ ਉਪਾਅ (BNSS 2023 ਅਧੀਨ ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 42347
+  },
+  {
+   "academicPhase": "AC24",
+   "clpavPhase": 5,
+   "titleEn": "AC24 (CLPAV4 Phase 05 Companion): Search, Seizure, Recovery Memos, Audio-Video Recording & Electronic Forensics under BNSS 2023 (s.105, s.185, s.94, s.106, s.107, Malkhana, CFSL/FSL Mohali & Sangrur/Sunam Practice)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC24 (CLPAV4 ਫੇਜ਼ 05 ਸਾਥੀ): ਤਲਾਸ਼ੀ, ਜ਼ਬਤੀ, ਰਿਕਵਰੀ ਮੈਮੋ, ਆਡੀਓ-ਵੀਡੀਓ ਰਿਕਾਰਡਿੰਗ ਅਤੇ ਇਲੈਕਟ੍ਰਾਨਿਕ ਫੋਰੈਂਸਿਕ (BNSS 2023 ਅਧੀਨ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 43976
+  },
+  {
+   "academicPhase": "AC25",
+   "clpavPhase": 6,
+   "titleEn": "AC25 (CLPAV4 Phase 06 Companion): Criminal Evidence, Relevance, Admissibility, Electronic Records & Witness Examination under BSA 2023 (Bharatiya Sakshya Adhiniyam, 2023 — Punjab Trial Practice)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC25 (CLPAV4 ਫੇਜ਼ 06 ਸਾਥੀ): ਫ਼ੌਜਦਾਰੀ ਸਬੂਤ, ਪ੍ਰਸੰਗਿਕਤਾ, ਗ੍ਰਾਹਿਤਾ, ਇਲੈਕਟ੍ਰਾਨਿਕ ਰਿਕਾਰਡ ਅਤੇ ਗਵਾਹਾਂ ਦੀ ਪੁੱਛ-ਪੜਤਾਲ (BSA 2023 ਅਧੀਨ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "relevancy-confessions-and-section-23-bsa-discovery"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    },
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 51038
+  },
+  {
+   "academicPhase": "AC26",
+   "clpavPhase": 7,
+   "titleEn": "AC26 (Phase 07 Companion): BNS 2023 Offences Against Body, Homicide, Hurt, Kidnapping & Sexual Offences (BNS ss.100–146 & ss.63–79 vs IPC 1860 — Punjab Sessions & Magisterial Trial Practice)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC26 (CLPAV4 ਫੇਜ਼ 07 ਸਾਥੀ): BNS 2023 ਅਧੀਨ ਸਰੀਰ ਵਿਰੁੱਧ ਅਪਰਾਧ, ਮਨੁੱਖ ਹੱਤਿਆ, ਸੱਟ, ਅਗਵਾ ਅਤੇ ਜਿਨਸੀ ਅਪਰਾਧ (ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "statement-of-accused-351-bnss-defence-and-arguments"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 44159
+  },
+  {
+   "academicPhase": "AC27",
+   "clpavPhase": 8,
+   "titleEn": "AC27 (Phase 08 Companion): BNS 2023 Property, Economic, Cheating, Forgery, Criminal Breach of Trust & Criminal Conspiracy Offences (BNS ss.303–344, s.61, s.111–112 — Punjab Trial Practice)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC27 (CLPAV4 ਫੇਜ਼ 08 ਸਾਥੀ): BNS 2023 ਅਧੀਨ ਜਾਇਦਾਦ, ਆਰਥਿਕ, ਧੋਖਾਧੜੀ, ਜਾਅਲਸਾਜ਼ੀ, ਅਪਰਾਧਿਕ ਬੇਈਮਾਨੀ ਅਤੇ ਅਪਰਾਧਿਕ ਸਾਜ਼ਿਸ਼ ਦੇ ਅਪਰਾਧ (ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 44989
+  },
+  {
+   "academicPhase": "AC28",
+   "clpavPhase": 9,
+   "titleEn": "AC28 (Phase 09 Companion): Juvenile Justice (Care & Protection of Children) Act 2015, POCSO Act 2012 & Child-Friendly Criminal Trial Practice in Punjab (Sangrur JJB, Special POCSO Courts & P&H High Court)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC28 (CLPAV4 ਫੇਜ਼ 09 ਸਾਥੀ): ਜੁਵੇਨਾਈਲ ਜਸਟਿਸ ਐਕਟ 2015, ਪੋਕਸੋ ਐਕਟ 2012 ਅਤੇ ਬਾਲ-ਅਨੁਕੂਲ ਫ਼ੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਅਭਿਆਸ (ਪੰਜਾਬ ਵਿੱਚ)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 52451
+  },
+  {
+   "academicPhase": "AC29",
+   "clpavPhase": 10,
+   "titleEn": "AC29 (Phase 10 Companion): Preventive Proceedings, Executive Magistrate Courts (SDM/Tehsildar), Peace Bonds, Public Nuisance & Land-Dispute Attachment under BNSS 2023 (ss.125–167 BNSS vs ss.106–148 CrPC — Sangrur & Sunam Practice)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC29 (CLPAV4 ਫੇਜ਼ 10 ਸਾਥੀ): ਕਾਰਜਕਾਰੀ ਮੈਜਿਸਟ੍ਰੇਟ ਦੀਆਂ ਰੋਕਥਾਮ ਕਾਰਵਾਈਆਂ, ਅਮਨ ਬਾਂਡ ਅਤੇ ਜ਼ਮੀਨੀ ਵਿਵਾਦ ਵਿੱਚ ਕੁਰਕੀ (BNSS 2023)",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 50403
+  },
+  {
+   "academicPhase": "AC30",
+   "clpavPhase": 11,
+   "titleEn": "AC30 (Phase 11 Companion): Criminal Writs (CRWP), Habeas Corpus, Police Protection Petitions, Parole/Furlough, Transfer Petitions & Extraordinary High Court Jurisdiction at Punjab & Haryana High Court, Chandigarh",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC30 (CLPAV4 ਫੇਜ਼ 11 ਸਾਥੀ): ਫੌਜਦਾਰੀ ਰਿੱਟਾਂ (CRWP), ਹੈਬੀਅਸ ਕਾਰਪਸ, ਪੁਲਿਸ ਸੁਰੱਖਿਆ, ਪੈਰੋਲ/ਫਰਲੋਅ ਅਤੇ ਪੰਜਾਬ ਅਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ, ਚੰਡੀਗੜ੍ਹ ਵਿੱਖੇ ਅਸਾਧਾਰਨ ਅਧਿਕਾਰ-ਖੇਤਰ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 55450
+  },
+  {
+   "academicPhase": "AC31",
+   "clpavPhase": 31,
+   "titleEn": "AC31 (CLPAV4 Phase 31): Criminal Chamber Management, Client Intake, Vakalatnama, Fee Ethics, Legal Aid (DLSA Sangrur / Legal Aid Defense Counsel), Limitation Traps & Bar Council of Punjab & Haryana Practice",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC31 (CLPAV4 ਫੇਜ਼ 31): ਫੌਜਦਾਰੀ ਚੈਂਬਰ ਪ੍ਰਬੰਧਨ, ਮੁਵੱਕਿਲ ਇੰਟੇਕ, ਵਕਾਲਤਨਾਮਾ, ਫ਼ੀਸ ਨੈਤਿਕਤਾ, ਕਾਨੂਨੀ ਸਹਾਇਤਾ (DLSA ਸੰਗਰੂਰ), ਮਿਆਦ ਦੇ ਜਾਲ ਅਤੇ ਬਾਰ ਕੌਂਸਲ ਆਫ਼ ਪੰਜਾਬ ਅਤੇ ਹਰਿਆਣਾ ਅਭਿਆਸ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-10-private-complaints-ni-act-po-remedies",
+     "lessonSlug": "private-complaints-223-bnss-ni-act-and-po-quashing"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 68168
+  },
+  {
+   "academicPhase": "AC33",
+   "clpavPhase": 33,
+   "titleEn": "AC33 (CLPAV4 Phase 33): SC/ST (Prevention of Atrocities) Act 1989 (s.18/18A Bail Bar & s.14A Appeals), Arms Act 1959 & Punjab Excise Act 1914 Trial Practice (Sangrur, Sunam & P&H High Court)",
+   "titlePa": "ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂਨ ਅਭਿਆਸ ਅਕੈਡਮੀ — ਮੋਨੋਗ੍ਰਾਫ AC33 (CLPAV4 ਫੇਜ਼ 33): ਅਨੁਸੂਚਿਤ ਜਾਤੀਆਂ ਅਤੇ ਅਨੁਸੂਚਿਤ ਕਬੀਲਿਆਂ (ਅੱਤਿਆਚਾਰ ਰੋਕੂ) ਐਕਟ 1989 (ਧਾਰਾ 18/18A ਜ਼ਮਾਨਤ ਰੋਕ ਅਤੇ ਧਾਰਾ 14A ਅਪੀਲਾਂ), ਅਸਲਾ ਐਕਟ 1959 ਅਤੇ ਪੰਜਾਬ ਆਬਕਾਰੀ ਐਕਟ 1914 ਮੁਕੱਦਮਾ ਅਭਿਆਸ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "SECONDARY READING ONLY / REQUIRES LIVE PRIMARY VERIFICATION · Draft — Legal Verification Pending · Local Sangrur, Sunam and P&H High Court desk details marked LOCAL PRACTICE—VERIFY must be checked against official portals, circulars and registers. Specimen drafts are FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE.",
+   "sourceModel": "Gemini Neon · Thinking level: High",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-3-ndps-special-statutes-punjab",
+     "lessonSlug": "ndps-mandatory-safeguards-42-50-52a"
+    },
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    },
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "malkhana-verification-ndps-excise-confiscation-objections"
+    },
+    {
+     "courseSlug": "module-5-superdari-seized-property-practice",
+     "lessonSlug": "vehicle-seized-property-release-supurdari-bnss"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "cross-examining-io-recovery-and-medical-witnesses"
+    },
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 51413
+  }
+ ]
+}

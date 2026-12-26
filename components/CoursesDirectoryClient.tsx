@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { ArrowRight, BookOpen, CheckCircle2, Search } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { ACADEMY_COURSES, type AcademyCourse } from '@/lib/legal-data';
+import { type AcademyCourse } from '@/lib/legal-reference';
+import { COURSE_CATALOG, type CatalogCourse } from '@/lib/course-catalog';
 import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EmptyState } from '@/components/ui/States';
@@ -70,7 +71,7 @@ export function CoursesDirectoryClient() {
       .then((snap) => {
         if (cancelled || snap.empty) return;
         const rows: CustomCourseRow[] = [];
-        const baseIds = new Set(ACADEMY_COURSES.map((c) => c.id));
+        const baseIds = new Set(COURSE_CATALOG.map((c) => c.id));
         snap.forEach((docSnap) => {
           if (baseIds.has(docSnap.id)) return;
           const d = docSnap.data();
@@ -97,15 +98,15 @@ export function CoursesDirectoryClient() {
     };
   }, []);
 
-  const totalLessons = ACADEMY_COURSES.reduce((sum, c) => sum + c.lessons.length, 0);
-  const completedLessons = ACADEMY_COURSES.reduce(
+  const totalLessons = COURSE_CATALOG.reduce((sum, c) => sum + c.lessons.length, 0);
+  const completedLessons = COURSE_CATALOG.reduce(
     (sum, c) => sum + c.lessons.filter((l) => progressMap[l.id]?.completed).length,
     0
   );
 
-  const filteredCourses = useMemo<AcademyCourse[]>(() => {
+  const filteredCourses = useMemo<CatalogCourse[]>(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ACADEMY_COURSES.filter((course) => {
+    return COURSE_CATALOG.filter((course) => {
       if (!matchesTrack(course.moduleNumber, track)) return false;
       if (!q) return true;
       return (
@@ -156,7 +157,7 @@ export function CoursesDirectoryClient() {
             {completedLessons} / {totalLessons} Lessons
           </p>
           <p className="text-[12px] text-[var(--ink-muted)] mt-1">
-            {ACADEMY_COURSES.length} Modules Active · Free Educational Access
+            {COURSE_CATALOG.length} Modules Active · Free Educational Access
           </p>
         </div>
       </header>

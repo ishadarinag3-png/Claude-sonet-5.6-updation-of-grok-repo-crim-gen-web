@@ -13,7 +13,7 @@ import {
 import { BookmarkPlus, Check } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { CRIMINAL_CASE_ROADMAP, type RoadmapStageItem } from '@/lib/legal-data';
+import { CRIMINAL_CASE_ROADMAP, type RoadmapStageItem } from '@/lib/legal-reference';
 
 const PHASE_FILTERS = [
   'All Stages (00–17)',

@@ -11,24 +11,20 @@ import {
   Clock,
   FileText,
 } from 'lucide-react';
-import {
-  AC01_PHASE_META,
-  AC01_MASTER_TRACKER,
-  AC01_CHAPTERS,
-  getAc01Stats,
-  type Ac01Chapter,
-} from '@/lib/academic-phases/ac01-phase01';
+import { AC01_SUMMARY } from '@/lib/academic-phases/summaries';
+import { useLazy } from '@/lib/use-lazy';
+
+const { meta: AC01_PHASE_META, stats } = AC01_SUMMARY;
+const loadAc01 = () => import('@/lib/academic-phases/ac01-phase01');
 
 export function AcademicPhase01CompanionPanel({
   compactHeader = false,
 }: {
   compactHeader?: boolean;
 }) {
-  const stats = useMemo(() => getAc01Stats(), []);
+  const { value: loaded, failed, load } = useLazy(loadAc01);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [selectedChapterId, setSelectedChapterId] = useState<string>(
-    AC01_CHAPTERS[0]?.proposedChapterId ?? 'AC01.C01'
-  );
+  const [selectedChapterId, setSelectedChapterId] = useState('AC01.C01');
   const [edition, setEdition] = useState<'pa' | 'en'>('pa');
   const [showTracker, setShowTracker] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
@@ -36,17 +32,15 @@ export function AcademicPhase01CompanionPanel({
     S01: true,
   });
 
-  const activeChapter: Ac01Chapter =
-    AC01_CHAPTERS.find((c) => c.proposedChapterId === selectedChapterId) ??
-    AC01_CHAPTERS[0];
+  const activeChapter =
+    loaded?.AC01_CHAPTERS.find((c) => c.proposedChapterId === selectedChapterId) ??
+    loaded?.AC01_CHAPTERS[0];
 
-  const hasEnglish = activeChapter.sectionsEn.length > 0;
+  const hasEnglish = Boolean(activeChapter?.sectionsEn.length);
   const effectiveEdition: 'pa' | 'en' =
     edition === 'en' && hasEnglish ? 'en' : 'pa';
   const activeSections =
-    effectiveEdition === 'en'
-      ? activeChapter.sectionsEn
-      : activeChapter.sectionsPa;
+    (effectiveEdition === 'en' ? activeChapter?.sectionsEn : activeChapter?.sectionsPa) ?? [];
 
   const toggleSection = (code: string) => {
     setOpenSections((prev) => ({ ...prev, [code]: !prev[code] }));
@@ -115,7 +109,10 @@ export function AcademicPhase01CompanionPanel({
 
           <button
             type="button"
-            onClick={() => setPanelOpen((v) => !v)}
+            onClick={() => {
+              setPanelOpen((v) => !v);
+              load();
+            }}
             aria-expanded={panelOpen}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors shrink-0"
           >
@@ -146,11 +143,23 @@ export function AcademicPhase01CompanionPanel({
           </p>
         </div>
 
-        {panelOpen && (
+        {panelOpen && !loaded && (
+          <p role="status" className="text-xs text-[var(--ink-secondary)]">
+            {failed ? (
+              <button type="button" onClick={load} className="underline">
+                Could not load this companion. Retry
+              </button>
+            ) : (
+              'Loading companion text…'
+            )}
+          </p>
+        )}
+
+        {panelOpen && loaded && activeChapter && (
           <div className="pt-3 border-t border-[var(--border-hairline)] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                {AC01_CHAPTERS.map((ch) => {
+                {loaded.AC01_CHAPTERS.map((ch) => {
                   const isActive =
                     ch.proposedChapterId === activeChapter.proposedChapterId;
                   const btnClass = isActive
@@ -216,7 +225,7 @@ export function AcademicPhase01CompanionPanel({
                   Phase 01 Master Completion Tracker (AC01.C01 – AC01.C10)
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {AC01_MASTER_TRACKER.map((item) => (
+                  {loaded.AC01_MASTER_TRACKER.map((item) => (
                     <div
                       key={item.chapterId}
                       className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs space-y-1"

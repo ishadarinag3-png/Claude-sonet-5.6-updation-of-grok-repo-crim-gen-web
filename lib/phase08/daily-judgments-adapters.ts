@@ -1,4 +1,5 @@
-import { ACADEMY_COURSES, type JudgmentDocumentClass } from '@/lib/legal-data';
+import { type JudgmentDocumentClass } from '@/lib/legal-reference';
+import { COURSE_CATALOG } from '@/lib/course-catalog';
 import { sanitizeFirestoreId } from '@/lib/governance';
 
 export type AdapterExecutionMode = 'link_manual' | 'official_feed' | 'manual_manifest';
@@ -622,7 +623,7 @@ export function flagAffectedLessonsForReview(input: {
   const haystack = `${input.caseTitle} ${input.headnote} ${input.statutes.join(' ')}`.toLowerCase();
   const matchedSlugs: string[] = [];
 
-  for (const course of ACADEMY_COURSES) {
+  for (const course of COURSE_CATALOG) {
     for (const lesson of course.lessons) {
       const lessonCorpus = `${lesson.title} ${lesson.governingStatute} ${lesson.summary}`.toLowerCase();
       const statuteTokens = input.statutes

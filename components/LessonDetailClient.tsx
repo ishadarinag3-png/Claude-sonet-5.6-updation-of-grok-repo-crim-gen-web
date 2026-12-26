@@ -6,11 +6,8 @@ import { CheckCircle2, BookmarkPlus, Check, RotateCcw, AlertTriangle } from 'luc
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import {
-  ACADEMY_COURSES,
-  type AcademyCourse,
-  type PracticalLesson,
-} from '@/lib/legal-data';
+import { type AcademyCourse, type PracticalLesson } from '@/lib/legal-reference';
+import { COURSE_CATALOG } from '@/lib/course-catalog';
 import { evaluateLessonAssessment, type AssessmentEvaluation } from '@/lib/learner-progress';
 import { PROGRESS_MESSAGES } from '@/lib/progress-sync';
 import {
@@ -22,9 +19,8 @@ import {
 } from '@/lib/mcq-engine';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
-import { getAc01ChaptersForLesson } from '@/lib/academic-phases/ac01-phase01';
 import { AcademicPhase01CompanionPanel } from '@/components/AcademicPhase01CompanionPanel';
-import { getAcademicStudyPhasesForLesson } from '@/lib/academic-phases/registry';
+import { getAcademicStudyPhasesForLesson, hasAc01Chapters } from '@/lib/academic-phases/summaries';
 import { AcademicPhasesCompanionPanel } from '@/components/AcademicPhasesCompanionPanel';
 
 interface PersistenceNotice {
@@ -97,7 +93,7 @@ export function LessonDetailClient({
   }, [lesson.title, lessonHref, moduleCode, course.title, courseOverviewHref, recordVisit]);
 
   // Compute Previous / Next chapter across canonical sequence
-  const allLessons = ACADEMY_COURSES.flatMap((c) =>
+  const allLessons = COURSE_CATALOG.flatMap((c) =>
     c.lessons.map((l) => ({
       courseNumber: c.moduleNumber,
       title: l.title,
@@ -700,7 +696,7 @@ export function LessonDetailClient({
       </section>
 
       {/* Academic Content Phase 01 (AC01) — Additive Deep Study Companion for linked parent lesson */}
-      {getAc01ChaptersForLesson(course.slug, lesson.slug).length > 0 && (
+      {hasAc01Chapters(course.slug, lesson.slug) && (
         <AcademicPhase01CompanionPanel compactHeader />
       )}
 

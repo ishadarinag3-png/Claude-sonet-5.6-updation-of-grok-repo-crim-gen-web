@@ -20,7 +20,8 @@ import {
   OperationType,
 } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSES, CRIMINAL_CASE_ROADMAP } from '@/lib/legal-data';
+import { CRIMINAL_CASE_ROADMAP } from '@/lib/legal-reference';
+import { COURSE_CATALOG } from '@/lib/course-catalog';
 import {
   type AuditAction,
   type AuditEntityType,
@@ -825,7 +826,7 @@ export default function OwnerAdminPage() {
               { id: 'precedents', label: 'Precedents (P07)' },
               { id: 'sources', label: 'Source Registry' },
               { id: 'roadmap', label: 'Roadmap (00–17)' },
-              { id: 'curriculum', label: `Curriculum (${ACADEMY_COURSES.length}+${customCourses.length})` },
+              { id: 'curriculum', label: `Curriculum (${COURSE_CATALOG.length}+${customCourses.length})` },
               { id: 'lessons', label: 'Lessons' },
               { id: 'revisions', label: `Revisions (${revisions.length})` },
               { id: 'corrections', label: `Corrections (${corrections.length})` },
@@ -1449,10 +1450,10 @@ export default function OwnerAdminPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
               <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)] mb-3">
-                Active Canonical Modules ({ACADEMY_COURSES.length})
+                Active Canonical Modules ({COURSE_CATALOG.length})
               </h2>
               <ul className="divide-y divide-[var(--border-hairline)] text-xs">
-                {ACADEMY_COURSES.map((c) => (
+                {COURSE_CATALOG.map((c) => (
                   <li key={c.id} className="py-2.5 flex items-center justify-between gap-3">
                     <span className="text-[var(--ink-primary)] font-medium truncate">
                       Mod {String(c.moduleNumber).padStart(2, '0')}: {c.title}

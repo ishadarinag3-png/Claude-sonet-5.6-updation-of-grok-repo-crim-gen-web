@@ -9,7 +9,7 @@
  *
  * SAMPLE_JUDGMENTS is preserved unchanged as the structural sample fixtures.
  */
-import { SAMPLE_JUDGMENTS, type JudgmentRecord } from './legal-data';
+import { SAMPLE_JUDGMENTS, type JudgmentRecord } from './legal-reference';
 import { DRAFT_VERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
 import { INDEXED_JUDGMENT_RECORDS } from './judgment-search';
 
