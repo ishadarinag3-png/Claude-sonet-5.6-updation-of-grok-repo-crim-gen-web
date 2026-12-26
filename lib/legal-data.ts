@@ -33,6 +33,14 @@ export interface PracticalLesson {
   contentEn: string;
   contentPa: string;
   contentHi: string;
+  /** Present only for staged Gemini Hindi drafts: never verified/filing-ready. */
+  hindiDraft?: {
+    sourceUnitId: string;
+    status: 'draft_unverified';
+    verified: false;
+    filingReady: false;
+    review: 'legal_and_language_review_pending';
+  };
   mcqs: McqItem[];
 }
 
