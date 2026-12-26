@@ -770,3 +770,43 @@ Firestore rules undeployed, Bob baseline `1bb231a`, 0 commits.
 No commercial coverage or launch claim. See
 INFRASTRUCTURE-SCORECARD.md for the held scorecard figures and the
 scoring refresh still owed.
+
+## Refresh 2026-12-26 late evening at canonical `567de2b`
+
+This section supersedes the stale current-head implication of the
+`085af5c` section above. Canonical `567de2b` (58 commits since
+`085af5c`). Slices merged since `085af5c`: index-pipeline/ingestion
+`cdbefd5`, lifecycle/billing `6ace6b9`, release-preflight `26eb514`,
+rag-evaluation/provenance `c6c368e`, request-guards `23ff2c9`,
+judgment-query `4157c11`, plans/entitlements `1db7643`, envguard
+test `b8c71a8`, gemini/verification/precedent `6dd410c`, seo/lang/
+navigation `892405a`, governance/benchmark `5fed757`,
+learner-progress/diary/chamber `ca8ae5c`, auth/client boundary
+`a6264f7`, search indexes `15e3169`, ops/privacy/external-ai
+`74a2119`, legal-data/samples `2bebb58`, punjab/bulletin/parity
+`c3128b2`, practice tools `9e55e71`, generators `6ab119b`,
+owner/verification routes `36d40cf`, precedent/adapters `3d1eef1`,
+integration-test 401 `763e1c6`, design/i18n/navigation registries
+`f22b091`, billing/health/search routes `3fac2e9`, statute Hindi
+batch 2 `f568f3b`, Arms Hindi `161dd31` (statutes 18/18 staged,
+verified 0), firestore/storage rules `703c86b` (incl. new deny-all
+`storage.rules`, undeployed), scripts `88f45ae`, remaining API
+routes `dd0809c`.
+
+Manager-verified at `567de2b`: unit **3350/3350 across 345 files**,
+security **7/7**, typecheck (`tsc`) exit 0. Build, lint and
+integration were **NOT run in this reports refresh** and are not
+claimed for `567de2b`; earlier results remain tied to their own
+named heads (last full verification at `6e2bc26`, see above).
+Emulator/rules proof **NOT run** (no Java on this host); firestore
+and storage rules remain **undeployed**; no green CI proof at a
+named head. Verified phases **0/65**, commercial launch gates
+**0/12** (CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0 open, Level A 0,
+content separate (live pilot Level B 10,731 / Level D 216, in-app
+sample/draft 25, pilot separate and unintegrated), payments/
+external AI/indexing OFF, Bob baseline `1bb231a`, 0 commits.
+Infrastructure implemented 85.9/100 and subsystem-verified 56.4/100
+are **held** internal estimates under frozen method v1 (never
+shorten subsystem-verified to "verified"); point-by-point scoring
+for the 169 commits since `b00f094` is still owed. No commercial
+coverage or launch claim. See INFRASTRUCTURE-SCORECARD.md.
