@@ -12,6 +12,7 @@ import {
   type EvidenceBackedPrecedentLink,
 } from '@/lib/precedent-intelligence';
 import {
+  LEGAL_UPDATE_COURTS,
   PUNJAB_LEGAL_UPDATES,
   type LegalUpdateCourt,
   type PunjabLegalUpdateItem,
@@ -37,6 +38,39 @@ import {
  * 7 Mandatory Legal-Architecture Corrections in lib/legal-verification.ts.
  */
 
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function snapshotFields(
+  value: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const field of fields) out[field] = value[field];
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+function localizedSnapshot(text: unknown): { en: string; pa: string; hi: string } {
+  const snap = snapshotFields(text, ['en', 'pa', 'hi']);
+  const pick = (v: unknown) => (typeof v === 'string' ? v : '');
+  return { en: pick(snap?.en), pa: pick(snap?.pa), hi: pick(snap?.hi) };
+}
+
 export type WorkflowLanguageMode = 'en' | 'pa' | 'hi' | 'en-pa';
 
 export interface LocalizedWorkflowText {
@@ -45,7 +79,7 @@ export interface LocalizedWorkflowText {
   hi: string;
 }
 
-export const COURT_WORKFLOWS_ALERTS_POLICY = {
+export const COURT_WORKFLOWS_ALERTS_POLICY = deepFreeze({
   paidAiEnabled: false,
   paymentProcessingEnabled: false,
   goodLawAllowed: false,
@@ -54,22 +88,23 @@ export const COURT_WORKFLOWS_ALERTS_POLICY = {
   realClientDataProcessingEnabled: false,
   demoDataBadge: 'DRAFT · SYNTHETIC DEMO',
   allowedLocalStorageRecordType: 'ui_preference' as const,
-} as const;
+} as const);
 
-export const COURT_WORKFLOWS_DISCLAIMER: LocalizedWorkflowText = {
+export const COURT_WORKFLOWS_DISCLAIMER: LocalizedWorkflowText = deepFreeze({
   en: 'Educational criminal-practice workflow checklists and synthetic demo citation alerts only. All compiled document-pack outlines are strictly FILING-READY: FALSE and require independent advocate verification against official Punjab & Haryana High Court, District Court, and India Code records.',
   pa: 'ਸਿਰਫ਼ ਵਿਦਿਅਕ ਅਪਰਾਧਿਕ ਅਭਿਆਸ ਚੈੱਕਲਿਸਟਾਂ ਅਤੇ ਸਿੰਥੈਟਿਕ ਡੈਮੋ ਸਾਈਟੇਸ਼ਨ ਅਲਰਟ। ਸਾਰੀਆਂ ਤਿਆਰ ਰੂਪ-ਰੇਖਾਵਾਂ ਲਾਜ਼ਮੀ ਤੌਰ ’ਤੇ FILING-READY: FALSE ਹਨ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ, ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤਾਂ ਅਤੇ ਇੰਡੀਆ ਕੋਡ ਦੇ ਅਧਿਕਾਰਤ ਰਿਕਾਰਡਾਂ ਨਾਲ ਵਕੀਲ ਦੀ ਸੁਤੰਤਰ ਤਸਦੀਕ ਲੋੜੀਂਦੀ ਹੈ।',
   hi: 'केवल शैक्षणिक आपराधिक अभ्यास चेकलिस्ट और सिंथेटिक डेमो साइटेशन अलर्ट। सभी संकलित रूपरेखाएँ अनिवार्य रूप से FILING-READY: FALSE हैं और पंजाब एवं हरियाणा उच्च न्यायालय, जिला न्यायालयों तथा इंडिया कोड के आधिकारिक अभिलेखों से स्वतंत्र अधिवक्ता सत्यापन आवश्यक है।',
-};
+});
 
 export function formatWorkflowText(
   text: LocalizedWorkflowText,
   language: WorkflowLanguageMode
 ): string {
-  if (language === 'pa') return text.pa;
-  if (language === 'hi') return text.hi;
-  if (language === 'en-pa') return `${text.en} — ${text.pa}`;
-  return text.en;
+  const snap = localizedSnapshot(text);
+  if (language === 'pa') return snap.pa;
+  if (language === 'hi') return snap.hi;
+  if (language === 'en-pa') return snap.en || snap.pa ? `${snap.en} — ${snap.pa}` : '';
+  return snap.en;
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +141,7 @@ export interface CitationAlertRulePreset {
   demoLabel: 'DRAFT · SYNTHETIC DEMO';
 }
 
-export const DEFAULT_CITATION_ALERT_RULES: readonly CitationAlertRulePreset[] = [
+export const DEFAULT_CITATION_ALERT_RULES: readonly CitationAlertRulePreset[] = deepFreeze([
   {
     id: 'alert-bnss-482-bail',
     label: {
@@ -159,7 +194,7 @@ export const DEFAULT_CITATION_ALERT_RULES: readonly CitationAlertRulePreset[] = 
     cadence: 'daily',
     demoLabel: 'DRAFT · SYNTHETIC DEMO',
   },
-] as const;
+] as const);
 
 export interface CitationAlertStoragePolicy {
   nonSensitiveWatchPreferencesAllowed: true;
@@ -197,19 +232,22 @@ export type CitationAlertEvaluationResult =
   | CitationAlertEvaluationSuccess
   | GuardrailFailure;
 
-function assertWorkflowGuardrails(input: {
-  treatmentStatus?: string;
-  recordType?: OfflineStorageRecordType;
-  containsConfidentialClientData?: boolean;
-  containsConfidentialClientNotes?: boolean;
-  isEncrypted?: boolean;
-  paidAiEnabled?: boolean;
-  filingReady?: boolean;
-}): string[] {
+const GUARDRAIL_FIELDS = [
+  'treatmentStatus', 'recordType', 'containsConfidentialClientData',
+  'containsConfidentialClientNotes', 'isEncrypted', 'paidAiEnabled', 'filingReady',
+] as const;
+
+const OFFLINE_RECORD_TYPES: readonly string[] = [
+  'public_bookmark', 'folder_id', 'ui_preference', 'client_note', 'case_file_note',
+];
+
+function assertWorkflowGuardrails(input: Record<string, unknown>): string[] {
   const errors: string[] = [];
 
-  if (typeof input.treatmentStatus === 'string') {
-    if (input.treatmentStatus.trim().toLowerCase() === 'good_law') {
+  if (input.treatmentStatus !== undefined) {
+    if (typeof input.treatmentStatus !== 'string') {
+      errors.push('treatmentStatus must be a string status.');
+    } else if (input.treatmentStatus.trim().toLowerCase().replace(/[-\s]/g, '_') === 'good_law') {
       errors.push(
         'Status "good_law" is prohibited. Use verified non-good_law treatment statuses backed by evidence metadata.'
       );
@@ -224,22 +262,27 @@ function assertWorkflowGuardrails(input: {
     }
   }
 
-  if (input.paidAiEnabled === true) {
+  if (input.paidAiEnabled !== undefined && input.paidAiEnabled !== false) {
     errors.push('paidAiEnabled is hard-disabled (false) across CLPAV4.');
   }
 
-  if (input.filingReady === true) {
+  if (input.filingReady !== undefined && input.filingReady !== false) {
     errors.push('filingReady cannot be set to true; all compiled outputs require advocate verification.');
   }
 
+  if (input.recordType !== undefined && !OFFLINE_RECORD_TYPES.includes(input.recordType as string)) {
+    errors.push('recordType is not a recognised offline storage record type.');
+  }
+
+  const declared = (v: unknown) => v !== undefined && v !== false;
   const hasConfidentialFlag =
-    input.containsConfidentialClientData === true ||
-    input.containsConfidentialClientNotes === true;
+    declared(input.containsConfidentialClientData) ||
+    declared(input.containsConfidentialClientNotes);
 
   if (hasConfidentialFlag || input.recordType === 'client_note' || input.recordType === 'case_file_note') {
     const storageCheck = canPersistToUnencryptedLocalStorage({
-      recordType: input.recordType ?? 'client_note',
-      containsConfidentialClientData: hasConfidentialFlag || true,
+      recordType: (input.recordType as OfflineStorageRecordType | undefined) ?? 'client_note',
+      containsConfidentialClientData: true,
       isEncrypted: input.isEncrypted === true,
     });
     if (!storageCheck.allowed) {
@@ -268,19 +311,57 @@ function matchesAllTokens(haystack: string, tokens: string[]): boolean {
 export function evaluateCitationAlertRule(
   rule: CitationAlertWatchRuleInput
 ): CitationAlertEvaluationResult {
-  const errors = assertWorkflowGuardrails(rule);
+  const snap = snapshotFields(rule, [
+    'id', 'label', 'targetType', 'watchQuery', 'courtFilter', 'cadence', ...GUARDRAIL_FIELDS,
+  ]);
+  if (!snap) {
+    return { ok: false, statusCode: 422, errors: ['Citation alert rule must be an object.'] };
+  }
+  const errors = assertWorkflowGuardrails(snap);
 
-  const trimmedQuery = (rule.watchQuery ?? '').trim();
+  const trimmedQuery = typeof snap.watchQuery === 'string' ? snap.watchQuery.trim() : '';
   if (trimmedQuery.length < 2 || trimmedQuery.length > 160) {
     errors.push('watchQuery must be between 2 and 160 characters.');
   }
 
-  if (!['statute', 'precedent', 'court_update'].includes(rule.targetType)) {
+  if (!['statute', 'precedent', 'court_update'].includes(snap.targetType as string)) {
     errors.push('targetType must be one of: statute, precedent, court_update.');
   }
 
-  if (!['daily', 'weekly', 'immediate_demo'].includes(rule.cadence)) {
+  if (!['daily', 'weekly', 'immediate_demo'].includes(snap.cadence as string)) {
     errors.push('cadence must be one of: daily, weekly, immediate_demo.');
+  }
+
+  const courtFilterRaw = snap.courtFilter ?? 'all';
+  if (
+    courtFilterRaw !== 'all' &&
+    !(LEGAL_UPDATE_COURTS as readonly string[]).includes(courtFilterRaw as string)
+  ) {
+    errors.push('courtFilter must be "all" or a recognised court.');
+  }
+
+  const ruleId = snap.id;
+  if (
+    ruleId !== undefined &&
+    ruleId !== '' &&
+    (typeof ruleId !== 'string' || ruleId.length > 80 || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(ruleId))
+  ) {
+    errors.push('id must be a short identifier.');
+  }
+
+  let label: LocalizedWorkflowText | undefined;
+  if (snap.label !== undefined && snap.label !== null) {
+    const labelSnap = snapshotFields(snap.label, ['en', 'pa', 'hi']);
+    const validLabel =
+      labelSnap !== null &&
+      (['en', 'pa', 'hi'] as const).every(
+        (k) => typeof labelSnap[k] === 'string' && (labelSnap[k] as string).length <= 200
+      );
+    if (!validLabel) {
+      errors.push('label must provide bounded en/pa/hi strings.');
+    } else {
+      label = labelSnap as unknown as LocalizedWorkflowText;
+    }
   }
 
   if (errors.length > 0) {
@@ -288,7 +369,7 @@ export function evaluateCitationAlertRule(
   }
 
   const tokens = normalizeQueryTokens(trimmedQuery);
-  const courtFilter = rule.courtFilter ?? 'all';
+  const courtFilter = courtFilterRaw as LegalUpdateCourt | 'all';
 
   const statutoryMatches = STATUTORY_MAPPINGS.filter((mapping) => {
     const searchable = [
@@ -344,7 +425,7 @@ export function evaluateCitationAlertRule(
     isEncrypted: false,
   });
 
-  const defaultLabel: LocalizedWorkflowText = rule.label ?? {
+  const defaultLabel: LocalizedWorkflowText = label ?? {
     en: `Custom Watch: ${trimmedQuery}`,
     pa: `ਕਸਟਮ ਅਲਰਟ: ${trimmedQuery}`,
     hi: `कस्टम अलर्ट: ${trimmedQuery}`,
@@ -353,12 +434,12 @@ export function evaluateCitationAlertRule(
   return {
     ok: true,
     rule: {
-      id: rule.id || 'custom-watch-rule',
+      id: (ruleId as string) || 'custom-watch-rule',
       label: defaultLabel,
-      targetType: rule.targetType,
+      targetType: snap.targetType as AlertTargetType,
       watchQuery: trimmedQuery,
       courtFilter,
-      cadence: rule.cadence,
+      cadence: snap.cadence as AlertCadence,
     },
     demoLabel: 'DRAFT · SYNTHETIC DEMO',
     filingReady: false,
@@ -372,7 +453,7 @@ export function evaluateCitationAlertRule(
       confidentialClientNotesAllowedInLocalStorage: false,
       clientNotesDecisionReason: clientNoteProbe.reason,
     },
-    disclaimer: COURT_WORKFLOWS_DISCLAIMER,
+    disclaimer: { ...COURT_WORKFLOWS_DISCLAIMER },
   };
 }
 
@@ -409,7 +490,7 @@ export interface PunjabCourtWorkflow {
   steps: readonly WorkflowChecklistStep[];
 }
 
-export const PUNJAB_COURT_WORKFLOWS: readonly PunjabCourtWorkflow[] = [
+export const PUNJAB_COURT_WORKFLOWS: readonly PunjabCourtWorkflow[] = deepFreeze([
   {
     id: 'anticipatory-bail-bnss-482',
     title: {
@@ -835,7 +916,7 @@ export const PUNJAB_COURT_WORKFLOWS: readonly PunjabCourtWorkflow[] = [
       },
     ],
   },
-] as const;
+] as const);
 
 export function listPunjabCourtWorkflows(): readonly PunjabCourtWorkflow[] {
   return PUNJAB_COURT_WORKFLOWS;
@@ -844,6 +925,7 @@ export function listPunjabCourtWorkflows(): readonly PunjabCourtWorkflow[] {
 export function getPunjabCourtWorkflow(
   workflowId: string
 ): PunjabCourtWorkflow | undefined {
+  if (typeof workflowId !== 'string' || workflowId.length > 128) return undefined;
   return PUNJAB_COURT_WORKFLOWS.find((wf) => wf.id === workflowId);
 }
 
@@ -897,21 +979,39 @@ export function compileCourtWorkflowChecklist(
   checkedStepIds: readonly string[],
   options: CompileWorkflowOptions = {}
 ): CompiledWorkflowResult {
-  const errors = assertWorkflowGuardrails(options);
+  const optionsSnap =
+    options === null || options === undefined
+      ? {}
+      : snapshotFields(options, ['language', ...GUARDRAIL_FIELDS]);
+  if (!optionsSnap) {
+    return { ok: false, statusCode: 422, errors: ['Workflow options must be an object.'] };
+  }
+  const errors = assertWorkflowGuardrails(optionsSnap);
   const workflow = getPunjabCourtWorkflow(workflowId);
 
   if (!workflow) {
-    errors.push(`Unknown court workflow id "${workflowId}".`);
+    errors.push('Unknown court workflow id.');
+  }
+  if (!Array.isArray(checkedStepIds)) {
+    errors.push('checkedStepIds must be an array of step ids.');
   }
 
   if (errors.length > 0 || !workflow) {
     return { ok: false, statusCode: 422, errors };
   }
 
-  const language: WorkflowLanguageMode = options.language ?? 'en';
+  const language: WorkflowLanguageMode =
+    optionsSnap.language === 'pa' || optionsSnap.language === 'hi' || optionsSnap.language === 'en-pa'
+      ? optionsSnap.language
+      : 'en';
   const validStepIdSet = new Set(workflow.steps.map((s) => s.id));
+  const boundedChecked = (checkedStepIds as readonly unknown[]).slice(0, 5000);
   const sanitizedChecked = Array.from(
-    new Set(checkedStepIds.filter((id) => validStepIdSet.has(id)))
+    new Set(
+      boundedChecked.filter(
+        (id): id is string => typeof id === 'string' && validStepIdSet.has(id)
+      )
+    )
   );
   const checkedSet = new Set(sanitizedChecked);
 
@@ -1005,6 +1105,6 @@ export function compileCourtWorkflowChecklist(
     linkedStatutoryMappings,
     exportReadiness,
     documentPack,
-    disclaimer: COURT_WORKFLOWS_DISCLAIMER,
+    disclaimer: { ...COURT_WORKFLOWS_DISCLAIMER },
   };
 }
