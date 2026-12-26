@@ -379,8 +379,9 @@ export interface UiStrings {
     termsHeading: string;
     accessibilityHeading: string;
   };
-  // Deep-research progress chrome only (steps/status). The research report
-  // itself stays authoritative English. PA/HI are drafts for Sim review.
+  // Deep-research chrome only (steps/status, form, memo headings, errors).
+  // The research report itself stays authoritative English. PA/HI are
+  // drafts for Sim one-pass review (not approved).
   // {count} is substituted by the client; sourcesReceivedOne/Many mirror
   // groundingSourcesStep() wording in lib/grounding-sources.ts.
   deepResearch: {
@@ -398,6 +399,30 @@ export interface UiStrings {
       sourcesReceivedOne: string;
       sourcesReceivedMany: string;
       synthesizedMemo: string;
+    };
+    form: {
+      engineLabel: string;
+      engineGrounded: string;
+      engineAgent: string;
+      briefLabel: string;
+      briefPlaceholder: string;
+      runButton: string;
+      runningButton: string;
+    };
+    memoHeading: string;
+    saveMemo: string;
+    webSourcesHeading: string;
+    emptyHeading: string;
+    emptyBody: string;
+    errors: {
+      signInRequired: string;
+      requestFailed: string;
+      noPollingToken: string;
+      sessionEnded: string;
+      pollingFailed: string;
+      agentFailed: string;
+      connectionInterrupted: string;
+      networkError: string;
     };
   };
 }
@@ -819,6 +844,36 @@ const EN_STRINGS: UiStrings = {
       synthesizedMemo:
         'Synthesized structured chamber memorandum with verification checklist',
     },
+    form: {
+      engineLabel: 'Research Engine',
+      engineGrounded:
+        'Grounded Legal Web Research (Gemini 4 Hydrogen + Search · Free Tier)',
+      engineAgent:
+        'Autonomous Deep Research Agent (deep-research-preview-04-2026 · Paid Key)',
+      briefLabel: 'Statutory or Precedent Research Brief',
+      briefPlaceholder:
+        'e.g., Punjab and Haryana High Court legal principles on Section 52A NDPS Act sampling compliance and default bail when FSL report is awaited.',
+      runButton: 'Run Legal Research',
+      runningButton: 'Conducting Legal Research...',
+    },
+    memoHeading: 'Cited Research Memorandum',
+    saveMemo: 'Save Memo',
+    webSourcesHeading: 'Cited Web Sources ({count})',
+    emptyHeading: 'Grounded Statutory & Case-Law Research',
+    emptyBody:
+      'Generates cited research memos prioritizing India Code, Supreme Court of India, and Punjab & Haryana High Court jurisprudence.',
+    errors: {
+      signInRequired:
+        'Please sign in with a verified Google account to run legal research.',
+      requestFailed: 'Research request failed.',
+      noPollingToken: 'No signed research polling token returned by server.',
+      sessionEnded: 'Session ended while polling research progress.',
+      pollingFailed: 'Polling error.',
+      agentFailed: 'Deep Research agent failed.',
+      connectionInterrupted:
+        'Connection interrupted while polling research progress.',
+      networkError: 'Network error.',
+    },
   },
 };
 
@@ -1239,6 +1294,36 @@ const PA_STRINGS: UiStrings = {
         'ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਮਿਲੇ {count} ਸਰੋਤ ਹਵਾਲੇ ਪ੍ਰਾਪਤ ਹੋਏ (ਸੁਤੰਤਰ ਤੌਰ ’ਤੇ ਤਸਦੀਕ ਨਹੀਂ ਕੀਤੇ ਗਏ)',
       synthesizedMemo: 'ਤਸਦੀਕ ਚੈੱਕਲਿਸਟ ਸਮੇਤ ਢਾਂਚਾਬੱਧ ਚੈਂਬਰ ਮੈਮੋਰੈਂਡਮ ਤਿਆਰ ਕੀਤਾ ਗਿਆ',
     },
+    form: {
+      engineLabel: 'ਖੋਜ ਇੰਜਣ',
+      engineGrounded:
+        'ਸਰੋਤ-ਆਧਾਰਿਤ ਕਾਨੂੰਨੀ ਵੈੱਬ ਖੋਜ (Gemini 4 Hydrogen + Search · ਮੁਫ਼ਤ ਪੱਧਰ)',
+      engineAgent:
+        'ਸਵੈ-ਚਾਲਿਤ ਡੂੰਘੀ ਖੋਜ ਏਜੰਟ (deep-research-preview-04-2026 · ਭੁਗਤਾਨ ਵਾਲੀ ਕੁੰਜੀ)',
+      briefLabel: 'ਵਿਧਾਨਕ ਜਾਂ ਨਜ਼ੀਰ ਖੋਜ ਸੰਖੇਪ',
+      briefPlaceholder:
+        'ਉਦਾਹਰਨ: Section 52A NDPS Act ਦੀ ਨਮੂਨਾ ਪਾਲਣਾ ਅਤੇ FSL ਰਿਪੋਰਟ ਦੀ ਉਡੀਕ ਦੌਰਾਨ ਡਿਫ਼ਾਲਟ ਜ਼ਮਾਨਤ ਬਾਰੇ ਪੰਜਾਬ ਅਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਦੇ ਕਾਨੂੰਨੀ ਸਿਧਾਂਤ।',
+      runButton: 'ਕਾਨੂੰਨੀ ਖੋਜ ਚਲਾਓ',
+      runningButton: 'ਕਾਨੂੰਨੀ ਖੋਜ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ...',
+    },
+    memoHeading: 'ਹਵਾਲਿਆਂ ਸਮੇਤ ਖੋਜ ਮੈਮੋਰੈਂਡਮ',
+    saveMemo: 'ਮੈਮੋ ਸੰਭਾਲੋ',
+    webSourcesHeading: 'ਹਵਾਲਾ ਦਿੱਤੇ ਵੈੱਬ ਸਰੋਤ ({count})',
+    emptyHeading: 'ਸਰੋਤ-ਆਧਾਰਿਤ ਵਿਧਾਨਕ ਅਤੇ ਕੇਸ-ਕਾਨੂੰਨ ਖੋਜ',
+    emptyBody:
+      'India Code, ਭਾਰਤ ਦੀ ਸੁਪਰੀਮ ਕੋਰਟ, ਅਤੇ ਪੰਜਾਬ ਅਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਦੇ ਫ਼ੈਸਲਿਆਂ ਨੂੰ ਤਰਜੀਹ ਦੇ ਕੇ ਹਵਾਲਿਆਂ ਸਮੇਤ ਖੋਜ ਮੈਮੋ ਤਿਆਰ ਕਰਦਾ ਹੈ।',
+    errors: {
+      signInRequired:
+        'ਕਾਨੂੰਨੀ ਖੋਜ ਚਲਾਉਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਤਸਦੀਕਸ਼ੁਦਾ Google ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।',
+      requestFailed: 'ਖੋਜ ਬੇਨਤੀ ਅਸਫਲ ਰਹੀ।',
+      noPollingToken: 'ਸਰਵਰ ਵੱਲੋਂ ਦਸਤਖ਼ਤਸ਼ੁਦਾ ਖੋਜ ਪੋਲਿੰਗ ਟੋਕਨ ਵਾਪਸ ਨਹੀਂ ਮਿਲਿਆ।',
+      sessionEnded: 'ਖੋਜ ਪ੍ਰਗਤੀ ਦੀ ਪੋਲਿੰਗ ਦੌਰਾਨ ਸੈਸ਼ਨ ਖ਼ਤਮ ਹੋ ਗਿਆ।',
+      pollingFailed: 'ਪੋਲਿੰਗ ਗਲਤੀ।',
+      agentFailed: 'ਡੂੰਘੀ ਖੋਜ ਏਜੰਟ ਅਸਫਲ ਰਿਹਾ।',
+      connectionInterrupted:
+        'ਖੋਜ ਪ੍ਰਗਤੀ ਦੀ ਪੋਲਿੰਗ ਦੌਰਾਨ ਸੰਪਰਕ ਟੁੱਟ ਗਿਆ।',
+      networkError: 'ਨੈੱਟਵਰਕ ਗਲਤੀ।',
+    },
   },
 };
 
@@ -1658,6 +1743,36 @@ const HI_STRINGS: UiStrings = {
       sourcesReceivedMany:
         'प्रदाता द्वारा दिए गए {count} स्रोत संदर्भ प्राप्त हुए (स्वतंत्र रूप से सत्यापित नहीं)',
       synthesizedMemo: 'सत्यापन चेकलिस्ट सहित संरचित चैंबर ज्ञापन तैयार किया गया',
+    },
+    form: {
+      engineLabel: 'शोध इंजन',
+      engineGrounded:
+        'स्रोत-आधारित कानूनी वेब शोध (Gemini 4 Hydrogen + Search · निःशुल्क स्तर)',
+      engineAgent:
+        'स्वचालित गहन शोध एजेंट (deep-research-preview-04-2026 · भुगतान वाली कुंजी)',
+      briefLabel: 'वैधानिक या पूर्वनिर्णय शोध संक्षेप',
+      briefPlaceholder:
+        'उदाहरण: Section 52A NDPS Act नमूना अनुपालन और FSL रिपोर्ट की प्रतीक्षा के दौरान डिफ़ॉल्ट ज़मानत पर पंजाब एवं हरियाणा उच्च न्यायालय के कानूनी सिद्धांत।',
+      runButton: 'कानूनी शोध चलाएँ',
+      runningButton: 'कानूनी शोध किया जा रहा है...',
+    },
+    memoHeading: 'उद्धरण सहित शोध ज्ञापन',
+    saveMemo: 'ज्ञापन सहेजें',
+    webSourcesHeading: 'उद्धृत वेब स्रोत ({count})',
+    emptyHeading: 'स्रोत-आधारित वैधानिक एवं केस-विधि शोध',
+    emptyBody:
+      'India Code, भारत के सर्वोच्च न्यायालय, तथा पंजाब एवं हरियाणा उच्च न्यायालय के निर्णयों को प्राथमिकता देते हुए उद्धरण सहित शोध ज्ञापन तैयार करता है।',
+    errors: {
+      signInRequired:
+        'कानूनी शोध चलाने के लिए कृपया सत्यापित Google खाते से साइन इन करें।',
+      requestFailed: 'शोध अनुरोध विफल रहा।',
+      noPollingToken: 'सर्वर से हस्ताक्षरित शोध पोलिंग टोकन वापस नहीं मिला।',
+      sessionEnded: 'शोध प्रगति की पोलिंग के दौरान सत्र समाप्त हो गया।',
+      pollingFailed: 'पोलिंग त्रुटि।',
+      agentFailed: 'गहन शोध एजेंट विफल रहा।',
+      connectionInterrupted:
+        'शोध प्रगति की पोलिंग के दौरान संपर्क टूट गया।',
+      networkError: 'नेटवर्क त्रुटि।',
     },
   },
 };
