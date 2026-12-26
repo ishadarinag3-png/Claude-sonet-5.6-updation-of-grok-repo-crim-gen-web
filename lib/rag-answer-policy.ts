@@ -93,35 +93,96 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function isLanguage(v: unknown): v is RagLanguage {
   return v === 'en' || v === 'pa' || v === 'hi';
 }
-function isUsableChunk(v: unknown): v is Record<string, unknown> {
-  return isRecord(v) && v.authenticationLevel !== 'D' && v.quarantined !== true;
+/**
+ * Usable = declared Level A/B/C and not quarantined. Level D,
+ * quarantined, truthy-non-boolean quarantine flags and bogus levels
+ * are all invisible here (excluded from counts); citing one still
+ * abstains via the verifier's own malformed/quarantine checks.
+ * Operates on snapshot copies only — every field was read once.
+ */
+function isUsableChunk(v: Record<string, unknown>): boolean {
+  return (
+    (v.authenticationLevel === 'A' ||
+      v.authenticationLevel === 'B' ||
+      v.authenticationLevel === 'C') &&
+    (v.quarantined === false || v.quarantined === undefined)
+  );
+}
+
+/** Bogus overclaim declarations: present-but-wrong fails closed. */
+function hasBogusDeclaration(snap: Record<string, unknown>): boolean {
+  return (
+    (snap.verified !== undefined && snap.verified !== false) ||
+    (snap.officialVerifiedBadge !== undefined &&
+      snap.officialVerifiedBadge !== false) ||
+    (snap.levelACount !== undefined && snap.levelACount !== 0) ||
+    (snap.gate0 !== undefined && snap.gate0 !== 'open') ||
+    (snap.commercialClaimAllowed !== undefined &&
+      snap.commercialClaimAllowed !== false) ||
+    (snap.translationVerified !== undefined &&
+      snap.translationVerified !== false) ||
+    (snap.generationPerformed !== undefined &&
+      snap.generationPerformed !== false) ||
+    // A caller-declared outcome is never accepted as evidence.
+    snap.decision !== undefined ||
+    snap.status !== undefined
+  );
 }
 
 export function decideRagAnswer(input: unknown): RagAnswerDecision {
-  const language: RagLanguage =
-    isRecord(input) && isLanguage(input.language) ? input.language : 'en';
+  try {
+    return decideRagAnswerSnapshot(input);
+  } catch {
+    // Throwing getters / unreadable input fail closed as abstention.
+    return {
+      decision: 'abstain',
+      language: 'en',
+      abstentionMessage: RAG_ABSTENTION_MESSAGES.en,
+      reasonCodes: ['INVALID_INPUT'],
+      counts: { retrievedChunks: 0, citedChunks: 0, citations: 0, verifiedCitations: 0 },
+      provider: 'off',
+      generationPerformed: false,
+      translationVerified: false,
+      gate0: 'open',
+      levelACount: 0,
+      commercialClaimAllowed: false,
+    };
+  }
+}
 
-  const rawChunks = isRecord(input) && Array.isArray(input.chunks) ? input.chunks : [];
-  const rawCitations =
-    isRecord(input) && Array.isArray(input.citations) ? input.citations : [];
+function decideRagAnswerSnapshot(input: unknown): RagAnswerDecision {
+  // Snapshot every field exactly once into plain copies, so a
+  // flipping getter cannot present one language/answer/citation set
+  // to this gate and another to the verifier.
+  const snap: Record<string, unknown> = isRecord(input) ? { ...input } : {};
+  const language: RagLanguage = isLanguage(snap.language) ? snap.language : 'en';
+  const answerText = snap.answerText;
+  const provider = snap.provider;
+  const rawChunks = Array.isArray(snap.chunks) ? snap.chunks.slice() : [];
+  const rawCitations = Array.isArray(snap.citations) ? snap.citations.slice() : [];
+  const chunks: Record<string, unknown>[] = rawChunks.map((c) =>
+    isRecord(c) ? { ...c } : {},
+  );
+  const citations: Record<string, unknown>[] = rawCitations.map((c) =>
+    isRecord(c) ? { ...c } : {},
+  );
   const usableById = new Map<string, Record<string, unknown>>();
-  for (const chunk of rawChunks) {
+  for (const chunk of chunks) {
     if (isUsableChunk(chunk) && typeof chunk.chunkId === 'string' &&
         !usableById.has(chunk.chunkId)) {
       usableById.set(chunk.chunkId, chunk);
     }
   }
   const citedIds = new Set<string>();
-  for (const citation of rawCitations) {
-    if (isRecord(citation) && typeof citation.chunkId === 'string' &&
-        usableById.has(citation.chunkId)) {
+  for (const citation of citations) {
+    if (typeof citation.chunkId === 'string' && usableById.has(citation.chunkId)) {
       citedIds.add(citation.chunkId);
     }
   }
   const counts = {
-    retrievedChunks: rawChunks.filter(isUsableChunk).length,
+    retrievedChunks: chunks.filter(isUsableChunk).length,
     citedChunks: citedIds.size,
-    citations: rawCitations.length,
+    citations: citations.length,
     verifiedCitations: 0,
   };
   const abstain = (reasonCodes: RagAnswerReasonCode[]): RagAnswerDecision => ({
@@ -138,22 +199,35 @@ export function decideRagAnswer(input: unknown): RagAnswerDecision {
     commercialClaimAllowed: false,
   });
 
-  if (!isRecord(input) || !isLanguage(input.language) ||
-      typeof input.answerText !== 'string' ||
-      !Array.isArray(input.chunks) || !Array.isArray(input.citations)) {
+  if (!isRecord(input) || !isLanguage(snap.language) ||
+      typeof answerText !== 'string' ||
+      !Array.isArray(snap.chunks) || !Array.isArray(snap.citations) ||
+      hasBogusDeclaration(snap) ||
+      // Overclaim declarations on a visible (usable) chunk fail
+      // closed; invisible Level D/quarantined chunks stay invisible.
+      chunks.some((c) => isUsableChunk(c) && hasBogusDeclaration(c))) {
     return abstain(['INVALID_INPUT']);
   }
   // External AI stays OFF: no generation path may feed this gate.
-  if (input.provider !== 'off') return abstain(['PROVIDER_NOT_OFF']);
+  if (provider !== 'off') return abstain(['PROVIDER_NOT_OFF']);
 
   const missing: RagAnswerReasonCode[] = [];
-  if (!input.answerText.trim()) missing.push('EMPTY_ANSWER');
+  if (!answerText.trim()) missing.push('EMPTY_ANSWER');
   // Only-quarantined retrieval reports identically to no retrieval.
   if (counts.retrievedChunks === 0) missing.push('NO_RETRIEVED_CHUNKS');
-  if (rawCitations.length === 0) missing.push('NO_CITATIONS');
+  if (citations.length === 0) missing.push('NO_CITATIONS');
   if (missing.length > 0) return abstain(missing);
 
-  const verification = verifyAnswerCitations(input);
+  const verification = verifyAnswerCitations({
+    language,
+    provider,
+    answerText,
+    citations,
+    chunks,
+    ...(snap.requireInlineMarkers !== undefined
+      ? { requireInlineMarkers: snap.requireInlineMarkers }
+      : {}),
+  });
   if (verification.status === 'abstain') return abstain(['NO_GROUNDED_PASSAGE']);
   if (verification.status === 'refused') {
     const codes = new Set<RagAnswerReasonCode>();
@@ -177,7 +251,7 @@ export function decideRagAnswer(input: unknown): RagAnswerDecision {
     languageCodes.push('LANGUAGE_GROUNDING_INSUFFICIENT');
   }
   const script = SCRIPT_RE[language];
-  if (script && !script.test(input.answerText.replace(MARKER_RE, ' '))) {
+  if (script && !script.test(answerText.replace(MARKER_RE, ' '))) {
     languageCodes.push('ANSWER_SCRIPT_MISMATCH');
   }
   if (languageCodes.length > 0) return abstain(languageCodes);

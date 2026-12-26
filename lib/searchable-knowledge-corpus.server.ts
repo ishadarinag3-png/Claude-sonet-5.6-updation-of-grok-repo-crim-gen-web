@@ -18,7 +18,7 @@ import {
   STATUTE_TRANSITION_TABLE,
 } from '@/lib/legal-data';
 
-export const SEARCHABLE_KNOWLEDGE_CORPUS = [
+const SEARCHABLE_KNOWLEDGE_ENTRIES = [
   ...CRIMINAL_CASE_ROADMAP.map((stage) => ({
     id: stage.id,
     type: 'Roadmap Stage' as const,
@@ -58,3 +58,58 @@ export const SEARCHABLE_KNOWLEDGE_CORPUS = [
     text: `${row.topic} ${row.oldCode} ${row.oldSection} ${row.newCode} ${row.newSection} ${row.applicabilityNote} ${row.category}`,
   })),
 ];
+
+/**
+ * Fail-closed integrity gate + freeze. The corpus is generated from
+ * static academy data; if that data ever yields duplicate ids,
+ * empty/undefined-templated fields, an unknown entry type or a
+ * non-internal href, module load throws instead of silently serving
+ * a malformed search index. Entries and the array are frozen so no
+ * consumer (or flipping/mutating caller) can alter the shared index
+ * between embedding-cache reads. No verified/Level A claim is made:
+ * these are academy lessons/roadmap/glossary/statute-transition
+ * entries only.
+ */
+const SEARCHABLE_ENTRY_TYPES: ReadonlySet<string> = new Set([
+  'Roadmap Stage',
+  'Academy Lesson',
+  'Punjab Court Glossary',
+  'Statute Transition',
+]);
+
+function validateSearchableCorpus(
+  entries: typeof SEARCHABLE_KNOWLEDGE_ENTRIES,
+): typeof SEARCHABLE_KNOWLEDGE_ENTRIES {
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const fields = [
+      entry.id, entry.type, entry.title, entry.titlePa,
+      entry.subtitle, entry.href, entry.text,
+    ];
+    // Short templated fields must never contain an interpolated
+    // 'undefined'; long lesson text may legitimately use the word.
+    const shortFields = [
+      entry.id, entry.title, entry.titlePa, entry.subtitle, entry.href,
+    ];
+    if (
+      fields.some((f) => typeof f !== 'string' || f.trim().length === 0) ||
+      shortFields.some((f) => f.includes('undefined')) ||
+      !SEARCHABLE_ENTRY_TYPES.has(entry.type) ||
+      !entry.href.startsWith('/') ||
+      entry.href.startsWith('//') ||
+      seen.has(entry.id)
+    ) {
+      throw new Error('Searchable knowledge corpus failed integrity validation');
+    }
+    seen.add(entry.id);
+  }
+  return entries;
+}
+
+export const SEARCHABLE_KNOWLEDGE_CORPUS: ReadonlyArray<
+  (typeof SEARCHABLE_KNOWLEDGE_ENTRIES)[number]
+> = Object.freeze(
+  validateSearchableCorpus(SEARCHABLE_KNOWLEDGE_ENTRIES).map((entry) =>
+    Object.freeze(entry),
+  ),
+);

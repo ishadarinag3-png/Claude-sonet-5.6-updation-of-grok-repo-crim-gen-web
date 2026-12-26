@@ -161,10 +161,20 @@ function rejectedGlobal(
  * quarantine flags, each case id present exactly once.
  */
 function validateManifest(
-  raw: unknown,
+  rawInput: unknown,
 ): { manifest: CorpusFreezeManifest; byCaseId: Map<string, CorpusManifestEntry> } | { reasons: ProvenanceReasonCode[] } {
   const reasons: ProvenanceReasonCode[] = [];
-  if (!isRecord(raw) || !Array.isArray(raw.entries)) {
+  if (!isRecord(rawInput)) return { reasons: ['MANIFEST_INVALID'] };
+  // Snapshot manifest/entries/counts exactly once: validation, the
+  // freeze check and later per-chunk binding all see the same values,
+  // so flipping getters cannot swap level/hash/chunkCount mid-check.
+  const snap: Record<string, unknown> = { ...rawInput };
+  if (Array.isArray(snap.entries)) {
+    snap.entries = snap.entries.slice().map((e) => (isRecord(e) ? { ...e } : e));
+  }
+  if (isRecord(snap.counts)) snap.counts = { ...snap.counts };
+  const raw: Record<string, unknown> = snap;
+  if (!Array.isArray(raw.entries)) {
     return { reasons: ['MANIFEST_INVALID'] };
   }
   const byCaseId = new Map<string, CorpusManifestEntry>();
@@ -172,35 +182,40 @@ function validateManifest(
     raw.version === 1 &&
     isExactId(raw.corpusId) &&
     typeof raw.frozenAt === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(raw.frozenAt) &&
     !Number.isNaN(Date.parse(raw.frozenAt)) &&
     typeof raw.manifestHash === 'string' &&
     SHA256_HEX.test(raw.manifestHash) &&
     isRecord(raw.counts);
   for (const entry of raw.entries) {
+    if (!isRecord(entry)) {
+      structuralOk = false;
+      continue;
+    }
+    const { id, level, sha256, chunkCount, quarantined } = entry;
     if (
-      !isRecord(entry) ||
-      !isExactId(entry.id) ||
-      typeof entry.level !== 'string' ||
-      !LEVELS.has(entry.level) ||
-      typeof entry.sha256 !== 'string' ||
-      !SHA256_HEX.test(entry.sha256) ||
-      typeof entry.chunkCount !== 'number' ||
-      !Number.isSafeInteger(entry.chunkCount) ||
-      entry.chunkCount < 0 ||
-      typeof entry.quarantined !== 'boolean' ||
-      entry.quarantined !== (entry.level === 'D')
+      !isExactId(id) ||
+      typeof level !== 'string' ||
+      !LEVELS.has(level) ||
+      typeof sha256 !== 'string' ||
+      !SHA256_HEX.test(sha256) ||
+      typeof chunkCount !== 'number' ||
+      !Number.isSafeInteger(chunkCount) ||
+      chunkCount < 0 ||
+      typeof quarantined !== 'boolean' ||
+      quarantined !== (level === 'D')
     ) {
       structuralOk = false;
       continue;
     }
-    if (byCaseId.has(entry.id)) {
+    if (byCaseId.has(id)) {
       if (!reasons.includes('DUPLICATE_MANIFEST_CASE_ID')) {
         reasons.push('DUPLICATE_MANIFEST_CASE_ID');
       }
       structuralOk = false;
       continue;
     }
-    byCaseId.set(entry.id, entry as unknown as CorpusManifestEntry);
+    byCaseId.set(id, entry as unknown as CorpusManifestEntry);
   }
   let freezeOk = false;
   try {
@@ -232,50 +247,68 @@ interface ParsedChunk {
  */
 function parseChunk(raw: unknown): ParsedChunk | null {
   if (!isRecord(raw)) return null;
-  const level = raw.authenticationLevel ?? raw.level;
+  // Every field read exactly once into locals (flipping getters
+  // cannot present one case/level/offset to validation and another
+  // to binding). Overclaim declarations fail closed as malformed:
+  // real Level A is 0 and no badge may be caller-declared.
+  const {
+    chunkId, caseId, text, canonicalText, quarantined,
+    officialVerifiedBadge, verified,
+  } = raw;
+  const authenticationLevel = raw.authenticationLevel;
+  const levelAlias = raw.level;
+  const level = authenticationLevel ?? levelAlias;
   if (
-    raw.authenticationLevel !== undefined &&
-    raw.level !== undefined &&
-    raw.authenticationLevel !== raw.level
+    authenticationLevel !== undefined &&
+    levelAlias !== undefined &&
+    authenticationLevel !== levelAlias
   ) return null;
-  const charStart = raw.charStart ?? raw.char_start;
-  const charEnd = raw.charEnd ?? raw.char_end;
+  const charStartRaw = raw.charStart;
+  const charStartAlias = raw.char_start;
+  const charEndRaw = raw.charEnd;
+  const charEndAlias = raw.char_end;
+  const charStart = charStartRaw ?? charStartAlias;
+  const charEnd = charEndRaw ?? charEndAlias;
   if (
-    (raw.charStart !== undefined && raw.char_start !== undefined && raw.charStart !== raw.char_start) ||
-    (raw.charEnd !== undefined && raw.char_end !== undefined && raw.charEnd !== raw.char_end)
+    (charStartRaw !== undefined && charStartAlias !== undefined && charStartRaw !== charStartAlias) ||
+    (charEndRaw !== undefined && charEndAlias !== undefined && charEndRaw !== charEndAlias)
   ) return null;
-  const canonicalSha256 = raw.canonicalSha256 ?? raw.sha256;
+  const canonicalSha256Raw = raw.canonicalSha256;
+  const sha256Alias = raw.sha256;
+  const canonicalSha256 = canonicalSha256Raw ?? sha256Alias;
   if (
-    raw.canonicalSha256 !== undefined &&
-    raw.sha256 !== undefined &&
-    raw.canonicalSha256 !== raw.sha256
+    canonicalSha256Raw !== undefined &&
+    sha256Alias !== undefined &&
+    canonicalSha256Raw !== sha256Alias
   ) return null;
   if (
-    !isExactId(raw.chunkId) ||
-    !isExactId(raw.caseId) ||
+    (officialVerifiedBadge !== undefined && officialVerifiedBadge !== false) ||
+    (verified !== undefined && verified !== false) ||
+    !isExactId(chunkId) ||
+    !isExactId(caseId) ||
     typeof level !== 'string' ||
     !LEVELS.has(level) ||
-    typeof raw.text !== 'string' ||
-    raw.text.length === 0 ||
-    raw.text.length > MAX_PROVENANCE_CHUNK_CHARS ||
-    typeof raw.canonicalText !== 'string' ||
-    raw.canonicalText.length === 0 ||
-    raw.canonicalText.length > MAX_PROVENANCE_CANONICAL_CHARS ||
+    typeof text !== 'string' ||
+    text.length === 0 ||
+    text.length > MAX_PROVENANCE_CHUNK_CHARS ||
+    typeof canonicalText !== 'string' ||
+    canonicalText.length === 0 ||
+    canonicalText.length > MAX_PROVENANCE_CANONICAL_CHARS ||
     charStart === undefined ||
     charEnd === undefined ||
-    (raw.quarantined !== undefined && typeof raw.quarantined !== 'boolean') ||
+    (quarantined !== undefined && typeof quarantined !== 'boolean') ||
     (canonicalSha256 !== undefined &&
       (typeof canonicalSha256 !== 'string' || !SHA256_HEX.test(canonicalSha256)))
   ) return null;
   return {
-    chunkId: raw.chunkId,
-    caseId: raw.caseId,
+    chunkId,
+    caseId,
     level: level as AuthenticationLevel,
-    text: raw.text,
-    canonicalText: raw.canonicalText,
+    text,
+    canonicalText,
     charStart,
     charEnd,
-    quarantined: raw.quarantined === true,
+    quarantined: quarantined === true,
     ...(canonicalSha256 !== undefined ? { canonicalSha256 } : {}),
   };
 }
@@ -287,18 +320,44 @@ function parseChunk(raw: unknown): ParsedChunk | null {
  * `rejected` with per-chunk reason codes and honest counts.
  */
 export function verifyRagProvenance(input: unknown): RagProvenanceResult {
+  try {
+    return verifyRagProvenanceSnapshot(input);
+  } catch {
+    // Throwing getters / unreadable input fail closed as rejected.
+    return rejectedGlobal(['INVALID_INPUT'], 0);
+  }
+}
+
+function verifyRagProvenanceSnapshot(input: unknown): RagProvenanceResult {
   if (!isRecord(input)) return rejectedGlobal(['INVALID_INPUT'], 0);
-  const totalChunks = Array.isArray(input.chunks) ? input.chunks.length : 0;
+  // Snapshot top-level fields exactly once; copy the chunks array so
+  // a flipping getter cannot swap the retrieval set mid-check.
+  const snap: Record<string, unknown> = { ...input };
+  const chunks = Array.isArray(snap.chunks) ? snap.chunks.slice() : null;
+  const totalChunks = chunks ? chunks.length : 0;
+  // Bogus overclaim declarations fail closed; a caller-declared
+  // outcome is never accepted as evidence.
+  if (
+    (snap.gate0 !== undefined && snap.gate0 !== 'open') ||
+    (snap.commercialUse !== undefined && snap.commercialUse !== false) ||
+    (snap.levelACount !== undefined && snap.levelACount !== 0) ||
+    (snap.officialVerifiedBadgeAllowed !== undefined &&
+      snap.officialVerifiedBadgeAllowed !== false) ||
+    (snap.verified !== undefined && snap.verified !== false) ||
+    snap.status !== undefined
+  ) {
+    return rejectedGlobal(['INVALID_INPUT'], totalChunks);
+  }
   // External AI stays OFF: provenance is only ever checked for a
   // retrieval set whose generation path is declared off.
-  if (input.provider !== 'off') return rejectedGlobal(['PROVIDER_NOT_OFF'], totalChunks);
-  if (!Array.isArray(input.chunks)) return rejectedGlobal(['INVALID_INPUT'], 0);
-  if (input.chunks.length === 0) return rejectedGlobal(['EMPTY_RETRIEVAL'], 0);
-  if (input.chunks.length > MAX_PROVENANCE_CHUNKS) {
+  if (snap.provider !== 'off') return rejectedGlobal(['PROVIDER_NOT_OFF'], totalChunks);
+  if (!chunks) return rejectedGlobal(['INVALID_INPUT'], 0);
+  if (chunks.length === 0) return rejectedGlobal(['EMPTY_RETRIEVAL'], 0);
+  if (chunks.length > MAX_PROVENANCE_CHUNKS) {
     return rejectedGlobal(['INVALID_INPUT'], totalChunks);
   }
 
-  const validated = validateManifest(input.manifest);
+  const validated = validateManifest(snap.manifest);
   if ('reasons' in validated) return rejectedGlobal(validated.reasons, totalChunks);
   const { manifest, byCaseId } = validated;
   const badgeAllowed = (manifest.officialVerifiedBadgeAllowed as boolean) === true;
@@ -309,7 +368,7 @@ export function verifyRagProvenance(input: unknown): RagProvenanceResult {
   const counts = zeroCounts(totalChunks, manifest.entries.length);
   counts.rejectedChunks = 0;
 
-  const chunkResults: ProvenanceChunkResult[] = input.chunks.map((raw, index) => {
+  const chunkResults: ProvenanceChunkResult[] = chunks.map((raw, index) => {
     const parsed = parseChunk(raw);
     if (!parsed) {
       counts.rejectedChunks += 1;
