@@ -151,6 +151,10 @@ export const CHAPTERS = PHASES.flatMap(x=>x.chapters);
 export function getPhase(number:number){return PHASES.find(p=>p.number===number)}
 export function getChapter(id:string){return CHAPTERS.find(c=>c.id===id)}
 export function searchChapters(query:string){
+  // Query is user input: non-string/oversized/term-flooded queries fail
+  // closed instead of throwing or scanning unbounded terms per chapter.
+  if(typeof query!=='string'||query.length>500)return [];
   const terms=query.normalize('NFKC').trim().toLowerCase().split(/\s+/u).filter(Boolean);
+  if(terms.length>32)return [];
   return CHAPTERS.filter(c=>terms.every(term=>[c.id,c.title,c.pa,c.learning,c.learningPa,c.task,c.taskPa,c.locator].join(' ').normalize('NFKC').toLowerCase().includes(term)));
 }

@@ -237,9 +237,14 @@ export function resolveEntitlement(
   }
   const callerSnap = { uid } as EntitlementCaller;
 
-  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  // Bound before trim/lowercase/regex: an oversized declaration can
+  // never be a real mailbox and must not be scanned whole.
+  const normalizedEmail =
+    typeof email === 'string' && email.length <= 320 ? email.trim().toLowerCase() : '';
   const normalizedOwner =
-    typeof ownerEmail === 'string' ? ownerEmail.trim().toLowerCase() : '';
+    typeof ownerEmail === 'string' && ownerEmail.length <= 320
+      ? ownerEmail.trim().toLowerCase()
+      : '';
   if (
     // Only explicit true (or legacy undefined) counts as verified: a
     // non-boolean flag ('false', 0, 1, null) must never grant owner.

@@ -141,7 +141,8 @@ function newAccumulator(): Accumulator {
     quarantineAttempts: 0, quarantineRefused: 0, presentedLeaks: 0,
     precisionSums: { 1: 0, 3: 0, 5: 0 }, precisionCases: 0,
     recallSums: { 1: 0, 3: 0, 5: 0 }, recallCases: 0,
-    errorCounts: {},
+    // Null-prototype: error codes are counted by dynamic key.
+    errorCounts: Object.create(null),
   };
 }
 
@@ -176,7 +177,7 @@ function finish(a: Accumulator): RagEvalMetrics {
       recallAt5: at(a.recallSums, a.recallCases, 5),
     },
     errorCounts: Object.fromEntries(
-      Object.entries(a.errorCounts).sort(([x], [y]) => x.localeCompare(y)),
+      Object.entries(a.errorCounts).sort(([x], [y]) => x.localeCompare(y, 'en-IN')),
     ),
   };
 }
@@ -203,16 +204,17 @@ function hasBogusDeclaration(snap: Record<string, unknown>): boolean {
   );
 }
 function snapshotIdList(v: unknown, caseId: string, field: string): string[] {
-  if (!Array.isArray(v)) {
-    throw new Error(`RAG eval case ${caseId}: ${field} must be an array`);
+  if (!Array.isArray(v) || v.length > 10000) {
+    throw new Error(`RAG eval case ${caseId}: ${field} must be a bounded array`);
   }
+  const seen = new Set<string>();
   const ids: string[] = [];
   for (const id of v.slice()) {
     if (!isExactId(id)) {
       throw new Error(`RAG eval case ${caseId}: malformed id in ${field}`);
     }
     // Duplicates never inflate gold/retrieval denominators or hits.
-    if (!ids.includes(id)) ids.push(id);
+    if (!seen.has(id)) { seen.add(id); ids.push(id); }
   }
   return ids;
 }
@@ -251,10 +253,11 @@ function snapshotCase(raw: unknown): SnapshotCase {
     throw new Error(`RAG eval case ${id}: invalid expectedBehaviour ${String(expectedBehaviour)}`);
   }
   const answerText = snap.answerText;
-  if (typeof answerText !== 'string') {
+  if (typeof answerText !== 'string' || answerText.length > 1000000) {
     throw new Error(`RAG eval case ${id}: answerText must be a string`);
   }
-  if (!Array.isArray(snap.chunks) || !Array.isArray(snap.citations)) {
+  if (!Array.isArray(snap.chunks) || snap.chunks.length > 10000 ||
+      !Array.isArray(snap.citations) || snap.citations.length > 10000) {
     throw new Error(`RAG eval case ${id}: chunks/citations must be arrays`);
   }
   const chunks = snap.chunks.slice().map((c) => {
@@ -308,7 +311,9 @@ function runRagEvaluationSnapshot(
   if ((optionsSnap.provider ?? 'off') !== 'off') {
     throw new Error('RAG evaluation provider must be off (offline synthetic only)');
   }
-  if (!Array.isArray(cases)) throw new Error('RAG eval cases must be an array');
+  if (!Array.isArray(cases) || cases.length > 10000) {
+    throw new Error('RAG eval cases must be a bounded array');
+  }
   const snapshotCases = cases.slice().map(snapshotCase);
   const seen = new Set<string>();
   for (const c of snapshotCases) {
@@ -544,11 +549,14 @@ function snapshotMetrics(raw: unknown, scope: string): RagEvalMetrics {
   const retrieval = sub('retrieval');
   const errorCountsRaw = m.errorCounts;
   if (!isRecord(errorCountsRaw)) bad();
-  const errorCounts: Record<string, number> = {};
-  for (const [code, n] of Object.entries({ ...(errorCountsRaw as Record<string, unknown>) })) {
+  const errorEntries = Object.entries({ ...(errorCountsRaw as Record<string, unknown>) });
+  if (errorEntries.length > 256) bad();
+  for (const [code, n] of errorEntries) {
     if (!code || code.length > 64 || !isCount(n)) bad();
-    errorCounts[code] = n as number;
   }
+  // fromEntries: '__proto__'/'constructor' codes are own keys, never
+  // prototype access or silently dropped counts.
+  const errorCounts = Object.fromEntries(errorEntries) as Record<string, number>;
   const counts = [
     m.cases, statuses.verified, statuses.abstain, statuses.refused,
     citations.gold, citations.produced, citations.correct, citations.fabricated,

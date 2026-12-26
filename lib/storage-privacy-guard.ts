@@ -33,7 +33,9 @@ const TEN_PLUS_DIGITS_RE = /\b\d{10,}\b/;
  *  (spaced phone / Aadhaar shapes a plain \d{10,} scan would miss). */
 const SEPARATED_DIGITS_RE = /\b\d[\d -]*\d\b/g;
 const PAN_RE = /\b[A-Z]{5}\d{4}[A-Z]\b/;
-const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+// Bounded quantifiers (RFC local-part/domain limits): the unbounded form
+// backtracks quadratically on a long non-email string (ReDoS).
+const EMAIL_RE = /[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,253}\.[A-Z]{2,63}/i;
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
 const DATA_KINDS = new Set<ClientStorageDataKind>([
   'ui_preference', 'bookmark_metadata', 'client_note', 'case_file_note',

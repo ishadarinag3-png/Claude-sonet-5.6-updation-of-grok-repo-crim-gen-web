@@ -87,7 +87,7 @@ export interface PlanMigrationDecision {
 }
 
 function monthlyPaise(plan: PlanConfig): number | null {
-  if (!Array.isArray(plan.prices)) return null;
+  if (!Array.isArray(plan.prices) || plan.prices.length > 64) return null;
   for (const price of plan.prices) {
     const snap = price && typeof price === 'object' ? { ...price } : null;
     if (snap?.interval === 'month') {
@@ -201,18 +201,19 @@ export function evaluateOrgSeats(
 ): OrgSeatEvaluation {
   const planSnap = plan && typeof plan === 'object' ? { ...plan } : null;
   const seatsIncluded = planSnap?.seatsIncluded;
-  if (!Number.isSafeInteger(seatsIncluded) || (seatsIncluded as number) < 1) {
+  if (!Number.isSafeInteger(seatsIncluded) || (seatsIncluded as number) < 1 ||
+      (seatsIncluded as number) > 100000) {
     return { allowed: false, seatLimit: 0, reason: 'Invalid plan seat allowance.' };
   }
   const policy = resolveLifecyclePolicy(overrides);
   const maxLimit = (seatsIncluded as number) + policy.maxExtraOrgSeats;
   const subSnap = sub && typeof sub === 'object' ? { ...sub } : null;
   const purchased: number = subSnap?.seats ?? (seatsIncluded as number);
-  if (!Number.isInteger(purchased) || purchased < 1) {
+  if (!Number.isSafeInteger(purchased) || purchased < 1 || purchased > 1000000) {
     return { allowed: false, seatLimit: seatsIncluded as number, reason: 'Invalid seat count on subscription.' };
   }
   const seatLimit = Math.min(purchased, maxLimit);
-  if (!Number.isInteger(memberCount) || memberCount < 1) {
+  if (!Number.isSafeInteger(memberCount) || memberCount < 1 || memberCount > 1000000) {
     return { allowed: false, seatLimit, reason: 'Invalid member count.' };
   }
   return memberCount <= seatLimit

@@ -290,7 +290,7 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
       name: snapshotText(raw.name),
       tagline: snapshotText(raw.tagline),
       prices: Array.isArray(prices)
-        ? prices.map((price) =>
+        ? prices.slice(0, 10001).map((price) =>
             isRecord(price)
               ? {
                   currency: price.currency,
@@ -301,7 +301,7 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
               : price
           )
         : prices,
-      features: Array.isArray(features) ? [...features] : features,
+      features: Array.isArray(features) ? features.slice(0, 10001) : features,
       quotas: isRecord(quotas) ? { ...quotas } : quotas,
     };
   } catch {
@@ -318,25 +318,28 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
   if (snap.visibility !== 'public' && snap.visibility !== 'hidden') {
     errors.push(`Plan ${label}: visibility must be public or hidden.`);
   }
-  if (!Number.isSafeInteger(snap.version) || (snap.version as number) < 1) {
-    errors.push(`Plan ${label}: version must be a positive integer.`);
+  if (!Number.isSafeInteger(snap.version) || (snap.version as number) < 1 ||
+      (snap.version as number) > 1000000) {
+    errors.push(`Plan ${label}: version must be an integer in 1..1000000.`);
   }
-  if (!Number.isSafeInteger(snap.trialDays) || (snap.trialDays as number) < 0) {
-    errors.push(`Plan ${label}: trialDays must be a non-negative integer.`);
+  if (!Number.isSafeInteger(snap.trialDays) || (snap.trialDays as number) < 0 ||
+      (snap.trialDays as number) > 366) {
+    errors.push(`Plan ${label}: trialDays must be an integer in 0..366.`);
   }
   for (const field of ['name', 'tagline'] as const) {
     const text = snap[field] as Record<string, unknown> | undefined;
     if (
       !isRecord(text) ||
       (['en', 'pa', 'hi'] as const).some(
-        (locale) => typeof text[locale] !== 'string' || !(text[locale] as string).trim()
+        (locale) => typeof text[locale] !== 'string' || !(text[locale] as string).trim() ||
+          (text[locale] as string).length > 2000
       )
     ) {
       errors.push(`Plan ${label}: ${field} must carry non-empty en, pa and hi text.`);
     }
   }
-  if (!Array.isArray(snap.prices) || snap.prices.length === 0) {
-    errors.push(`Plan ${label}: prices must be a non-empty array.`);
+  if (!Array.isArray(snap.prices) || snap.prices.length === 0 || snap.prices.length > 2) {
+    errors.push(`Plan ${label}: prices must be a non-empty array of at most 2 intervals.`);
   } else {
     const intervals = new Set<string>();
     for (const price of snap.prices as unknown[]) {
@@ -357,13 +360,16 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
       if (typeof price.taxInclusive !== 'boolean') {
         errors.push(`Plan ${label}: price taxInclusive must be a boolean.`);
       }
-      if (!Number.isSafeInteger(price.amountPaise) || (price.amountPaise as number) < 0) {
-        errors.push(`Plan ${label}: amountPaise must be a non-negative integer.`);
+      // Bounded paise (Rs 1e10): a MAX_SAFE amount is a malformed
+      // declaration, and downstream proration arithmetic must not round.
+      if (!Number.isSafeInteger(price.amountPaise) || (price.amountPaise as number) < 0 ||
+          (price.amountPaise as number) > 1_000_000_000_000) {
+        errors.push(`Plan ${label}: amountPaise must be an integer in 0..1000000000000.`);
       }
     }
   }
-  if (!Array.isArray(snap.features)) {
-    errors.push(`Plan ${label}: features must be an array.`);
+  if (!Array.isArray(snap.features) || snap.features.length > 64) {
+    errors.push(`Plan ${label}: features must be an array of at most 64 keys.`);
   } else {
     for (const feature of snap.features as unknown[]) {
       if (!isFeatureKey(feature)) errors.push(`Plan ${label}: unknown feature key.`);
@@ -377,8 +383,9 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
   } else {
     for (const key of QUOTA_KEYS) {
       const value = snap.quotas[key];
-      if (!Number.isSafeInteger(value) || (value as number) < 0) {
-        errors.push(`Plan ${label}: quota ${key} must be a non-negative integer.`);
+      if (!Number.isSafeInteger(value) || (value as number) < 0 ||
+          (value as number) > 1_000_000_000) {
+        errors.push(`Plan ${label}: quota ${key} must be an integer in 0..1000000000.`);
       }
     }
     for (const key of Object.keys(snap.quotas)) {
@@ -387,8 +394,9 @@ export function validatePlanConfig(plan: PlanConfig): string[] {
       }
     }
   }
-  if (!Number.isSafeInteger(snap.seatsIncluded) || (snap.seatsIncluded as number) < 1) {
-    errors.push(`Plan ${label}: seatsIncluded must be a positive integer.`);
+  if (!Number.isSafeInteger(snap.seatsIncluded) || (snap.seatsIncluded as number) < 1 ||
+      (snap.seatsIncluded as number) > 100000) {
+    errors.push(`Plan ${label}: seatsIncluded must be an integer in 1..100000.`);
   }
   return errors;
 }

@@ -48,9 +48,18 @@ export class UsageLedgerError extends Error {
   }
 }
 
+// Finite allowances are bounded well below the safe-integer ceiling so
+// available = allowance - committed - reserved can never round. Unlimited
+// is represented by null (owner), never by a huge number.
+export const MAX_ALLOWANCE = 1_000_000_000;
+const MAX_RESERVATIONS = 100_000;
+
 export function assertValidAllowance(allowance: number | null): void {
-  if (allowance !== null && (!Number.isInteger(allowance) || allowance < 0)) {
-    throw new UsageLedgerError('INVALID_COST', 'Allowance must be a non-negative integer or null.');
+  if (
+    allowance !== null &&
+    (!Number.isSafeInteger(allowance) || allowance < 0 || allowance > MAX_ALLOWANCE)
+  ) {
+    throw new UsageLedgerError('INVALID_COST', 'Allowance must be a bounded non-negative integer or null.');
   }
 }
 
@@ -108,8 +117,12 @@ function clone(account: UsageAccount): UsageAccount {
     throw new UsageLedgerError('INVALID_COST', 'Malformed usage account.');
   }
   assertValidAllowance(snap.allowance);
+  const reservationEntries = Object.entries(snap.reservations);
+  if (reservationEntries.length > MAX_RESERVATIONS) {
+    throw new UsageLedgerError('INVALID_COST', 'Malformed usage account: too many reservations.');
+  }
   const reservations: Record<string, CreditReservation> = Object.create(null);
-  for (const [key, raw] of Object.entries(snap.reservations)) {
+  for (const [key, raw] of reservationEntries) {
     const value = raw && typeof raw === 'object' ? { ...raw } : null;
     if (
       !value ||
@@ -117,6 +130,7 @@ function clone(account: UsageAccount): UsageAccount {
       !KEY_PATTERN.test(key) ||
       !isFeatureKey(value.feature) ||
       !Number.isSafeInteger(value.cost) || (value.cost as number) < 0 ||
+      (value.cost as number) > MAX_ALLOWANCE ||
       !RESERVATION_STATUSES.has(value.status as string) ||
       !validIso(value.reservedAt) ||
       !validIso(value.expiresAt) ||
@@ -153,6 +167,11 @@ export function summarizeUsage(rawAccount: UsageAccount, now: Date = new Date())
     ) {
       reserved += reservation.cost;
     }
+    // Individually-safe costs can still sum past the safe range; refuse
+    // rather than reporting a rounded committed/reserved/available.
+    if (!Number.isSafeInteger(committed) || !Number.isSafeInteger(reserved)) {
+      throw new UsageLedgerError('INVALID_COST', 'Usage totals exceed the safe integer range.');
+    }
   }
   return {
     allowance: account.allowance,
@@ -182,8 +201,8 @@ const DEFAULT_RESERVATION_TTL_MS = 5 * 60_000;
 export function reserveCredits(account: UsageAccount, rawInput: ReserveInput): ReserveResult {
   const input =
     rawInput && typeof rawInput === 'object' ? { ...rawInput } : ({} as ReserveInput);
-  if (!Number.isSafeInteger(input.cost) || input.cost < 0) {
-    throw new UsageLedgerError('INVALID_COST', 'Credit cost must be a non-negative integer.');
+  if (!Number.isSafeInteger(input.cost) || input.cost < 0 || input.cost > MAX_ALLOWANCE) {
+    throw new UsageLedgerError('INVALID_COST', 'Credit cost must be a bounded non-negative integer.');
   }
   if (!isFeatureKey(input.feature)) {
     throw new UsageLedgerError('INVALID_COST', 'Unknown feature for credit reservation.');
