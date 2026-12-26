@@ -19,19 +19,29 @@ import { createHash } from 'node:crypto';
  * identity-verification method and the legal basis for retained
  * categories are owner/counsel decisions; the numbers below are preview
  * policy, NOT owner-approved.
+ *
+ * Store injection is required in every environment: there is no
+ * default/fallback store, because a silently minted in-memory store
+ * would fork consent/deletion records across instances. Production
+ * and `requireDurable` callers refuse volatile state with 503,
+ * matching the consent / audit-log / owner-decisions / Gate 0 /
+ * privacy services. The in-memory store below exists only for
+ * explicit injection in dev/test.
  */
-export const USER_RIGHTS_POLICY = {
+export const USER_RIGHTS_POLICY = Object.freeze({
   mode: 'preview',
   ownerApproved: false,
   liveDeletionEnabled: false,
   liveExportDeliveryEnabled: false,
+  requiresInjectedStore: true,
+  fallbackStore: false,
   maxExportRecords: 10_000,
   maxExportBytes: 25 * 1024 * 1024,
   maxConsentRecords: 10_000,
   maxDeletionRequests: 10_000,
   consentClockSkewMs: 5 * 60 * 1000,
   deletionConfirmationPhrase: 'DELETE MY DATA',
-} as const;
+} as const);
 
 export class UserRightsUnavailableError extends Error {
   readonly status = 503;
@@ -578,28 +588,60 @@ export function createInMemoryUserRightsStore(): UserRightsStore {
   };
 }
 
-let devSingleton: UserRightsStore | null = null;
+export interface ResolveUserRightsStoreOptions {
+  env?: Record<string, string | undefined>;
+  /** Injected store. Required: no live/default fallback exists. */
+  store?: UserRightsStore;
+  /** Refuse a non-durable store even outside production. */
+  requireDurable?: boolean;
+}
 
 /**
- * Production requires an injected durable store; naming one in env text
- * never enables it. Dev/test get a bounded in-memory store.
+ * An injected store is required in every environment; naming one in
+ * env text never enables it and no in-memory fallback is minted.
+ * Production / `requireDurable` additionally require the injected
+ * store to declare durable. Malformed stores and non-boolean
+ * `requireDurable` fail closed with 503.
  */
-export function resolveUserRightsStore(options: {
-  env?: Record<string, string | undefined>;
-  store?: UserRightsStore;
-} = {}): UserRightsStore {
+export function resolveUserRightsStore(
+  options: ResolveUserRightsStoreOptions = {},
+): UserRightsStore {
+  if (
+    options.requireDurable !== undefined &&
+    typeof options.requireDurable !== 'boolean'
+  ) {
+    throw new UserRightsUnavailableError(
+      'User rights store unavailable: requireDurable must be a boolean; failing closed.',
+    );
+  }
+  const store = options.store;
+  if (!store) {
+    throw new UserRightsUnavailableError(
+      'A user rights store must be injected; no live or preview fallback exists. Failing closed.',
+    );
+  }
+  if (
+    typeof store.saveConsent !== 'function' ||
+    typeof store.listConsent !== 'function' ||
+    typeof store.saveDeletionRequest !== 'function' ||
+    typeof store.getDeletionRequest !== 'function' ||
+    (store.kind !== 'durable' && store.kind !== 'in-memory') ||
+    (store.kind === 'durable') !== (store.durable === true)
+  ) {
+    throw new UserRightsUnavailableError(
+      'Injected user rights store is malformed; failing closed.',
+    );
+  }
   const env = options.env ?? process.env;
-  if (options.store) {
-    if (env.NODE_ENV === 'production' && !options.store.durable) {
-      throw new UserRightsUnavailableError(
-        'User rights store unavailable: injected store is not durable',
-      );
-    }
-    return options.store;
+  if (env.NODE_ENV === 'production' && !store.durable) {
+    throw new UserRightsUnavailableError(
+      'Durable user rights store is not configured; user rights fail closed in production rather than falling back to in-memory state.',
+    );
   }
-  if (env.NODE_ENV === 'production') {
-    throw new UserRightsUnavailableError();
+  if (options.requireDurable === true && !store.durable) {
+    throw new UserRightsUnavailableError(
+      'Durable user rights store is required but not configured; failing closed rather than falling back to in-memory state.',
+    );
   }
-  devSingleton ??= createInMemoryUserRightsStore();
-  return devSingleton;
+  return store;
 }

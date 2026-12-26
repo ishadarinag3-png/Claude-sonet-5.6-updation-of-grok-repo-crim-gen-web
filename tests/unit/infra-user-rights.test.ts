@@ -283,8 +283,10 @@ describe('user rights store boundary', () => {
       () => resolveUserRightsStore({ env: { NODE_ENV: 'production', CLPA_USER_RIGHTS_STORE: 'firestore' } }),
       (err: unknown) => err instanceof UserRightsUnavailableError && err.status === 503,
     );
-    const dev = resolveUserRightsStore({ env: { NODE_ENV: 'development' } });
-    assert.equal(dev.kind, 'in-memory');
+    assert.throws(
+      () => resolveUserRightsStore({ env: { NODE_ENV: 'development' } }),
+      (err: unknown) => err instanceof UserRightsUnavailableError && err.status === 503,
+    );
     const injected = createInMemoryUserRightsStore();
     assert.throws(
       () => resolveUserRightsStore({ env: { NODE_ENV: 'production' }, store: injected }),
