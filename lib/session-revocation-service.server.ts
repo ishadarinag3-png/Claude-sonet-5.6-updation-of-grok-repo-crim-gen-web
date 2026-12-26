@@ -31,8 +31,12 @@ import {
  * that adopts the service can never silently allow a session because
  * wiring was forgotten. A future owner-approved durable adapter
  * plugs in as a SessionRevocationCasBackend (or pre-built
- * SessionRevocationStore) declaring kind 'durable'; production and
- * `requireDurable` callers refuse volatile state with 503.
+ * SessionRevocationStore) declaring kind 'durable'. Production
+ * refuses a non-durable store outright (either path), and callers
+ * that must not run on volatile state in any environment pass
+ * `requireDurable: true`, matching the privacy-disposition / Gate 0
+ * register / owner-decisions boundaries. There is deliberately no
+ * default, live or fallback store, and no in-memory store is minted.
  *
  * Fail closed throughout: backend unavailable, corrupt/mismatched
  * stored records, malformed watermarks from an injected store,
@@ -93,8 +97,10 @@ export interface SessionRevocationServiceOptions {
   clockSkewSeconds?: number;
   /** Per-role auth-age caps overriding the module defaults. */
   maxAuthAgeSecondsByRole?: Partial<Record<SessionRole, number>>;
-  /** Refuse a non-durable backend/store. Default false (production always refuses). */
+  /** Refuse a non-durable backend/store even outside production. Default false (production always refuses). */
   requireDurable?: boolean;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
 }
 
@@ -133,6 +139,10 @@ interface GlobalCapableStore extends SessionRevocationStore {
 
 function unavailable(message: string): never {
   throw new SessionRevocationUnavailableError(message);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isEpochSeconds(value: unknown): value is number {
@@ -181,30 +191,65 @@ export class SessionRevocationService {
     if (typeof now === 'number' && !isEpochSeconds(now)) {
       unavailable('Session revocation clock is invalid; refusing configuration.');
     }
+    if (
+      options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean'
+    ) {
+      unavailable(
+        'Session revocation store unavailable: requireDurable must be a boolean; failing closed.',
+      );
+    }
+    if (
+      options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))
+    ) {
+      unavailable(
+        'Session revocation store unavailable: env declaration is malformed; failing closed.',
+      );
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
     this.nowSeconds =
       typeof now === 'function' ? now : () => now ?? Math.floor(Date.now() / 1000);
     this.clockSkewSeconds = options.clockSkewSeconds;
     this.maxAuthAgeSecondsByRole = { ...maxAuthAgeByRole };
 
     if (options.backend) {
+      const backend = options.backend;
+      if (
+        (backend.kind !== 'durable' && backend.kind !== 'in-memory') ||
+        typeof backend.durable !== 'boolean' ||
+        (backend.kind === 'durable') !== backend.durable
+      ) {
+        unavailable('Injected session revocation backend is malformed; failing closed.');
+      }
+      if (nodeEnv === 'production' && !backend.durable) {
+        unavailable(
+          'Durable session revocation store is not configured; revocation fails closed in production rather than falling back to in-memory state.',
+        );
+      }
       // Constructor refuses malformed/inconsistent backends, out-of-bounds
-      // tuning and any non-durable backend in production.
-      this.store = new CasSessionRevocationStore(options.backend, {
+      // tuning and any non-durable backend in production. The resolved
+      // NODE_ENV is passed through so an env object without NODE_ENV
+      // cannot bypass its production check either.
+      this.store = new CasSessionRevocationStore(backend, {
         maxAttempts: options.maxAttempts,
         nowSeconds: this.nowSeconds,
-        env: options.env,
+        env: { NODE_ENV: nodeEnv },
       });
     } else if (options.store) {
       const store = options.store;
       if (
         typeof store.getRevokedBeforeSeconds !== 'function' ||
         typeof store.revokeSessionsIssuedBefore !== 'function' ||
-        (store.kind === 'durable') !== (store.durable === true)
+        (store.kind !== 'durable' && store.kind !== 'in-memory') ||
+        typeof store.durable !== 'boolean' ||
+        (store.kind === 'durable') !== store.durable
       ) {
         unavailable('Injected session revocation store is malformed; failing closed.');
       }
-      const env = options.env ?? process.env;
-      if (env.NODE_ENV === 'production' && !store.durable) {
+      if (nodeEnv === 'production' && !store.durable) {
         unavailable(
           'Durable session revocation store is not configured; revocation fails closed in production rather than falling back to in-memory state.',
         );
