@@ -76,7 +76,9 @@ export type RenewalSchedulerBatchReason =
   | 'unknown-mode'
   | 'duplicate-uid-in-batch'
   | 'batch-too-large'
-  | 'invalid-max-batch-size';
+  | 'invalid-max-batch-size'
+  | 'invalid-batch'
+  | 'invalid-state';
 
 export interface RenewalSchedulerSummary {
   /** Non-cryptographic fingerprint of the run; contains no uid/PII. */
@@ -196,9 +198,16 @@ function finish(
   summary: RenewalSchedulerSummary,
   options: RenewalSchedulerOptions
 ): RenewalSchedulerResult {
+  // Callbacks receive copies: a seam must not mutate the returned
+  // summary (counts/markers) or the alert's view of it.
+  const copySummary = (): RenewalSchedulerSummary => ({
+    ...summary,
+    byAction: { ...summary.byAction },
+    byRefusalReason: { ...summary.byRefusalReason },
+  });
   let auditDelivered = true;
   try {
-    options.onAuditSummary?.(summary);
+    options.onAuditSummary?.(copySummary());
   } catch {
     auditDelivered = false;
   }
@@ -209,7 +218,7 @@ function finish(
       options.onAlert?.({
         kind: 'renewal-scheduler-refusals',
         level: summary.partial ? 'warning' : 'error',
-        summary,
+        summary: copySummary(),
       });
     } catch {
       alertDelivered = false;
@@ -254,11 +263,37 @@ function summaryBase(runKey: string, total: number): RenewalSchedulerSummary {
  */
 export function runRenewalSchedulerDryRun(
   state: SandboxRenewalState,
-  batch: readonly SandboxRenewalSubscription[],
-  options: RenewalSchedulerOptions
+  rawBatch: readonly SandboxRenewalSubscription[],
+  rawOptions: RenewalSchedulerOptions
 ): RenewalSchedulerResult {
+  // Snapshot options + batch items once (flipping uid/mode/maxBatchSize
+  // getters cannot split duplicate checks from planning/application).
+  const options: RenewalSchedulerOptions =
+    rawOptions && typeof rawOptions === 'object'
+      ? {
+          ...rawOptions,
+          policyOverrides:
+            rawOptions.policyOverrides && typeof rawOptions.policyOverrides === 'object'
+              ? { ...rawOptions.policyOverrides }
+              : rawOptions.policyOverrides,
+          dunningScheduleDays: Array.isArray(rawOptions.dunningScheduleDays)
+            ? [...rawOptions.dunningScheduleDays]
+            : rawOptions.dunningScheduleDays,
+        }
+      : ({} as RenewalSchedulerOptions);
+  const batch: SandboxRenewalSubscription[] = Array.isArray(rawBatch)
+    ? [...rawBatch].map((item) =>
+        item && typeof item === 'object' ? { ...item } : item
+      )
+    : [];
+  const batchMalformed = !Array.isArray(rawBatch) || !rawOptions || typeof rawOptions !== 'object';
   const total = batch.length;
-  const nowPart = options.now instanceof Date ? options.now.toISOString() : String(options.now);
+  const nowPart =
+    options.now instanceof Date
+      ? Number.isFinite(options.now.getTime())
+        ? options.now.toISOString()
+        : 'invalid-now'
+      : String(options.now);
   const refuseBatch = (reason: RenewalSchedulerBatchReason) => {
     const summary = summaryBase(fingerprint([reason, String(total), nowPart]), total);
     summary.refused = total;
@@ -266,6 +301,17 @@ export function runRenewalSchedulerDryRun(
     return finish('refused', state, [], summary, options);
   };
 
+  if (batchMalformed) return refuseBatch('invalid-batch');
+  const stateSnap = state && typeof state === 'object' ? { ...state } : null;
+  if (
+    !stateSnap ||
+    !stateSnap.subscriptions || typeof stateSnap.subscriptions !== 'object' ||
+    Array.isArray(stateSnap.subscriptions) ||
+    !Array.isArray(stateSnap.appliedPlanKeys) ||
+    stateSnap.appliedPlanKeys.some((k) => typeof k !== 'string')
+  ) {
+    return refuseBatch('invalid-state');
+  }
   if (options.mode === 'live') return refuseBatch('live-mode-refused');
   if (options.mode !== undefined && options.mode !== 'dry-run' && options.mode !== 'sandbox') {
     return refuseBatch('unknown-mode');
@@ -315,8 +361,15 @@ export function runRenewalSchedulerDryRun(
   for (const decision of decisions) {
     summary.byAction[decision.action] += 1;
     const snapshot = decision.uid ? snapshotByUid.get(decision.uid) : undefined;
-    const inState = decision.uid ? current.subscriptions[decision.uid] : undefined;
-    const alreadyApplied = current.appliedPlanKeys.includes(decision.planKey);
+    const rawInState =
+      decision.uid && Object.hasOwn(current.subscriptions, decision.uid)
+        ? current.subscriptions[decision.uid]
+        : undefined;
+    const inState =
+      rawInState && typeof rawInState === 'object' ? { ...rawInState } : undefined;
+    const alreadyApplied =
+      Array.isArray(current.appliedPlanKeys) &&
+      current.appliedPlanKeys.includes(decision.planKey);
 
     let item: RenewalSchedulerItemResult;
     if (

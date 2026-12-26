@@ -198,7 +198,11 @@ export function createSandboxInvoiceSeries(startAt = 1): {
   let next = validateSequence(startAt);
   return {
     peek: () => formatSandboxInvoiceNumber(next),
-    allocate: () => formatSandboxInvoiceNumber(next++),
+    allocate: () => {
+      const allocated = formatSandboxInvoiceNumber(next);
+      next += 1;
+      return allocated;
+    },
   };
 }
 
@@ -221,7 +225,12 @@ const GSTIN_FORMAT = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 /** Format-only GSTIN shape check. Never claims registry verification. */
 export function checkSandboxGstinFormat(gstin: string): SandboxGstinFormatCheck {
-  const formatValid = typeof gstin === 'string' && GSTIN_FORMAT.test(gstin);
+  const prefix = typeof gstin === 'string' ? gstin.slice(0, 2) : '';
+  const prefixNumeric = /^[0-9]{2}$/.test(prefix) ? Number(prefix) : -1;
+  const formatValid =
+    typeof gstin === 'string' &&
+    GSTIN_FORMAT.test(gstin) &&
+    ((prefixNumeric >= 1 && prefixNumeric <= 38) || prefixNumeric === 97);
   return {
     formatValid,
     formatOnly: true,
@@ -233,10 +242,22 @@ export function checkSandboxGstinFormat(gstin: string): SandboxGstinFormatCheck 
   };
 }
 
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+function parseIsoMs(value: unknown): number | null {
+  if (typeof value !== 'string' || value.length > 64 || !ISO_WITH_ZONE.test(value)) return null;
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return null;
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== m - 1 || probe.getUTCDate() !== d) {
+    return null;
+  }
+  return ms;
+}
 function validateTimestamp(value: string, field: string): number {
-  const ms = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  if (!Number.isFinite(ms)) {
-    fail('INVALID_TIMESTAMP', `${field} must be a parseable ISO timestamp`);
+  const ms = parseIsoMs(value);
+  if (ms === null) {
+    fail('INVALID_TIMESTAMP', `${field} must be an ISO timestamp with zone`);
   }
   return ms;
 }
@@ -257,12 +278,18 @@ function computeLines(
   inputs: SandboxLineItemInput[],
   supplyType: SandboxSupplyType,
 ): SandboxLineItem[] {
-  if (!Array.isArray(inputs) || inputs.length === 0) {
-    fail('INVALID_LINE', 'at least one line item is required');
+  if (!Array.isArray(inputs) || inputs.length === 0 || inputs.length > 1000) {
+    fail('INVALID_LINE', 'between 1 and 1000 line items are required');
   }
-  return inputs.map((line, index) => {
+  // Snapshot array + each line once: flipping getters cannot split the
+  // validated values from the computed/stored ones.
+  const snapshotInputs = [...inputs].map((line) =>
+    line && typeof line === 'object' ? { ...line } : line
+  );
+  return snapshotInputs.map((line, index) => {
     const where = `lines[${index}]`;
-    if (!line || typeof line.description !== 'string' || line.description.trim() === '') {
+    if (!line || typeof line.description !== 'string' || line.description.trim() === '' ||
+        line.description.length > 500) {
       fail('INVALID_LINE', `${where}.description must be non-empty`);
     }
     if (!isSafeNonNegativeInt(line.quantity) || line.quantity < 1) {
@@ -332,22 +359,44 @@ const MARKERS: SandboxDocumentMarkers = {
   currency: 'INR',
 };
 
-function assertSandboxInvoice(invoice: SandboxInvoice): void {
+const INVOICE_NUMBER = /^SANDBOX-INV-[0-9]{6,9}$/;
+const CREDIT_NOTE_NUMBER = /^SANDBOX-CN-[0-9]{6,9}$/;
+
+/** Plain deep snapshot (lines copied) judged/applied as one value set. */
+function snapshotInvoice(invoice: SandboxInvoice): SandboxInvoice | null {
+  if (!invoice || typeof invoice !== 'object') return null;
+  const snap = { ...invoice } as SandboxInvoice;
+  if (Array.isArray(snap.lines)) {
+    snap.lines = [...snap.lines].map((line) =>
+      line && typeof line === 'object' ? { ...line } : line
+    ) as SandboxLineItem[];
+  }
+  return snap;
+}
+
+function assertSandboxInvoice(invoice: SandboxInvoice): SandboxInvoice {
+  const snap = snapshotInvoice(invoice);
   if (
-    !invoice ||
-    invoice.documentKind !== 'sandbox-invoice' ||
-    invoice.sandboxOnly !== true ||
-    invoice.taxAdvice !== false ||
-    invoice.liveIssuance !== false ||
-    typeof invoice.invoiceNumber !== 'string' ||
-    !invoice.invoiceNumber.startsWith('SANDBOX-INV-')
+    !snap ||
+    snap.documentKind !== 'sandbox-invoice' ||
+    snap.sandboxOnly !== true ||
+    snap.taxAdvice !== false ||
+    snap.liveIssuance !== false ||
+    snap.currency !== 'INR' ||
+    snap.watermark !== WATERMARK ||
+    typeof snap.invoiceNumber !== 'string' ||
+    !INVOICE_NUMBER.test(snap.invoiceNumber)
   ) {
     fail('NOT_SANDBOX', 'refusing to operate on a non-sandbox invoice object');
   }
+  return snap;
 }
 
-export function createSandboxInvoiceDraft(input: SandboxInvoiceInput): SandboxInvoice {
-  if (!input || typeof input.buyerLabel !== 'string' || input.buyerLabel.trim() === '') {
+export function createSandboxInvoiceDraft(rawInput: SandboxInvoiceInput): SandboxInvoice {
+  const input =
+    rawInput && typeof rawInput === 'object' ? { ...rawInput } : rawInput;
+  if (!input || typeof input.buyerLabel !== 'string' || input.buyerLabel.trim() === '' ||
+      input.buyerLabel.length > 500) {
     fail('INVALID_INPUT', 'buyerLabel must be non-empty');
   }
   const supplierStateCode = validateStateCode(input.supplierStateCode, 'supplierStateCode');
@@ -424,25 +473,29 @@ export function transitionSandboxInvoice(
   action: SandboxInvoiceAction,
   at: string,
 ): SandboxInvoice {
-  assertSandboxInvoice(invoice);
+  const snap = assertSandboxInvoice(invoice);
   const atMs = validateTimestamp(at, 'at');
-  const next = TRANSITIONS[invoice.status]?.[action];
+  if (!verifySandboxInvoiceTotals(snap)) {
+    fail('INVALID_INPUT', 'refusing to transition a sandbox invoice whose totals do not reconcile');
+  }
+  const next = TRANSITIONS[snap.status]?.[action];
   if (!next) {
-    fail('ILLEGAL_TRANSITION', `cannot ${action} a sandbox invoice in status '${invoice.status}'`);
+    fail('ILLEGAL_TRANSITION', `cannot ${action} a sandbox invoice in status '${snap.status}'`);
   }
   const lastMs = Math.max(
-    validateTimestamp(invoice.createdAt, 'createdAt'),
-    invoice.issuedAt ? validateTimestamp(invoice.issuedAt, 'issuedAt') : 0,
+    validateTimestamp(snap.createdAt, 'createdAt'),
+    snap.issuedAt ? validateTimestamp(snap.issuedAt, 'issuedAt') : 0,
   );
   if (atMs < lastMs) {
     fail('INVALID_TIMESTAMP', 'transition timestamp must not precede earlier document timestamps');
   }
   return Object.freeze({
-    ...invoice,
+    ...snap,
+    lines: Object.freeze(snap.lines.map((line) => Object.freeze({ ...line }))),
     status: next,
-    issuedAt: action === 'issue' ? at : invoice.issuedAt,
-    paidAt: action === 'pay' ? at : invoice.paidAt,
-    voidedAt: action === 'void' ? at : invoice.voidedAt,
+    issuedAt: action === 'issue' ? at : snap.issuedAt,
+    paidAt: action === 'pay' ? at : snap.paidAt,
+    voidedAt: action === 'void' ? at : snap.voidedAt,
   });
 }
 
@@ -453,20 +506,48 @@ export function transitionSandboxInvoice(
  */
 export function verifySandboxInvoiceTotals(invoice: SandboxInvoice): boolean {
   try {
-    assertSandboxInvoice(invoice);
+    const snap = assertSandboxInvoice(invoice);
+    if (
+      !['draft', 'issued', 'paid', 'void'].includes(snap.status) ||
+      !['intra-state', 'inter-state'].includes(snap.supplyType) ||
+      typeof snap.buyerLabel !== 'string' || snap.buyerLabel.trim() === '' ||
+      parseIsoMs(snap.createdAt) === null ||
+      (snap.issuedAt !== null && parseIsoMs(snap.issuedAt) === null) ||
+      (snap.paidAt !== null && parseIsoMs(snap.paidAt) === null) ||
+      (snap.voidedAt !== null && parseIsoMs(snap.voidedAt) === null) ||
+      (snap.status === 'paid' && snap.paidAt === null) ||
+      (snap.status === 'issued' && snap.issuedAt === null) ||
+      (snap.supplierGstin !== null &&
+        (typeof snap.supplierGstin !== 'string' ||
+          !checkSandboxGstinFormat(snap.supplierGstin).formatValid ||
+          snap.supplierGstinFormatValid !== true)) ||
+      (snap.buyerGstin !== null &&
+        (typeof snap.buyerGstin !== 'string' ||
+          !checkSandboxGstinFormat(snap.buyerGstin).formatValid ||
+          snap.buyerGstinFormatValid !== true)) ||
+      (snap.supplierGstin === null && snap.supplierGstinFormatValid !== null) ||
+      (snap.buyerGstin === null && snap.buyerGstinFormatValid !== null) ||
+      validateStateCode(snap.supplierStateCode, 'supplierStateCode') !== snap.supplierStateCode ||
+      validateStateCode(snap.placeOfSupplyStateCode, 'placeOfSupplyStateCode') !==
+        snap.placeOfSupplyStateCode ||
+      (snap.supplierStateCode === snap.placeOfSupplyStateCode) !==
+        (snap.supplyType === 'intra-state')
+    ) {
+      return false;
+    }
     const recomputed = computeLines(
-      invoice.lines.map((l) => ({
+      snap.lines.map((l) => ({
         description: l.description,
         quantity: l.quantity,
         unitPricePaise: l.unitPricePaise,
         gstRateBps: l.gstRateBps,
       })),
-      invoice.supplyType,
+      snap.supplyType,
     );
     const totals = sumTotals(recomputed);
     return (
       recomputed.every((line, i) => {
-        const original = invoice.lines[i];
+        const original = snap.lines[i];
         return (
           original !== undefined &&
           line.taxablePaise === original.taxablePaise &&
@@ -477,15 +558,15 @@ export function verifySandboxInvoiceTotals(invoice: SandboxInvoice): boolean {
           line.lineTotalPaise === original.lineTotalPaise
         );
       }) &&
-      totals.subtotalPaise === invoice.subtotalPaise &&
-      totals.cgstTotalPaise === invoice.cgstTotalPaise &&
-      totals.sgstTotalPaise === invoice.sgstTotalPaise &&
-      totals.igstTotalPaise === invoice.igstTotalPaise &&
-      totals.totalTaxPaise === invoice.totalTaxPaise &&
-      totals.grandTotalPaise === invoice.grandTotalPaise &&
-      invoice.grandTotalPaise === invoice.subtotalPaise + invoice.totalTaxPaise &&
-      invoice.totalTaxPaise ===
-        invoice.cgstTotalPaise + invoice.sgstTotalPaise + invoice.igstTotalPaise
+      totals.subtotalPaise === snap.subtotalPaise &&
+      totals.cgstTotalPaise === snap.cgstTotalPaise &&
+      totals.sgstTotalPaise === snap.sgstTotalPaise &&
+      totals.igstTotalPaise === snap.igstTotalPaise &&
+      totals.totalTaxPaise === snap.totalTaxPaise &&
+      totals.grandTotalPaise === snap.grandTotalPaise &&
+      snap.grandTotalPaise === snap.subtotalPaise + snap.totalTaxPaise &&
+      snap.totalTaxPaise ===
+        snap.cgstTotalPaise + snap.sgstTotalPaise + snap.igstTotalPaise
     );
   } catch {
     return false;
@@ -498,18 +579,22 @@ export function verifySandboxInvoiceTotals(invoice: SandboxInvoice): boolean {
  * exceed the invoice grand total. GST split follows the invoice's
  * supply type. Draft/void invoices fail closed.
  */
-export function createSandboxCreditNote(input: SandboxCreditNoteInput): SandboxCreditNote {
-  if (!input || typeof input.reason !== 'string' || input.reason.trim() === '') {
+export function createSandboxCreditNote(rawInput: SandboxCreditNoteInput): SandboxCreditNote {
+  const input =
+    rawInput && typeof rawInput === 'object' ? { ...rawInput } : rawInput;
+  if (!input || typeof input.reason !== 'string' || input.reason.trim() === '' ||
+      input.reason.length > 500) {
     fail('INVALID_INPUT', 'reason must be non-empty');
   }
-  assertSandboxInvoice(input.invoice);
-  if (input.invoice.status !== 'issued' && input.invoice.status !== 'paid') {
+  const invoice = assertSandboxInvoice(input.invoice);
+  input.invoice = invoice;
+  if (invoice.status !== 'issued' && invoice.status !== 'paid') {
     fail(
       'ILLEGAL_TRANSITION',
-      `credit note requires an issued invoice, got status '${input.invoice.status}'`,
+      `credit note requires an issued invoice, got status '${invoice.status}'`,
     );
   }
-  if (!verifySandboxInvoiceTotals(input.invoice)) {
+  if (!verifySandboxInvoiceTotals(invoice)) {
     fail('INVALID_INPUT', 'referenced sandbox invoice totals do not reconcile');
   }
   const createdMs = validateTimestamp(input.createdAt, 'createdAt');
@@ -545,22 +630,67 @@ export function createSandboxCreditNote(input: SandboxCreditNoteInput): SandboxC
 
 /** One-way void for a sandbox credit note. */
 export function voidSandboxCreditNote(note: SandboxCreditNote, at: string): SandboxCreditNote {
+  const snap =
+    note && typeof note === 'object'
+      ? {
+          ...note,
+          lines: Array.isArray(note.lines)
+            ? [...note.lines].map((line) =>
+                line && typeof line === 'object' ? { ...line } : line
+              )
+            : note.lines,
+        }
+      : null;
   if (
-    !note ||
-    note.documentKind !== 'sandbox-credit-note' ||
-    note.sandboxOnly !== true ||
-    note.liveIssuance !== false ||
-    typeof note.creditNoteNumber !== 'string' ||
-    !note.creditNoteNumber.startsWith('SANDBOX-CN-')
+    !snap ||
+    snap.documentKind !== 'sandbox-credit-note' ||
+    snap.sandboxOnly !== true ||
+    snap.taxAdvice !== false ||
+    snap.liveIssuance !== false ||
+    snap.currency !== 'INR' ||
+    snap.watermark !== WATERMARK ||
+    typeof snap.creditNoteNumber !== 'string' ||
+    !CREDIT_NOTE_NUMBER.test(snap.creditNoteNumber) ||
+    typeof snap.invoiceNumber !== 'string' ||
+    !INVOICE_NUMBER.test(snap.invoiceNumber) ||
+    !['intra-state', 'inter-state'].includes(snap.supplyType)
   ) {
     fail('NOT_SANDBOX', 'refusing to operate on a non-sandbox credit note object');
   }
   const atMs = validateTimestamp(at, 'at');
-  if (note.status !== 'issued') {
-    fail('ILLEGAL_TRANSITION', `cannot void a sandbox credit note in status '${note.status}'`);
+  if (snap.status !== 'issued') {
+    fail('ILLEGAL_TRANSITION', `cannot void a sandbox credit note in status '${snap.status}'`);
   }
-  if (atMs < validateTimestamp(note.createdAt, 'createdAt')) {
+  // Totals must reconcile from the snapshotted lines before voiding.
+  const recomputed = computeLines(
+    (snap.lines as SandboxLineItem[]).map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitPricePaise: l.unitPricePaise,
+      gstRateBps: l.gstRateBps,
+    })),
+    snap.supplyType
+  );
+  const totals = sumTotals(recomputed);
+  if (
+    totals.subtotalPaise !== snap.subtotalPaise ||
+    totals.cgstTotalPaise !== snap.cgstTotalPaise ||
+    totals.sgstTotalPaise !== snap.sgstTotalPaise ||
+    totals.igstTotalPaise !== snap.igstTotalPaise ||
+    totals.totalTaxPaise !== snap.totalTaxPaise ||
+    totals.grandTotalPaise !== snap.grandTotalPaise
+  ) {
+    fail('INVALID_INPUT', 'refusing to void a sandbox credit note whose totals do not reconcile');
+  }
+  if (atMs < validateTimestamp(snap.createdAt, 'createdAt')) {
     fail('INVALID_TIMESTAMP', 'void timestamp must not precede credit note creation');
   }
-  return Object.freeze({ ...note, status: 'void', voidedAt: at });
+  return Object.freeze({
+    ...snap,
+    lines: Object.freeze(
+      (snap.lines as SandboxLineItem[]).map((line) => Object.freeze({ ...line }))
+    ),
+    status: 'void' as const,
+    voidedAt: at,
+  });
 }

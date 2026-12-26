@@ -169,35 +169,88 @@ export function formatSandboxRefundNumber(sequence: number): string {
   return `SANDBOX-RF-${String(sequence).padStart(6, '0')}`;
 }
 
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+function parseIsoMs(value: unknown): number | null {
+  if (typeof value !== 'string' || value.length > 64 || !ISO_WITH_ZONE.test(value)) return null;
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return null;
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== m - 1 || probe.getUTCDate() !== d) {
+    return null;
+  }
+  return ms;
+}
 function validateTimestamp(value: string, field: string): number {
-  const ms = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  if (!Number.isFinite(ms)) {
-    fail('INVALID_TIMESTAMP', `${field} must be a parseable ISO timestamp`);
+  const ms = parseIsoMs(value);
+  if (ms === null) {
+    fail('INVALID_TIMESTAMP', `${field} must be an ISO timestamp with zone`);
   }
   return ms;
 }
 
-function assertPaidSandboxInvoice(invoice: SandboxInvoice): void {
+/** Plain snapshots judged/applied as one value set (no flipping getters). */
+function snapshotInvoice(invoice: SandboxInvoice): SandboxInvoice | null {
+  if (!invoice || typeof invoice !== 'object') return null;
+  const snap = { ...invoice } as SandboxInvoice;
+  if (Array.isArray(snap.lines)) {
+    snap.lines = [...snap.lines].map((line) =>
+      line && typeof line === 'object' ? { ...line } : line
+    ) as SandboxInvoice['lines'];
+  }
+  return snap;
+}
+function snapshotRefund(refund: SandboxRefund): SandboxRefund | null {
+  if (!refund || typeof refund !== 'object') return null;
+  const snap = { ...refund } as SandboxRefund;
+  if (snap.creditNote && typeof snap.creditNote === 'object') {
+    snap.creditNote = { ...snap.creditNote };
+  }
+  return snap;
+}
+function snapshotInput(input: SandboxRefundInput): SandboxRefundInput | null {
+  if (!input || typeof input !== 'object') return null;
+  const snap = { ...input } as SandboxRefundInput;
+  const invoice = snapshotInvoice(snap.invoice);
+  if (invoice) snap.invoice = invoice;
+  if (Array.isArray(snap.priorRefunds)) {
+    snap.priorRefunds = [...snap.priorRefunds].map(
+      (prior) => snapshotRefund(prior) as SandboxRefund
+    );
+  }
+  return snap;
+}
+
+function assertPaidSandboxInvoice(invoice: SandboxInvoice): SandboxInvoice {
+  const snap = snapshotInvoice(invoice);
   if (
-    !invoice ||
-    invoice.documentKind !== 'sandbox-invoice' ||
-    invoice.sandboxOnly !== true ||
-    invoice.taxAdvice !== false ||
-    invoice.liveIssuance !== false ||
-    typeof invoice.invoiceNumber !== 'string' ||
-    !invoice.invoiceNumber.startsWith('SANDBOX-INV-')
+    !snap ||
+    snap.documentKind !== 'sandbox-invoice' ||
+    snap.sandboxOnly !== true ||
+    snap.taxAdvice !== false ||
+    snap.liveIssuance !== false ||
+    typeof snap.invoiceNumber !== 'string' ||
+    !/^SANDBOX-INV-[0-9]{6,9}$/.test(snap.invoiceNumber)
   ) {
     fail('NOT_SANDBOX', 'refusing to refund a non-sandbox invoice object');
   }
-  if (invoice.status !== 'paid') {
-    fail('INVOICE_NOT_PAID', `refund requires a paid sandbox invoice, got '${invoice.status}'`);
+  if (snap.status !== 'paid') {
+    fail('INVOICE_NOT_PAID', `refund requires a paid sandbox invoice, got '${snap.status}'`);
   }
-  if (!verifySandboxInvoiceTotals(invoice)) {
+  if (parseIsoMs(snap.paidAt) === null) {
+    fail('INVOICE_NOT_PAID', 'paid sandbox invoice must carry a valid paidAt timestamp');
+  }
+  if (!verifySandboxInvoiceTotals(snap)) {
     fail('INVALID_INPUT', 'referenced sandbox invoice totals do not reconcile');
   }
+  return snap;
 }
 
 /** Statuses that reserve refundable balance; rejected/cancelled/void free it. */
+const REFUND_STATUSES: ReadonlySet<string> = new Set([
+  'requested', 'approved', 'credit-note-issued', 'simulated-settled',
+  'rejected', 'cancelled', 'void',
+]);
 const RESERVING_STATUSES: ReadonlySet<SandboxRefundStatus> = new Set([
   'requested',
   'approved',
@@ -222,7 +275,13 @@ function remainingComponents(
     sgstPaise: invoice.sgstTotalPaise,
     igstPaise: invoice.igstTotalPaise,
   };
-  for (const prior of priorRefunds) {
+  if (!Array.isArray(priorRefunds) || priorRefunds.length > 1000) {
+    fail('PRIOR_REFUND_MISMATCH', 'priorRefunds must be a bounded array');
+  }
+  const seenPriorNumbers = new Set<string>();
+  const seenPriorKeys = new Set<string>();
+  for (const rawPrior of [...priorRefunds]) {
+    const prior = snapshotRefund(rawPrior);
     if (
       !prior ||
       prior.documentKind !== 'sandbox-refund' ||
@@ -230,10 +289,17 @@ function remainingComponents(
       prior.liveIssuance !== false ||
       prior.provider !== 'off' ||
       prior.invoiceNumber !== invoice.invoiceNumber ||
+      !REFUND_STATUSES.has(prior.status) ||
+      seenPriorNumbers.has(prior.refundNumber) ||
+      seenPriorKeys.has(prior.idempotencyKey) ||
       !verifySandboxRefundAmounts(prior)
     ) {
+      // A bogus status must not silently free refundable balance, and the
+      // same prior listed twice must not double-count in either direction.
       fail('PRIOR_REFUND_MISMATCH', 'prior refund does not belong to this sandbox invoice');
     }
+    seenPriorNumbers.add(prior.refundNumber);
+    seenPriorKeys.add(prior.idempotencyKey);
     if (!RESERVING_STATUSES.has(prior.status)) continue;
     remaining.taxablePaise -= prior.taxableReversalPaise;
     remaining.cgstPaise -= prior.cgstReversalPaise;
@@ -260,8 +326,8 @@ export function remainingRefundablePaise(
   invoice: SandboxInvoice,
   priorRefunds: readonly SandboxRefund[] = [],
 ): number {
-  assertPaidSandboxInvoice(invoice);
-  return componentsTotal(remainingComponents(invoice, priorRefunds));
+  const snap = assertPaidSandboxInvoice(invoice);
+  return componentsTotal(remainingComponents(snap, priorRefunds));
 }
 
 /**
@@ -304,6 +370,11 @@ function allocateGross(grossPaise: number, remaining: Components): Components {
 
 function requestFingerprint(input: SandboxRefundInput): string {
   // Canonical, non-secret fingerprint for idempotency conflict detection.
+  // Callers pass a snapshot; malformed priorRefunds fingerprint as a marker
+  // that can never match a recorded request.
+  const priors = Array.isArray(input.priorRefunds)
+    ? [...input.priorRefunds].map((prior) => prior?.refundNumber ?? null)
+    : 'malformed-prior-refunds';
   return JSON.stringify([
     input.invoice?.invoiceNumber ?? null,
     input.refundSequence,
@@ -311,7 +382,7 @@ function requestFingerprint(input: SandboxRefundInput): string {
     input.mode,
     input.amountPaise ?? null,
     input.reason,
-    (input.priorRefunds ?? []).map((p) => p?.refundNumber ?? null),
+    priors,
   ]);
 }
 
@@ -319,8 +390,10 @@ function requestFingerprint(input: SandboxRefundInput): string {
  * Creates a sandbox refund in 'requested' state with a draft credit note.
  * No provider is contacted; nothing is persisted.
  */
-export function createSandboxRefund(input: SandboxRefundInput): SandboxRefund {
-  if (!input || typeof input.reason !== 'string' || input.reason.trim() === '') {
+export function createSandboxRefund(rawInput: SandboxRefundInput): SandboxRefund {
+  const input = snapshotInput(rawInput);
+  if (!input || typeof input.reason !== 'string' || input.reason.trim() === '' ||
+      input.reason.length > 500) {
     fail('INVALID_INPUT', 'reason must be non-empty');
   }
   if (
@@ -332,7 +405,7 @@ export function createSandboxRefund(input: SandboxRefundInput): SandboxRefund {
       'idempotencyKey must be 8..128 chars of [A-Za-z0-9._:-], starting alphanumeric',
     );
   }
-  assertPaidSandboxInvoice(input.invoice);
+  input.invoice = assertPaidSandboxInvoice(input.invoice);
   const createdMs = validateTimestamp(input.createdAt, 'createdAt');
   const paidMs = input.invoice.paidAt
     ? validateTimestamp(input.invoice.paidAt, 'paidAt')
@@ -439,16 +512,37 @@ export function createSandboxRefund(input: SandboxRefundInput): SandboxRefund {
  * tax = CGST + SGST + IGST, and the embedded credit note mirrors the refund.
  * Returns false (never throws) on any mismatch.
  */
-export function verifySandboxRefundAmounts(refund: SandboxRefund): boolean {
+export function verifySandboxRefundAmounts(rawRefund: SandboxRefund): boolean {
   try {
+    const refund = snapshotRefund(rawRefund);
     if (
       !refund ||
       refund.documentKind !== 'sandbox-refund' ||
       refund.sandboxOnly !== true ||
+      refund.taxAdvice !== false ||
       refund.liveIssuance !== false ||
       refund.provider !== 'off' ||
       refund.providerRefundId !== null ||
-      refund.providerCallMade !== false
+      refund.providerCallMade !== false ||
+      refund.currency !== 'INR' ||
+      refund.watermark !== WATERMARK ||
+      !REFUND_STATUSES.has(refund.status) ||
+      !['partial', 'full'].includes(refund.kind) ||
+      !['partial', 'full'].includes(refund.requestedMode) ||
+      !['intra-state', 'inter-state'].includes(refund.supplyType) ||
+      !/^SANDBOX-RF-[0-9]{6,9}$/.test(refund.refundNumber ?? '') ||
+      !/^SANDBOX-INV-[0-9]{6,9}$/.test(refund.invoiceNumber ?? '') ||
+      typeof refund.reason !== 'string' || refund.reason.trim() === '' ||
+      typeof refund.idempotencyKey !== 'string' ||
+      !IDEMPOTENCY_KEY_PATTERN.test(refund.idempotencyKey) ||
+      typeof refund.requestFingerprint !== 'string' ||
+      refund.requestFingerprint.length === 0 ||
+      !isSafeNonNegativeInt(refund.remainingAfterPaise) ||
+      parseIsoMs(refund.createdAt) === null ||
+      (refund.approvedAt !== null && parseIsoMs(refund.approvedAt) === null) ||
+      (refund.creditNoteIssuedAt !== null && parseIsoMs(refund.creditNoteIssuedAt) === null) ||
+      (refund.simulatedSettledAt !== null && parseIsoMs(refund.simulatedSettledAt) === null) ||
+      (refund.closedAt !== null && parseIsoMs(refund.closedAt) === null)
     ) {
       return false;
     }
@@ -462,6 +556,12 @@ export function verifySandboxRefundAmounts(refund: SandboxRefund): boolean {
     ];
     if (!amounts.every(isSafeNonNegativeInt) || refund.grossRefundPaise < 1) return false;
     const cn = refund.creditNote;
+    const expectedCnStatus =
+      refund.status === 'credit-note-issued' || refund.status === 'simulated-settled'
+        ? 'issued'
+        : refund.status === 'void'
+          ? 'void'
+          : 'draft';
     return (
       refund.totalTaxReversalPaise ===
         refund.cgstReversalPaise + refund.sgstReversalPaise + refund.igstReversalPaise &&
@@ -473,7 +573,14 @@ export function verifySandboxRefundAmounts(refund: SandboxRefund): boolean {
       typeof cn === 'object' &&
       cn.documentKind === 'sandbox-refund-credit-note' &&
       cn.sandboxOnly === true &&
+      cn.taxAdvice === false &&
       cn.liveIssuance === false &&
+      cn.currency === 'INR' &&
+      cn.watermark === WATERMARK &&
+      cn.status === expectedCnStatus &&
+      cn.supplyType === refund.supplyType &&
+      cn.reason === refund.reason &&
+      /^SANDBOX-CN-[0-9]{6,9}$/.test(cn.creditNoteNumber ?? '') &&
       cn.invoiceNumber === refund.invoiceNumber &&
       cn.refundNumber === refund.refundNumber &&
       cn.taxableReversalPaise === refund.taxableReversalPaise &&
@@ -481,7 +588,10 @@ export function verifySandboxRefundAmounts(refund: SandboxRefund): boolean {
       cn.sgstReversalPaise === refund.sgstReversalPaise &&
       cn.igstReversalPaise === refund.igstReversalPaise &&
       cn.totalTaxReversalPaise === refund.totalTaxReversalPaise &&
-      cn.grandTotalPaise === refund.grossRefundPaise
+      cn.grandTotalPaise === refund.grossRefundPaise &&
+      parseIsoMs(cn.createdAt) !== null &&
+      (cn.issuedAt === null || parseIsoMs(cn.issuedAt) !== null) &&
+      (cn.voidedAt === null || parseIsoMs(cn.voidedAt) !== null)
     );
   } catch {
     return false;
@@ -509,11 +619,12 @@ const TRANSITIONS: Record<
  * stays OFF in every state; settlement is simulated, never executed.
  */
 export function transitionSandboxRefund(
-  refund: SandboxRefund,
+  rawRefund: SandboxRefund,
   action: SandboxRefundAction,
   at: string,
 ): SandboxRefund {
-  if (!verifySandboxRefundAmounts(refund)) {
+  const refund = snapshotRefund(rawRefund) as SandboxRefund;
+  if (!refund || !verifySandboxRefundAmounts(refund)) {
     fail('NOT_SANDBOX', 'refusing to transition a non-sandbox or tampered refund object');
   }
   const atMs = validateTimestamp(at, 'at');
@@ -531,10 +642,10 @@ export function transitionSandboxRefund(
   }
   const creditNote: SandboxRefundCreditNote =
     action === 'issue-credit-note'
-      ? Object.freeze({ ...refund.creditNote, status: 'issued', issuedAt: at })
+      ? Object.freeze({ ...refund.creditNote, status: 'issued' as const, issuedAt: at })
       : action === 'void'
-        ? Object.freeze({ ...refund.creditNote, status: 'void', voidedAt: at })
-        : refund.creditNote;
+        ? Object.freeze({ ...refund.creditNote, status: 'void' as const, voidedAt: at })
+        : Object.freeze({ ...refund.creditNote });
   const terminal = next === 'rejected' || next === 'cancelled' || next === 'void';
   return Object.freeze({
     ...refund,
@@ -573,7 +684,10 @@ export class SandboxRefundLedger {
     return this.byKey.size;
   }
 
-  submit(input: SandboxRefundInput): SandboxRefundSubmitResult {
+  submit(rawInput: SandboxRefundInput): SandboxRefundSubmitResult {
+    // Snapshot once: the checked key/fingerprint and the created refund
+    // must be the same request (flipping key cannot overwrite a prior).
+    const input = snapshotInput(rawInput) as SandboxRefundInput;
     const key = input?.idempotencyKey;
     if (typeof key === 'string') {
       const prior = this.byKey.get(key);
@@ -613,12 +727,24 @@ export class SandboxRefundLedger {
 
   /**
    * Replace contents from a snapshot, keyed by each refund's idempotency
-   * key. Caller must validate first (billing-state-persistence does).
+   * key, validating every refund before the swap.
    */
   restoreState(state: SandboxRefundLedgerState): void {
-    this.byKey.clear();
-    for (const refund of state.refunds) {
-      this.byKey.set(refund.idempotencyKey, structuredClone(refund));
+    // Validate/build fully before swapping: a malformed entry must not
+    // clear recorded idempotency keys (replay would re-create refunds).
+    const snap = state && typeof state === 'object' ? { ...state } : null;
+    if (!snap || !Array.isArray(snap.refunds) || snap.refunds.length > 100_000) {
+      throw new SandboxRefundError('INVALID_INPUT', 'Malformed refund ledger snapshot.');
     }
+    const next = new Map<string, SandboxRefund>();
+    for (const raw of [...snap.refunds]) {
+      const refund = snapshotRefund(raw);
+      if (!refund || !verifySandboxRefundAmounts(refund) || next.has(refund.idempotencyKey)) {
+        throw new SandboxRefundError('INVALID_INPUT', 'Malformed refund in ledger snapshot.');
+      }
+      next.set(refund.idempotencyKey, structuredClone(refund));
+    }
+    this.byKey.clear();
+    for (const [key, refund] of next) this.byKey.set(key, refund);
   }
 }
