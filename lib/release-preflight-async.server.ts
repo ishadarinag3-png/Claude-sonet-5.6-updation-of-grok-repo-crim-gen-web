@@ -50,7 +50,8 @@ import {
  * lookup, network or route wiring exists here.
  *
  * Production fail-closed residuals: unknown/symbol keys in the
- * sources object refuse both loaders without calling them, an
+ * sources object or loader options (accessor timeout, non-plain
+ * prototype included) refuse both loaders without calling them, an
  * accessor source is unavailable for that input only (never read),
  * hung sources time out as unavailable, and loader results are
  * re-validated before use — a malformed result (null/non-record,
@@ -175,10 +176,21 @@ function validateOwnerLoaderResult(result: unknown): {
   const malformed = { status: 'malformed' as const, ownerDecisions: null };
   try {
     if (!isRecord(result)) return malformed;
+    if (Object.getOwnPropertySymbols(result).length > 0) return malformed;
     const descriptors = Object.getOwnPropertyDescriptors(result);
+    if (
+      Object.keys(descriptors).some(
+        (key) => key !== 'status' && key !== 'ownerDecisions' &&
+          key !== 'launchGateClosed',
+      )
+    ) {
+      return malformed;
+    }
     const read = (key: string) => {
       const descriptor = descriptors[key];
-      if (!descriptor || !('value' in descriptor)) throw new Error('accessor');
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+        throw new Error('accessor');
+      }
       return descriptor.value;
     };
     const status = read('status');
@@ -191,7 +203,9 @@ function validateOwnerLoaderResult(result: unknown): {
     const valueDescriptors = Object.getOwnPropertyDescriptors(value);
     const readValue = (key: string) => {
       const descriptor = valueDescriptors[key];
-      if (!descriptor || !('value' in descriptor)) throw new Error('accessor');
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+        throw new Error('accessor');
+      }
       return descriptor.value;
     };
     if (
@@ -208,7 +222,9 @@ function validateOwnerLoaderResult(result: unknown): {
     const byStatusDescriptors = Object.getOwnPropertyDescriptors(byStatus);
     const readCount = (key: string) => {
       const descriptor = byStatusDescriptors[key];
-      if (!descriptor || !('value' in descriptor)) throw new Error('accessor');
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+        throw new Error('accessor');
+      }
       return descriptor.value;
     };
     const pending = readCount('pending');
@@ -241,10 +257,21 @@ function validateGate0LoaderResult(result: unknown): {
   const malformed = { status: 'malformed' as const, gate0Register: null };
   try {
     if (!isRecord(result)) return malformed;
+    if (Object.getOwnPropertySymbols(result).length > 0) return malformed;
     const descriptors = Object.getOwnPropertyDescriptors(result);
+    if (
+      Object.keys(descriptors).some(
+        (key) => key !== 'status' && key !== 'gate0Register' &&
+          key !== 'gate0Closed' && key !== 'launchGateClosed',
+      )
+    ) {
+      return malformed;
+    }
     const read = (key: string) => {
       const descriptor = descriptors[key];
-      if (!descriptor || !('value' in descriptor)) throw new Error('accessor');
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) {
+        throw new Error('accessor');
+      }
       return descriptor.value;
     };
     const status = read('status');
@@ -278,15 +305,57 @@ export async function loadReleasePreflightInputs(
   loaderOptions?: ReleasePreflightAsyncLoaderOptions,
 ): Promise<LoadedReleasePreflightInputs> {
   const parsed = parseSources(sources);
+  // Loader options are snapshotted once by descriptor and the same
+  // sanitised copy feeds both loaders: an accessor (flipping/
+  // throwing timeout getter), symbol/unknown keys, a non-plain
+  // prototype carrying the timeout, or a non-record value refuses
+  // both loaders without calling either source. Timeout value
+  // validation itself stays with the loaders (fail-closed).
+  let sanitisedOptions: ReleasePreflightAsyncLoaderOptions | undefined;
+  let optionsMalformed = false;
+  if (loaderOptions !== undefined) {
+    try {
+      const proto: unknown = isRecord(loaderOptions)
+        ? Object.getPrototypeOf(loaderOptions)
+        : undefined;
+      if (
+        !isRecord(loaderOptions) ||
+        (proto !== Object.prototype && proto !== null) ||
+        Object.getOwnPropertySymbols(loaderOptions).length > 0
+      ) {
+        optionsMalformed = true;
+      } else {
+        const descriptors = Object.getOwnPropertyDescriptors(loaderOptions);
+        if (Object.keys(descriptors).some((key) => key !== 'timeoutMs')) {
+          optionsMalformed = true;
+        } else {
+          const descriptor = descriptors.timeoutMs;
+          if (
+            descriptor &&
+            (!('value' in descriptor) || !descriptor.enumerable)
+          ) {
+            optionsMalformed = true;
+          } else {
+            sanitisedOptions = descriptor
+              ? { timeoutMs: descriptor.value as number }
+              : {};
+          }
+        }
+      }
+    } catch {
+      optionsMalformed = true;
+    }
+  }
+  const refuseBoth = parsed.refuseBoth || optionsMalformed;
   const ownerOptions: OwnerDecisionsPreflightLoaderOptions | undefined =
-    loaderOptions;
+    sanitisedOptions;
   const gate0Options: Gate0RegisterPreflightLoaderOptions | undefined =
-    loaderOptions;
+    sanitisedOptions;
   // Start both loaders before awaiting either, so a slow or hung
   // source cannot delay starting the other (each loader times out
   // fail-closed). allSettled keeps the never-throws guarantee even
   // if a loader ever regressed, and results are re-validated.
-  const ownerPromise = parsed.refuseBoth
+  const ownerPromise = refuseBoth
     ? Promise.resolve({
         status: 'unavailable' as const,
         ownerDecisions: null,
@@ -296,7 +365,7 @@ export async function loadReleasePreflightInputs(
         parsed.owner as OwnerDecisionsSummarySource,
         ownerOptions,
       );
-  const gate0Promise = parsed.refuseBoth
+  const gate0Promise = refuseBoth
     ? Promise.resolve({
         status: 'unavailable' as const,
         gate0Register: null,

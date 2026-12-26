@@ -18,14 +18,64 @@ export interface LocalizedReleaseText {
   hi: string;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Snapshot a caller declaration by descriptor, or return null when
+ * malformed: non-plain records (prototype-carried values included),
+ * symbol/unknown keys, hidden keys and accessor properties
+ * (flipping/throwing getters, never read) all fail closed.
+ */
+function snapshotDeclaration(
+  input: unknown,
+  allowedKeys: readonly string[],
+): Record<string, unknown> | null {
+  try {
+    if (!isPlainRecord(input)) return null;
+    if (Object.getOwnPropertySymbols(input).length > 0) return null;
+    const out: Record<string, unknown> = {};
+    for (const [key, descriptor] of Object.entries(
+      Object.getOwnPropertyDescriptors(input),
+    )) {
+      if (!allowedKeys.includes(key)) return null;
+      if (!descriptor.enumerable || !('value' in descriptor)) return null;
+      out[key] = descriptor.value;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export function formatReleaseText(
   text: LocalizedReleaseText,
   language: ReleaseLanguageMode
 ): string {
-  if (language === 'pa') return text.pa;
-  if (language === 'hi') return text.hi;
-  if (language === 'en-pa') return `${text.en} — ${text.pa}`;
-  return text.en;
+  // Fail closed: a bogus language mode or malformed text renders
+  // nothing rather than silently falling back or throwing.
+  const snapshot = snapshotDeclaration(text, ['en', 'pa', 'hi']);
+  if (!snapshot) return '';
+  const { en, pa, hi } = snapshot;
+  if (typeof en !== 'string' || typeof pa !== 'string' || typeof hi !== 'string') {
+    return '';
+  }
+  if (language === 'pa') return pa;
+  if (language === 'hi') return hi;
+  if (language === 'en-pa') return `${en} — ${pa}`;
+  if (language === 'en') return en;
+  return '';
 }
 
 export const RELEASE_READINESS_POLICY = Object.freeze({
@@ -253,7 +303,7 @@ function buildSyncedAcademyRoutes(): {
         groupId: group.id,
         groupTitle: group.title,
         title: phaseMeta
-          ? phaseMeta.title
+          ? { ...phaseMeta.title }
           : {
               en: item.mobileLabel || item.label,
               pa: paLabelByHref.get(item.href) || item.label,
@@ -291,9 +341,9 @@ function buildSyncedAcademyRoutes(): {
 }
 
 export const INTEGRATED_ACADEMY_ROUTES: ReadonlyArray<AcademyRouteRecord> =
-  buildSyncedAcademyRoutes().routes;
+  deepFreeze(buildSyncedAcademyRoutes().routes);
 
-export const ENFORCED_FIRESTORE_COLLECTIONS: ReadonlyArray<string> = [
+export const ENFORCED_FIRESTORE_COLLECTIONS: ReadonlyArray<string> = deepFreeze([
   '/statutoryMappings',
   '/verifiedLegalRecords',
   '/precedentRelationships',
@@ -301,7 +351,7 @@ export const ENFORCED_FIRESTORE_COLLECTIONS: ReadonlyArray<string> = [
   '/chamberConfig',
   '/citationAlertRules',
   '/editorialReviews',
-];
+]);
 
 export interface EntitlementTierSummary {
   id: 'free' | 'student' | 'advocate' | 'chamber' | 'institutional';
@@ -311,7 +361,7 @@ export interface EntitlementTierSummary {
   scopeSummary: LocalizedReleaseText;
 }
 
-export const DEMO_ENTITLEMENT_TIERS: ReadonlyArray<EntitlementTierSummary> = [
+export const DEMO_ENTITLEMENT_TIERS: ReadonlyArray<EntitlementTierSummary> = deepFreeze([
   {
     id: 'free',
     name: 'Free',
@@ -367,7 +417,7 @@ export const DEMO_ENTITLEMENT_TIERS: ReadonlyArray<EntitlementTierSummary> = [
       hi: 'बार एसोसिएशन और लॉ-कॉलेज बैच पहुँच, केवल स्वामी-अधिकृत संपादकीय सत्यापन सहित।',
     },
   },
-];
+]);
 
 export interface OwnerSignOffBlocker {
   id: string;
@@ -375,7 +425,7 @@ export interface OwnerSignOffBlocker {
   detail: LocalizedReleaseText;
 }
 
-export const OWNER_SIGNOFF_BLOCKERS: ReadonlyArray<OwnerSignOffBlocker> = [
+export const OWNER_SIGNOFF_BLOCKERS: ReadonlyArray<OwnerSignOffBlocker> = deepFreeze([
   {
     id: 'live-official-source-verification',
     title: {
@@ -415,7 +465,7 @@ export const OWNER_SIGNOFF_BLOCKERS: ReadonlyArray<OwnerSignOffBlocker> = [
       hi: 'शाखा glow-development केवल स्टेजिंग के लिए है; clpav4/main में मर्ज करने, Firestore नियम लागू करने या कोई वाणिज्यिक/AI सेवा चालू करने हेतु स्वामी की स्पष्ट अनुमति अनिवार्य है।',
     },
   },
-];
+]);
 
 export type ReleaseGateStatus = 'pass' | 'hold_pending_owner_signoff';
 
@@ -668,7 +718,7 @@ export function evaluateReleaseReadinessGate(): ReleaseReadinessReport {
     .slice(0, 9)
     .filter((g) => g.status === 'pass').length;
 
-  return {
+  return deepFreeze({
     evaluatedAtLabel: 'Staging policy and evidence evaluation (not a production certificate)',
     totalPhasesReconciled: 65,
     readyForProductionDeploy: false,
@@ -690,7 +740,7 @@ export function evaluateReleaseReadinessGate(): ReleaseReadinessReport {
     ownerSignOffBlockers: OWNER_SIGNOFF_BLOCKERS,
     briefExportCheck,
     unencryptedClientNotesBlocked,
-  };
+  });
 }
 
 export interface ReleaseGateOverrideInput {
@@ -726,61 +776,96 @@ export type ReleaseGateOverrideResult =
   | ReleaseGateOverrideSuccess
   | ReleaseGateGuardrailFailure;
 
+const OVERRIDE_LOCKED_FLAGS = [
+  ['readyForProductionDeploy',
+    'Production deployment override rejected: readyForProductionDeploy is hard-locked to false until explicit Sole-Owner sign-off.'],
+  ['filingReady',
+    'Filing-ready override rejected: generated briefs, drafts, and dossiers are permanently locked to filingReady: false.'],
+  ['paymentProcessingEnabled',
+    'Commercial override rejected: paymentProcessingEnabled is hard-locked to false in staging.'],
+  ['paidAiEnabled',
+    'Paid-AI override rejected: paidAiEnabled is hard-locked to false in staging.'],
+  ['realClientDataProcessingEnabled',
+    'Client-data override rejected: realClientDataProcessingEnabled is hard-locked to false.'],
+  ['paidClientReferralsAllowed',
+    'BCI Rule 36 violation rejected: paidClientReferralsAllowed is permanently false.'],
+  ['advocateAdvertisingAllowed',
+    'BCI Rule 36 violation rejected: advocateAdvertisingAllowed is permanently false.'],
+] as const;
+
+function normalizeDeclaration(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+}
+
 export function evaluateReleaseGateOverride(
   input: ReleaseGateOverrideInput
 ): ReleaseGateOverrideResult {
-  const reasons: string[] = [];
+  // Fail closed on the declaration itself: non-record input,
+  // unknown/symbol keys, prototype-carried values and accessor
+  // properties (flipping/throwing getters, never read) are rejected,
+  // and a truthy non-boolean flag is a malformed declaration, not
+  // an absent one.
+  const declaration = snapshotDeclaration(input, [
+    ...OVERRIDE_LOCKED_FLAGS.map(([flag]) => flag),
+    'targetStatus',
+    'storageType',
+    'unencryptedLocalStorage',
+    'reviewerNote',
+  ]);
+  if (!declaration) {
+    return {
+      ok: false,
+      httpStatus: 422,
+      reasons: ['Malformed release-gate override declaration rejected.'],
+      policy: RELEASE_READINESS_POLICY,
+    };
+  }
 
-  if (input.readyForProductionDeploy === true) {
-    reasons.push(
-      'Production deployment override rejected: readyForProductionDeploy is hard-locked to false until explicit Sole-Owner sign-off.'
-    );
+  const reasons: string[] = [];
+  for (const [flag, reason] of OVERRIDE_LOCKED_FLAGS) {
+    const value = declaration[flag];
+    if (value === true) reasons.push(reason);
+    else if (value !== undefined && value !== false) {
+      reasons.push(`Malformed override declaration rejected: ${flag} must be a boolean.`);
+    }
   }
-  if (input.filingReady === true) {
-    reasons.push(
-      'Filing-ready override rejected: generated briefs, drafts, and dossiers are permanently locked to filingReady: false.'
-    );
+
+  const targetStatus = declaration.targetStatus;
+  if (targetStatus !== undefined) {
+    if (typeof targetStatus !== 'string') {
+      reasons.push('Malformed override declaration rejected: targetStatus must be a string.');
+    } else if (['good_law', 'goodlaw'].includes(normalizeDeclaration(targetStatus))) {
+      reasons.push(
+        'Legal-architecture violation rejected: "good_law" classification is strictly prohibited; use structured 7-state verification statuses.'
+      );
+    }
   }
-  if (input.paymentProcessingEnabled === true) {
-    reasons.push(
-      'Commercial override rejected: paymentProcessingEnabled is hard-locked to false in staging.'
-    );
+
+  const storageType = declaration.storageType;
+  if (storageType !== undefined && typeof storageType !== 'string') {
+    reasons.push('Malformed override declaration rejected: storageType must be a string.');
   }
-  if (input.paidAiEnabled === true) {
+  const unencrypted = declaration.unencryptedLocalStorage;
+  if (unencrypted !== undefined && typeof unencrypted !== 'boolean') {
     reasons.push(
-      'Paid-AI override rejected: paidAiEnabled is hard-locked to false in staging.'
-    );
-  }
-  if (input.realClientDataProcessingEnabled === true) {
-    reasons.push(
-      'Client-data override rejected: realClientDataProcessingEnabled is hard-locked to false.'
-    );
-  }
-  if (input.paidClientReferralsAllowed === true) {
-    reasons.push(
-      'BCI Rule 36 violation rejected: paidClientReferralsAllowed is permanently false.'
-    );
-  }
-  if (input.advocateAdvertisingAllowed === true) {
-    reasons.push(
-      'BCI Rule 36 violation rejected: advocateAdvertisingAllowed is permanently false.'
+      'Malformed override declaration rejected: unencryptedLocalStorage must be a boolean.'
     );
   }
   if (
-    typeof input.targetStatus === 'string' &&
-    input.targetStatus.trim().toLowerCase() === 'good_law'
-  ) {
-    reasons.push(
-      'Legal-architecture violation rejected: "good_law" classification is strictly prohibited; use structured 7-state verification statuses.'
-    );
-  }
-  if (
-    input.storageType === 'confidential_client_note' &&
-    input.unencryptedLocalStorage === true
+    typeof storageType === 'string' &&
+    normalizeDeclaration(storageType) === 'confidential_client_note' &&
+    unencrypted === true
   ) {
     reasons.push(
       'Privacy violation rejected: confidential_client_note cannot be persisted in unencrypted localStorage.'
     );
+  }
+
+  if (
+    declaration.reviewerNote !== undefined &&
+    typeof declaration.reviewerNote !== 'string'
+  ) {
+    reasons.push('Malformed override declaration rejected: reviewerNote must be a string.');
   }
 
   if (reasons.length > 0) {
@@ -824,19 +909,69 @@ export type CompiledReleaseDossierResult =
 export function compileReleaseReadinessDossier(
   input: CompileReleaseDossierInput = {}
 ): CompiledReleaseDossierResult {
+  // Same fail-closed declaration rules as the override gate: a
+  // malformed record, unknown/dangerous keys (e.g. a payments flag
+  // smuggled into a dossier request), a bogus language mode or a
+  // non-string preparedFor are rejected, never ignored or defaulted.
+  const declaration = snapshotDeclaration(input, [
+    'language',
+    'preparedFor',
+    'filingReady',
+    'readyForProductionDeploy',
+  ]);
+  if (!declaration) {
+    return {
+      ok: false,
+      httpStatus: 422,
+      reasons: ['Malformed release-dossier declaration rejected.'],
+      policy: RELEASE_READINESS_POLICY,
+    };
+  }
+
   const overrideCheck = evaluateReleaseGateOverride({
-    filingReady: input.filingReady,
-    readyForProductionDeploy: input.readyForProductionDeploy,
+    filingReady: declaration.filingReady as boolean | undefined,
+    readyForProductionDeploy:
+      declaration.readyForProductionDeploy as boolean | undefined,
   });
 
   if (!overrideCheck.ok) {
     return overrideCheck;
   }
 
-  const language: ReleaseLanguageMode = input.language ?? 'en';
+  const languageValue = declaration.language;
+  if (
+    languageValue !== undefined &&
+    languageValue !== 'en' && languageValue !== 'pa' &&
+    languageValue !== 'hi' && languageValue !== 'en-pa'
+  ) {
+    return {
+      ok: false,
+      httpStatus: 422,
+      reasons: ['Malformed release-dossier declaration rejected: unknown language mode.'],
+      policy: RELEASE_READINESS_POLICY,
+    };
+  }
+  const language: ReleaseLanguageMode =
+    (languageValue as ReleaseLanguageMode | undefined) ?? 'en';
+
+  const preparedForValue = declaration.preparedFor;
+  if (preparedForValue !== undefined && typeof preparedForValue !== 'string') {
+    return {
+      ok: false,
+      httpStatus: 422,
+      reasons: ['Malformed release-dossier declaration rejected: preparedFor must be a string.'],
+      policy: RELEASE_READINESS_POLICY,
+    };
+  }
+  // Single-line only: control characters can never inject extra
+  // dossier lines (e.g. a forged FILING-READY: TRUE banner).
+  const preparedForSanitized =
+    typeof preparedForValue === 'string'
+      ? preparedForValue.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+      : '';
   const preparedFor =
-    typeof input.preparedFor === 'string' && input.preparedFor.trim().length > 0
-      ? input.preparedFor.trim().slice(0, 120)
+    preparedForSanitized.length > 0
+      ? preparedForSanitized.slice(0, 120)
       : 'Sole Owner — Criminal Law Practice Academy (CLPAV4)';
 
   const report = evaluateReleaseReadinessGate();
