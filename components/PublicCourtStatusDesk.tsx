@@ -9,6 +9,8 @@ import {
   type CourtDeskTabKey,
   type PublicCourtStatusRecord,
 } from '@/lib/phase08/court-adapter-constants';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 const DEFAULT_PUBLIC_STATUSES: PublicCourtStatusRecord[] = OFFICIAL_COURT_ADAPTERS.map((adapter) =>
   derivePublicAdapterStatus(adapter, { reviewedPublishedCount: 0, pendingReviewCount: 0 })
@@ -72,6 +74,8 @@ export function PublicCourtStatusDesk({
   activeTab?: CourtDeskTabKey;
   compact?: boolean;
 }) {
+  const { language } = useAcademy();
+  const strings = getUiStrings(language).publicCourtStatus;
   const [statuses, setStatuses] = useState<PublicCourtStatusRecord[]>(DEFAULT_PUBLIC_STATUSES);
 
   useEffect(() => {
@@ -119,10 +123,10 @@ export function PublicCourtStatusDesk({
                     )}
                     <span>
                       {item.healthStatus === 'healthy'
-                        ? 'Connector Healthy'
+                        ? strings.connectorHealthy
                         : item.healthStatus === 'circuit_open'
-                          ? 'Circuit Open (Paused)'
-                          : `Health: ${item.healthStatus}`}
+                          ? strings.circuitOpen
+                          : strings.healthLabel.replace('{status}', item.healthStatus)}
                     </span>
                   </span>
 
@@ -130,10 +134,10 @@ export function PublicCourtStatusDesk({
                     <Activity className="w-3 h-3" aria-hidden="true" />
                     <span>
                       {item.mode === 'link_manual'
-                        ? 'Manual Link Desk'
+                        ? strings.manualLinkDesk
                         : item.mode === 'manual_manifest'
-                          ? 'Manifest Staging'
-                          : 'Official Feed'}
+                          ? strings.manifestStaging
+                          : strings.officialFeed}
                     </span>
                   </span>
                 </div>
@@ -145,13 +149,13 @@ export function PublicCourtStatusDesk({
 
                 <dl className="grid grid-cols-2 gap-2 pt-1 text-[11px] border-t border-[var(--border-hairline)]">
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Reviewed Published</dt>
+                    <dt className="text-[var(--ink-muted)]">{strings.reviewedPublished}</dt>
                     <dd className="font-mono-legal text-[var(--ink-primary)]">
                       {item.reviewedPublishedCount}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Last Check</dt>
+                    <dt className="text-[var(--ink-muted)]">{strings.lastCheck}</dt>
                     <dd className="text-[var(--ink-secondary)] truncate">{item.lastAttemptAt}</dd>
                   </div>
                 </dl>
@@ -178,7 +182,7 @@ export function PublicCourtStatusDesk({
                   href={`/judgments?tab=${item.tabKey}`}
                   className="text-xs font-semibold text-[var(--link-color)] hover:underline"
                 >
-                  Filter Archive →
+                  {strings.filterArchive}
                 </Link>
               </div>
             </article>
