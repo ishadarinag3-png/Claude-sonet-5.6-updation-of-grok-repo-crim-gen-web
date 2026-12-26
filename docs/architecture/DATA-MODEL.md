@@ -7,7 +7,7 @@
   - **Primary / Document Keys**: Stable ASCII identifiers (`^[a-zA-Z0-9_-]{1,128}$`), e.g., `course-m00`, `m00-l01`, `stage-00`, `term-challan`, or immutable Firebase `uid`.
   - **Foreign Key / Ownership References**: Explicit `authorUid`, `ownerId`, `courseId`, `lessonId`, `reporterUid` fields validated against document paths in `firestore.rules`.
   - **Timestamp Convention**: Server-generated UTC timestamps (`serverTimestamp()` validated against `request.time` on create/update; `createdAt` locked immutable on updates).
-  - **Transaction & Migration Convention**: Schema changes update `firebase-blueprint.json` + `firestore.rules` atomically, are linted via `npx eslint firestore.rules`, and preserve backward compatibility with existing document fields.
+  - **Transaction & Migration Convention**: Schema changes update `firebase-blueprint.json` + `firestore.rules` atomically, are checked via `bun run test:security` (ESLint does not validate rules semantics; emulator proof pending, rules undeployed), and preserve backward compatibility with existing document fields.
 
 ## 2. Full 22-Entity Domain Architecture ERD (E01.05)
 
