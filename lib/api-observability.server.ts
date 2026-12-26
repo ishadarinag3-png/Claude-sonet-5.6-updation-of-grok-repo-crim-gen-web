@@ -37,7 +37,11 @@ import { isExpectedExternalAiOffOutcome } from './external-ai-disabled';
  * authorization is the designed state, not a server fault, and the
  * provider-failure hook already stays silent for it. Every other 5xx
  * — including quota/guard 503s on the same AI routes — alerts as
- * before. Client errors raise no alert.
+ * before. Client errors raise no alert. Logger/dispatcher methods
+ * and the response status/headers are snapshotted once (flipping
+ * getters cannot swap the sink or present 503 to validation and 200
+ * to the alert decision), and only a bounded HTTP-token method is
+ * logged — anything else is UNKNOWN.
  */
 
 export interface ApiObservabilityOptions {
@@ -64,14 +68,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * cached logger.
  */
 function resolveLogger(options?: ApiObservabilityOptions): ObservabilityLogger {
-  const supplied: unknown = isRecord(options) ? options.logger : undefined;
-  if (
-    isRecord(supplied) &&
-    typeof supplied.info === 'function' &&
-    typeof supplied.warn === 'function' &&
-    typeof supplied.error === 'function'
-  ) {
-    return supplied as unknown as ObservabilityLogger;
+  let supplied: unknown;
+  try {
+    supplied = isRecord(options) ? options.logger : undefined;
+  } catch {
+    supplied = undefined;
+  }
+  if (isRecord(supplied)) {
+    try {
+      // Snapshot each method once and bind it: flipping method getters
+      // must not swap the sink between validation and the log call.
+      const debug: unknown = supplied.debug;
+      const info: unknown = supplied.info;
+      const warn: unknown = supplied.warn;
+      const error: unknown = supplied.error;
+      if (
+        typeof info === 'function' &&
+        typeof warn === 'function' &&
+        typeof error === 'function'
+      ) {
+        const boundInfo = (info as (...args: unknown[]) => void).bind(supplied);
+        return {
+          debug:
+            typeof debug === 'function'
+              ? (debug as (...args: unknown[]) => void).bind(supplied)
+              : boundInfo,
+          info: boundInfo,
+          warn: (warn as (...args: unknown[]) => void).bind(supplied),
+          error: (error as (...args: unknown[]) => void).bind(supplied),
+        } as ObservabilityLogger;
+      }
+    } catch {
+      // Malformed logger declaration: fall back to the default below.
+    }
   }
   const quiet =
     process.env.NODE_ENV === 'test' ||
@@ -94,14 +123,28 @@ function safeLog(
   options: { requestId: string; context: unknown; error?: unknown }
 ): void {
   try {
-    logger[level](event, message, options);
+    const pending: unknown = logger[level](event, message, options);
+    if (
+      pending !== null &&
+      (typeof pending === 'object' || typeof pending === 'function')
+    ) {
+      const catchFn: unknown = (pending as { catch?: unknown }).catch;
+      if (typeof catchFn === 'function') {
+        void (catchFn as (fn: () => void) => unknown).call(pending, () => {});
+      }
+    }
   } catch {
     // Sink failure is an observability problem, not a request failure.
   }
 }
 
 function resolveNow(options?: ApiObservabilityOptions): () => number {
-  const supplied: unknown = isRecord(options) ? options.now : undefined;
+  let supplied: unknown;
+  try {
+    supplied = isRecord(options) ? options.now : undefined;
+  } catch {
+    supplied = undefined;
+  }
   if (typeof supplied !== 'function') return Date.now;
   return () => {
     try {
@@ -116,9 +159,26 @@ function resolveNow(options?: ApiObservabilityOptions): () => number {
 function resolveAlertDispatcher(
   options?: ApiObservabilityOptions
 ): AlertDispatcher {
-  const supplied: unknown = isRecord(options) ? options.alertDispatcher : undefined;
-  if (isRecord(supplied) && typeof supplied.dispatch === 'function') {
-    return supplied as unknown as AlertDispatcher;
+  let supplied: unknown;
+  try {
+    supplied = isRecord(options) ? options.alertDispatcher : undefined;
+  } catch {
+    supplied = undefined;
+  }
+  if (isRecord(supplied)) {
+    try {
+      // Snapshot dispatch once and bind it (flipping getter defence).
+      const dispatch: unknown = supplied.dispatch;
+      if (typeof dispatch === 'function') {
+        return {
+          dispatch: (dispatch as (...args: unknown[]) => unknown).bind(
+            supplied
+          ),
+        } as unknown as AlertDispatcher;
+      }
+    } catch {
+      // Malformed dispatcher declaration: use the default below.
+    }
   }
   return getDefaultAlertDispatcher();
 }
@@ -142,14 +202,22 @@ async function safeAlert(
  */
 async function isExpectedAiOffResponse(
   pathname: string,
-  response: Response
+  response: Response,
+  status: number
 ): Promise<boolean> {
-  if (response.status !== 503 || !pathname.startsWith('/api/ai/')) {
+  if (status !== 503 || !pathname.startsWith('/api/ai/')) {
     return false;
   }
   try {
-    const body: unknown = await response.clone().json();
-    return isExpectedExternalAiOffOutcome(pathname, response.status, body);
+    // Snapshot clone/json once; any malformed shape alerts generically.
+    const clone: unknown = (response as { clone?: unknown }).clone;
+    if (typeof clone !== 'function') return false;
+    const cloned: unknown = (clone as () => unknown).call(response);
+    if (!isRecord(cloned) && typeof cloned !== 'function') return false;
+    const json: unknown = (cloned as { json?: unknown }).json;
+    if (typeof json !== 'function') return false;
+    const body: unknown = await (json as () => Promise<unknown>).call(cloned);
+    return isExpectedExternalAiOffOutcome(pathname, status, body);
   } catch {
     return false;
   }
@@ -171,15 +239,41 @@ function requestIdOf(req: Request): string {
   }
 }
 
-function isResponseLike(value: unknown): value is Response {
-  return (
-    isRecord(value) &&
-    Number.isInteger(value.status) &&
-    (value.status as number) >= 100 &&
-    (value.status as number) <= 599 &&
-    isRecord(value.headers) &&
-    typeof (value.headers as Record<string, unknown>).set === 'function'
-  );
+interface ResponseSnapshot {
+  status: number;
+  headers: unknown;
+  setHeader: (name: string, value: string) => unknown;
+}
+
+/**
+ * Snapshot status/headers/set exactly once: a flipping status getter
+ * must not present 503 to validation and 200 to the alert decision
+ * (or vice versa), and a flipping headers getter must not redirect
+ * the request-id echo.
+ */
+function snapshotResponse(value: unknown): ResponseSnapshot | null {
+  if (!isRecord(value)) return null;
+  try {
+    const status: unknown = value.status;
+    const headers: unknown = value.headers;
+    if (
+      !Number.isInteger(status) ||
+      (status as number) < 100 ||
+      (status as number) > 599 ||
+      (!isRecord(headers) && typeof headers !== 'function')
+    ) {
+      return null;
+    }
+    const set: unknown = (headers as { set?: unknown }).set;
+    if (typeof set !== 'function') return null;
+    return {
+      status: status as number,
+      headers,
+      setHeader: set as (name: string, value: string) => unknown,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function withApiObservability(
@@ -191,10 +285,19 @@ export async function withApiObservability(
   const now = resolveNow(options);
   const alertDispatcher = resolveAlertDispatcher(options);
   const requestId = requestIdOf(req);
-  const rawMethod: unknown = isRecord(req) ? req.method : undefined;
-  const method = (typeof rawMethod === 'string' && rawMethod ? rawMethod : 'GET')
-    .toUpperCase()
-    .slice(0, 16);
+  let rawMethod: unknown;
+  try {
+    rawMethod = isRecord(req) ? req.method : undefined;
+  } catch {
+    rawMethod = undefined;
+  }
+  // Only a bounded HTTP token is logged/alerted; anything else
+  // (control characters, emoji, overlong) is UNKNOWN, never raw.
+  const method =
+    typeof rawMethod === 'string' &&
+    /^[!#$%&'*+\-.^_`|~0-9A-Za-z]{1,16}$/.test(rawMethod)
+      ? rawMethod.toUpperCase()
+      : 'UNKNOWN';
   const pathname = pathnameOf(req);
   const startedAt = now();
   const duration = () => {
@@ -206,30 +309,31 @@ export async function withApiObservability(
       throw new Error('API handler declaration is malformed; failing closed.');
     }
     const response = await handler();
-    if (!isResponseLike(response)) {
+    const snapshot = snapshotResponse(response);
+    if (!snapshot) {
       // A handler that resolves to a non-response is a server fault,
       // never a pass-through: alert and fail closed.
       throw new Error('API handler returned a malformed response; failing closed.');
     }
     const durationMs = duration();
     try {
-      response.headers.set('x-request-id', requestId);
+      snapshot.setHeader.call(snapshot.headers, 'x-request-id', requestId);
     } catch {
       // Immutable response headers: middleware already echoed the ID.
     }
-    const context = { method, pathname, status: response.status, durationMs };
-    if (response.status >= 500) {
+    const context = { method, pathname, status: snapshot.status, durationMs };
+    if (snapshot.status >= 500) {
       safeLog(logger, 'error', 'api.request.completed', 'API request completed with server error', {
         requestId,
         context,
       });
       if (
         pathname !== '/api/health' &&
-        !(await isExpectedAiOffResponse(pathname, response))
+        !(await isExpectedAiOffResponse(pathname, response, snapshot.status))
       ) {
-        await safeAlert({ method, pathname, status: response.status }, alertDispatcher);
+        await safeAlert({ method, pathname, status: snapshot.status }, alertDispatcher);
       }
-    } else if (response.status >= 400) {
+    } else if (snapshot.status >= 400) {
       safeLog(logger, 'warn', 'api.request.completed', 'API request completed with client error', {
         requestId,
         context,

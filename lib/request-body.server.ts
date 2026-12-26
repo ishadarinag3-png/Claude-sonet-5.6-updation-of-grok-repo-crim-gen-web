@@ -9,6 +9,11 @@
 // forever, and a throwing reader cancel/releaseLock masked the real
 // 413/success outcome. Malformed declarations now refuse with
 // RequestBodyError; cleanup is best-effort and never masks the outcome.
+// Reqguard2: headers/get and reader methods are snapshotted once
+// (flipping getters cannot swap sources mid-decision), content-type
+// parameter values must be plain tokens, and chunk size is the
+// intrinsic TypedArray byteLength (a shadowing own property cannot
+// lie a chunk under maxBytes while the decoder reads it all).
 
 const MAX_JSON_BODY_BYTES = 16 * 1024 * 1024;
 const MAX_JSON_DEPTH = 128;
@@ -32,19 +37,67 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Read a header once; malformed request/headers declarations refuse. */
-function headerValue(request: unknown, name: string): string | null {
-  const headers: unknown = isRecord(request) ? request.headers : undefined;
-  if (!isRecord(headers) && typeof headers !== 'function') {
+/**
+ * Intrinsic TypedArray byteLength: an own `byteLength` property can
+ * shadow the accessor and lie about a chunk's real size, bypassing
+ * maxBytes while the decoder still consumes the full buffer.
+ */
+const intrinsicByteLength: ((this: Uint8Array) => number) | undefined =
+  (() => {
+    let proto: object | null = Object.getPrototypeOf(Uint8Array.prototype);
+    while (proto) {
+      const descriptor = Object.getOwnPropertyDescriptor(proto, 'byteLength');
+      if (descriptor?.get) {
+        return descriptor.get as (this: Uint8Array) => number;
+      }
+      proto = Object.getPrototypeOf(proto);
+    }
+    return undefined;
+  })();
+
+function chunkByteLength(value: Uint8Array): number {
+  const size = intrinsicByteLength
+    ? intrinsicByteLength.call(value)
+    : value.byteLength;
+  if (!Number.isInteger(size) || size < 0) {
+    throw new RequestBodyError('Malformed JSON request body.', 400);
+  }
+  return size;
+}
+
+interface HeaderSnapshot {
+  headers: unknown;
+  get: (name: string) => unknown;
+}
+
+/**
+ * Snapshot req.headers and headers.get exactly once per read: flipping
+ * getters must not swap the header source between the Content-Type
+ * and Content-Length decisions. Malformed declarations refuse.
+ */
+function snapshotHeaders(request: unknown): HeaderSnapshot {
+  let headers: unknown;
+  let get: unknown;
+  try {
+    headers = isRecord(request) ? request.headers : undefined;
+    if (!isRecord(headers) && typeof headers !== 'function') {
+      throw new RequestBodyError('Expected an application/json request body.', 415);
+    }
+    get = (headers as { get?: unknown }).get;
+  } catch (error) {
+    if (error instanceof RequestBodyError) throw error;
     throw new RequestBodyError('Expected an application/json request body.', 415);
   }
-  const get: unknown = (headers as { get?: unknown }).get;
   if (typeof get !== 'function') {
     throw new RequestBodyError('Expected an application/json request body.', 415);
   }
+  return { headers, get: get as (name: string) => unknown };
+}
+
+function headerValue(snapshot: HeaderSnapshot, name: string): string | null {
   let value: unknown;
   try {
-    value = (get as (header: string) => unknown).call(headers, name);
+    value = snapshot.get.call(snapshot.headers, name);
   } catch {
     throw new RequestBodyError('Expected an application/json request body.', 415);
   }
@@ -58,7 +111,11 @@ function headerValue(request: unknown, name: string): string | null {
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 export function assertJsonContentType(request: Request): void {
-  const contentType = headerValue(request, 'content-type') ?? '';
+  assertJsonContentTypeFromSnapshot(snapshotHeaders(request));
+}
+
+function assertJsonContentTypeFromSnapshot(snapshot: HeaderSnapshot): void {
+  const contentType = headerValue(snapshot, 'content-type') ?? '';
   const parts = contentType.split(';');
   const mediaType = parts[0].trim().toLowerCase();
   const slash = mediaType.indexOf('/');
@@ -91,7 +148,9 @@ export function assertJsonContentType(request: Request): void {
       }
       value = value.slice(1, -1);
     }
-    if (!value || /[\s;"]/.test(value)) {
+    // Parameter values must be plain tokens (quoted or not): control
+    // characters, non-ASCII, '=' or '/' smuggled into a value refuse.
+    if (!TOKEN.test(value)) {
       throw new RequestBodyError('Expected an application/json request body.', 415);
     }
     if (name === 'charset' && value.toLowerCase() !== 'utf-8') {
@@ -131,8 +190,9 @@ export async function readJsonObject(
   ) {
     throw new RequestBodyError('Request size bound declaration is malformed; failing closed.', 400);
   }
-  assertJsonContentType(request);
-  const length = headerValue(request, 'content-length');
+  const headerSnapshot = snapshotHeaders(request);
+  assertJsonContentTypeFromSnapshot(headerSnapshot);
+  const length = headerValue(headerSnapshot, 'content-length');
   if (length !== null) {
     const declared = length.trim();
     if (!/^(0|[1-9]\d{0,14})$/.test(declared)) {
@@ -143,11 +203,12 @@ export async function readJsonObject(
     }
   }
 
-  let reader: {
-    read: () => Promise<unknown>;
-    cancel?: unknown;
-    releaseLock?: unknown;
-  };
+  // Snapshot reader methods once: flipping read/cancel/releaseLock
+  // getters must not swap implementations mid-stream or at cleanup.
+  let readerTarget: unknown;
+  let readerRead: () => Promise<unknown>;
+  let readerCancel: (() => unknown) | null = null;
+  let readerReleaseLock: (() => unknown) | null = null;
   try {
     const body: unknown = isRecord(request) ? request.body : undefined;
     if (body === null || body === undefined) {
@@ -165,7 +226,23 @@ export async function readJsonObject(
     if (typeof read !== 'function') {
       throw new RequestBodyError('Missing JSON request body.', 400);
     }
-    reader = acquired as typeof reader;
+    readerTarget = acquired;
+    readerRead = read as () => Promise<unknown>;
+    try {
+      const cancel: unknown = (acquired as { cancel?: unknown }).cancel;
+      if (typeof cancel === 'function') readerCancel = cancel as () => unknown;
+    } catch {
+      readerCancel = null;
+    }
+    try {
+      const releaseLock: unknown = (acquired as { releaseLock?: unknown })
+        .releaseLock;
+      if (typeof releaseLock === 'function') {
+        readerReleaseLock = releaseLock as () => unknown;
+      }
+    } catch {
+      readerReleaseLock = null;
+    }
   } catch (error) {
     if (error instanceof RequestBodyError) throw error;
     throw new RequestBodyError('Missing JSON request body.', 400);
@@ -184,7 +261,7 @@ export async function readJsonObject(
       if (reads > maxReads) {
         throw new RequestBodyError('Malformed JSON request body.', 400);
       }
-      const chunk: unknown = await reader.read();
+      const chunk: unknown = await readerRead.call(readerTarget);
       if (!isRecord(chunk)) {
         throw new RequestBodyError('Malformed JSON request body.', 400);
       }
@@ -195,19 +272,23 @@ export async function readJsonObject(
       if (done !== false || !(value instanceof Uint8Array)) {
         throw new RequestBodyError('Malformed JSON request body.', 400);
       }
-      bytes += value.byteLength;
+      bytes += chunkByteLength(value);
       if (bytes > maxBytes) {
         // Cancellation must not delay or mask the rejection response.
         try {
-          const cancel: unknown = reader.cancel;
-          if (typeof cancel === 'function') {
-            const pending: unknown = (cancel as () => unknown).call(reader);
+          if (readerCancel) {
+            const pending: unknown = readerCancel.call(readerTarget);
             if (
               pending !== null &&
-              (typeof pending === 'object' || typeof pending === 'function') &&
-              typeof (pending as { catch?: unknown }).catch === 'function'
+              (typeof pending === 'object' || typeof pending === 'function')
             ) {
-              void (pending as Promise<unknown>).catch(() => {});
+              const catchFn: unknown = (pending as { catch?: unknown }).catch;
+              if (typeof catchFn === 'function') {
+                void (catchFn as (fn: () => void) => unknown).call(
+                  pending,
+                  () => {}
+                );
+              }
             }
           }
         } catch {
@@ -229,10 +310,7 @@ export async function readJsonObject(
     throw new RequestBodyError('Malformed JSON request body.', 400);
   } finally {
     try {
-      const releaseLock: unknown = reader.releaseLock;
-      if (typeof releaseLock === 'function') {
-        (releaseLock as () => unknown).call(reader);
-      }
+      if (readerReleaseLock) readerReleaseLock.call(readerTarget);
     } catch {
       // Releasing the lock must never mask success or the real error.
     }

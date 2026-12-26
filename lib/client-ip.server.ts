@@ -17,7 +17,11 @@ import net from 'node:net';
  * and fails closed to 'unknown' rather than trusting a spoofable value.
  * X-Real-IP is honoured only for a single trusted hop and only when no
  * X-Forwarded-For header is present at all (a present-but-empty/malformed
- * XFF never falls back to a second, independently spoofable header).
+ * XFF — including a throwing/non-string header read — never falls back
+ * to a second, independently spoofable header). Oversized chains
+ * (>4096 chars or >64 entries) fail closed before parsing, and the
+ * headers object/getter are snapshotted once so flipping getters
+ * cannot swap the header source mid-decision.
  * Returned addresses are canonicalised (IPv6 compressed/lowercase,
  * IPv4-mapped IPv6 folded to IPv4, zone ids rejected) so one client
  * cannot split its rate-limit/quota bucket across representations.
@@ -56,17 +60,52 @@ function resolveEnvValue(env: unknown, key: string): unknown {
   return processValue;
 }
 
-function headerValue(req: unknown, name: string): string | null {
+type HeaderRead =
+  | { kind: 'absent' }
+  | { kind: 'malformed' }
+  | { kind: 'value'; value: string };
+
+interface HeaderSnapshot {
+  headers: unknown;
+  get: ((name: string) => unknown) | null;
+}
+
+/**
+ * Snapshot req.headers and headers.get exactly once: flipping getters
+ * must not swap the header source between the X-Forwarded-For and
+ * X-Real-IP reads, or between the typeof check and the call. A
+ * present-but-malformed header (throwing getter/get, non-string value)
+ * is distinguished from an absent one so it can never fall back to a
+ * second, independently spoofable header.
+ */
+function snapshotHeaders(req: unknown): HeaderSnapshot {
   try {
-    const headers = (req as { headers?: unknown } | null)?.headers;
-    if (!headers || typeof (headers as { get?: unknown }).get !== 'function') {
-      return null;
+    const headers: unknown = (req as { headers?: unknown } | null)?.headers;
+    if (!headers || (typeof headers !== 'object' && typeof headers !== 'function')) {
+      return { headers: null, get: null };
     }
-    const value = (headers as { get: (n: string) => unknown }).get(name);
-    return typeof value === 'string' ? value : null;
+    const get: unknown = (headers as { get?: unknown }).get;
+    return {
+      headers,
+      get: typeof get === 'function' ? (get as (n: string) => unknown) : null,
+    };
   } catch {
-    return null;
+    return { headers: null, get: null };
   }
+}
+
+function headerValue(snapshot: HeaderSnapshot, name: string): HeaderRead {
+  if (!snapshot.get) return { kind: 'malformed' };
+  let value: unknown;
+  try {
+    value = snapshot.get.call(snapshot.headers, name);
+  } catch {
+    return { kind: 'malformed' };
+  }
+  if (value === null || value === undefined) return { kind: 'absent' };
+  return typeof value === 'string'
+    ? { kind: 'value', value }
+    : { kind: 'malformed' };
 }
 
 /** Canonical bucket form of a validated IP, or null if not a plain IP. */
@@ -106,9 +145,15 @@ export function extractClientIp(
     typeof hopsRaw === 'string' && /^[1-5]$/.test(hopsRaw.trim())
       ? Number(hopsRaw.trim())
       : 1;
-  const forwarded = headerValue(req, 'x-forwarded-for');
-  if (forwarded !== null) {
-    const entries = forwarded.split(',').map((v) => v.trim());
+  const snapshot = snapshotHeaders(req);
+  const forwarded = headerValue(snapshot, 'x-forwarded-for');
+  if (forwarded.kind === 'malformed') return 'unknown';
+  if (forwarded.kind === 'value') {
+    // Bound the chain before splitting: an oversized header is not a
+    // proxy chain this deployment can trust, however valid its suffix.
+    if (forwarded.value.length > 4096) return 'unknown';
+    const entries = forwarded.value.split(',').map((v) => v.trim());
+    if (entries.length > 64) return 'unknown';
     const candidateIndex = entries.length - hops;
     if (candidateIndex < 0) return 'unknown';
     // The whole trusted suffix (candidate plus every proxy-appended
@@ -122,6 +167,7 @@ export function extractClientIp(
     return candidate ?? 'unknown';
   }
   if (hops !== 1) return 'unknown';
-  const realIp = headerValue(req, 'x-real-ip')?.trim() ?? '';
-  return canonicalIp(realIp) ?? 'unknown';
+  const realIp = headerValue(snapshot, 'x-real-ip');
+  if (realIp.kind !== 'value') return 'unknown';
+  return canonicalIp(realIp.value.trim()) ?? 'unknown';
 }
