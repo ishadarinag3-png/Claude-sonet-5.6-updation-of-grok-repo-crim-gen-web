@@ -95,13 +95,21 @@ describe('Court adapter constants slimming (judgment-route payload)', () => {
       'components/daily-judgments/DailyJudgmentsClient.tsx',
       'lib/judgments-search.ts',
     ];
+    // JudgmentDetailClient dropped its last court-adapter-constants import
+    // (document-class labels now come from lib/i18n/ui-strings,
+    // infra-i18n-residual4); it keeps only the negative assertions below.
+    const mustImportSlim = files.filter(
+      (file) => file !== 'components/JudgmentDetailClient.tsx',
+    );
     for (const file of files) {
       const source = readFileSync(join(root, file), 'utf8');
-      assert.match(
-        source,
-        /from '@\/lib\/phase08\/court-adapter-constants'/,
-        `${file} must import from the slim module`,
-      );
+      if (mustImportSlim.includes(file)) {
+        assert.match(
+          source,
+          /from '@\/lib\/phase08\/court-adapter-constants'/,
+          `${file} must import from the slim module`,
+        );
+      }
       assert.ok(
         !source.includes('daily-judgments-adapters'),
         `${file} must not import lib/phase08/daily-judgments-adapters`,

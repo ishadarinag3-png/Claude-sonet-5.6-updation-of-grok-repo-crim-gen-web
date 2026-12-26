@@ -25,7 +25,7 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/sample-judgments';
 import { findArchiveJudgmentBySlug, isDraftVerificationPending } from '@/lib/judgments-archive';
-import { DOCUMENT_CLASS_LABELS } from '@/lib/phase08/court-adapter-constants';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
@@ -45,6 +45,8 @@ function isSafeHttpsUrl(raw?: string): string | null {
 
 export function JudgmentDetailClient({ slug }: { slug: string }) {
   const { language, user, signIn } = useAcademy();
+  const detail = getUiStrings(language).judgmentDetail;
+  const documentClasses = getUiStrings(language).judgmentsArchive.results.documentClasses;
   const [judgment, setJudgment] = useState<JudgmentRecord | null>(
     findArchiveJudgmentBySlug(slug)
   );
@@ -145,16 +147,16 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
     return (
       <div className="mx-auto max-w-[960px] px-4 sm:px-6 py-16 text-center">
         <h1 className="font-display text-3xl font-semibold text-[var(--ink-primary)]">
-          Judgment Record Not Found
+          {detail.notFoundHeading}
         </h1>
         <p className="text-sm text-[var(--ink-muted)] mt-2">
-          The requested judgment slug does not exist or has not been published by the Sole Owner.
+          {detail.notFoundBody}
         </p>
         <Link
           href="/judgments"
           className="inline-block mt-6 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white"
         >
-          Back to Daily Judgments Portal
+          {detail.backToPortal}
         </Link>
       </div>
     );
@@ -167,42 +169,44 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
     <article className="mx-auto max-w-[960px] px-4 sm:px-6 py-10">
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Daily Judgments', href: '/daily-judgments' },
-          { label: 'Judgments Archive', href: '/judgments' },
+          { label: detail.breadcrumbHome, href: '/' },
+          { label: detail.breadcrumbDaily, href: '/daily-judgments' },
+          { label: detail.breadcrumbArchive, href: '/judgments' },
           { label: judgment.caseTitle },
         ]}
         parentHref="/judgments"
-        parentLabel="Judgments Archive"
+        parentLabel={detail.breadcrumbArchive}
       />
 
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <StatusIndicator
             kind='unverified'
-            label={judgment.isSample ? 'Sample preview record' : isDraftVerificationPending(judgment) ? 'Draft — Legal Verification Pending' : 'Published record — verification status not recorded'}
+            label={judgment.isSample ? detail.statusSample : isDraftVerificationPending(judgment) ? detail.statusDraftPending : detail.statusPublishedUnrecorded}
           />
           {judgment.documentClass && (
             <span className="px-2 py-0.5 text-[11px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]">
-              {DOCUMENT_CLASS_LABELS[judgment.documentClass]}
+              {documentClasses[judgment.documentClass]}
             </span>
           )}
           <p className="text-xs font-mono-legal text-[var(--link-color)]">
-            {judgment.courtName} · {judgment.citation} · Decided {judgment.decisionDate}
+            {judgment.courtName} · {judgment.citation} · {detail.decidedOn.replace('{date}', judgment.decisionDate)}
           </p>
         </div>
         <h1 className="type-chapter-heading text-3xl sm:text-4xl mt-2 leading-tight">
           {judgment.caseTitle}
         </h1>
         <p className="text-sm text-[var(--ink-muted)] mt-2">
-          Bench / Authority: {judgment.bench}
+          {detail.benchAuthority.replace('{bench}', judgment.bench)}
           {judgment.caseNumbers && judgment.caseNumbers.length > 0
-            ? ` · Case Nos: ${judgment.caseNumbers.join(', ')}`
+            ? ` · ${detail.caseNos.replace('{numbers}', judgment.caseNumbers.join(', '))}`
             : ''}
-          {judgment.orderSeries ? ` · Series: ${judgment.orderSeries}` : ''}
+          {judgment.orderSeries
+            ? ` · ${detail.series.replace('{series}', judgment.orderSeries)}`
+            : ''}
         </p>
         <p className="text-xs font-mono-legal text-[var(--ink-secondary)] mt-2">
-          Key Statutes: {judgment.statutes.join(' · ')}
+          {detail.keyStatutes.replace('{statutes}', judgment.statutes.join(' · '))}
         </p>
 
         {/* Separated Legal, Source Posting, Gazette & Commencement Dates (P08.24–P08.25) */}
@@ -214,44 +218,44 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
           judgment.revisionNumber) && (
           <dl className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs">
             <div>
-              <dt className="text-[var(--ink-muted)]">Decision Date</dt>
+              <dt className="text-[var(--ink-muted)]">{detail.dates.decision}</dt>
               <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.decisionDate}</dd>
             </div>
             {judgment.sourcePostingDate && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Source Posting</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.sourcePosting}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.sourcePostingDate}</dd>
               </div>
             )}
             {judgment.academyPublicationDate && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Academy Published</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.academyPublished}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.academyPublicationDate}</dd>
               </div>
             )}
             {judgment.gazettePublicationDate && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Gazette Date</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.gazette}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.gazettePublicationDate}</dd>
               </div>
             )}
             {judgment.commencementDate && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Commencement Date</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.commencement}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.commencementDate}</dd>
               </div>
             )}
             {judgment.effectiveDate && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Effective Date</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.effective}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.effectiveDate}</dd>
               </div>
             )}
             {judgment.revisionNumber && (
               <div>
-                <dt className="text-[var(--ink-muted)]">Revision</dt>
+                <dt className="text-[var(--ink-muted)]">{detail.dates.revision}</dt>
                 <dd className="font-mono-legal text-[var(--ink-primary)]">
-                  Rev. {judgment.revisionNumber}
+                  {detail.dates.revisionValue.replace('{number}', String(judgment.revisionNumber))}
                   {judgment.contentHash ? ` (${judgment.contentHash.slice(0, 8)})` : ''}
                 </dd>
               </div>
@@ -263,7 +267,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
           <div className="mt-3 p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy)] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Notice of Editorial Withdrawal / Clarification</p>
+              <p className="font-semibold">{detail.withdrawalHeading}</p>
               <p className="mt-0.5 text-[var(--ink-primary)]">{judgment.withdrawalReason}</p>
             </div>
           </div>
@@ -276,7 +280,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap"
           >
             {saved ? <Check className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
-            <span>{saved ? 'Bookmarked in Notebook' : 'Save to Chamber Notebook'}</span>
+            <span>{saved ? detail.bookmarked : detail.saveToNotebook}</span>
           </button>
 
           {safePdfUrl && (
@@ -287,7 +291,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] whitespace-nowrap"
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Open Official PDF</span>
+              <span>{detail.openOfficialPdf}</span>
             </a>
           )}
 
@@ -299,7 +303,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Verify on Official Court Portal</span>
+              <span>{detail.verifyOnPortal}</span>
             </a>
           )}
 
@@ -309,7 +313,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)] whitespace-nowrap"
           >
             <Flag className="w-3.5 h-3.5" />
-            <span>Report Citation Correction</span>
+            <span>{detail.reportCorrection}</span>
           </button>
         </div>
       </header>
@@ -318,7 +322,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       <section className="py-8 border-b border-[var(--border-hairline)] space-y-5">
         <div>
           <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mb-2">
-            Concise Ratio Decidendi / Headnote
+            {detail.headnoteHeading}
           </h2>
           <p className="text-base text-[var(--ink-secondary)] leading-relaxed legal-prose">
             {judgment.headnote}
@@ -351,7 +355,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       {/* Full Analytical Summary */}
       <section className="py-8 border-b border-[var(--border-hairline)]">
         <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mb-3">
-          Full Case Analysis &amp; Practical Takeaways
+          {detail.fullAnalysisHeading}
         </h2>
         <div className="text-sm sm:text-base text-[var(--ink-secondary)] leading-relaxed whitespace-pre-line legal-prose">
           {judgment.fullSummary}
@@ -362,7 +366,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       {judgment.affectedLessonSlugs && judgment.affectedLessonSlugs.length > 0 && (
         <section className="py-6 border-b border-[var(--border-hairline)] space-y-3">
           <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
-            Connected Academy Lessons Flagged for Review
+            {detail.connectedLessonsHeading}
           </h2>
           <div className="flex flex-wrap gap-2">
             {judgment.affectedLessonSlugs.map((lessonSlug) => {
@@ -401,7 +405,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
             targetType="judgment"
             targetId={judgment.id}
             targetTitle={judgment.caseTitle}
-            currentRevision={judgment.revisionNumber ? `Rev. ${judgment.revisionNumber}` : 'v1.0'}
+            currentRevision={judgment.revisionNumber ? detail.dates.revisionValue.replace('{number}', String(judgment.revisionNumber)) : 'v1.0'}
             defaultAffectedLabel={judgment.citation}
             defaultOpen={true}
           />
