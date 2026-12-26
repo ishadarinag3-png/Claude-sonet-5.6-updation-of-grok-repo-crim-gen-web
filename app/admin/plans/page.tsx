@@ -28,7 +28,7 @@ export default function AdminPlansPreviewPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 sm:px-6 py-10 space-y-6">
       <header className="pb-4 border-b border-[var(--border-hairline)] space-y-2">
-        <h1 className="type-chapter-heading text-3xl">Plan Configuration Preview (read-only)</h1>
+        <h1 id="plan-configuration-heading" className="type-chapter-heading text-3xl">Plan Configuration Preview (read-only)</h1>
         <p className="text-sm text-[var(--ink-muted)]">
           Seed configuration in code — read-only preview. Live commercial mode is resolved
           server-side (see /api/me/entitlements); payments remain disabled unless the triple
@@ -36,7 +36,7 @@ export default function AdminPlansPreviewPage() {
         </p>
       </header>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" aria-labelledby="plan-configuration-heading">
           <thead>
             <tr className="text-left border-b border-[var(--border-hairline)]">
               <th scope="col" className="py-2 pr-3">Plan</th>

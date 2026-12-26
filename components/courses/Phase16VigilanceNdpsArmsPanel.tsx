@@ -553,7 +553,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
       {/* Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h3 id="phase16-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 16 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
           </h3>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
@@ -561,7 +561,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse" aria-labelledby="phase16-crosswalk-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
                 <th scope="col" className="py-2 pr-3 font-semibold">Topic</th>

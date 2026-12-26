@@ -990,7 +990,7 @@ export function PrecedentLibraryClient() {
               </div>
 
               <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm" aria-label="Side-by-side precedent comparison">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
                       <th scope="col" className="p-3.5 font-semibold text-[var(--ink-muted)] w-44">Dimension</th>
@@ -1077,7 +1077,7 @@ export function PrecedentLibraryClient() {
           </div>
 
           <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-xs" aria-label="Official Legal Source Registry">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">
                   <th scope="col" className="p-3 font-semibold">Issuer &amp; Jurisdiction</th>

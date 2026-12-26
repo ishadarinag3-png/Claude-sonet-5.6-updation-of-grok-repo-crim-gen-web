@@ -216,7 +216,7 @@ export default function DesignSystemShowcasePage() {
             06. Media Asset &amp; Provenance Registry ({MEDIA_ASSET_REGISTRY.length} Registered Assets)
           </h2>
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[820px] text-xs">
+            <table className="w-full text-left border-collapse min-w-[820px] text-xs" aria-labelledby="ds-media-heading">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                   <th scope="col" className="py-3 px-4">Asset ID</th>

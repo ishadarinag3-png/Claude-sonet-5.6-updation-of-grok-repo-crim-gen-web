@@ -245,7 +245,7 @@ export function PunjabCriminalLawsClient() {
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--link-color)]">
               Punjab Police Rules, 1934 · Trial Summoning Reference
             </p>
-            <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1">
+            <h2 id="police-registers-table-heading" className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1">
               Essential Police Station Registers for Criminal Cross-Examination
             </h2>
           </div>
@@ -253,7 +253,7 @@ export function PunjabCriminalLawsClient() {
         </div>
 
         <div className="overflow-x-auto focus-visible:outline" role="region" aria-label="Scrollable reference table" tabIndex={0}>
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-xs" aria-labelledby="police-registers-table-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
                 <th scope="col" className="py-2.5 pr-4 font-semibold">Register</th>

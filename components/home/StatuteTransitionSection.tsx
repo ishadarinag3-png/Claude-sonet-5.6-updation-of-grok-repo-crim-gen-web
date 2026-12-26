@@ -66,7 +66,7 @@ export function StatuteTransitionSection() {
         </div>
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto focus-visible:outline" role="region" aria-label={strings.homeAria.scrollableReferenceTable} tabIndex={0}>
-          <table className="w-full text-left border-collapse min-w-[740px]">
+          <table className="w-full text-left border-collapse min-w-[740px]" aria-labelledby="transitions-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                 <th scope="col" className="py-3.5 px-4">Legal Subject</th>
