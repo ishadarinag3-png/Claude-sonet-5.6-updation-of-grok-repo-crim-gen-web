@@ -619,6 +619,37 @@ export interface UiStrings {
     fullAnalysisHeading: string;
     connectedLessonsHeading: string;
   };
+  settings: {
+    breadcrumbHome: string;
+    breadcrumbCurrent: string;
+    parentLabel: string;
+    heading: string;
+    intro: string;
+    displayModeHeading: string;
+    activeLabel: string;
+    displayModeBody: string;
+    languageHeading: string;
+    languageBody: string;
+    ergonomicsHeading: string;
+    readingMeasureLabel: string;
+    widthNarrow: string;
+    widthStandard: string;
+    widthWide: string;
+    fontSizeLabel: string;
+    fontNormal: string;
+    fontLarge: string;
+    fontExtraLarge: string;
+    motionHeading: string;
+    scalesMotionHeading: string;
+    reducedMotionBody: string;
+    scalesMotionBody: string;
+    pauseScalesMotion: string;
+    resumeScalesMotion: string;
+    sidebarHeading: string;
+    sidebarBody: string;
+    expandSidebar: string;
+    collapseSidebar: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1248,6 +1279,42 @@ const EN_STRINGS: UiStrings = {
     headnoteHeading: 'Concise Ratio Decidendi / Headnote',
     fullAnalysisHeading: 'Full Case Analysis & Practical Takeaways',
     connectedLessonsHeading: 'Connected Academy Lessons Flagged for Review',
+  },
+  settings: {
+    breadcrumbHome: 'Home',
+    breadcrumbCurrent: 'Display, Language & Accessibility Settings',
+    parentLabel: 'Academy Home',
+    heading: 'Display, Language & Reading Preferences',
+    intro:
+      'All preferences persist automatically across browser reloads without resetting your study progress, reading location, or filters.',
+    displayModeHeading: 'Display Mode',
+    activeLabel: 'Active: {value}',
+    displayModeBody:
+      'Choose Classical Light (Marble Ivory & Biscuit), Imperial Dark (Imperial Navy & Roman Charcoal), or Focused Reading (minimal distractions).',
+    languageHeading: 'Interface & Reading Language',
+    languageBody:
+      'Supports UTF-8 English, Punjabi (ਗੁਰਮੁਖੀ), Hindi (देवनागरी), and Parallel Bilingual reading.',
+    ergonomicsHeading: 'Focused Reading Ergonomics',
+    readingMeasureLabel: 'Reading Measure (Column Width)',
+    widthNarrow: 'narrow',
+    widthStandard: 'standard',
+    widthWide: 'wide',
+    fontSizeLabel: 'Legal Prose Font Size',
+    fontNormal: 'Normal (16px)',
+    fontLarge: 'Large (18px)',
+    fontExtraLarge: 'Extra Large (20px)',
+    motionHeading: 'Motion & Navigation Accessibility',
+    scalesMotionHeading: 'Scales of Justice (ਤੱਕੜੀ) Motion',
+    reducedMotionBody:
+      'System reduced-motion setting is active; animation is automatically disabled.',
+    scalesMotionBody:
+      'Controls the gentle bronze scales balancing motion on the Lady Justice emblem.',
+    pauseScalesMotion: 'Pause Scales Motion',
+    resumeScalesMotion: 'Resume Scales Motion',
+    sidebarHeading: 'Desktop Sidebar Layout',
+    sidebarBody: 'Persists collapsed or expanded sidebar state on desktop screens.',
+    expandSidebar: 'Expand Desktop Sidebar',
+    collapseSidebar: 'Collapse Desktop Sidebar',
   },
 };
 
@@ -1885,6 +1952,43 @@ const PA_STRINGS: UiStrings = {
     fullAnalysisHeading: 'ਪੂਰਾ ਕੇਸ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਵਿਹਾਰਕ ਸਿੱਖਿਆਵਾਂ',
     connectedLessonsHeading: 'ਸਮੀਖਿਆ ਲਈ ਨਿਸ਼ਾਨਬੱਧ ਜੁੜੇ ਅਕੈਡਮੀ ਪਾਠ',
   },
+  // TODO(Sim review): PA settings draft translations,
+  // infra-i18n-residual5 2026-12-26. Not approved.
+  settings: {
+    breadcrumbHome: 'ਮੁੱਖ ਪੰਨਾ',
+    breadcrumbCurrent: 'ਦਿੱਖ, ਭਾਸ਼ਾ ਅਤੇ ਪਹੁੰਚਯੋਗਤਾ ਸੈਟਿੰਗਾਂ',
+    parentLabel: 'ਅਕੈਡਮੀ ਮੁੱਖ ਪੰਨਾ',
+    heading: 'ਦਿੱਖ, ਭਾਸ਼ਾ ਅਤੇ ਪੜ੍ਹਨ ਦੀਆਂ ਤਰਜੀਹਾਂ',
+    intro:
+      'ਸਾਰੀਆਂ ਤਰਜੀਹਾਂ ਬ੍ਰਾਊਜ਼ਰ ਮੁੜ-ਲੋਡ ਹੋਣ ਉੱਤੇ ਆਪਣੇ ਆਪ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦੀਆਂ ਹਨ, ਤੁਹਾਡੀ ਅਧਿਐਨ ਪ੍ਰਗਤੀ, ਪੜ੍ਹਨ ਦੀ ਥਾਂ ਜਾਂ ਫਿਲਟਰ ਮੁੜ ਸੈੱਟ ਕੀਤੇ ਬਿਨਾਂ।',
+    displayModeHeading: 'ਦਿੱਖ ਮੋਡ',
+    activeLabel: 'ਸਰਗਰਮ: {value}',
+    displayModeBody:
+      'ਕਲਾਸੀਕਲ ਲਾਈਟ (ਸੰਗਮਰਮਰ ਹਾਥੀ-ਦੰਦ ਅਤੇ ਬਿਸਕੁਟ), ਇੰਪੀਰੀਅਲ ਡਾਰਕ (ਇੰਪੀਰੀਅਲ ਨੇਵੀ ਅਤੇ ਰੋਮਨ ਚਾਰਕੋਲ), ਜਾਂ ਕੇਂਦ੍ਰਿਤ ਪੜ੍ਹਾਈ (ਘੱਟ ਤੋਂ ਘੱਟ ਵਿਘਨ) ਚੁਣੋ।',
+    languageHeading: 'ਇੰਟਰਫੇਸ ਅਤੇ ਪੜ੍ਹਨ ਦੀ ਭਾਸ਼ਾ',
+    languageBody:
+      'UTF-8 ਅੰਗਰੇਜ਼ੀ, ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ), ਹਿੰਦੀ (देवनागरी) ਅਤੇ ਸਮਾਨਾਂਤਰ ਦੋ-ਭਾਸ਼ੀ ਪੜ੍ਹਾਈ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।',
+    ergonomicsHeading: 'ਕੇਂਦ੍ਰਿਤ ਪੜ੍ਹਾਈ ਦੀ ਸਹੂਲਤ',
+    readingMeasureLabel: 'ਪੜ੍ਹਨ ਦਾ ਮਾਪ (ਕਾਲਮ ਦੀ ਚੌੜਾਈ)',
+    widthNarrow: 'ਤੰਗ',
+    widthStandard: 'ਮਿਆਰੀ',
+    widthWide: 'ਚੌੜਾ',
+    fontSizeLabel: 'ਕਾਨੂੰਨੀ ਗੱਦ ਦਾ ਫੌਂਟ ਆਕਾਰ',
+    fontNormal: 'ਆਮ (16px)',
+    fontLarge: 'ਵੱਡਾ (18px)',
+    fontExtraLarge: 'ਬਹੁਤ ਵੱਡਾ (20px)',
+    motionHeading: 'ਗਤੀ ਅਤੇ ਨੇਵੀਗੇਸ਼ਨ ਪਹੁੰਚਯੋਗਤਾ',
+    scalesMotionHeading: 'ਨਿਆਂ ਦੀ ਤੱਕੜੀ ਦੀ ਗਤੀ',
+    reducedMotionBody: 'ਸਿਸਟਮ ਦੀ ਘੱਟ-ਗਤੀ ਸੈਟਿੰਗ ਸਰਗਰਮ ਹੈ; ਐਨੀਮੇਸ਼ਨ ਆਪਣੇ ਆਪ ਬੰਦ ਹੋ ਜਾਂਦੀ ਹੈ।',
+    scalesMotionBody:
+      'ਲੇਡੀ ਜਸਟਿਸ ਦੇ ਚਿੰਨ੍ਹ ਉੱਤੇ ਕਾਂਸੀ ਦੀ ਤੱਕੜੀ ਦੀ ਹਲਕੀ ਸੰਤੁਲਨ ਗਤੀ ਨੂੰ ਨਿਯੰਤਰਿਤ ਕਰਦਾ ਹੈ।',
+    pauseScalesMotion: 'ਤੱਕੜੀ ਦੀ ਗਤੀ ਰੋਕੋ',
+    resumeScalesMotion: 'ਤੱਕੜੀ ਦੀ ਗਤੀ ਮੁੜ ਚਲਾਓ',
+    sidebarHeading: 'ਡੈਸਕਟਾਪ ਸਾਈਡਬਾਰ ਲੇਆਉਟ',
+    sidebarBody: 'ਡੈਸਕਟਾਪ ਸਕ੍ਰੀਨਾਂ ਉੱਤੇ ਸੁੰਗੜੀ ਜਾਂ ਫੈਲੀ ਸਾਈਡਬਾਰ ਸਥਿਤੀ ਸੁਰੱਖਿਅਤ ਰੱਖਦਾ ਹੈ।',
+    expandSidebar: 'ਡੈਸਕਟਾਪ ਸਾਈਡਬਾਰ ਫੈਲਾਓ',
+    collapseSidebar: 'ਡੈਸਕਟਾਪ ਸਾਈਡਬਾਰ ਸੁੰਗੜਾਓ',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -2520,6 +2624,43 @@ const HI_STRINGS: UiStrings = {
     headnoteHeading: 'संक्षिप्त तर्क / शीर्ष-सार (Ratio Decidendi / Headnote)',
     fullAnalysisHeading: 'पूर्ण प्रकरण विश्लेषण और व्यावहारिक सीख',
     connectedLessonsHeading: 'समीक्षा हेतु चिह्नित जुड़े अकादमी पाठ',
+  },
+  // TODO(Sim review): HI settings draft translations,
+  // infra-i18n-residual5 2026-12-26. Not approved.
+  settings: {
+    breadcrumbHome: 'मुख्य पृष्ठ',
+    breadcrumbCurrent: 'प्रदर्शन, भाषा और सुगम्यता सेटिंग्स',
+    parentLabel: 'अकादमी मुख्य पृष्ठ',
+    heading: 'प्रदर्शन, भाषा और पठन प्राथमिकताएँ',
+    intro:
+      'सभी प्राथमिकताएँ ब्राउज़र पुनः लोड होने पर स्वतः बनी रहती हैं, आपके अध्ययन की प्रगति, पठन स्थान या फ़िल्टर रीसेट किए बिना।',
+    displayModeHeading: 'प्रदर्शन मोड',
+    activeLabel: 'सक्रिय: {value}',
+    displayModeBody:
+      'क्लासिकल लाइट (संगमरमर हाथीदांत और बिस्कुट), इम्पीरियल डार्क (इम्पीरियल नेवी और रोमन चारकोल), या केंद्रित पठन (न्यूनतम विकर्षण) चुनें।',
+    languageHeading: 'इंटरफ़ेस और पठन भाषा',
+    languageBody:
+      'UTF-8 अंग्रेज़ी, पंजाबी (ਗੁਰਮੁਖੀ), हिंदी (देवनागरी) और समानांतर द्विभाषी पठन का समर्थन करता है।',
+    ergonomicsHeading: 'केंद्रित पठन सुविधा',
+    readingMeasureLabel: 'पठन माप (स्तंभ की चौड़ाई)',
+    widthNarrow: 'संकीर्ण',
+    widthStandard: 'मानक',
+    widthWide: 'चौड़ा',
+    fontSizeLabel: 'विधिक गद्य फ़ॉन्ट आकार',
+    fontNormal: 'सामान्य (16px)',
+    fontLarge: 'बड़ा (18px)',
+    fontExtraLarge: 'अति बड़ा (20px)',
+    motionHeading: 'गति और नेविगेशन सुगम्यता',
+    scalesMotionHeading: 'न्याय के तराज़ू की गति',
+    reducedMotionBody: 'सिस्टम की कम-गति सेटिंग सक्रिय है; एनिमेशन स्वतः अक्षम हो जाता है।',
+    scalesMotionBody:
+      'लेडी जस्टिस प्रतीक पर कांस्य तराज़ू की हल्की संतुलन गति को नियंत्रित करता है।',
+    pauseScalesMotion: 'तराज़ू की गति रोकें',
+    resumeScalesMotion: 'तराज़ू की गति फिर चलाएँ',
+    sidebarHeading: 'डेस्कटॉप साइडबार लेआउट',
+    sidebarBody: 'डेस्कटॉप स्क्रीन पर सिकुड़ी या फैली साइडबार स्थिति बनाए रखता है।',
+    expandSidebar: 'डेस्कटॉप साइडबार फैलाएँ',
+    collapseSidebar: 'डेस्कटॉप साइडबार सिकोड़ें',
   },
 };
 
