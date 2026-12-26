@@ -19,12 +19,14 @@ import {
  * (lib/gate0-register-persistence.server.ts) behind an injected
  * persistence object, mirroring lib/owner-decisions-service.server.ts.
  *
- * No live backend, environment lookup, network or route wiring here:
- * persistence must be injected (a future owner-approved durable
- * adapter plugs in as a CasGate0Register over a durable backend),
- * and callers that must not run on volatile state pass
- * `requireDurable: true`. There is deliberately no default, live or
- * fallback store.
+ * No live backend, network or route wiring here: persistence must be
+ * injected (a future owner-approved durable adapter plugs in as a
+ * CasGate0Register over a durable backend). Production refuses a
+ * non-durable persistence outright, and callers that must not run on
+ * volatile state in any environment pass `requireDurable: true`,
+ * matching the user-rights / consent-retention / audit-log /
+ * session-revocation boundaries. There is deliberately no default,
+ * live or fallback store, and no in-memory persistence is minted.
  *
  * This service creates no clearance and clears no source. The only
  * write path, `recordSource`, merges one explicit caller-supplied
@@ -92,8 +94,11 @@ export interface Gate0RegisterServiceOptions {
   persistence: Gate0RegisterServicePersistence;
   /** Bounded load-merge-save attempts on CAS conflict. Default 3, max 10. */
   maxAttempts?: number;
-  /** Refuse a non-durable persistence (production callers). Default false. */
+  /** Refuse a non-durable persistence even outside production. Default false (production always refuses). */
   requireDurable?: boolean;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
+  env?: Record<string, string | undefined>;
 }
 
 /** Counts/status only: no source ids, references or hashes. */
@@ -245,10 +250,41 @@ export class Gate0RegisterService {
         'Gate 0 register persistence must be injected; no live or local fallback exists. Failing closed.',
       );
     }
-    if ((persistence.kind === 'durable') !== (persistence.durable === true)) {
+    if (
+      (persistence.kind !== 'durable' && persistence.kind !== 'in-memory') ||
+      (persistence.kind === 'durable') !== (persistence.durable === true)
+    ) {
       fail(
         'UNAVAILABLE',
         'Gate 0 register persistence kind/durable declaration is inconsistent; refusing it.',
+      );
+    }
+    if (
+      options.requireDurable !== undefined &&
+      typeof options.requireDurable !== 'boolean'
+    ) {
+      fail(
+        'UNAVAILABLE',
+        'Gate 0 register store unavailable: requireDurable must be a boolean; failing closed.',
+      );
+    }
+    if (
+      options.env !== undefined &&
+      (typeof options.env !== 'object' ||
+        options.env === null ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))
+    ) {
+      fail(
+        'UNAVAILABLE',
+        'Gate 0 register store unavailable: env declaration is malformed; failing closed.',
+      );
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+    if (nodeEnv === 'production' && !persistence.durable) {
+      fail(
+        'UNAVAILABLE',
+        'Durable Gate 0 register store is not configured; Gate 0 register fails closed in production rather than falling back to in-memory state.',
       );
     }
     if (options.requireDurable === true && !persistence.durable) {
