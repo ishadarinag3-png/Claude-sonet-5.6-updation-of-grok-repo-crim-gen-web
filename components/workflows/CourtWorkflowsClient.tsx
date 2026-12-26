@@ -352,9 +352,11 @@ export function CourtWorkflowsClient() {
             return (
               <button
                 key={wf.id}
+                id={`court-workflow-tab-${wf.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls="court-workflow-panel"
                   tabIndex={active ? 0 : -1}
                 onClick={() => {
                   setSelectedWorkflowId(wf.id);
@@ -383,7 +385,12 @@ export function CourtWorkflowsClient() {
         </div>
 
         {/* Active Workflow Detail */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div
+          role="tabpanel"
+          id="court-workflow-panel"
+          aria-labelledby={`court-workflow-tab-${activeWorkflow.id}`}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+        >
           <div className="lg:col-span-7 space-y-3">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-1">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
