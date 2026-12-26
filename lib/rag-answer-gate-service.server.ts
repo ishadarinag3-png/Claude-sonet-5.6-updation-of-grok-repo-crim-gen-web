@@ -180,9 +180,11 @@ const IMMEDIATE_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Map gate/service codes onto the ops-alerting allowlist where an
- * exact equivalent exists; unmapped codes bucket as UNCLASSIFIED
- * inside ops-alerting. Codes only — never ids or text.
+ * Map gate codes onto the ops-alerting allowlist where an exact
+ * equivalent exists; service loader/misconfiguration codes are
+ * allowlisted there directly and pass through distinctly, while any
+ * other unmapped code buckets as UNCLASSIFIED inside ops-alerting.
+ * Codes only — never ids or text.
  */
 const ALERT_CODE_MAP: Readonly<Record<string, string>> = {
   LEVEL_D_OR_QUARANTINED: 'QUARANTINED_CHUNK',

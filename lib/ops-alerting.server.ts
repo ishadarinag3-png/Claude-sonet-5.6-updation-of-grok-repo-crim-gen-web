@@ -1277,18 +1277,26 @@ export async function alertOnAiProviderFailure(
 /**
  * RAG gate rejection reason codes: the union of GroundingErrorCode
  * (lib/rag-grounding.ts), CitationErrorCode
- * (lib/rag-citation-verification.ts) and the answer/abstain policy
- * codes (lib/rag-answer-policy.ts, ANSWER_ALLOWED excluded). Only these
- * allowlisted codes and their counts may reach an alert — never claim
- * or answer text, judgment text, a passage/chunk/judgment id, a
- * citation string, a UID or an email. Unknown runtime codes bucket as
- * UNCLASSIFIED. Fabrication, unsupported/quarantined citations,
- * prompt injection in a source, treatment overclaim and a
- * provider-not-off refusal are critical: each is a possible
- * fabrication, quarantine-leak or configuration-breach signal an
- * operator must see. The remaining mismatch/marker/input codes are
- * warning (generator quality drift, cooldown-deduped). Abstention is
- * the gate working as designed and never alerts.
+ * (lib/rag-citation-verification.ts), the answer/abstain policy
+ * codes (lib/rag-answer-policy.ts, ANSWER_ALLOWED excluded) and the
+ * answer-gate service loader/misconfiguration codes
+ * (lib/rag-answer-gate-service.server.ts RagGateServiceReasonCode
+ * additions). Only these allowlisted codes and their counts may reach
+ * an alert — never claim or answer text, judgment text, a
+ * passage/chunk/judgment id, a citation string, a hash, a UID or an
+ * email. Unknown runtime codes bucket as UNCLASSIFIED and are never
+ * echoed. Fabrication, unsupported/quarantined citations, prompt
+ * injection in a source, treatment overclaim and a provider-not-off
+ * refusal are critical: each is a possible fabrication,
+ * quarantine-leak or configuration-breach signal an operator must
+ * see. Service misconfiguration/internal failure and chunk/manifest
+ * loader failed/malformed are likewise critical (the gate cannot
+ * evaluate until an operator acts); loader timeouts are warning
+ * (bounded/degraded, mirroring search_timeout/provider_timeout — the
+ * service still dispatches them immediately, only severity differs).
+ * The remaining mismatch/marker/input codes are warning (generator
+ * quality drift, cooldown-deduped). Abstention is the gate working
+ * as designed and never alerts.
  */
 export type RagGateReasonCode =
   | 'FABRICATED_PASSAGE'
@@ -1320,6 +1328,14 @@ export type RagGateReasonCode =
   | 'NO_GROUNDED_PASSAGE'
   | 'LANGUAGE_GROUNDING_INSUFFICIENT'
   | 'ANSWER_SCRIPT_MISMATCH'
+  | 'SERVICE_MISCONFIGURED'
+  | 'SERVICE_INTERNAL_FAILURE'
+  | 'CHUNK_LOADER_FAILED'
+  | 'CHUNK_LOADER_TIMEOUT'
+  | 'CHUNK_LOADER_MALFORMED'
+  | 'MANIFEST_LOADER_FAILED'
+  | 'MANIFEST_LOADER_TIMEOUT'
+  | 'MANIFEST_LOADER_MALFORMED'
   | 'UNCLASSIFIED';
 
 const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
@@ -1352,6 +1368,14 @@ const RAG_GATE_REASON_CODES: readonly RagGateReasonCode[] = [
   'NO_GROUNDED_PASSAGE',
   'LANGUAGE_GROUNDING_INSUFFICIENT',
   'ANSWER_SCRIPT_MISMATCH',
+  'SERVICE_MISCONFIGURED',
+  'SERVICE_INTERNAL_FAILURE',
+  'CHUNK_LOADER_FAILED',
+  'CHUNK_LOADER_TIMEOUT',
+  'CHUNK_LOADER_MALFORMED',
+  'MANIFEST_LOADER_FAILED',
+  'MANIFEST_LOADER_TIMEOUT',
+  'MANIFEST_LOADER_MALFORMED',
   'UNCLASSIFIED',
 ];
 
@@ -1362,6 +1386,13 @@ const RAG_GATE_CRITICAL_CODES: ReadonlySet<RagGateReasonCode> = new Set([
   'PROVIDER_NOT_OFF',
   'UNSUPPORTED_CITATION',
   'QUARANTINED_CHUNK',
+  // Service/loader infrastructure failures (timeouts stay warning).
+  'SERVICE_MISCONFIGURED',
+  'SERVICE_INTERNAL_FAILURE',
+  'CHUNK_LOADER_FAILED',
+  'CHUNK_LOADER_MALFORMED',
+  'MANIFEST_LOADER_FAILED',
+  'MANIFEST_LOADER_MALFORMED',
 ]);
 
 export interface RagGateRejectionInput {
