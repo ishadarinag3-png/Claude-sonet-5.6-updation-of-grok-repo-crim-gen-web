@@ -36,6 +36,7 @@ import {
 import { CORRESPONDENCE_BADGE_LABELS } from '@/lib/statutory-comparison';
 import type { StatutoryCorrespondenceCategory } from '@/lib/legal-verification';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 type PanelTab = 'verifier' | 'socratic' | 'terminology' | 'safety';
 
@@ -80,6 +81,8 @@ export function AdvancedLegalTutorPanel({
   onLanguageChange,
 }: AdvancedLegalTutorPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('verifier');
+  // Caller read-aloud labels via ui-strings; en-pa maps to bilingual (EN chrome, as in ReadAloudButton).
+  const readAloudStrings = getUiStrings(language === 'en-pa' ? 'bilingual' : language).readAloud;
 
   // (a) Citation & Section Verifier state
   const [verifyQuery, setVerifyQuery] = useState<string>('BNSS 482');
@@ -694,7 +697,7 @@ export function AdvancedLegalTutorPanel({
 
             <ReadAloudButton
               segments={socraticNarrationSegments}
-              label="Socratic prompt"
+              label={readAloudStrings.socraticPromptLabel}
               testId="phase63-socratic-read-aloud"
             />
 
@@ -917,7 +920,7 @@ export function AdvancedLegalTutorPanel({
                 </p>
                 <ReadAloudButton
                   segments={buildTutorNarrationSegments(entry.term, language)}
-                  label={`Read ${entry.term.en}`}
+                  label={readAloudStrings.readTermLabel.replace('{term}', formatAdvancedTutorText(entry.term, language))}
                   testId={`phase63-term-audio-${entry.id}`}
                 />
               </article>

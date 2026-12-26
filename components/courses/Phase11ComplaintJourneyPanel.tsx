@@ -16,6 +16,7 @@ import {
 import { useAcademy } from '@/components/AcademyProvider';
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
 import {
   COMPLAINT_TO_POLICE_REPORT_STAGES,
@@ -398,7 +399,7 @@ export function Phase11ComplaintJourneyPanel() {
 
           <ReadAloudButton
             segments={narrationSegments}
-            label="Listen to Stage (Local)"
+            label={getUiStrings(language).readAloud.stageLabel}
             testId="phase11-read-aloud"
           />
         </div>

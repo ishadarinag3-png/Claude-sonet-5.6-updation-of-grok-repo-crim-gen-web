@@ -50,12 +50,16 @@ describe('Read-aloud control chrome i18n (2026-12-26)', () => {
       statusStopped: 'Local read-aloud stopped.',
       fallback:
         'Read-aloud is unavailable in this browser (local speechSynthesis not supported). Please read the text on screen.',
+      stageLabel: 'Listen to Stage (Local)',
+      selectedNarrationLabel: 'selected narration',
+      socraticPromptLabel: 'Socratic prompt',
+      readTermLabel: 'Read {term}',
     });
   });
 
   test('keys exist in all 3 languages, PA/HI localised drafts, no English fallback', () => {
     const en = new Map(flatten(getUiStrings('en').readAloud, 'readAloud'));
-    assert.equal(en.size, 23);
+    assert.equal(en.size, 27);
     for (const [locale, script] of [
       ['pa', GURMUKHI],
       ['hi', DEVANAGARI],
@@ -88,6 +92,10 @@ describe('Read-aloud control chrome i18n (2026-12-26)', () => {
     assert.equal(
       getUiStrings('en').readAloud.playAria.replace('{label}', 'Read aloud'),
       'Play Read aloud',
+    );
+    assert.equal(
+      getUiStrings('en').readAloud.readTermLabel.replace('{term}', 'Anticipatory Bail'),
+      'Read Anticipatory Bail',
     );
   });
 
@@ -135,5 +143,31 @@ describe('Read-aloud control chrome i18n (2026-12-26)', () => {
       strings.includes('TODO(Sim review): HI read-aloud draft translations'),
       'HI Sim-review marker',
     );
+  });
+
+  test('caller-passed label props are localised, no English label literals remain', () => {
+    const stagePanels = [
+      'components/courses/Phase11ComplaintJourneyPanel.tsx',
+      'components/courses/Phase12CustodyBailOfficesPanel.tsx',
+      'components/courses/Phase13MedicalForensicRecordsPanel.tsx',
+      'components/courses/Phase14ExhibitsElectronicEvidencePanel.tsx',
+      'components/courses/Phase15TrialAdvocacyPanel.tsx',
+      'components/courses/Phase16VigilanceNdpsArmsPanel.tsx',
+      'components/courses/Phase17MatrimonialProtectiveRemediesPanel.tsx',
+    ];
+    for (const rel of stagePanels) {
+      const src = source(rel);
+      assert.ok(src.includes("from '@/lib/i18n/ui-strings'"), `${rel} imports ui-strings`);
+      assert.ok(src.includes('readAloud.stageLabel'), `${rel} uses stageLabel`);
+      assert.ok(!src.includes('Listen to Stage (Local)'), `${rel} residual stage label`);
+    }
+    const parity = source('components/digests/BilingualAudioParityPanel.tsx');
+    assert.ok(parity.includes('readAloud.selectedNarrationLabel'), 'parity uses selectedNarrationLabel');
+    assert.ok(!parity.includes('label="selected narration"'), 'parity residual label');
+    const tutor = source('components/tutor/AdvancedLegalTutorPanel.tsx');
+    assert.ok(tutor.includes('readAloudStrings.socraticPromptLabel'), 'tutor uses socraticPromptLabel');
+    assert.ok(tutor.includes('readAloudStrings.readTermLabel'), 'tutor uses readTermLabel');
+    assert.ok(!tutor.includes('label="Socratic prompt"'), 'tutor residual socratic label');
+    assert.ok(!tutor.includes('label={`Read ${entry.term.en}`}'), 'tutor residual term label');
   });
 });
