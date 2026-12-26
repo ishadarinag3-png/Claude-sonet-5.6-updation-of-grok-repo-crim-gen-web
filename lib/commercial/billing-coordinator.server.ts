@@ -14,6 +14,7 @@ import {
 } from './invoice-sandbox';
 import {
   InMemoryInvoiceSequenceStore,
+  InvoiceSequenceError,
   createInvoiceSequenceAllocator,
   financialYearForTimestamp,
   resolveInvoiceSequenceAllocator,
@@ -43,6 +44,7 @@ import {
 } from './webhook';
 import {
   BillingStateError,
+  assertBillingStateStore,
   buildBillingStateEnvelope,
   parseBillingStateEnvelope,
   type BillingCoordinatorStatePayload,
@@ -51,6 +53,8 @@ import {
 
 export {
   BillingStateError,
+  assertBillingStateStore,
+  type AssertBillingStateStoreOptions,
   type BillingStateErrorCode,
   type BillingStateStore,
 } from './billing-state-persistence.server';
@@ -96,7 +100,15 @@ export {
  *    lists) over injected stores. The default sequence allocator is a
  *    fresh in-memory store outside production and refuses to construct
  *    in production without an injected durable store, mirroring
- *    ./invoice-sequence.server. saveState/restoreState persist the whole
+ *    ./invoice-sequence.server. An injected allocator must likewise
+ *    declare kind: 'durable', durable: true in production (bogus
+ *    kind/durable declarations refuse in every environment), malformed
+ *    options/env/mode declarations refuse instead of silently
+ *    defaulting, and an env object omitting NODE_ENV or the CLPA_*
+ *    commercial-mode keys resolves those keys against process.env —
+ *    env:{} never masks a production or live process env. The env
+ *    declaration is re-read on every operation, so flipping it to
+ *    production/live after construction refuses subsequent work. saveState/restoreState persist the whole
  *    coordinator state (including event/invoice/refund idempotency keys)
  *    through an injected CAS store — see ./billing-state-persistence.server;
  *    the sequence allocator persists separately through its own store.
@@ -127,6 +139,92 @@ function fail(code: BillingCoordinatorErrorCode, message: string): never {
   throw new BillingCoordinatorError(code, message);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Env keys this module (via resolveCommercialMode) actually reads. */
+const ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_EXTERNAL_AI_ENABLED',
+] as const;
+
+/**
+ * Effective env fail-closed: a malformed declaration refuses with
+ * INVALID_INPUT instead of masking process.env, and declared keys
+ * with undefined values (or omitted entirely, e.g. env:{}) resolve
+ * against process.env — never as non-production or sandbox.
+ */
+function effectiveEnv(
+  declared: Record<string, string | undefined> | undefined,
+): Record<string, string | undefined> {
+  if (declared !== undefined) {
+    if (!isRecord(declared)) {
+      fail('INVALID_INPUT', 'billing coordinator env declaration is malformed; failing closed');
+    }
+    for (const key of ENV_KEYS) {
+      const value = declared[key];
+      if (value !== undefined && typeof value !== 'string') {
+        fail(
+          'INVALID_INPUT',
+          `billing coordinator env declaration is malformed: ${key} must be a string; failing closed`,
+        );
+      }
+    }
+  }
+  const env: Record<string, string | undefined> = { ...process.env };
+  if (declared) {
+    for (const [key, value] of Object.entries(declared)) {
+      if (value !== undefined) env[key] = value;
+    }
+  }
+  return env;
+}
+
+/**
+ * An injected allocator must be structurally sound, and any
+ * kind/durable declaration it carries must be exact (allowlisted
+ * kind, boolean durable, consistent) in every environment.
+ */
+function assertAllocatorShape(allocator: InvoiceSequenceAllocator): void {
+  if (
+    !isRecord(allocator) ||
+    typeof allocator.allocate !== 'function' ||
+    typeof allocator.markIssued !== 'function' ||
+    typeof allocator.markVoid !== 'function' ||
+    typeof allocator.gapReport !== 'function'
+  ) {
+    fail('INVALID_INPUT', 'injected sequence allocator is malformed; failing closed');
+  }
+  if (allocator.kind !== undefined || allocator.durable !== undefined) {
+    if (
+      (allocator.kind !== 'durable' && allocator.kind !== 'in-memory') ||
+      typeof allocator.durable !== 'boolean' ||
+      (allocator.kind === 'durable') !== allocator.durable
+    ) {
+      fail(
+        'INVALID_INPUT',
+        'injected sequence allocator kind/durable declaration is inconsistent; refusing it',
+      );
+    }
+  }
+}
+
+function assertAllocatorDurableInProduction(
+  allocator: InvoiceSequenceAllocator,
+  nodeEnv: string | undefined,
+): void {
+  if (nodeEnv === 'production' && !(allocator.kind === 'durable' && allocator.durable === true)) {
+    throw new InvoiceSequenceError(
+      'STORE_UNAVAILABLE',
+      'Durable invoice sequence store is not configured; sandbox numbering fails closed in production rather than falling back to a local counter.',
+    );
+  }
+}
+
 interface CoordinatorMarkers {
   sandboxOnly: true;
   liveIssuance: false;
@@ -147,9 +245,13 @@ export interface SandboxInvoiceTemplate extends Omit<SandboxInvoiceInput, 'seque
 }
 
 export interface SandboxBillingCoordinatorOptions {
+  /** Environment declaration; keys omitted here (NODE_ENV, CLPA_*)
+   * resolve against process.env, never as non-production/sandbox. */
   env?: Record<string, string | undefined>;
-  /** Only 'dry-run' (default) or 'sandbox'; 'live' is always refused. */
+  /** Only 'dry-run' (default) or 'sandbox'; 'live' is always refused
+   * and any other value is malformed, never silently dry-run. */
   mode?: 'dry-run' | 'sandbox' | 'live';
+  /** Must declare kind: 'durable', durable: true in production. */
   sequenceAllocator?: InvoiceSequenceAllocator;
   eventStore?: BillingEventStore;
   refundLedger?: SandboxRefundLedger;
@@ -261,7 +363,8 @@ function invoiceTemplateFingerprint(
 }
 
 export class SandboxBillingCoordinator {
-  private readonly env: Record<string, string | undefined>;
+  /** Declared env, re-read per operation so flips refuse later work. */
+  private readonly declaredEnv: Record<string, string | undefined> | undefined;
   private readonly dryRun: boolean;
   private readonly allocator: InvoiceSequenceAllocator;
   private readonly eventStore: BillingEventStore;
@@ -275,32 +378,91 @@ export class SandboxBillingCoordinator {
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(options: SandboxBillingCoordinatorOptions = {}) {
-    this.env = options.env ?? process.env;
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
+      fail('INVALID_INPUT', 'billing coordinator options are malformed; failing closed');
+    }
+    this.declaredEnv = options.env;
+    const env = effectiveEnv(this.declaredEnv);
     if (options.mode === 'live') {
       fail('LIVE_MODE_REFUSED', 'live billing is refused: payments remain OFF, sandbox only');
     }
+    if (
+      options.mode !== undefined &&
+      options.mode !== 'dry-run' &&
+      options.mode !== 'sandbox'
+    ) {
+      fail(
+        'INVALID_INPUT',
+        "billing coordinator mode must be 'dry-run' or 'sandbox'; failing closed",
+      );
+    }
     this.dryRun = options.mode !== 'sandbox';
+    if (options.sequenceAllocator !== undefined) {
+      assertAllocatorShape(options.sequenceAllocator);
+      assertAllocatorDurableInProduction(options.sequenceAllocator, env.NODE_ENV);
+    }
+    if (
+      options.eventStore !== undefined &&
+      !(options.eventStore instanceof BillingEventStore)
+    ) {
+      fail('INVALID_INPUT', 'injected billing event store is malformed; failing closed');
+    }
+    if (
+      options.refundLedger !== undefined &&
+      !(options.refundLedger instanceof SandboxRefundLedger)
+    ) {
+      fail('INVALID_INPUT', 'injected sandbox refund ledger is malformed; failing closed');
+    }
+    if (options.lifecycleOverrides !== undefined) {
+      if (
+        typeof options.lifecycleOverrides !== 'object' ||
+        options.lifecycleOverrides === null ||
+        Array.isArray(options.lifecycleOverrides)
+      ) {
+        fail('INVALID_INPUT', 'lifecycle overrides are malformed; failing closed');
+      }
+      // Malformed override values refuse instead of silently reverting
+      // to preview defaults in resolveLifecyclePolicy.
+      const bounds = { trialDays: 90, pastDueGraceDays: 90, maxExtraOrgSeats: 500 } as const;
+      for (const [key, max] of Object.entries(bounds)) {
+        const value = options.lifecycleOverrides[key as keyof typeof bounds];
+        if (
+          value !== undefined &&
+          (!Number.isSafeInteger(value) || value < 0 || value > max)
+        ) {
+          fail(
+            'INVALID_INPUT',
+            `lifecycle override ${key} must be an integer in 0..${max}; failing closed`,
+          );
+        }
+      }
+    }
     this.assertSandbox();
     this.allocator =
       options.sequenceAllocator ??
-      (this.env.NODE_ENV === 'production'
+      (env.NODE_ENV === 'production'
         ? // Throws without an injected durable store: no local fallback.
-          resolveInvoiceSequenceAllocator({ env: this.env })
-        : createInvoiceSequenceAllocator(new InMemoryInvoiceSequenceStore(), {
-            env: this.env,
-          }));
+          resolveInvoiceSequenceAllocator({ env })
+        : createInvoiceSequenceAllocator(new InMemoryInvoiceSequenceStore(), { env }));
     this.eventStore = options.eventStore ?? new BillingEventStore();
     this.refundLedger = options.refundLedger ?? new SandboxRefundLedger();
     this.lifecycleOverrides = options.lifecycleOverrides;
   }
 
   private assertSandbox(): void {
-    const { mode, paymentsEnabled } = resolveCommercialMode(this.env);
+    const env = effectiveEnv(this.declaredEnv);
+    const { mode, paymentsEnabled } = resolveCommercialMode(env);
     if (mode === 'live' || paymentsEnabled) {
       fail(
         'LIVE_MODE_REFUSED',
         'live billing mode is refused: payments remain OFF, sandbox/dry-run only',
       );
+    }
+    // Env flipping to production after construction must not let a
+    // non-durable allocator keep numbering. (Unset during construction,
+    // where the injected/default allocator is checked separately.)
+    if (this.allocator) {
+      assertAllocatorDurableInProduction(this.allocator, env.NODE_ENV);
     }
   }
 
@@ -806,18 +968,7 @@ export class SandboxBillingCoordinator {
   }
 
   private assertStateStore(store: BillingStateStore): void {
-    if (!store || typeof store.read !== 'function' || typeof store.compareAndSwap !== 'function') {
-      throw new BillingStateError(
-        'STATE_STORE_UNAVAILABLE',
-        'a billing state store must be injected; no local fallback exists',
-      );
-    }
-    if (this.env.NODE_ENV === 'production' && (!store.durable || store.kind !== 'durable')) {
-      throw new BillingStateError(
-        'STATE_STORE_UNAVAILABLE',
-        'Durable billing state store is not configured; sandbox billing state fails closed in production rather than using in-memory persistence.',
-      );
-    }
+    assertBillingStateStore(store, { env: effectiveEnv(this.declaredEnv) });
   }
 
   private exportPayload(): BillingCoordinatorStatePayload {
@@ -875,7 +1026,22 @@ export class SandboxBillingCoordinator {
         savedAt: input.savedAt,
         mode: this.dryRun ? 'dry-run' : 'sandbox',
       });
-      const written = await store.compareAndSwap(input.key, input.expectedVersion, envelope);
+      let written: boolean;
+      try {
+        written = await store.compareAndSwap(input.key, input.expectedVersion, envelope);
+      } catch (err) {
+        if (err instanceof BillingStateError) throw err;
+        throw new BillingStateError(
+          'STATE_STORE_UNAVAILABLE',
+          'billing state store write failed; saving nothing',
+        );
+      }
+      if (typeof written !== 'boolean') {
+        throw new BillingStateError(
+          'STATE_STORE_UNAVAILABLE',
+          'billing state store compareAndSwap returned a non-boolean; saving nothing',
+        );
+      }
       if (!written) {
         throw new BillingStateError(
           'STATE_VERSION_CONFLICT',
@@ -914,7 +1080,16 @@ export class SandboxBillingCoordinator {
       if (typeof input?.key !== 'string' || input.key.length === 0) {
         throw new BillingStateError('INVALID_INPUT', 'state key must be a non-empty string');
       }
-      const raw = await store.read(input.key);
+      let raw: unknown;
+      try {
+        raw = await store.read(input.key);
+      } catch (err) {
+        if (err instanceof BillingStateError) throw err;
+        throw new BillingStateError(
+          'STATE_STORE_UNAVAILABLE',
+          'billing state store read failed; restoring nothing',
+        );
+      }
       if (raw === null) {
         throw new BillingStateError('STATE_NOT_FOUND', `no billing state stored under "${input.key}"`);
       }
