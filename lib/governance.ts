@@ -158,7 +158,9 @@ export interface FirestoreLessonRow {
 }
 
 export function slugifyLegal(input: string, maxLen = 120): string {
-  if (!isString(input)) return '';
+  // Bound before regex scans: output is at most 120 chars, so an oversized
+  // input is malformed, never scanned whole.
+  if (!isString(input) || input.length > 16384) return '';
   if (!Number.isSafeInteger(maxLen) || maxLen < 1) return '';
   return input
     .toLowerCase()
@@ -169,13 +171,13 @@ export function slugifyLegal(input: string, maxLen = 120): string {
 }
 
 export function sanitizeFirestoreId(input: string, fallbackPrefix = 'rec'): string {
-  const cleaned = isString(input)
+  const cleaned = isString(input) && input.length <= 16384
     ? input.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 128).replace(/-+$/g, '')
     : '';
   if (cleaned.length >= 1 && FIRESTORE_ID_REGEX.test(cleaned)) {
     return cleaned;
   }
-  const prefix = isString(fallbackPrefix)
+  const prefix = isString(fallbackPrefix) && fallbackPrefix.length <= 16384
     ? fallbackPrefix.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/g, '')
     : '';
   return `${prefix || 'rec'}-${Date.now()}`.slice(0, 128);

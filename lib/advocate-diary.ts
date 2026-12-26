@@ -719,7 +719,7 @@ export function groupMattersForCauseList(
   }
   clean.sort(
     (a, b) =>
-      a.nextHearingDate.localeCompare(b.nextHearingDate) || a.id.localeCompare(b.id)
+      a.nextHearingDate.localeCompare(b.nextHearingDate, 'en-IN') || a.id.localeCompare(b.id, 'en-IN')
   );
   for (const m of clean) {
     if (m.nextHearingDate < referenceDate) {

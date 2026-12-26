@@ -316,9 +316,12 @@ export function normalizeJudgmentDecisionDate(rawDate: string): string | null {
 export function formatDateToIso(date: Date): string {
   if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return '';
   const year = date.getUTCFullYear();
+  // Only canonical YYYY-MM-DD years are emitted; anything else is '' so a
+  // preset/range built from it fails validation instead of widening.
+  if (year < 0 || year > 9999) return '';
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return `${String(year).padStart(4, '0')}-${month}-${day}`;
 }
 
 /**
@@ -651,7 +654,12 @@ export function filterAndSortJudgments(
     });
   }
 
-  // 10. Sort results deterministically
+  // 10. Sort results deterministically: fixed locale (never the ambient
+  // runtime locale) and an id tie-break, so equal titles/dates order the
+  // same regardless of input order or environment.
+  const byTitleThenId = (a: FilteredJudgmentResult, b: FilteredJudgmentResult) =>
+    a.judgment.caseTitle.localeCompare(b.judgment.caseTitle, 'en-IN') ||
+    (a.judgment.id < b.judgment.id ? -1 : a.judgment.id > b.judgment.id ? 1 : 0);
   results.sort((a, b) => {
     const dateA = normalizeJudgmentDecisionDate(a.judgment.decisionDate) ?? a.judgment.decisionDate;
     const dateB = normalizeJudgmentDecisionDate(b.judgment.decisionDate) ?? b.judgment.decisionDate;
@@ -668,26 +676,26 @@ export function filterAndSortJudgments(
       case 'publication-desc':
         return (
           Number(a.judgment.isSample) - Number(b.judgment.isSample) ||
-          pubB.localeCompare(pubA) ||
-          dateB.localeCompare(dateA) ||
-          a.judgment.caseTitle.localeCompare(b.judgment.caseTitle)
+          pubB.localeCompare(pubA, 'en-IN') ||
+          dateB.localeCompare(dateA, 'en-IN') ||
+          byTitleThenId(a, b)
         );
       case 'date-asc':
-        return dateA.localeCompare(dateB) || a.judgment.caseTitle.localeCompare(b.judgment.caseTitle);
+        return dateA.localeCompare(dateB, 'en-IN') || byTitleThenId(a, b);
       case 'title-asc':
-        return a.judgment.caseTitle.localeCompare(b.judgment.caseTitle);
+        return byTitleThenId(a, b);
       case 'relevance':
         return (
           b.relevanceScore - a.relevanceScore ||
-          dateB.localeCompare(dateA) ||
-          a.judgment.caseTitle.localeCompare(b.judgment.caseTitle)
+          dateB.localeCompare(dateA, 'en-IN') ||
+          byTitleThenId(a, b)
         );
       case 'date-desc':
       default:
         return (
           Number(a.judgment.isSample) - Number(b.judgment.isSample) ||
-          dateB.localeCompare(dateA) ||
-          a.judgment.caseTitle.localeCompare(b.judgment.caseTitle)
+          dateB.localeCompare(dateA, 'en-IN') ||
+          byTitleThenId(a, b)
         );
     }
   });
@@ -797,7 +805,10 @@ export function parseJudgmentFilterFromSearchParams(
     if (!cache.has(key)) {
       let value: unknown;
       try {
-        value = params.get(key);
+        // Duplicate parameters are ambiguous across parsers (first-vs-last
+        // wins): an ambiguous key is ignored, never resolved to either.
+        const all = typeof params.getAll === 'function' ? params.getAll(key) : null;
+        value = all === null ? params.get(key) : all.length === 1 ? all[0] : null;
       } catch {
         value = null;
       }

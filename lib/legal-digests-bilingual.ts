@@ -642,7 +642,7 @@ export function buildPersonalisedLegalDigest(
     const topicMatch =
       selectedTopics.length === 0 || item.topics.some((topic) => selectedTopics.includes(topic));
     return courtMatch && topicMatch;
-  }).sort((a, b) => b.draftPreparedDate.localeCompare(a.draftPreparedDate));
+  }).sort((a, b) => b.draftPreparedDate.localeCompare(a.draftPreparedDate, 'en-IN') || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const items = structuredClone(cadence === 'daily' ? filtered.slice(0, 3) : filtered);
 

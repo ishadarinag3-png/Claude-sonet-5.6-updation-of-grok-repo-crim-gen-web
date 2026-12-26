@@ -204,14 +204,25 @@ export function findTermHighlightUtf16(
     if (typeof term !== 'string' || term.length > MAX_HIGHLIGHT_TERM_CHARS) continue;
     const needle = [...term.toLowerCase()];
     if (needle.length === 0) continue;
-    outer: for (let i = 0; i + needle.length <= folded.length; i += 1) {
-      for (let j = 0; j < needle.length; j += 1) {
-        if (folded[i + j] !== needle[j]) continue outer;
-      }
-      const startCp = originCp[i];
-      const endCp = originCp[i + needle.length - 1] + 1;
-      if (!best || startCp < best.startCp) best = { startCp, endCp };
-      break; // first occurrence of this term
+    // KMP scan: a repeated-prefix passage/term must not degrade to
+    // O(passage * term) comparisons.
+    const lps = new Array<number>(needle.length).fill(0);
+    for (let i = 1, len = 0; i < needle.length;) {
+      if (needle[i] === needle[len]) lps[i++] = ++len;
+      else if (len > 0) len = lps[len - 1];
+      else i += 1;
+    }
+    for (let i = 0, j = 0; i < folded.length;) {
+      if (folded[i] === needle[j]) {
+        i += 1; j += 1;
+        if (j === needle.length) {
+          const startCp = originCp[i - needle.length];
+          const endCp = originCp[i - 1] + 1;
+          if (!best || startCp < best.startCp) best = { startCp, endCp };
+          break; // first occurrence of this term
+        }
+      } else if (j > 0) j = lps[j - 1];
+      else i += 1;
     }
   }
   if (!best || best.endCp > totalCp) return null;

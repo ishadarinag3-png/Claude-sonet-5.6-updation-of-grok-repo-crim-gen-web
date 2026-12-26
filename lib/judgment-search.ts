@@ -650,21 +650,28 @@ function buildFacetCounts(records: ReadonlyArray<IndexedJudgmentRecord>): Judgme
     overruled_in_part: 0,
     overruled: 0,
   };
-  const years: Record<string, number> = {};
-  const statuteMappings: Record<string, number> = {};
+  // Mapping ids are caller-controlled strings: count in Maps and build
+  // plain objects with Object.fromEntries so '__proto__'/'constructor'
+  // are ordinary own keys, never prototype access or silent loss.
+  const yearCounts = new Map<string, number>();
+  const mappingCounts = new Map<string, number>();
 
   for (const r of records) {
     courts[r.courtKey] = (courts[r.courtKey] ?? 0) + 1;
     benches[r.benchStrength] = (benches[r.benchStrength] ?? 0) + 1;
     treatments[r.precedentTreatment] = (treatments[r.precedentTreatment] ?? 0) + 1;
     const yKey = String(r.decisionYear);
-    years[yKey] = (years[yKey] ?? 0) + 1;
+    yearCounts.set(yKey, (yearCounts.get(yKey) ?? 0) + 1);
     for (const mId of r.linkedStatutoryMappingIds) {
-      statuteMappings[mId] = (statuteMappings[mId] ?? 0) + 1;
+      mappingCounts.set(mId, (mappingCounts.get(mId) ?? 0) + 1);
     }
   }
 
-  return { courts, benches, treatments, years, statuteMappings };
+  return {
+    courts, benches, treatments,
+    years: Object.fromEntries(yearCounts),
+    statuteMappings: Object.fromEntries(mappingCounts),
+  };
 }
 
 export function searchJudgments(

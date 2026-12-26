@@ -102,8 +102,8 @@ function validIsoOrNull(value: unknown): boolean {
 export function createSandboxRenewalState(
   subscriptions: readonly SandboxRenewalSubscription[]
 ): SandboxRenewalState {
-  if (!Array.isArray(subscriptions)) {
-    throw new Error('Sandbox renewal state requires an array of subscriptions.');
+  if (!Array.isArray(subscriptions) || subscriptions.length > 100000) {
+    throw new Error('Sandbox renewal state requires a bounded array of subscriptions.');
   }
   const byUid: Record<string, SandboxRenewalSubscription> = Object.create(null);
   for (const rawSub of [...subscriptions]) {

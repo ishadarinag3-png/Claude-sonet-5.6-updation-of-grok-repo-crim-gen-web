@@ -351,7 +351,12 @@ export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQuer
       case 'term': return positions(n.value, n.prefix).length > 0;
       case 'phrase': {
         if (!n.words.length) return false;
-        return words.some((_, idx) =>
+        // Only first-word occurrences can start a phrase; scanning every
+        // position against every phrase word is quadratic on long docs.
+        const starts = n.words.length === 1 && n.lastWordPrefix
+          ? positions(n.words[0], true)
+          : positions(n.words[0]);
+        return starts.some((idx) =>
           n.words.every((w, j) =>
             n.lastWordPrefix && j === n.words.length - 1
               ? (words[idx + j] ?? '').startsWith(w)
@@ -360,8 +365,24 @@ export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQuer
         );
       }
       case 'proximity': {
+        // Two-pointer merge over sorted positions: repeated terms in a
+        // long document must not degrade to O(a * b) pair checks.
         const a = positions(n.left, n.leftPrefix), b = positions(n.right, n.rightPrefix);
-        return a.some(x => b.some(y => x !== y && Math.abs(x - y) <= n.distance));
+        let i = 0, j = 0;
+        while (i < a.length && j < b.length) {
+          const diff = a[i] - b[j];
+          if (diff !== 0 && Math.abs(diff) <= n.distance) return true;
+          if (diff < 0) i += 1;
+          else if (diff > 0) j += 1;
+          else {
+            // Same position (same term both sides): a neighbouring
+            // occurrence on either side may still be within distance.
+            if (i + 1 < a.length && a[i + 1] - b[j] <= n.distance) return true;
+            if (j + 1 < b.length && b[j + 1] - a[i] <= n.distance) return true;
+            i += 1; j += 1;
+          }
+        }
+        return false;
       }
       case 'citation': return !!cleanDoc.citation && normalizeCitation(cleanDoc.citation) === n.value;
       case 'and': return n.children.every(evalNode);
