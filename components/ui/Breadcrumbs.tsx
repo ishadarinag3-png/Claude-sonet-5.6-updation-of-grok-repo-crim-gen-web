@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { navigateAcademyBack } from '@/lib/navigation/back';
@@ -56,11 +55,12 @@ export function Breadcrumbs({
   return (
     <div className="mb-6 pb-4 border-b border-[var(--border-hairline)] space-y-3">
       {/* Hierarchical Breadcrumb Trail (works reliably from direct shared links) */}
-      <nav aria-label={breadcrumbStrings.breadcrumbAria} className="flex flex-wrap items-center gap-1.5 text-xs">
+      <nav aria-label={breadcrumbStrings.breadcrumbAria} className="text-xs">
+        <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
-            <React.Fragment key={`${item.label}-${idx}`}>
+            <li key={`${item.label}-${idx}`} className="flex items-center gap-1.5">
               {idx > 0 && (
                 <ChevronRight
                   className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0"
@@ -82,9 +82,10 @@ export function Breadcrumbs({
                   {item.label}
                 </span>
               )}
-            </React.Fragment>
+            </li>
           );
         })}
+        </ol>
       </nav>
 
       {/* Distinct History Back vs Hierarchical Up + Context Links (P02.20) */}

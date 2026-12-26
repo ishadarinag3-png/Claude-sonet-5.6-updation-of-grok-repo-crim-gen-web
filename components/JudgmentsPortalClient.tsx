@@ -497,18 +497,26 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
   return (
     <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)] border-b border-[var(--border-hairline)] pb-3">
-        <nav aria-label={strings.breadcrumbAria} className="flex items-center gap-2">
-          <Link href="/" className="hover:text-[var(--link-color)]">
-            {strings.breadcrumbHome}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/daily-judgments" className="hover:text-[var(--link-color)]">
-            {strings.breadcrumbDailyPortal}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className="font-medium text-[var(--ink-primary)]">
-            {strings.breadcrumbCurrent}
-          </span>
+        <nav aria-label={strings.breadcrumbAria}>
+          <ol className="flex items-center gap-2">
+            <li className="flex items-center gap-2">
+              <Link href="/" className="hover:text-[var(--link-color)]">
+                {strings.breadcrumbHome}
+              </Link>
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden="true">/</span>
+              <Link href="/daily-judgments" className="hover:text-[var(--link-color)]">
+                {strings.breadcrumbDailyPortal}
+              </Link>
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="font-medium text-[var(--ink-primary)]">
+                {strings.breadcrumbCurrent}
+              </span>
+            </li>
+          </ol>
         </nav>
         <Link
           href="/daily-judgments"
