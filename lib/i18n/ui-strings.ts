@@ -425,6 +425,48 @@ export interface UiStrings {
       networkError: string;
     };
   };
+  // Judgments archive (/judgments) header + primary search/filter toolbar
+  // chrome only. Judgment records/headnotes, the advanced drawer, results,
+  // alerts and owner surfaces are unchanged. PA/HI are drafts for Sim
+  // one-pass review (not approved). {count} is substituted by the client;
+  // 'All Courts' stays the court filter value, only its label localises.
+  judgmentsArchive: {
+    breadcrumbAria: string;
+    breadcrumbHome: string;
+    breadcrumbDailyPortal: string;
+    breadcrumbCurrent: string;
+    upToPortals: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    hideCourtLinks: string;
+    showCourtLinks: string;
+    chooseCourtAria: string;
+    searchSectionAria: string;
+    keywordAria: string;
+    keywordPlaceholder: string;
+    clearKeywordAria: string;
+    filterCourtAria: string;
+    allCourts: string;
+    filterStatuteAria: string;
+    allStatutes: string;
+    filterVerificationAria: string;
+    verificationAll: string;
+    verificationOwnerReviewed: string;
+    verificationSample: string;
+    hideAdvanced: string;
+    showAdvanced: string;
+    resetAll: string;
+    sortBy: string;
+    sortAria: string;
+    sort: {
+      dateDesc: string;
+      publicationDesc: string;
+      dateAsc: string;
+      relevance: string;
+      titleAsc: string;
+    };
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -873,6 +915,45 @@ const EN_STRINGS: UiStrings = {
       connectionInterrupted:
         'Connection interrupted while polling research progress.',
       networkError: 'Network error.',
+    },
+  },
+  judgmentsArchive: {
+    breadcrumbAria: 'Breadcrumb',
+    breadcrumbHome: 'Home',
+    breadcrumbDailyPortal: 'Daily Judgments Entry Portal',
+    breadcrumbCurrent: 'Judgments Archive',
+    upToPortals: 'Up to Official Court Portals ↑',
+    eyebrow: 'Daily Judgments · Educational summaries & official court links',
+    heading: 'Indian Criminal Law Judgments & Multilingual Headnotes',
+    intro:
+      'Filter sample and draft judgment summaries by court, document type, case number, statutory section (BNS, BNSS, BSA, NDPS, NI Act), case title, neutral citation, bench, multilingual headnote, and decision date range. Every record shows its verification status; none is official-source-verified yet (Level A: 0). Always check the official court portal before relying on or citing any record.',
+    hideCourtLinks: 'Hide official court links',
+    showCourtLinks: 'Official court links & direct search',
+    chooseCourtAria: 'Choose a court',
+    searchSectionAria: 'Daily Judgments Archive Search and Filters',
+    keywordAria: 'Keyword search across all judgment fields',
+    keywordPlaceholder:
+      'Search title, citation, case number, bench, or EN/PA/HI headnote (use "exact phrase")...',
+    clearKeywordAria: 'Clear keyword search',
+    filterCourtAria: 'Filter by court',
+    allCourts: 'All Courts',
+    filterStatuteAria: 'Filter by statutory section',
+    allStatutes: 'All Statutory Sections',
+    filterVerificationAria: 'Filter by verification status',
+    verificationAll: 'All Records',
+    verificationOwnerReviewed: 'Owner-Reviewed Only',
+    verificationSample: 'Sample Previews Only',
+    hideAdvanced: 'Hide Multi-Field & Date Filters',
+    showAdvanced: 'Multi-Field Search & Date Range',
+    resetAll: 'Reset All ({count})',
+    sortBy: 'Sort by',
+    sortAria: 'Sort judgments',
+    sort: {
+      dateDesc: 'Newest Decision First',
+      publicationDesc: 'Latest Published / Updated First',
+      dateAsc: 'Oldest Decision First',
+      relevance: 'Best Match / Relevance',
+      titleAsc: 'Case Title (A–Z)',
     },
   },
 };
@@ -1325,6 +1406,47 @@ const PA_STRINGS: UiStrings = {
       networkError: 'ਨੈੱਟਵਰਕ ਗਲਤੀ।',
     },
   },
+  // TODO(Sim review): PA judgments-archive header/toolbar draft translations,
+  // monkey/infra-i18n-residual2 2026-12-26.
+  judgmentsArchive: {
+    breadcrumbAria: 'ਰਸਤਾ-ਸੂਚਕ',
+    breadcrumbHome: 'ਮੁੱਖ ਪੰਨਾ',
+    breadcrumbDailyPortal: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਦਾਖ਼ਲਾ ਪੋਰਟਲ',
+    breadcrumbCurrent: 'ਫ਼ੈਸਲਿਆਂ ਦਾ ਅਕਾਇਵ',
+    upToPortals: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲਾਂ ਵੱਲ ਉੱਪਰ ↑',
+    eyebrow: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ · ਵਿਦਿਅਕ ਸਾਰ ਅਤੇ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਲਿੰਕ',
+    heading: 'ਭਾਰਤੀ ਫ਼ੌਜਦਾਰੀ ਕਾਨੂੰਨ ਦੇ ਫ਼ੈਸਲੇ ਅਤੇ ਬਹੁ-ਭਾਸ਼ਾਈ ਸਿਰਲੇਖ-ਸਾਰ',
+    intro:
+      'ਨਮੂਨਾ ਅਤੇ ਡਰਾਫ਼ਟ ਫ਼ੈਸਲਾ-ਸਾਰਾਂ ਨੂੰ ਅਦਾਲਤ, ਦਸਤਾਵੇਜ਼ ਦੀ ਕਿਸਮ, ਕੇਸ ਨੰਬਰ, ਵਿਧਾਨਕ ਧਾਰਾ (BNS, BNSS, BSA, NDPS, NI Act), ਕੇਸ ਸਿਰਲੇਖ, ਨਿਰਪੱਖ ਹਵਾਲਾ, ਬੈਂਚ, ਬਹੁ-ਭਾਸ਼ਾਈ ਸਿਰਲੇਖ-ਸਾਰ ਅਤੇ ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ-ਸੀਮਾ ਅਨੁਸਾਰ ਛਾਂਟੋ। ਹਰ ਰਿਕਾਰਡ ਆਪਣੀ ਤਸਦੀਕ ਸਥਿਤੀ ਦਿਖਾਉਂਦਾ ਹੈ; ਅਜੇ ਕੋਈ ਵੀ ਅਧਿਕਾਰਤ-ਸਰੋਤ-ਤਸਦੀਕਸ਼ੁਦਾ ਨਹੀਂ ਹੈ (Level A: 0)। ਕਿਸੇ ਰਿਕਾਰਡ ਉੱਤੇ ਭਰੋਸਾ ਕਰਨ ਜਾਂ ਉਸ ਦਾ ਹਵਾਲਾ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਹਮੇਸ਼ਾ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲ ਵੇਖੋ।',
+    hideCourtLinks: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਲਿੰਕ ਲੁਕਾਓ',
+    showCourtLinks: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਲਿੰਕ ਅਤੇ ਸਿੱਧੀ ਖੋਜ',
+    chooseCourtAria: 'ਅਦਾਲਤ ਚੁਣੋ',
+    searchSectionAria: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲਿਆਂ ਦੇ ਅਕਾਇਵ ਦੀ ਖੋਜ ਅਤੇ ਛਾਂਟੀਆਂ',
+    keywordAria: 'ਫ਼ੈਸਲੇ ਦੇ ਸਾਰੇ ਖੇਤਰਾਂ ਵਿੱਚ ਸ਼ਬਦ-ਖੋਜ',
+    keywordPlaceholder:
+      'ਸਿਰਲੇਖ, ਹਵਾਲਾ, ਕੇਸ ਨੰਬਰ, ਬੈਂਚ, ਜਾਂ EN/PA/HI ਸਿਰਲੇਖ-ਸਾਰ ਖੋਜੋ ("ਠੀਕ ਵਾਕੰਸ਼" ਵਰਤੋ)...',
+    clearKeywordAria: 'ਸ਼ਬਦ-ਖੋਜ ਸਾਫ਼ ਕਰੋ',
+    filterCourtAria: 'ਅਦਾਲਤ ਅਨੁਸਾਰ ਛਾਂਟੋ',
+    allCourts: 'ਸਾਰੀਆਂ ਅਦਾਲਤਾਂ',
+    filterStatuteAria: 'ਵਿਧਾਨਕ ਧਾਰਾ ਅਨੁਸਾਰ ਛਾਂਟੋ',
+    allStatutes: 'ਸਾਰੀਆਂ ਵਿਧਾਨਕ ਧਾਰਾਵਾਂ',
+    filterVerificationAria: 'ਤਸਦੀਕ ਸਥਿਤੀ ਅਨੁਸਾਰ ਛਾਂਟੋ',
+    verificationAll: 'ਸਾਰੇ ਰਿਕਾਰਡ',
+    verificationOwnerReviewed: 'ਸਿਰਫ਼ ਮਾਲਕ-ਸਮੀਖਿਆ ਕੀਤੇ',
+    verificationSample: 'ਸਿਰਫ਼ ਨਮੂਨਾ ਝਲਕਾਂ',
+    hideAdvanced: 'ਬਹੁ-ਖੇਤਰੀ ਅਤੇ ਮਿਤੀ ਛਾਂਟੀਆਂ ਲੁਕਾਓ',
+    showAdvanced: 'ਬਹੁ-ਖੇਤਰੀ ਖੋਜ ਅਤੇ ਮਿਤੀ-ਸੀਮਾ',
+    resetAll: 'ਸਾਰੀਆਂ ਮੁੜ-ਸੈੱਟ ਕਰੋ ({count})',
+    sortBy: 'ਕ੍ਰਮ ਅਨੁਸਾਰ',
+    sortAria: 'ਫ਼ੈਸਲੇ ਕ੍ਰਮਬੱਧ ਕਰੋ',
+    sort: {
+      dateDesc: 'ਸਭ ਤੋਂ ਨਵਾਂ ਫ਼ੈਸਲਾ ਪਹਿਲਾਂ',
+      publicationDesc: 'ਸਭ ਤੋਂ ਤਾਜ਼ਾ ਪ੍ਰਕਾਸ਼ਿਤ / ਅੱਪਡੇਟ ਕੀਤਾ ਪਹਿਲਾਂ',
+      dateAsc: 'ਸਭ ਤੋਂ ਪੁਰਾਣਾ ਫ਼ੈਸਲਾ ਪਹਿਲਾਂ',
+      relevance: 'ਸਭ ਤੋਂ ਵਧੀਆ ਮੇਲ / ਪ੍ਰਸੰਗਿਕਤਾ',
+      titleAsc: 'ਕੇਸ ਸਿਰਲੇਖ (A–Z)',
+    },
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -1773,6 +1895,47 @@ const HI_STRINGS: UiStrings = {
       connectionInterrupted:
         'शोध प्रगति की पोलिंग के दौरान संपर्क टूट गया।',
       networkError: 'नेटवर्क त्रुटि।',
+    },
+  },
+  // TODO(Sim review): HI judgments-archive header/toolbar draft translations,
+  // monkey/infra-i18n-residual2 2026-12-26.
+  judgmentsArchive: {
+    breadcrumbAria: 'पथ-सूचक',
+    breadcrumbHome: 'मुख्य पृष्ठ',
+    breadcrumbDailyPortal: 'दैनिक निर्णय प्रवेश पोर्टल',
+    breadcrumbCurrent: 'निर्णयों का अभिलेखागार',
+    upToPortals: 'आधिकारिक न्यायालय पोर्टलों की ओर ऊपर ↑',
+    eyebrow: 'दैनिक निर्णय · शैक्षिक सारांश एवं आधिकारिक न्यायालय लिंक',
+    heading: 'भारतीय आपराधिक कानून के निर्णय एवं बहुभाषी शीर्ष-सार',
+    intro:
+      'नमूना और प्रारूप निर्णय-सारांशों को न्यायालय, दस्तावेज़ के प्रकार, प्रकरण संख्या, वैधानिक धारा (BNS, BNSS, BSA, NDPS, NI Act), प्रकरण शीर्षक, तटस्थ उद्धरण, पीठ, बहुभाषी शीर्ष-सार और निर्णय तिथि-सीमा के अनुसार छाँटें। प्रत्येक रिकॉर्ड अपनी सत्यापन स्थिति दर्शाता है; अभी कोई भी आधिकारिक-स्रोत-सत्यापित नहीं है (Level A: 0)। किसी रिकॉर्ड पर भरोसा करने या उसे उद्धृत करने से पहले हमेशा आधिकारिक न्यायालय पोर्टल देखें।',
+    hideCourtLinks: 'आधिकारिक न्यायालय लिंक छिपाएँ',
+    showCourtLinks: 'आधिकारिक न्यायालय लिंक एवं सीधी खोज',
+    chooseCourtAria: 'न्यायालय चुनें',
+    searchSectionAria: 'दैनिक निर्णय अभिलेखागार खोज एवं छँटाई',
+    keywordAria: 'निर्णय के सभी क्षेत्रों में शब्द-खोज',
+    keywordPlaceholder:
+      'शीर्षक, उद्धरण, प्रकरण संख्या, पीठ, या EN/PA/HI शीर्ष-सार खोजें ("सटीक वाक्यांश" प्रयोग करें)...',
+    clearKeywordAria: 'शब्द-खोज साफ़ करें',
+    filterCourtAria: 'न्यायालय के अनुसार छाँटें',
+    allCourts: 'सभी न्यायालय',
+    filterStatuteAria: 'वैधानिक धारा के अनुसार छाँटें',
+    allStatutes: 'सभी वैधानिक धाराएँ',
+    filterVerificationAria: 'सत्यापन स्थिति के अनुसार छाँटें',
+    verificationAll: 'सभी रिकॉर्ड',
+    verificationOwnerReviewed: 'केवल स्वामी-समीक्षित',
+    verificationSample: 'केवल नमूना झलकियाँ',
+    hideAdvanced: 'बहु-क्षेत्रीय एवं तिथि छँटाई छिपाएँ',
+    showAdvanced: 'बहु-क्षेत्रीय खोज एवं तिथि-सीमा',
+    resetAll: 'सभी पुनः सेट करें ({count})',
+    sortBy: 'क्रम के अनुसार',
+    sortAria: 'निर्णय क्रमबद्ध करें',
+    sort: {
+      dateDesc: 'सबसे नया निर्णय पहले',
+      publicationDesc: 'सबसे हाल में प्रकाशित / अद्यतित पहले',
+      dateAsc: 'सबसे पुराना निर्णय पहले',
+      relevance: 'सर्वोत्तम मेल / प्रासंगिकता',
+      titleAsc: 'प्रकरण शीर्षक (A–Z)',
     },
   },
 };
