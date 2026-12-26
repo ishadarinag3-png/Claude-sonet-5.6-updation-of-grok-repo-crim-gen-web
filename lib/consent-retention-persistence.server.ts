@@ -51,8 +51,11 @@ import {
  * below exists only for explicit injection in dev/test. Production
  * and `requireDurable` callers refuse volatile state with 503.
  *
- * Fail closed: missing/malformed backend, kind/durable mismatch,
- * production or requireDurable with a non-durable backend, corrupt records (unknown
+ * Fail closed: missing/malformed backend, kind/durable mismatch
+ * (including non-boolean `durable`), malformed env declarations (an
+ * env object without NODE_ENV resolves against process.env, never as
+ * non-production), non-boolean `requireDurable`, production or
+ * requireDurable with a non-durable backend, corrupt records (unknown
  * fields, bad checksum, version/headHash/length mismatch, events
  * failing verifyConsentChain or strict shape checks on load), backend
  * errors and persistent CAS contention all throw
@@ -283,6 +286,8 @@ export interface CasConsentRetentionLedgerOptions {
   maxEvents?: number;
   /** Record identity for separate ledgers. Default 'default'. */
   ledgerId?: string;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Refuse a non-durable backend even outside production. */
   requireDurable?: boolean;
@@ -305,7 +310,7 @@ export class CasConsentRetentionLedger {
   private readonly key: string;
 
   constructor(backend: ConsentCasBackend, options: CasConsentRetentionLedgerOptions = {}) {
-    if (!options || typeof options !== 'object') {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
       unavailable('A consent ledger CAS backend must be injected; no local fallback exists. Failing closed.');
     }
     if (
@@ -314,17 +319,28 @@ export class CasConsentRetentionLedger {
     ) {
       unavailable('Consent ledger store unavailable: requireDurable must be a boolean; failing closed.');
     }
+    if (
+      options.env !== undefined &&
+      (!isRecord(options.env) ||
+        (options.env.NODE_ENV !== undefined &&
+          typeof options.env.NODE_ENV !== 'string'))
+    ) {
+      unavailable(
+        'Consent ledger store unavailable: env declaration is malformed; failing closed.',
+      );
+    }
+    const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
     if (!backend || typeof backend.read !== 'function' || typeof backend.compareAndSwap !== 'function') {
       unavailable('A consent ledger CAS backend must be injected; no local fallback exists. Failing closed.');
     }
     if (
       (backend.kind !== 'durable' && backend.kind !== 'in-memory') ||
-      (backend.kind === 'durable') !== (backend.durable === true)
+      typeof backend.durable !== 'boolean' ||
+      (backend.kind === 'durable') !== backend.durable
     ) {
       unavailable('Consent ledger backend kind/durable declaration is inconsistent; refusing it.');
     }
-    const env = options.env ?? process.env;
-    if (env.NODE_ENV === 'production' && !backend.durable) {
+    if (nodeEnv === 'production' && !backend.durable) {
       unavailable(
         'Durable consent ledger store is not configured; consent decisions fail closed in production rather than falling back to in-memory state.',
       );
