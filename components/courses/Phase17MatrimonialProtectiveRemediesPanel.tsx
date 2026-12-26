@@ -535,11 +535,11 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
           <table className="w-full text-left text-xs border-collapse" data-testid="phase17-crosswalk">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2 pr-3 font-semibold">Topic</th>
-                <th className="py-2 pr-3 font-semibold">New law / special statute</th>
-                <th className="py-2 pr-3 font-semibold">Earlier law</th>
-                <th className="py-2 pr-3 font-semibold">Category</th>
-                <th className="py-2 font-semibold">Practical Distinction &amp; Review Status</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Topic</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">New law / special statute</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Earlier law</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Category</th>
+                <th scope="col" className="py-2 font-semibold">Practical Distinction &amp; Review Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">

@@ -39,13 +39,13 @@ export default function AdminPlansPreviewPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left border-b border-[var(--border-hairline)]">
-              <th className="py-2 pr-3">Plan</th>
-              <th className="py-2 pr-3">Version</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2 pr-3">Monthly (paise)</th>
-              <th className="py-2 pr-3">Seats</th>
-              <th className="py-2 pr-3">Features</th>
-              <th className="py-2">Validation</th>
+              <th scope="col" className="py-2 pr-3">Plan</th>
+              <th scope="col" className="py-2 pr-3">Version</th>
+              <th scope="col" className="py-2 pr-3">Status</th>
+              <th scope="col" className="py-2 pr-3">Monthly (paise)</th>
+              <th scope="col" className="py-2 pr-3">Seats</th>
+              <th scope="col" className="py-2 pr-3">Features</th>
+              <th scope="col" className="py-2">Validation</th>
             </tr>
           </thead>
           <tbody>

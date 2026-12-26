@@ -69,10 +69,10 @@ export function StatuteTransitionSection() {
           <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
-                <th className="py-3.5 px-4">Legal Subject</th>
-                <th className="py-3.5 px-4">Old Law (Pre-01.07.2024)</th>
-                <th className="py-3.5 px-4">New Law (From 01.07.2024)</th>
-                <th className="py-3.5 px-4">Practical Applicability Note</th>
+                <th scope="col" className="py-3.5 px-4">Legal Subject</th>
+                <th scope="col" className="py-3.5 px-4">Old Law (Pre-01.07.2024)</th>
+                <th scope="col" className="py-3.5 px-4">New Law (From 01.07.2024)</th>
+                <th scope="col" className="py-3.5 px-4">Practical Applicability Note</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)] text-sm">

@@ -219,10 +219,10 @@ export default function DesignSystemShowcasePage() {
             <table className="w-full text-left border-collapse min-w-[820px] text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
-                  <th className="py-3 px-4">Asset ID</th>
-                  <th className="py-3 px-4">Title &amp; Provenance</th>
-                  <th className="py-3 px-4">Dimensions / Format</th>
-                  <th className="py-3 px-4">Licence &amp; Classification</th>
+                  <th scope="col" className="py-3 px-4">Asset ID</th>
+                  <th scope="col" className="py-3 px-4">Title &amp; Provenance</th>
+                  <th scope="col" className="py-3 px-4">Dimensions / Format</th>
+                  <th scope="col" className="py-3 px-4">Licence &amp; Classification</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">

@@ -549,11 +549,11 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2 pr-3 font-semibold">Topic</th>
-                <th className="py-2 pr-3 font-semibold">Current (BSA / BNSS 2023)</th>
-                <th className="py-2 pr-3 font-semibold">Former (IEA / CrPC)</th>
-                <th className="py-2 pr-3 font-semibold">Category</th>
-                <th className="py-2 font-semibold">Practical Distinction</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Topic</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Current (BSA / BNSS 2023)</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Former (IEA / CrPC)</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Category</th>
+                <th scope="col" className="py-2 font-semibold">Practical Distinction</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
