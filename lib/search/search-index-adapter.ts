@@ -34,7 +34,12 @@
  * - Production never uses the in-memory reference. Resolving an
  *   adapter in production without an injected durable adapter throws
  *   SearchIndexUnavailableError (503), whatever env names — naming
- *   "opensearch" in env is not an implementation.
+ *   "opensearch" in env is not an implementation. An env object
+ *   without NODE_ENV never bypasses the production check (NODE_ENV
+ *   falls back to process.env), and a bogus backend/durable
+ *   declaration (unknown backend, non-boolean durable, durable:true
+ *   on the in-memory backend, missing methods) is refused, never
+ *   read as a durable backend.
  *
  * Query syntax is the shared judgment query parser
  * (lib/judgment-query.ts): boolean AND/OR/NOT, implicit AND,
@@ -198,6 +203,16 @@ export interface SearchPageOptions {
  * principal, so a cursor cannot be replayed across searches or users.
  */
 export function searchPageCursorFingerprint(request: SearchPageRequest): string {
+  if (
+    !isRecord(request as unknown) ||
+    typeof request.query !== 'string' ||
+    (request.court !== undefined && typeof request.court !== 'string') ||
+    (request.dateFrom !== undefined && typeof request.dateFrom !== 'string') ||
+    (request.dateTo !== undefined && typeof request.dateTo !== 'string') ||
+    (request.levels !== undefined && !Array.isArray(request.levels))
+  ) {
+    throw new SearchIndexError('INVALID_QUERY', 'The search request declaration is malformed.');
+  }
   const principal = normalizePrincipal(request.principal);
   return searchCursorFingerprint({
     query: request.query,
@@ -270,6 +285,36 @@ export const DEFAULT_SEARCH_TIMEOUT_MS = 2_000;
 export const MAX_SEARCH_TIMEOUT_MS = 5_000;
 export const MAX_SNIPPET_LENGTH = 280;
 export const IN_MEMORY_SEARCH_MAX_DOCUMENTS = 10_000;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function malformedDeclaration(what: string): SearchIndexUnavailableError {
+  return new SearchIndexUnavailableError(
+    `Search index ${what} declaration is malformed; failing closed.`
+  );
+}
+
+/**
+ * Effective NODE_ENV. Falls back to process.env when the injected env
+ * omits it: env:{} in a production process must never read as
+ * non-production and mint the in-memory reference. An explicit
+ * NODE_ENV declaration still wins, preserving dev/test behaviour.
+ * Malformed env refuses 503 instead of masking the process env.
+ */
+function effectiveNodeEnv(env: ResolveSearchIndexOptions['env']): string | undefined {
+  if (env === undefined) return process.env.NODE_ENV;
+  if (
+    !isRecord(env) ||
+    (env.NODE_ENV !== undefined && typeof env.NODE_ENV !== 'string') ||
+    (env.CLPA_SEARCH_BACKEND !== undefined &&
+      typeof env.CLPA_SEARCH_BACKEND !== 'string')
+  ) {
+    throw malformedDeclaration('env');
+  }
+  return env.NODE_ENV ?? process.env.NODE_ENV;
+}
 
 const ID_MAX_LENGTH = 128;
 const TITLE_MAX_LENGTH = 500;
@@ -455,6 +500,18 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
   private readonly now: () => number;
 
   constructor(options: InMemorySearchIndexOptions = {}) {
+    if (!isRecord(options as unknown)) throw malformedDeclaration('in-memory options');
+    // A NaN/non-integer cap would make every capacity comparison
+    // false and silently disable the fail-closed bound.
+    if (
+      options.maxDocuments !== undefined &&
+      (!Number.isInteger(options.maxDocuments) || options.maxDocuments < 0)
+    ) {
+      throw malformedDeclaration('in-memory capacity');
+    }
+    if (options.now !== undefined && typeof options.now !== 'function') {
+      throw malformedDeclaration('in-memory clock');
+    }
     this.maxDocuments = options.maxDocuments ?? IN_MEMORY_SEARCH_MAX_DOCUMENTS;
     this.now = options.now ?? (() => Date.now());
   }
@@ -477,6 +534,26 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
   }
 
   async indexMany(documents: readonly SearchDocument[]): Promise<IndexReceipt[]> {
+    if (!Array.isArray(documents)) {
+      throw invalidDocument('A document array is required.');
+    }
+    // Validate the whole batch (and its net capacity effect, Level D
+    // evictions included) before mutating anything, so a refused
+    // batch never leaves a partially indexed prefix behind.
+    for (const document of documents) assertValidDocument(document);
+    const simulated = new Set(this.documents.keys());
+    for (const document of documents) {
+      if (document.authenticationLevel === 'D') {
+        simulated.delete(document.id);
+      } else if (!simulated.has(document.id)) {
+        if (simulated.size >= this.maxDocuments) {
+          throw new SearchIndexUnavailableError(
+            'In-memory search index capacity reached; refusing new document.'
+          );
+        }
+        simulated.add(document.id);
+      }
+    }
     const receipts: IndexReceipt[] = [];
     for (const document of documents) {
       receipts.push(await this.index(document));
@@ -492,6 +569,9 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
   }
 
   async search(request: SearchRequest): Promise<SearchResponse> {
+    if (!isRecord(request as unknown)) {
+      throw new SearchIndexError('INVALID_QUERY', 'A search request is required.');
+    }
     const limit = request.limit ?? DEFAULT_SEARCH_LIMIT;
     if (!Number.isInteger(limit) || limit < 1) {
       throw new SearchIndexError('INVALID_QUERY', 'Limit must be a positive integer.');
@@ -521,6 +601,9 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
     request: SearchPageRequest,
     options: SearchPageOptions
   ): Promise<SearchPageResponse> {
+    if (!isRecord(request as unknown)) {
+      throw new SearchIndexError('INVALID_QUERY', 'A search request is required.');
+    }
     if ((request as SearchRequest).offset !== undefined) {
       throw new SearchIndexError('INVALID_QUERY', 'Offset is not accepted with cursor pagination.');
     }
@@ -532,9 +615,20 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
         'Search cursor signing is not configured; cursor pagination fails closed.'
       );
     }
+    // A NaN clock/TTL would mint cursors that never expire.
+    if (
+      (options.nowMs !== undefined && !Number.isFinite(options.nowMs)) ||
+      (options.cursorTtlMs !== undefined &&
+        (!Number.isFinite(options.cursorTtlMs) || options.cursorTtlMs < 1))
+    ) {
+      throw new SearchIndexError('INVALID_QUERY', 'Cursor clock/TTL is out of bounds.');
+    }
     const limit = resolveSearchPageSize(request.limit);
     const facetNames = assertSearchFacetNames(request.facets);
     const nowMs = options.nowMs ?? this.now();
+    if (!Number.isFinite(nowMs)) {
+      throw new SearchIndexError('INVALID_QUERY', 'Cursor clock is out of bounds.');
+    }
     const fingerprint = searchPageCursorFingerprint(request);
     const after = request.cursor
       ? decodeSearchCursor(request.cursor, {
@@ -570,6 +664,16 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
 
   /** Visibility/entitlement/Level-D filtering before ranking/counting. */
   private async collectMatches(request: SearchRequest): Promise<SearchResultItem[]> {
+    if (!isRecord(request as unknown) || typeof request.query !== 'string') {
+      throw new SearchIndexError('INVALID_QUERY', 'A search query is required.');
+    }
+    if (
+      request.signal !== undefined &&
+      (!isRecord(request.signal as unknown) ||
+        typeof (request.signal as AbortSignal).aborted !== 'boolean')
+    ) {
+      throw new SearchIndexError('INVALID_QUERY', 'The abort signal declaration is malformed.');
+    }
     const principal = normalizePrincipal(request.principal);
 
     let ast: JudgmentQueryNode;
@@ -604,9 +708,16 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
       }
     }
 
-    const deadline = this.now() + timeoutMs;
+    const startedAt = this.now();
+    if (!Number.isFinite(startedAt)) {
+      // A NaN clock would make every deadline comparison false and
+      // silently disable the timeout bound.
+      throw new SearchIndexError('SEARCH_TIMEOUT', 'Search clock is unavailable; no results returned.');
+    }
+    const deadline = startedAt + timeoutMs;
     const checkDeadline = () => {
-      if (request.signal?.aborted || this.now() > deadline) {
+      const now = this.now();
+      if (request.signal?.aborted || !Number.isFinite(now) || now > deadline) {
         throw new SearchIndexError('SEARCH_TIMEOUT', 'Search timed out; no partial results returned.');
       }
     };
@@ -674,6 +785,8 @@ export class InMemorySearchIndexAdapter implements SearchIndexAdapter {
 }
 
 export interface ResolveSearchIndexOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected production adapter. Must declare durable: true. */
   adapter?: SearchIndexAdapter;
@@ -700,7 +813,16 @@ let sharedInMemoryAdapter: InMemorySearchIndexAdapter | null = null;
 export function resolveSearchIndexAdapter(
   options: ResolveSearchIndexOptions = {}
 ): SearchIndexAdapter {
-  const env = options.env ?? process.env;
+  if (!isRecord(options as unknown)) throw malformedDeclaration('resolver options');
+  if (
+    options.alertDispatcher !== undefined &&
+    options.alertDispatcher !== null &&
+    (!isRecord(options.alertDispatcher as unknown) ||
+      typeof options.alertDispatcher.dispatch !== 'function')
+  ) {
+    throw malformedDeclaration('alert dispatcher');
+  }
+  const nodeEnv = effectiveNodeEnv(options.env);
   // Fire-and-forget: this resolver is synchronous, the helper never
   // throws, and the 503 below is unchanged. Cooldown dedupes repeats.
   // Reason code only — no query, filter or document content exists here.
@@ -714,15 +836,41 @@ export function resolveSearchIndexAdapter(
     }
     throw error;
   };
-  if (options.adapter) {
-    if (!options.adapter.durable) {
+  if (options.adapter !== undefined) {
+    // Explicitly injected adapters are never replaced by the
+    // in-memory fallback: null/malformed/bogus declarations refuse.
+    // durable must be a boolean consistent with an allowlisted
+    // backend (backend may be omitted only with a boolean durable,
+    // preserving existing injected fakes), with the interface
+    // methods present — a truthy non-boolean durable on an
+    // in-memory adapter must not pass as a durable backend.
+    const raw = options.adapter as unknown;
+    if (
+      !isRecord(raw) ||
+      typeof raw.durable !== 'boolean' ||
+      (raw.backend !== undefined &&
+        raw.backend !== 'opensearch' &&
+        raw.backend !== 'in-memory-reference') ||
+      (raw.backend !== undefined && raw.durable !== (raw.backend === 'opensearch')) ||
+      typeof raw.index !== 'function' ||
+      typeof raw.indexMany !== 'function' ||
+      typeof raw.delete !== 'function' ||
+      typeof raw.search !== 'function' ||
+      typeof raw.health !== 'function' ||
+      (raw.searchPage !== undefined && typeof raw.searchPage !== 'function')
+    ) {
+      failUnavailable(
+        'Injected search index adapter declaration is inconsistent; refusing it.'
+      );
+    }
+    if (!(options.adapter as SearchIndexAdapter).durable) {
       failUnavailable(
         'Injected search index adapter is not a durable backend; refusing it.'
       );
     }
     return options.adapter;
   }
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     failUnavailable(
       'Production search index is not configured; search fails closed in production. The in-memory reference adapter is development/test only.'
     );

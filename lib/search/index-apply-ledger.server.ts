@@ -31,7 +31,12 @@ import {
  * - Production NEVER uses the in-memory store and has no fallback:
  *   constructing/resolving without an injected durable store
  *   (`kind: 'durable'`, `durable: true`) throws STORE_UNAVAILABLE.
- *   The in-memory implementation is development/test only.
+ *   The in-memory implementation is development/test only. An env
+ *   object without NODE_ENV never bypasses the production check
+ *   (NODE_ENV falls back to process.env), and a bogus kind/durable
+ *   declaration (unknown kind, non-boolean durable, durable:true
+ *   on an in-memory store, missing methods) is refused, never read
+ *   as a durable store.
  * - Fail closed. Store read/write failure, a structurally corrupt
  *   record, persistent CAS contention (bounded retries, re-reading
  *   each attempt), checkpoint regression/mismatch and capacity
@@ -174,6 +179,8 @@ export interface DurableIndexApplyLedger {
 }
 
 export interface DurableIndexApplyLedgerOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Applied-key cap per plan, 1..100000. Defaults to MAX_APPLIED_KEYS_PER_PLAN. */
   maxAppliedKeysPerPlan?: number;
@@ -248,6 +255,64 @@ export function indexApplyLedgerKey(planFingerprint: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Effective NODE_ENV. Falls back to process.env when the injected env
+ * omits it: env:{} in a production process must never read as
+ * non-production and accept/mint in-memory ledger state. An explicit
+ * NODE_ENV declaration still wins, preserving dev/test behaviour.
+ * Malformed env refuses STORE_UNAVAILABLE instead of masking the
+ * process environment.
+ */
+function effectiveNodeEnv(
+  env: DurableIndexApplyLedgerOptions['env'],
+): string | undefined {
+  if (env === undefined) return process.env.NODE_ENV;
+  if (
+    !isRecord(env) ||
+    (env.NODE_ENV !== undefined && typeof env.NODE_ENV !== 'string')
+  ) {
+    fail('STORE_UNAVAILABLE', 'index apply ledger env declaration is malformed; failing closed');
+  }
+  return env.NODE_ENV ?? process.env.NODE_ENV;
+}
+
+/**
+ * A store declaration is only trusted when kind/durable agree exactly
+ * and the store methods exist (kind may be omitted only with a
+ * boolean durable, preserving existing injected fakes): a bogus kind
+ * ('volatile') or a non-boolean durable ('yes', 1) must never read
+ * as durable, and durable:true on an in-memory store is refused in
+ * every environment, not only production.
+ */
+function assertStoreDeclaration(
+  store: unknown,
+): asserts store is IndexApplyLedgerStore {
+  if (
+    !isRecord(store) ||
+    typeof store.read !== 'function' ||
+    typeof store.compareAndSwap !== 'function' ||
+    typeof store.durable !== 'boolean' ||
+    (store.kind !== undefined &&
+      store.kind !== 'durable' &&
+      store.kind !== 'in-memory') ||
+    (store.kind !== undefined && store.durable !== (store.kind === 'durable'))
+  ) {
+    fail(
+      'STORE_UNAVAILABLE',
+      'index apply ledger store declaration is inconsistent; refusing it',
+    );
+  }
+}
+
+function assertLedgerOptions(
+  options: DurableIndexApplyLedgerOptions,
+): string | undefined {
+  if (!isRecord(options as unknown)) {
+    fail('STORE_UNAVAILABLE', 'index apply ledger options declaration is malformed; failing closed');
+  }
+  return effectiveNodeEnv(options.env);
 }
 
 function corrupt(message: string): never {
@@ -330,10 +395,16 @@ export class InMemoryIndexApplyLedgerStore implements IndexApplyLedgerStore {
 
   /** Dev/test seeding of a raw stored value (including corrupt fixtures). */
   seedRawForTests(key: string, raw: unknown): void {
+    if (typeof key !== 'string' || !key) {
+      fail('INVALID_INPUT', 'a ledger record key is required');
+    }
     this.records.set(key, structuredClone(raw));
   }
 
   async read(key: string): Promise<unknown | null> {
+    if (typeof key !== 'string' || !key) {
+      fail('INVALID_INPUT', 'a ledger record key is required');
+    }
     const raw = this.records.get(key);
     return raw === undefined ? null : structuredClone(raw);
   }
@@ -343,6 +414,38 @@ export class InMemoryIndexApplyLedgerStore implements IndexApplyLedgerStore {
     expectedVersion: number | null,
     next: IndexApplyLedgerRecord,
   ): Promise<boolean> {
+    // A malformed write (null record, wrong key/fingerprint, version
+    // not exactly expected+1) is refused, never stored: storing it
+    // would read back as no record and forget applied keys.
+    if (typeof key !== 'string' || !key) {
+      fail('INVALID_INPUT', 'a ledger record key is required');
+    }
+    if (
+      expectedVersion !== null &&
+      (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1)
+    ) {
+      fail('INVALID_INPUT', 'expectedVersion must be null or a positive integer');
+    }
+    if (!isRecord(next as unknown)) {
+      fail('INVALID_INPUT', 'a ledger record is required');
+    }
+    let validated: IndexApplyLedgerRecord;
+    try {
+      if (key !== indexApplyLedgerKey(next.planFingerprint)) {
+        fail('INVALID_INPUT', 'ledger record key does not match its plan fingerprint');
+      }
+      validated = validateRecord(
+        next,
+        next.planFingerprint,
+        key,
+        MAX_APPLIED_KEYS_LIMIT,
+      );
+    } catch {
+      fail('INVALID_INPUT', 'ledger record to write is malformed; writing nothing');
+    }
+    if (validated.version !== (expectedVersion ?? 0) + 1) {
+      fail('INVALID_INPUT', 'ledger record version must be expectedVersion + 1; writing nothing');
+    }
     const current = this.records.get(key);
     const currentVersion =
       isRecord(current) && Number.isSafeInteger(current.version)
@@ -351,7 +454,7 @@ export class InMemoryIndexApplyLedgerStore implements IndexApplyLedgerStore {
     if (current === undefined ? expectedVersion !== null : currentVersion !== expectedVersion) {
       return false;
     }
-    this.records.set(key, structuredClone(next));
+    this.records.set(key, structuredClone(validated));
     return true;
   }
 }
@@ -360,11 +463,9 @@ export function createDurableIndexApplyLedger(
   store: IndexApplyLedgerStore,
   options: DurableIndexApplyLedgerOptions = {},
 ): DurableIndexApplyLedger {
-  if (!store || typeof store.read !== 'function' || typeof store.compareAndSwap !== 'function') {
-    fail('STORE_UNAVAILABLE', 'an index apply ledger store must be injected; no local fallback exists');
-  }
-  const env = options.env ?? process.env;
-  if (env.NODE_ENV === 'production' && (!store.durable || store.kind !== 'durable')) {
+  assertStoreDeclaration(store);
+  const nodeEnv = assertLedgerOptions(options);
+  if (nodeEnv === 'production' && store.durable !== true) {
     fail(
       'STORE_UNAVAILABLE',
       'Durable index apply ledger store is not configured; index ingestion fails closed in production rather than falling back to in-memory ledger state.',
@@ -452,6 +553,13 @@ export function createDurableIndexApplyLedger(
           );
         } catch {
           fail('STORE_UNAVAILABLE', 'index apply ledger store write failed; recording nothing');
+        }
+        if (typeof swapped !== 'boolean') {
+          // A truthy non-boolean must not read as a committed write.
+          fail(
+            'STORE_UNAVAILABLE',
+            'index apply ledger store compareAndSwap returned a non-boolean; recording nothing',
+          );
         }
         if (swapped) return result;
       }
@@ -586,9 +694,12 @@ let sharedInMemoryStore: InMemoryIndexApplyLedgerStore | null = null;
 export function resolveDurableIndexApplyLedger(
   options: ResolveDurableIndexApplyLedgerOptions = {},
 ): DurableIndexApplyLedger {
-  const env = options.env ?? process.env;
-  if (options.store) {
-    if (env.NODE_ENV === 'production' && (!options.store.durable || options.store.kind !== 'durable')) {
+  const nodeEnv = assertLedgerOptions(options);
+  if (options.store !== undefined) {
+    // Explicitly injected stores are never replaced by the in-memory
+    // fallback: null/malformed/bogus declarations refuse.
+    assertStoreDeclaration(options.store);
+    if (nodeEnv === 'production' && options.store.durable !== true) {
       fail(
         'STORE_UNAVAILABLE',
         'Injected index apply ledger store is not a durable store; refusing it in production.',
@@ -596,7 +707,7 @@ export function resolveDurableIndexApplyLedger(
     }
     return createDurableIndexApplyLedger(options.store, options);
   }
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     fail(
       'STORE_UNAVAILABLE',
       'Durable index apply ledger store is not configured; index ingestion fails closed in production rather than falling back to in-memory ledger state.',
