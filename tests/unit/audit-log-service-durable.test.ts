@@ -8,6 +8,7 @@ import {
 import {
   AuditLogUnavailableError,
   createInMemoryAuditLogStore,
+  resolveAuditLogStore,
   type AuditLogStore,
 } from '../../lib/audit-log.server';
 import { createAuditLogService } from '../../lib/audit-log-service.server';
@@ -253,5 +254,68 @@ describe('audit log service durable fail-closed', () => {
       );
       assertUnavailable(() => resolveGovernanceAuditStore({ env: env as never }));
     }
+  });
+
+  // Residual from 71615cc: resolveAuditLogStore itself still read the
+  // raw env object, so a direct call with env:{} minted the in-memory
+  // store in production. Same fail-closed pattern as every layer above.
+  it('resolveAuditLogStore refuses to mint in-memory when process env is production and env omits NODE_ENV', () => {
+    withProcessProduction(() => {
+      assertUnavailable(() => resolveAuditLogStore({ env: {} }));
+      assertUnavailable(() => resolveAuditLogStore());
+      assertUnavailable(() =>
+        resolveAuditLogStore({ env: {}, durableStore: createInMemoryAuditLogStore() }),
+      );
+      const durable = durableStore();
+      assert.equal(resolveAuditLogStore({ env: {}, durableStore: durable }), durable);
+    });
+    // Outside production the dev/test preview mint is unchanged.
+    assert.equal(
+      resolveAuditLogStore({ env: { NODE_ENV: 'test' } }).kind,
+      'in-memory',
+    );
+  });
+
+  it('resolveAuditLogStore refuses malformed env declarations', () => {
+    for (const env of [
+      'production',
+      42,
+      null,
+      [],
+      { NODE_ENV: 42 },
+      { NODE_ENV: null },
+    ] as unknown[]) {
+      assertUnavailable(() =>
+        resolveAuditLogStore({ env: env as never, durableStore: durableStore() }),
+      );
+      assertUnavailable(() => resolveAuditLogStore({ env: env as never }));
+    }
+  });
+
+  it('resolveAuditLogStore refuses bogus kind/durable durableStore declarations', () => {
+    const inner = createInMemoryAuditLogStore();
+    for (const declaration of [
+      { kind: 'durable', durable: 'yes' },
+      { kind: 'volatile', durable: true },
+      { kind: 'in-memory', durable: true },
+      { kind: 'durable', durable: false },
+    ] as unknown[]) {
+      const bogus = {
+        ...(declaration as Record<string, unknown>),
+        append: (i: never) => inner.append(i),
+        list: () => inner.list(),
+        headHash: () => inner.headHash(),
+      } as unknown as AuditLogStore;
+      assertUnavailable(() =>
+        resolveAuditLogStore({ env: { NODE_ENV: 'test' }, durableStore: bogus }),
+      );
+    }
+    // A durable declaration without the store methods is not a store.
+    assertUnavailable(() =>
+      resolveAuditLogStore({
+        env: { NODE_ENV: 'test' },
+        durableStore: { kind: 'durable', durable: true } as unknown as AuditLogStore,
+      }),
+    );
   });
 });

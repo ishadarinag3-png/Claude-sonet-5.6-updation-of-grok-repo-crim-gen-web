@@ -351,21 +351,44 @@ export function createInMemoryAuditLogStore(): AuditLogStore {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function resolveAuditLogStore(options?: {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: AuditLogStore;
 }): AuditLogStore {
-  const env = options?.env ?? process.env;
+  if (
+    options?.env !== undefined &&
+    (!isRecord(options.env) ||
+      (options.env.NODE_ENV !== undefined &&
+        typeof options.env.NODE_ENV !== 'string'))
+  ) {
+    throw new AuditLogUnavailableError(
+      'Audit log store unavailable: env declaration is malformed; failing closed.',
+    );
+  }
+  const nodeEnv = options?.env?.NODE_ENV ?? process.env.NODE_ENV;
   if (options?.durableStore) {
-    if (!options.durableStore.durable || options.durableStore.kind !== 'durable') {
+    const store = options.durableStore;
+    if (
+      typeof store.append !== 'function' ||
+      typeof store.list !== 'function' ||
+      typeof store.headHash !== 'function' ||
+      store.kind !== 'durable' ||
+      store.durable !== true
+    ) {
       throw new AuditLogUnavailableError(
         'Injected audit log store is not a durable store; refusing it.',
       );
     }
-    return options.durableStore;
+    return store;
   }
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     throw new AuditLogUnavailableError(
       'No durable audit log store is wired; refusing in-memory audit log in production.',
     );

@@ -588,7 +588,13 @@ export function createInMemoryUserRightsStore(): UserRightsStore {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export interface ResolveUserRightsStoreOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected store. Required: no live/default fallback exists. */
   store?: UserRightsStore;
@@ -600,8 +606,8 @@ export interface ResolveUserRightsStoreOptions {
  * An injected store is required in every environment; naming one in
  * env text never enables it and no in-memory fallback is minted.
  * Production / `requireDurable` additionally require the injected
- * store to declare durable. Malformed stores and non-boolean
- * `requireDurable` fail closed with 503.
+ * store to declare durable. Malformed stores, malformed env
+ * declarations and non-boolean `requireDurable` fail closed with 503.
  */
 export function resolveUserRightsStore(
   options: ResolveUserRightsStoreOptions = {},
@@ -614,6 +620,17 @@ export function resolveUserRightsStore(
       'User rights store unavailable: requireDurable must be a boolean; failing closed.',
     );
   }
+  if (
+    options.env !== undefined &&
+    (!isRecord(options.env) ||
+      (options.env.NODE_ENV !== undefined &&
+        typeof options.env.NODE_ENV !== 'string'))
+  ) {
+    throw new UserRightsUnavailableError(
+      'User rights store unavailable: env declaration is malformed; failing closed.',
+    );
+  }
+  const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
   const store = options.store;
   if (!store) {
     throw new UserRightsUnavailableError(
@@ -626,14 +643,14 @@ export function resolveUserRightsStore(
     typeof store.saveDeletionRequest !== 'function' ||
     typeof store.getDeletionRequest !== 'function' ||
     (store.kind !== 'durable' && store.kind !== 'in-memory') ||
-    (store.kind === 'durable') !== (store.durable === true)
+    typeof store.durable !== 'boolean' ||
+    (store.kind === 'durable') !== store.durable
   ) {
     throw new UserRightsUnavailableError(
       'Injected user rights store is malformed; failing closed.',
     );
   }
-  const env = options.env ?? process.env;
-  if (env.NODE_ENV === 'production' && !store.durable) {
+  if (nodeEnv === 'production' && !store.durable) {
     throw new UserRightsUnavailableError(
       'Durable user rights store is not configured; user rights fail closed in production rather than falling back to in-memory state.',
     );
