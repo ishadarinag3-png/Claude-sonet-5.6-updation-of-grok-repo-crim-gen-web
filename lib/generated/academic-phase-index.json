@@ -984,6 +984,23 @@
    ],
    "sectionCount": 25,
    "wordCount": 3482
+  },
+  {
+   "academicPhase": "AC35",
+   "clpavPhase": 35,
+   "titleEn": "AC35 (CLPAV4 Phase 35): False Evidence and Offences against Public Justice",
+   "titlePa": "AC35: ਝੂਠੀ ਗਵਾਹੀ ਅਤੇ ਜਨਤਕ ਨਿਆਂ ਵਿਰੁੱਧ ਜੁਰਮ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    }
+   ],
+   "sectionCount": 24,
+   "wordCount": 2774
   }
  ]
 }
