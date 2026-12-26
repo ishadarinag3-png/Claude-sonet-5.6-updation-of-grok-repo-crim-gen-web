@@ -31,6 +31,9 @@ import type { OpsHealth } from './ops-health.server';
  * site yet, so its builder below is the integration point) and the
  * owner-decisions service rejections/persistence failures
  * (lib/owner-decisions-service.server.ts; likewise no route call
+ * site yet, so its builder below is the integration point) and the
+ * session-revocation service failures
+ * (lib/session-revocation-service.server.ts; likewise no route call
  * site yet, so its builder below is the integration point).
  * No live provider is
  * wired and none can
@@ -62,6 +65,7 @@ export type AlertSignalType =
   | 'gate0_register_failure'
   | 'privacy_disposition_failure'
   | 'owner_decisions_failure'
+  | 'session_revocation_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -132,6 +136,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'gate0_register_failure',
   'privacy_disposition_failure',
   'owner_decisions_failure',
+  'session_revocation_failure',
   'health_degradation',
   'generic',
 ];
@@ -147,6 +152,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   gate0_register_failure: 'warning',
   privacy_disposition_failure: 'warning',
   owner_decisions_failure: 'warning',
+  session_revocation_failure: 'warning',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -2259,6 +2265,157 @@ export async function alertOnOwnerDecisionsFailure(
   try {
     return await dispatchOpsAlert(
       buildOwnerDecisionsFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Session-revocation failure reason codes: the freshness/revocation
+ * reason codes lib/session-revocation.server.ts evaluateSessionFreshness
+ * returns (surfaced unchanged in SessionRevokedError.reasons by
+ * lib/session-revocation-service.server.ts) and the service error
+ * codes it throws (SESSION_REVOKED / SESSION_REVOCATION_UNAVAILABLE).
+ * Only these allowlisted codes and their counts may reach an alert —
+ * never a uid, token, timestamp or revocation watermark. Unknown
+ * runtime codes bucket as UNCLASSIFIED and are never echoed. A check
+ * that could not run or cannot be trusted (revocation store
+ * unavailable, corrupt revocation record, invalid freshness policy)
+ * is critical: sessions cannot be evaluated until an operator acts.
+ * A presented session refused fail-closed as designed (revoked,
+ * stale, malformed/future-dated token claims) is warning, cooldown-
+ * deduped; auth-failure spikes are tracked separately. Alerting
+ * revokes and un-revokes nothing: session semantics, Gate 0 (open),
+ * Level A (0) and deletion (never performed) are unchanged.
+ */
+export type SessionRevocationFailureReasonCode =
+  | 'SESSION_REVOCATION_UNAVAILABLE'
+  | 'revocation-record-invalid'
+  | 'invalid-clock-skew-policy'
+  | 'invalid-max-auth-age-policy'
+  | 'SESSION_REVOKED'
+  | 'session-revoked'
+  | 'auth-stale'
+  | 'uid-invalid'
+  | 'iat-missing-or-invalid'
+  | 'auth-time-missing-or-invalid'
+  | 'iat-in-future'
+  | 'auth-time-in-future'
+  | 'auth-time-after-issue'
+  | 'UNCLASSIFIED';
+
+const SESSION_REVOCATION_REASON_CODES: readonly SessionRevocationFailureReasonCode[] = [
+  'SESSION_REVOCATION_UNAVAILABLE',
+  'revocation-record-invalid',
+  'invalid-clock-skew-policy',
+  'invalid-max-auth-age-policy',
+  'SESSION_REVOKED',
+  'session-revoked',
+  'auth-stale',
+  'uid-invalid',
+  'iat-missing-or-invalid',
+  'auth-time-missing-or-invalid',
+  'iat-in-future',
+  'auth-time-in-future',
+  'auth-time-after-issue',
+  'UNCLASSIFIED',
+];
+
+const SESSION_REVOCATION_CRITICAL_CODES: ReadonlySet<SessionRevocationFailureReasonCode> =
+  new Set([
+    'SESSION_REVOCATION_UNAVAILABLE',
+    'revocation-record-invalid',
+    'invalid-clock-skew-policy',
+    'invalid-max-auth-age-policy',
+  ]);
+
+export interface SessionRevocationFailureInput {
+  /** Coarse call-site label, e.g. 'session-check'. */
+  operation?: string;
+  /** Service reason codes only; uids/tokens/timestamps must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure, if any: only allowlisted `reasons`
+   * (SessionRevokedError) or an allowlisted `code` is extracted —
+   * never its message, which may embed backend detail. Reasons
+   * outrank the wrapper code so one refusal is never double-counted.
+   */
+  error?: unknown;
+}
+
+export function buildSessionRevocationFailureAlert(
+  input: SessionRevocationFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'session-revocation');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const reasons = (input.error as { reasons?: unknown }).reasons;
+    if (Array.isArray(reasons) && reasons.length > 0) {
+      rawCodes.push(...reasons);
+    } else {
+      const code = (input.error as { code?: unknown }).code;
+      // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+      rawCodes.push(
+        typeof code === 'string' &&
+          (SESSION_REVOCATION_REASON_CODES as readonly string[]).includes(code)
+          ? code
+          : 'UNCLASSIFIED'
+      );
+    }
+  }
+  const reasonCounts: Partial<Record<SessionRevocationFailureReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (SESSION_REVOCATION_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as SessionRevocationFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (SESSION_REVOCATION_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks warning codes so an escalation is never
+  // cooldown-suppressed behind an earlier warning for the service.
+  const primary =
+    SESSION_REVOCATION_REASON_CODES.find(
+      (code) => SESSION_REVOCATION_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    SESSION_REVOCATION_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'session_revocation_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Session revocation failure (${primary}) during ${operation}: ${totalRejections} reason(s); session semantics unchanged, no session revoked or un-revoked, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `session-revocation:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Session-revocation failure call site (future route/service
+ * wrapper; none is wired yet). Reason codes/counts only. Provider
+ * stays OFF (local log sink or no-send), repeats are
+ * cooldown-deduped per operation/primary code, and this helper
+ * never throws: the service result the caller returns is identical
+ * whether or not alerting succeeds, and alerting can never revoke,
+ * un-revoke or allow a session.
+ */
+export async function alertOnSessionRevocationFailure(
+  input: SessionRevocationFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildSessionRevocationFailureAlert(input),
       dispatcher
     );
   } catch {
