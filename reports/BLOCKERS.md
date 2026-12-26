@@ -244,3 +244,44 @@ subsystem-verified 56.4/100 are **held** internal estimates under
 frozen method v1 (see INFRASTRUCTURE-SCORECARD.md); a point-by-point
 scoring refresh for merges since `b00f094` is still owed and no new
 percentage is claimed here. See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-26 late evening at canonical `567de2b`
+
+This section supersedes the stale current-record implication of the
+`085af5c` section above — no blocker closed and no launch gate
+closed by this refresh. Canonical `567de2b` (58 commits since
+`085af5c`). Slices merged since `085af5c` are listed in
+TEST-RESULTS.md / INFRASTRUCTURE-SCORECARD.md, incl.
+billing/health/search routes `3fac2e9`, design/i18n/navigation
+registries `f22b091`, firestore/storage rules `703c86b`, scripts
+`88f45ae`, remaining API routes `dd0809c` and the earlier
+fail-closed sweeps. Manager-verified at `567de2b`: unit
+**3350/3350 across 345 files**, security **7/7**, typecheck exit 0.
+Build, lint and integration **NOT run** in this refresh and not
+claimed for `567de2b` (last full verification at `6e2bc26`).
+Emulator proof **NOT run** — no Java on this host; the new deny-all
+`storage.rules` (`703c86b`) and firestore rules are **undeployed**,
+so rules emulator-green + owner deployment decision remain open.
+Verified phases **0/65**, commercial launch gates **0/12**
+(CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0 open, Level A 0, content
+separate/unchanged (live pilot Level B 10,731 / Level D 216,
+in-app sample/draft 25; pilot separate and unintegrated; statutes
+18/18 Hindi staged, verified 0), payments/external AI/indexing
+OFF, Bob baseline `1bb231a`, 0 commits. Blockers unchanged in
+kind: Gate 0 source legality/privacy/counsel open, Level A 0,
+privacy disposition open, live durable/shared store+quota open,
+rules emulator-green + owner deployment decision open, owner live
+identity config open, live billing/pricing/conduct open (payments
+OFF), qualified RAG benchmark open (external AI OFF), PA/HI
+device/Sim sign-off open, staging/monitoring/backup/load + owner
+release open. Infrastructure implemented 85.9/100 and
+subsystem-verified 56.4/100 are **held** internal estimates under
+frozen method v1 (never shorten subsystem-verified to "verified");
+point-by-point scoring for the 169 commits since `b00f094` is
+still owed and no new percentage is claimed. Owner decisions
+pending (all ten, none made; `OWNER-DECISION-PACK-2026-12-25.md`):
+Gate 0 counsel, Level A official-copy access, privacy review
+ownership, pricing/conduct/tax/consumer policy, owner UID
+pin/custom claim, firestore rules deployment, staging
+environment, backup storage, IBM Bob route, Knight King repository
+access. See INFRASTRUCTURE-SCORECARD.md.
