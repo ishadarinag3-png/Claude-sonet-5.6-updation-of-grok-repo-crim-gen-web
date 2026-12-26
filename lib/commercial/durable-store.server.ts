@@ -99,16 +99,54 @@ export class EntitlementQuotaStoreError extends Error {
 const UID_MAX_LENGTH = 128;
 const PERIOD_PATTERN = /^\d{4}-\d{2}$/;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function malformed(what: string): DurableStoreUnavailableError {
+  return new DurableStoreUnavailableError(
+    `Entitlement/quota store ${what} declaration is malformed; failing closed.`
+  );
+}
+
 export function assertStoreUid(uid: string): void {
-  if (!uid || uid.length > UID_MAX_LENGTH) {
+  if (typeof uid !== 'string' || !uid || uid.length > UID_MAX_LENGTH) {
     throw new EntitlementQuotaStoreError('A bounded uid is required.');
   }
 }
 
 export function assertStorePeriod(period: string): void {
-  if (!PERIOD_PATTERN.test(period)) {
+  if (typeof period !== 'string' || !PERIOD_PATTERN.test(period)) {
     throw new EntitlementQuotaStoreError('Usage period must be a YYYY-MM label.');
   }
+}
+
+export function assertStoreIdempotencyKey(idempotencyKey: string): void {
+  if (
+    typeof idempotencyKey !== 'string' ||
+    !idempotencyKey ||
+    idempotencyKey.length > 200
+  ) {
+    throw new EntitlementQuotaStoreError('A bounded idempotency key is required.');
+  }
+}
+
+export function assertStoreNow(now: Date | undefined): void {
+  if (now !== undefined && (!(now instanceof Date) || !Number.isFinite(now.getTime()))) {
+    throw new EntitlementQuotaStoreError('A valid timestamp is required.');
+  }
+}
+
+export function assertStoreReservationRequest(
+  request: UsageReservationRequest
+): void {
+  if (!isRecord(request as unknown)) {
+    throw new EntitlementQuotaStoreError('A usage reservation request is required.');
+  }
+  assertStoreUid(request.uid);
+  assertStorePeriod(request.period);
+  assertStoreIdempotencyKey(request.idempotencyKey);
+  assertStoreNow(request.now);
 }
 
 export interface InMemoryStoreOptions {
@@ -136,6 +174,23 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   private readonly maxReservationsPerAccount: number;
 
   constructor(options: InMemoryStoreOptions = {}) {
+    if (!isRecord(options as unknown)) throw malformed('in-memory options');
+    // A NaN/non-integer cap would make every capacity comparison false
+    // and silently disable the fail-closed bound.
+    for (const cap of [options.maxAccounts, options.maxReservationsPerAccount]) {
+      if (cap !== undefined && (!Number.isInteger(cap) || cap < 0)) {
+        throw malformed('in-memory capacity');
+      }
+    }
+    if (
+      options.subscriptions !== undefined &&
+      (typeof options.subscriptions === 'string' ||
+        typeof (options.subscriptions as Iterable<SubscriptionRecord>)?.[
+          Symbol.iterator
+        ] !== 'function')
+    ) {
+      throw malformed('in-memory subscriptions');
+    }
     this.maxAccounts = options.maxAccounts ?? IN_MEMORY_STORE_MAX_ACCOUNTS;
     this.maxReservationsPerAccount =
       options.maxReservationsPerAccount ?? IN_MEMORY_STORE_MAX_RESERVATIONS_PER_ACCOUNT;
@@ -146,6 +201,9 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
 
   /** Dev/test seeding only; production records are server-written durably. */
   seedSubscription(subscription: SubscriptionRecord): void {
+    if (!isRecord(subscription as unknown)) {
+      throw new EntitlementQuotaStoreError('A subscription record is required.');
+    }
     assertStoreUid(subscription.uid);
     this.subscriptions.set(subscription.uid, { ...subscription });
   }
@@ -192,8 +250,7 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   }
 
   async reserveUsage(request: UsageReservationRequest): Promise<UsageReservationResult> {
-    assertStoreUid(request.uid);
-    assertStorePeriod(request.period);
+    assertStoreReservationRequest(request);
     const account = this.getOrCreateAccount(request.uid, request.period, request.allowance);
     if (
       !account.reservations[request.idempotencyKey] &&
@@ -226,6 +283,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertStoreUid(uid);
     assertStorePeriod(period);
+    assertStoreIdempotencyKey(idempotencyKey);
+    assertStoreNow(now);
     const next = commitCredits(this.requireAccount(uid, period), idempotencyKey, now);
     this.accounts.set(this.accountKey(uid, period), next);
     return summarizeUsage(next, now);
@@ -239,6 +298,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertStoreUid(uid);
     assertStorePeriod(period);
+    assertStoreIdempotencyKey(idempotencyKey);
+    assertStoreNow(now);
     const next = releaseCredits(this.requireAccount(uid, period), idempotencyKey, now);
     this.accounts.set(this.accountKey(uid, period), next);
     return summarizeUsage(next, now);
@@ -252,6 +313,7 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
   ): Promise<UsageSummary> {
     assertStoreUid(uid);
     assertStorePeriod(period);
+    assertStoreNow(now);
     assertValidAllowance(allowance);
     const account = this.accounts.get(this.accountKey(uid, period));
     if (!account) {
@@ -262,6 +324,8 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
 }
 
 export interface ResolveStoreOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Injected durable adapter. Must declare durable: true. */
   durableStore?: EntitlementQuotaStore;
@@ -286,7 +350,7 @@ export function resolveEntitlementQuotaStore(
   try {
     return resolveEntitlementQuotaStoreInner(options);
   } catch (error) {
-    if (error instanceof DurableStoreUnavailableError) {
+    if (error instanceof DurableStoreUnavailableError && isRecord(options as unknown)) {
       // Fire-and-forget: this resolver is synchronous, the helper never
       // throws, and the 503 below is unchanged. Cooldown dedupes repeats.
       void alertOnQuotaStoreFailure(
@@ -298,19 +362,73 @@ export function resolveEntitlementQuotaStore(
   }
 }
 
+/**
+ * Effective NODE_ENV. Falls back to process.env when the injected env
+ * omits it: env:{} in a production process must never read as
+ * non-production and mint the in-memory store. An explicit NODE_ENV
+ * declaration still wins, preserving dev/test behaviour. Malformed
+ * env refuses 503 instead of masking the process environment.
+ */
+function effectiveNodeEnv(env: ResolveStoreOptions['env']): string | undefined {
+  if (env === undefined) return process.env.NODE_ENV;
+  if (
+    !isRecord(env) ||
+    (env.NODE_ENV !== undefined && typeof env.NODE_ENV !== 'string') ||
+    (env.CLPA_DURABLE_STORE !== undefined &&
+      typeof env.CLPA_DURABLE_STORE !== 'string')
+  ) {
+    throw malformed('env');
+  }
+  return env.NODE_ENV ?? process.env.NODE_ENV;
+}
+
+/**
+ * A store declaration is only trusted when kind/durable agree exactly
+ * and the store methods exist: a bogus kind ('volatile') or a
+ * non-boolean durable ('yes', 1) must never read as durable.
+ */
+function assertDurableStoreDeclaration(
+  store: unknown
+): asserts store is EntitlementQuotaStore {
+  const candidate = store as Partial<EntitlementQuotaStore> | null;
+  if (
+    !isRecord(store) ||
+    !candidate ||
+    typeof candidate.getSubscription !== 'function' ||
+    typeof candidate.reserveUsage !== 'function' ||
+    typeof candidate.commitUsage !== 'function' ||
+    typeof candidate.releaseUsage !== 'function' ||
+    typeof candidate.summarizeUsage !== 'function' ||
+    (candidate.kind !== 'durable' && candidate.kind !== 'in-memory') ||
+    typeof candidate.durable !== 'boolean' ||
+    (candidate.kind === 'durable') !== candidate.durable
+  ) {
+    throw malformed('durable store');
+  }
+  if (candidate.kind !== 'durable') {
+    throw new DurableStoreUnavailableError(
+      'Injected entitlement/quota store is not a durable store; refusing it.'
+    );
+  }
+}
+
 function resolveEntitlementQuotaStoreInner(
   options: ResolveStoreOptions
 ): EntitlementQuotaStore {
-  const env = options.env ?? process.env;
-  if (options.durableStore) {
-    if (!options.durableStore.durable || options.durableStore.kind !== 'durable') {
-      throw new DurableStoreUnavailableError(
-        'Injected entitlement/quota store is not a durable store; refusing it.'
-      );
-    }
+  if (!isRecord(options as unknown)) throw malformed('options');
+  if (
+    options.alertDispatcher !== undefined &&
+    (!isRecord(options.alertDispatcher as unknown) ||
+      typeof options.alertDispatcher.dispatch !== 'function')
+  ) {
+    throw malformed('alert dispatcher');
+  }
+  const nodeEnv = effectiveNodeEnv(options.env);
+  if (options.durableStore !== undefined) {
+    assertDurableStoreDeclaration(options.durableStore);
     return options.durableStore;
   }
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     throw new DurableStoreUnavailableError(
       'Durable entitlement/quota store is not configured; paid and AI-quota features fail closed in production. In-memory quota state is development/test only.'
     );
