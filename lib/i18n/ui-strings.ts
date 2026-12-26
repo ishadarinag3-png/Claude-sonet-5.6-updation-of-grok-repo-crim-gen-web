@@ -379,7 +379,35 @@ export interface UiStrings {
     termsHeading: string;
     accessibilityHeading: string;
   };
+  // Deep-research progress chrome only (steps/status). The research report
+  // itself stays authoritative English. PA/HI are drafts for Sim review.
+  // {count} is substituted by the client; sourcesReceivedOne/Many mirror
+  // groundingSourcesStep() wording in lib/grounding-sources.ts.
+  deepResearch: {
+    liveStepsHeading: string;
+    statusRunning: string;
+    statusCompleted: string;
+    statusFailed: string;
+    steps: {
+      submitting: string;
+      agentStarted: string;
+      planningQueries: string;
+      agentInProgress: string;
+      parsedScope: string;
+      queriedWeb: string;
+      sourcesReceivedOne: string;
+      sourcesReceivedMany: string;
+      synthesizedMemo: string;
+    };
+  };
 }
+
+/** Step codes the deep-research API returns alongside its English steps. */
+export type DeepResearchStepCode =
+  | 'parsedScope'
+  | 'queriedWeb'
+  | 'sourcesReceived'
+  | 'synthesizedMemo';
 
 const EN_STRINGS: UiStrings = {
   brandTitle: 'Criminal Law Practice Academy',
@@ -769,6 +797,28 @@ const EN_STRINGS: UiStrings = {
     privacyHeading: '2. Privacy Overview',
     termsHeading: '3. Terms of Educational Use',
     accessibilityHeading: '4. Accessibility Statement (WCAG 2.2 AA Target)',
+  },
+  deepResearch: {
+    liveStepsHeading: 'Live Research Steps',
+    statusRunning: 'running',
+    statusCompleted: 'completed',
+    statusFailed: 'failed',
+    steps: {
+      submitting: 'Submitting research query to server...',
+      agentStarted: 'Autonomous Deep Research task started in your verified chamber session.',
+      planningQueries: 'Planning multi-step statutory & judicial verification queries...',
+      agentInProgress:
+        'Autonomous Deep Research in progress ({count} research stages completed)...',
+      parsedScope:
+        'Parsed Indian criminal statutory scope & 01 July 2024 transitional boundary',
+      queriedWeb: 'Queried live web search for statutory text and official judicial rulings',
+      sourcesReceivedOne:
+        'Received {count} provider-returned source reference (not independently verified)',
+      sourcesReceivedMany:
+        'Received {count} provider-returned source references (not independently verified)',
+      synthesizedMemo:
+        'Synthesized structured chamber memorandum with verification checklist',
+    },
   },
 };
 
@@ -1171,6 +1221,25 @@ const PA_STRINGS: UiStrings = {
     termsHeading: '3. ਵਿੱਦਿਅਕ ਵਰਤੋਂ ਦੀਆਂ ਸ਼ਰਤਾਂ',
     accessibilityHeading: '4. ਪਹੁੰਚਯੋਗਤਾ ਬਿਆਨ (WCAG 2.2 AA ਟੀਚਾ)',
   },
+  deepResearch: {
+    liveStepsHeading: 'ਲਾਈਵ ਖੋਜ ਕਦਮ',
+    statusRunning: 'ਚੱਲ ਰਿਹਾ ਹੈ',
+    statusCompleted: 'ਪੂਰਾ ਹੋਇਆ',
+    statusFailed: 'ਅਸਫਲ',
+    steps: {
+      submitting: 'ਖੋਜ ਪ੍ਰਸ਼ਨ ਸਰਵਰ ਨੂੰ ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ...',
+      agentStarted: 'ਸਵੈ-ਚਾਲਿਤ ਡੂੰਘੀ ਖੋਜ ਕਾਰਜ ਤੁਹਾਡੇ ਤਸਦੀਕਸ਼ੁਦਾ ਚੈਂਬਰ ਸੈਸ਼ਨ ਵਿੱਚ ਸ਼ੁਰੂ ਹੋਇਆ।',
+      planningQueries: 'ਬਹੁ-ਕਦਮੀ ਵਿਧਾਨਕ ਅਤੇ ਨਿਆਂਇਕ ਤਸਦੀਕ ਪ੍ਰਸ਼ਨਾਂ ਦੀ ਯੋਜਨਾ ਬਣਾਈ ਜਾ ਰਹੀ ਹੈ...',
+      agentInProgress: 'ਸਵੈ-ਚਾਲਿਤ ਡੂੰਘੀ ਖੋਜ ਜਾਰੀ ਹੈ ({count} ਖੋਜ ਪੜਾਅ ਪੂਰੇ ਹੋਏ)...',
+      parsedScope: 'ਭਾਰਤੀ ਫ਼ੌਜਦਾਰੀ ਵਿਧਾਨਕ ਦਾਇਰਾ ਅਤੇ 01 ਜੁਲਾਈ 2024 ਦੀ ਤਬਦੀਲੀ ਸੀਮਾ ਸਮਝੀ ਗਈ',
+      queriedWeb: 'ਵਿਧਾਨਕ ਪਾਠ ਅਤੇ ਅਧਿਕਾਰਤ ਨਿਆਂਇਕ ਫ਼ੈਸਲਿਆਂ ਲਈ ਲਾਈਵ ਵੈੱਬ ਖੋਜ ਕੀਤੀ ਗਈ',
+      sourcesReceivedOne:
+        'ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਮਿਲਿਆ {count} ਸਰੋਤ ਹਵਾਲਾ ਪ੍ਰਾਪਤ ਹੋਇਆ (ਸੁਤੰਤਰ ਤੌਰ ’ਤੇ ਤਸਦੀਕ ਨਹੀਂ ਕੀਤਾ ਗਿਆ)',
+      sourcesReceivedMany:
+        'ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਮਿਲੇ {count} ਸਰੋਤ ਹਵਾਲੇ ਪ੍ਰਾਪਤ ਹੋਏ (ਸੁਤੰਤਰ ਤੌਰ ’ਤੇ ਤਸਦੀਕ ਨਹੀਂ ਕੀਤੇ ਗਏ)',
+      synthesizedMemo: 'ਤਸਦੀਕ ਚੈੱਕਲਿਸਟ ਸਮੇਤ ਢਾਂਚਾਬੱਧ ਚੈਂਬਰ ਮੈਮੋਰੈਂਡਮ ਤਿਆਰ ਕੀਤਾ ਗਿਆ',
+    },
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -1571,6 +1640,25 @@ const HI_STRINGS: UiStrings = {
     privacyHeading: '2. गोपनीयता अवलोकन',
     termsHeading: '3. शैक्षिक उपयोग की शर्तें',
     accessibilityHeading: '4. सुगम्यता कथन (WCAG 2.2 AA लक्ष्य)',
+  },
+  deepResearch: {
+    liveStepsHeading: 'लाइव शोध चरण',
+    statusRunning: 'चल रहा है',
+    statusCompleted: 'पूर्ण हुआ',
+    statusFailed: 'विफल',
+    steps: {
+      submitting: 'शोध प्रश्न सर्वर को भेजा जा रहा है...',
+      agentStarted: 'स्वचालित गहन शोध कार्य आपके सत्यापित चैंबर सत्र में शुरू हुआ।',
+      planningQueries: 'बहु-चरणीय वैधानिक एवं न्यायिक सत्यापन प्रश्नों की योजना बनाई जा रही है...',
+      agentInProgress: 'स्वचालित गहन शोध जारी है ({count} शोध चरण पूर्ण हुए)...',
+      parsedScope: 'भारतीय आपराधिक वैधानिक दायरा और 01 जुलाई 2024 की संक्रमण सीमा समझी गई',
+      queriedWeb: 'वैधानिक पाठ और आधिकारिक न्यायिक निर्णयों के लिए लाइव वेब खोज की गई',
+      sourcesReceivedOne:
+        'प्रदाता द्वारा दिया गया {count} स्रोत संदर्भ प्राप्त हुआ (स्वतंत्र रूप से सत्यापित नहीं)',
+      sourcesReceivedMany:
+        'प्रदाता द्वारा दिए गए {count} स्रोत संदर्भ प्राप्त हुए (स्वतंत्र रूप से सत्यापित नहीं)',
+      synthesizedMemo: 'सत्यापन चेकलिस्ट सहित संरचित चैंबर ज्ञापन तैयार किया गया',
+    },
   },
 };
 

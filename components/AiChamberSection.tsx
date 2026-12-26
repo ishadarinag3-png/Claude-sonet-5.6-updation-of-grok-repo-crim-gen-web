@@ -22,6 +22,14 @@ import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 type ChamberTab = 'tutor' | 'research' | 'documents' | 'semantic';
 
+// Deep-research progress steps are stored as codes (not rendered text) so
+// they re-localise when the language changes; unknown server steps keep
+// their English text as fallback.
+type ResearchStep =
+  | { key: 'submitting' | 'agentStarted' | 'planningQueries' | 'parsedScope' | 'queriedWeb' | 'synthesizedMemo' }
+  | { key: 'agentInProgress' | 'sourcesReceived'; count: number }
+  | { fallback: string };
+
 interface SearchMatch {
   id: string;
   type: string;
@@ -51,7 +59,7 @@ export function AiChamberSection() {
   const [researchMode, setResearchMode] = useState<'grounded-search' | 'deep-research-agent'>('grounded-search');
   const [researchLoading, setResearchLoading] = useState(false);
   const [researchStatus, setResearchStatus] = useState<string>('');
-  const [researchSteps, setResearchSteps] = useState<string[]>([]);
+  const [researchSteps, setResearchSteps] = useState<ResearchStep[]>([]);
   const [researchReport, setResearchReport] = useState<string | null>(null);
   const [researchSources, setResearchSources] = useState<Array<{ title: string; url: string }>>([]);
   const [researchError, setResearchError] = useState<string | null>(null);
@@ -164,7 +172,7 @@ export function AiChamberSection() {
     setResearchError(null);
     setResearchReport(null);
     setResearchSources([]);
-    setResearchSteps(['Submitting research query to server...']);
+    setResearchSteps([{ key: 'submitting' }]);
     setResearchStatus('running');
 
     try {
@@ -195,7 +203,25 @@ export function AiChamberSection() {
       if (data.mode === 'grounded-search') {
         setResearchReport(data.report || '');
         setResearchSources(Array.isArray(data.sources) ? data.sources : []);
-        setResearchSteps(Array.isArray(data.steps) ? data.steps : []);
+        setResearchSteps(
+          (Array.isArray(data.steps) ? data.steps : []).map(
+            (fallback: unknown, idx: number): ResearchStep => {
+              const entry = Array.isArray(data.stepCodes) ? data.stepCodes[idx] : undefined;
+              if (entry === 'parsedScope' || entry === 'queriedWeb' || entry === 'synthesizedMemo') {
+                return { key: entry };
+              }
+              if (
+                entry &&
+                typeof entry === 'object' &&
+                entry.code === 'sourcesReceived' &&
+                typeof entry.count === 'number'
+              ) {
+                return { key: 'sourcesReceived', count: entry.count };
+              }
+              return { fallback: typeof fallback === 'string' ? fallback : '' };
+            }
+          )
+        );
         setResearchStatus('completed');
         setResearchLoading(false);
         return;
@@ -208,10 +234,7 @@ export function AiChamberSection() {
         return;
       }
 
-      setResearchSteps([
-        'Autonomous Deep Research task started in your verified chamber session.',
-        'Planning multi-step statutory & judicial verification queries...',
-      ]);
+      setResearchSteps([{ key: 'agentStarted' }, { key: 'planningQueries' }]);
 
       pollTimerRef.current = setInterval(async () => {
         try {
@@ -238,9 +261,7 @@ export function AiChamberSection() {
           }
 
           if (typeof pollData.stepCount === 'number' && pollData.stepCount > 0) {
-            setResearchSteps([
-              `Autonomous Deep Research in progress (${pollData.stepCount} research stages completed)...`,
-            ]);
+            setResearchSteps([{ key: 'agentInProgress', count: pollData.stepCount }]);
           }
 
           if (pollData.status === 'completed') {
@@ -610,11 +631,36 @@ export function AiChamberSection() {
               {researchSteps.length > 0 && (
                 <div className="pt-4 border-t border-[var(--border-hairline)]">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                    Live Research Steps {researchStatus ? `· ${researchStatus}` : ''}
+                    {strings.deepResearch.liveStepsHeading}
+                    {researchStatus
+                      ? ` · ${
+                          researchStatus === 'running'
+                            ? strings.deepResearch.statusRunning
+                            : researchStatus === 'completed'
+                              ? strings.deepResearch.statusCompleted
+                              : researchStatus === 'failed'
+                                ? strings.deepResearch.statusFailed
+                                : researchStatus
+                        }`
+                      : ''}
                   </p>
                   <ol className="space-y-1.5 text-xs text-[var(--ink-secondary)] list-decimal pl-4">
                     {researchSteps.map((st, idx) => (
-                      <li key={idx}>{st}</li>
+                      <li key={idx}>
+                        {'fallback' in st
+                          ? st.fallback
+                          : st.key === 'sourcesReceived'
+                            ? (st.count === 1
+                                ? strings.deepResearch.steps.sourcesReceivedOne
+                                : strings.deepResearch.steps.sourcesReceivedMany
+                              ).replace('{count}', String(st.count))
+                            : st.key === 'agentInProgress'
+                              ? strings.deepResearch.steps.agentInProgress.replace(
+                                  '{count}',
+                                  String(st.count)
+                                )
+                              : strings.deepResearch.steps[st.key]}
+                      </li>
                     ))}
                   </ol>
                 </div>
