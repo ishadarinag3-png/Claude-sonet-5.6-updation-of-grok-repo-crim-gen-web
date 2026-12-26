@@ -69,7 +69,9 @@ describe('Gemini Wave 1 — Advanced Practice Phase 21/22 lesson bodies', () => 
     assert.ok(src.includes('contentEn'));
     assert.ok(src.includes('contentPa'));
     assert.ok(src.includes('ADVANCED_LESSON_STATUS'));
-    assert.ok(!DEVANAGARI.test(src));
+    // Hindi schema: Devanagari confined to the हिन्दी reading-mode option;
+    // chapter Hindi bodies render via resolveAdvancedHindi, never hardcoded.
+    assert.ok(!DEVANAGARI.test(src.replace('<option value="hi">हिन्दी</option>', '')));
   });
 });
 
