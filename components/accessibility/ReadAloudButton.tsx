@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
+import { useAcademy } from '@/components/AcademyProvider';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 /**
  * Phase 52 — Accessible local-only read-aloud control.
@@ -20,6 +22,20 @@ interface ReadAloudButtonProps {
 
 type ReadAloudState = 'idle' | 'playing' | 'paused';
 
+// Status is stored as a ui-strings key (plus rate) so the aria-live line
+// re-localises if the reader switches language mid-session.
+type ReadAloudStatusKey =
+  | 'statusReady'
+  | 'statusStoppedSelection'
+  | 'statusUnavailable'
+  | 'statusResumed'
+  | 'statusNoScript'
+  | 'statusFinished'
+  | 'statusError'
+  | 'statusPlaying'
+  | 'statusPaused'
+  | 'statusStopped';
+
 function speechSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -31,10 +47,13 @@ function speechSupported(): boolean {
 
 export function ReadAloudButton({
   segments,
-  label = 'Read aloud',
+  label,
   defaultRate = 1.0,
   testId = 'read-aloud',
 }: ReadAloudButtonProps) {
+  const { language } = useAcademy();
+  const t = getUiStrings(language).readAloud;
+  const effectiveLabel = label ?? t.defaultLabel;
   const [state, setState] = useState<ReadAloudState>('idle');
   const supported = useSyncExternalStore(
     () => () => {},
@@ -42,7 +61,7 @@ export function ReadAloudButton({
     () => true
   );
   const [rate, setRate] = useState<number>(defaultRate);
-  const [status, setStatus] = useState<string>('Ready for local read-aloud.');
+  const [status, setStatus] = useState<{ key: ReadAloudStatusKey; rate?: string }>({ key: 'statusReady' });
   const activeRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -58,7 +77,7 @@ export function ReadAloudButton({
       activeRef.current = false;
       window.speechSynthesis.cancel();
       setState('idle');
-      setStatus('Read-aloud stopped because the selection changed.');
+      setStatus({ key: 'statusStoppedSelection' });
     }
   }, [segments]);
 
@@ -72,17 +91,17 @@ export function ReadAloudButton({
 
   const handlePlay = useCallback(() => {
     if (!speechSupported()) {
-      setStatus('Read-aloud unavailable: this browser does not support local speechSynthesis. The text remains readable on screen.');
+      setStatus({ key: 'statusUnavailable' });
       return;
     }
     if (state === 'paused') {
       window.speechSynthesis.resume();
       setState('playing');
-      setStatus('Resumed local read-aloud.');
+      setStatus({ key: 'statusResumed' });
       return;
     }
     if (segments.length === 0) {
-      setStatus('No narration script selected.');
+      setStatus({ key: 'statusNoScript' });
       return;
     }
     window.speechSynthesis.cancel();
@@ -98,25 +117,25 @@ export function ReadAloudButton({
           if (!activeRef.current) return;
           activeRef.current = false;
           setState('idle');
-          setStatus('Local read-aloud finished.');
+          setStatus({ key: 'statusFinished' });
         };
       }
       utterance.onerror = () => {
         activeRef.current = false;
         setState('idle');
-        setStatus('Local read-aloud could not play on this device. The text remains readable on screen.');
+        setStatus({ key: 'statusError' });
       };
       window.speechSynthesis.speak(utterance);
     });
     setState('playing');
-    setStatus('Playing local read-aloud at ' + rate.toFixed(2) + 'x via browser speechSynthesis (no external TTS).');
+    setStatus({ key: 'statusPlaying', rate: rate.toFixed(2) });
   }, [rate, segments, state]);
 
   const handlePause = () => {
     if (!speechSupported() || state !== 'playing') return;
     window.speechSynthesis.pause();
     setState('paused');
-    setStatus('Local read-aloud paused.');
+    setStatus({ key: 'statusPaused' });
   };
 
   const handleStop = () => {
@@ -124,7 +143,7 @@ export function ReadAloudButton({
     activeRef.current = false;
     window.speechSynthesis.cancel();
     setState('idle');
-    setStatus('Local read-aloud stopped.');
+    setStatus({ key: 'statusStopped' });
   };
 
   const btn =
@@ -132,47 +151,47 @@ export function ReadAloudButton({
 
   return (
     <div className="space-y-2 min-w-0" data-testid={testId}>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label + ' controls (local browser speech only)'}>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.controlsAria.replace('{label}', effectiveLabel)}>
         <button
           type="button"
           onClick={handlePlay}
           disabled={!supported}
-          aria-label={state === 'paused' ? 'Resume ' + label : 'Play ' + label}
+          aria-label={(state === 'paused' ? t.resumeAria : t.playAria).replace('{label}', effectiveLabel)}
           data-testid={testId + '-play'}
           className={btn + ' border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]'}
         >
           <Play className="w-3.5 h-3.5" aria-hidden="true" />
-          {state === 'paused' ? 'Resume' : 'Play'}
+          {state === 'paused' ? t.resume : t.play}
         </button>
         <button
           type="button"
           onClick={handlePause}
           disabled={!supported || state !== 'playing'}
-          aria-label={'Pause ' + label}
+          aria-label={t.pauseAria.replace('{label}', effectiveLabel)}
           data-testid={testId + '-pause'}
           className={btn}
         >
           <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-          Pause
+          {t.pause}
         </button>
         <button
           type="button"
           onClick={handleStop}
           disabled={!supported || state === 'idle'}
-          aria-label={'Stop ' + label}
+          aria-label={t.stopAria.replace('{label}', effectiveLabel)}
           data-testid={testId + '-stop'}
           className={btn}
         >
           <Square className="w-3.5 h-3.5" aria-hidden="true" />
-          Stop
+          {t.stop}
         </button>
         <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
           <Volume2 className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
-          <span>Speed</span>
+          <span>{t.speed}</span>
           <select
             value={String(rate)}
             onChange={(e) => setRate(Number(e.target.value))}
-            aria-label="Read-aloud speech rate"
+            aria-label={t.rateAria}
             data-testid={testId + '-rate'}
             className="px-2 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
           >
@@ -186,11 +205,11 @@ export function ReadAloudButton({
       </div>
       {!supported && (
         <p className="text-xs text-[var(--accent-burgundy)]" data-testid={testId + '-fallback'}>
-          Read-aloud is unavailable in this browser (local speechSynthesis not supported). Please read the text on screen.
+          {t.fallback}
         </p>
       )}
       <p aria-live="polite" className="text-[11px] text-[var(--ink-secondary)]" data-testid={testId + '-status'}>
-        {status}
+        {t[status.key].replace('{rate}', status.rate ?? '')}
       </p>
     </div>
   );
