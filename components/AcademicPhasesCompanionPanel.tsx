@@ -181,6 +181,8 @@ function AcademicStudyPhaseBlock({
               <button
                 type="button"
                 onClick={() => setShowMetadata((v) => !v)}
+                aria-expanded={showMetadata}
+                aria-controls={anchorId + '-metadata'}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]"
               >
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
@@ -189,7 +191,7 @@ function AcademicStudyPhaseBlock({
             </div>
 
             {showMetadata && (
-              <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 text-xs">
+              <div id={anchorId + '-metadata'} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 text-xs">
                 {phase.documentTitleLines.length > 0 && (
                   <div className="space-y-1">
                     {phase.documentTitleLines.map((line) => (
@@ -242,6 +244,7 @@ function AcademicStudyPhaseBlock({
                       type="button"
                       onClick={() => toggleSection(sec.code)}
                       aria-expanded={isOpen}
+                      aria-controls={anchorId + '-' + sec.code + '-body'}
                       className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--bg-canvas)]"
                     >
                       <div className="flex items-start gap-3">
@@ -258,7 +261,7 @@ function AcademicStudyPhaseBlock({
                     </button>
 
                     {isOpen && (
-                      <div className="px-5 py-4 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/45 text-sm text-[var(--ink-primary)] leading-relaxed whitespace-pre-line break-words">
+                      <div id={anchorId + '-' + sec.code + '-body'} className="px-5 py-4 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/45 text-sm text-[var(--ink-primary)] leading-relaxed whitespace-pre-line break-words">
                         {sec.contentEn && sec.contentPa ? (
                           <>
                             <p lang="en">{sec.contentEn}</p>

@@ -117,6 +117,7 @@ export function AcademicPhase01CompanionPanel({
             type="button"
             onClick={() => setPanelOpen((v) => !v)}
             aria-expanded={panelOpen}
+            aria-controls="academic-phase-01-companion-body"
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors shrink-0"
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />
@@ -147,7 +148,7 @@ export function AcademicPhase01CompanionPanel({
         </div>
 
         {panelOpen && (
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-5">
+          <div id="academic-phase-01-companion-body" className="pt-3 border-t border-[var(--border-hairline)] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {AC01_CHAPTERS.map((ch) => {
@@ -186,6 +187,8 @@ export function AcademicPhase01CompanionPanel({
                 <button
                   type="button"
                   onClick={() => setShowTracker((v) => !v)}
+                  aria-expanded={showTracker}
+                  aria-controls="academic-phase-01-companion-tracker"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
                   <Layers className="w-3.5 h-3.5" aria-hidden="true" />
@@ -198,6 +201,8 @@ export function AcademicPhase01CompanionPanel({
                 <button
                   type="button"
                   onClick={() => setShowMetadata((v) => !v)}
+                  aria-expanded={showMetadata}
+                  aria-controls="academic-phase-01-companion-metadata"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
@@ -211,7 +216,7 @@ export function AcademicPhase01CompanionPanel({
             </div>
 
             {showTracker && (
-              <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
+              <div id="academic-phase-01-companion-tracker" className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                   Phase 01 Master Completion Tracker (AC01.C01 – AC01.C10)
                 </p>
@@ -320,7 +325,7 @@ export function AcademicPhase01CompanionPanel({
             </div>
 
             {showMetadata && (
-              <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 text-xs">
+              <div id="academic-phase-01-companion-metadata" className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3 text-xs">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <p className="font-semibold text-[var(--ink-primary)]">
@@ -451,6 +456,7 @@ export function AcademicPhase01CompanionPanel({
                       type="button"
                       onClick={() => toggleSection(sec.code)}
                       aria-expanded={isOpen}
+                      aria-controls={anchorId + '-body'}
                       className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-canvas)] transition-colors"
                     >
                       <div className="flex items-baseline gap-2.5 min-w-0">
@@ -483,6 +489,7 @@ export function AcademicPhase01CompanionPanel({
 
                     {isOpen && (
                       <div
+                        id={anchorId + '-body'}
                         lang={effectiveEdition === 'pa' ? 'pa' : 'en'}
                         className={
                           effectiveEdition === 'pa'
