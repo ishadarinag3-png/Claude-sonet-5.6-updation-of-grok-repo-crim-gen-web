@@ -35,6 +35,10 @@ const MAX_LEN = 500;
 const MAX_TOKENS = 100;
 
 function tokenize(input: string): Tok[] {
+  if (typeof input !== 'string') throw new Error('INVALID_QUERY');
+  // Control characters (other than whitespace) have no query meaning;
+  // silently stripping them would merge terms the author separated.
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input)) throw new Error('INVALID_CHARACTER');
   if (!input.trim()) throw new Error('EMPTY_QUERY');
   if (input.length > MAX_LEN) throw new Error('QUERY_TOO_LONG');
   const toks: Tok[] = [];
@@ -51,6 +55,7 @@ function tokenize(input: string): Tok[] {
       if (end < 0) throw new Error('UNTERMINATED_QUOTE');
       const v = input.slice(i + 1, end).trim();
       if (!v) throw new Error('EMPTY_CITATION');
+      if (v.includes('*')) throw new Error('INVALID_WILDCARD');
       toks.push({ t: 'citation', v }); i = end + 1; continue;
     }
     if (c === '"') {
@@ -58,6 +63,7 @@ function tokenize(input: string): Tok[] {
       if (end < 0) throw new Error('UNTERMINATED_QUOTE');
       const v = input.slice(i + 1, end).trim();
       if (!v) throw new Error('EMPTY_PHRASE');
+      if (v.includes('*')) throw new Error('INVALID_WILDCARD');
       toks.push({ t: 'phrase', v }); i = end + 1; continue;
     }
     const m = /^[^\s()"]+/.exec(input.slice(i));
@@ -68,10 +74,18 @@ function tokenize(input: string): Tok[] {
     else if (up === 'OR') toks.push({ t: 'or' });
     else if (up === 'NOT') toks.push({ t: 'not' });
     else if (up.startsWith('NEAR/')) {
-      const n = Number(raw.slice(5));
+      // Strict decimal only: NEAR/01, NEAR/+3, NEAR/3.0, NEAR/3e1 are
+      // malformed, not alternate spellings of a distance.
+      const nearMatch = /^NEAR\/([1-9][0-9]?)$/.exec(up);
+      const n = nearMatch ? Number(nearMatch[1]) : Number.NaN;
       if (!Number.isInteger(n) || n < 1 || n > 50) throw new Error('INVALID_PROXIMITY');
       toks.push({ t: 'near', n });
-    } else toks.push({ t: 'word', v: raw.toLowerCase() });
+    } else {
+      // A wildcard is exactly one trailing '*'; anywhere else it was
+      // previously stripped silently, widening/narrowing the term.
+      if (raw.includes('*') && !/^[^*]+\*$/.test(raw)) throw new Error('INVALID_WILDCARD');
+      toks.push({ t: 'word', v: raw.toLowerCase() });
+    }
     if (toks.length > MAX_TOKENS) throw new Error('QUERY_TOO_COMPLEX');
   }
   if (toks.length > MAX_TOKENS) throw new Error('QUERY_TOO_COMPLEX');
@@ -164,11 +178,13 @@ function singleTerm(raw: string): { value: string; prefix: boolean } {
   return { value: words[0], prefix: raw.endsWith('*') };
 }
 export function wordsOf(text: string): string[] {
+  if (typeof text !== 'string') return [];
   // Combining marks (\p{M}) keep Gurmukhi/Devanagari vowel signs and
   // nukta inside the word; NFC makes composed/decomposed forms equal.
   return text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 }
 export function normalizeCitation(v: string): string {
+  if (typeof v !== 'string') return '';
   // Merge runs of single letters ("s c r" -> "scr") so dotted and
   // undotted abbreviations compare equal; digits and full words
   // never merge, so "1 2" is not "12" and a name stays intact.
@@ -183,8 +199,151 @@ export function normalizeCitation(v: string): string {
   return merged.join(' ');
 }
 
+/**
+ * Fail-closed snapshot of a hand-built node/document. The parser only
+ * ever produces plain own-data nodes, so anything else — prototype-
+ * carried values, accessor (flipping/throwing) getters, truthy non-
+ * boolean flags, empty AND children, out-of-range proximity, empty
+ * terms/citations that would match everything — is malformed and
+ * evaluates to false as a whole, including under NOT. Extra declared
+ * fields (e.g. a bogus level/verified claim) are dropped, never read:
+ * matching here confers no verified/official status.
+ */
+const MAX_NODE_DEPTH = 64;
+const MAX_NODES = 200;
+
+type OwnRead = { present: true; value: unknown } | { present: false } | null;
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  try {
+    const proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype || proto === null;
+  } catch { return false; }
+}
+
+/** Reads an own data property once; accessors and inherited values fail. */
+function ownData(obj: Record<string, unknown>, key: string): OwnRead {
+  try {
+    const desc = Object.getOwnPropertyDescriptor(obj, key);
+    if (!desc) return { present: false };
+    if (!('value' in desc)) return null;
+    return { present: true, value: desc.value };
+  } catch { return null; }
+}
+
+function isNormalizedWord(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && wordsOf(v).length === 1 && wordsOf(v)[0] === v;
+}
+
+function optionalFlag(obj: Record<string, unknown>, key: string): boolean | null {
+  const read = ownData(obj, key);
+  if (read === null) return null;
+  if (!read.present || read.value === undefined) return false;
+  return typeof read.value === 'boolean' ? read.value : null;
+}
+
+function sanitizeNode(v: unknown, depth: number, budget: { left: number }): JudgmentQueryNode | null {
+  if (depth > MAX_NODE_DEPTH || budget.left-- <= 0 || !isPlainRecord(v)) return null;
+  const kindRead = ownData(v, 'kind');
+  if (!kindRead?.present || typeof kindRead.value !== 'string') return null;
+  switch (kindRead.value) {
+    case 'term': {
+      const value = ownData(v, 'value');
+      const prefix = ownData(v, 'prefix');
+      if (!value?.present || !isNormalizedWord(value.value)) return null;
+      if (!prefix?.present || typeof prefix.value !== 'boolean') return null;
+      return { kind: 'term', value: value.value, prefix: prefix.value };
+    }
+    case 'phrase': {
+      const wordsRead = ownData(v, 'words');
+      const lastWordPrefix = optionalFlag(v, 'lastWordPrefix');
+      if (!wordsRead?.present || lastWordPrefix === null) return null;
+      const raw = wordsRead.value;
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > 100) return null;
+      const words: string[] = [];
+      for (let i = 0; i < raw.length; i++) {
+        let desc: PropertyDescriptor | undefined;
+        try { desc = Object.getOwnPropertyDescriptor(raw, String(i)); } catch { return null; }
+        if (!desc || !('value' in desc) || !isNormalizedWord(desc.value)) return null;
+        words.push(desc.value);
+      }
+      return { kind: 'phrase', words, ...(lastWordPrefix ? { lastWordPrefix: true } : {}) };
+    }
+    case 'proximity': {
+      const left = ownData(v, 'left');
+      const right = ownData(v, 'right');
+      const distance = ownData(v, 'distance');
+      const leftPrefix = optionalFlag(v, 'leftPrefix');
+      const rightPrefix = optionalFlag(v, 'rightPrefix');
+      if (!left?.present || !isNormalizedWord(left.value)) return null;
+      if (!right?.present || !isNormalizedWord(right.value)) return null;
+      if (!distance?.present || typeof distance.value !== 'number' ||
+          !Number.isInteger(distance.value) || distance.value < 1 || distance.value > 50) return null;
+      if (leftPrefix === null || rightPrefix === null) return null;
+      return {
+        kind: 'proximity', left: left.value, right: right.value, distance: distance.value,
+        ...(leftPrefix ? { leftPrefix: true } : {}),
+        ...(rightPrefix ? { rightPrefix: true } : {}),
+      };
+    }
+    case 'citation': {
+      const value = ownData(v, 'value');
+      if (!value?.present || typeof value.value !== 'string' || !value.value) return null;
+      // Only the parser's normalized form is a citation node; an empty
+      // or unnormalized value must not match an empty-normalized doc.
+      if (normalizeCitation(value.value) !== value.value) return null;
+      return { kind: 'citation', value: value.value };
+    }
+    case 'and':
+    case 'or': {
+      const childrenRead = ownData(v, 'children');
+      if (!childrenRead?.present || !Array.isArray(childrenRead.value)) return null;
+      const raw = childrenRead.value;
+      // Empty AND previously evaluated true (match-all); both are malformed.
+      if (raw.length < 1 || raw.length > MAX_NODES) return null;
+      const children: JudgmentQueryNode[] = [];
+      for (let i = 0; i < raw.length; i++) {
+        let desc: PropertyDescriptor | undefined;
+        try { desc = Object.getOwnPropertyDescriptor(raw, String(i)); } catch { return null; }
+        if (!desc || !('value' in desc)) return null;
+        const child = sanitizeNode(desc.value, depth + 1, budget);
+        if (!child) return null;
+        children.push(child);
+      }
+      return { kind: kindRead.value, children };
+    }
+    case 'not': {
+      const childRead = ownData(v, 'child');
+      if (!childRead?.present) return null;
+      const child = sanitizeNode(childRead.value, depth + 1, budget);
+      return child ? { kind: 'not', child } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function sanitizeDocument(v: unknown): JudgmentQueryDocument | null {
+  if (!isPlainRecord(v)) return null;
+  const text = ownData(v, 'text');
+  if (!text?.present || typeof text.value !== 'string' || text.value.length > 2_000_000) return null;
+  const out: JudgmentQueryDocument = { text: text.value };
+  for (const key of ['title', 'citation'] as const) {
+    const read = ownData(v, key);
+    if (read === null) return null;
+    if (!read.present || read.value === undefined) continue;
+    if (typeof read.value !== 'string' || read.value.length > 10_000) return null;
+    out[key] = read.value;
+  }
+  return out;
+}
+
 export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQueryDocument): boolean {
-  const words = wordsOf(`${doc.title ?? ''} ${doc.text}`);
+  const cleanNode = sanitizeNode(node, 0, { left: MAX_NODES });
+  const cleanDoc = sanitizeDocument(doc);
+  if (!cleanNode || !cleanDoc) return false;
+  const words = wordsOf(`${cleanDoc.title ?? ''} ${cleanDoc.text}`);
   const positions = (term: string, prefix = false) =>
     words.flatMap((w, idx) => (prefix ? w.startsWith(term) : w === term) ? [idx] : []);
   const evalNode = (n: JudgmentQueryNode): boolean => {
@@ -204,11 +363,11 @@ export function evaluateJudgmentQuery(node: JudgmentQueryNode, doc: JudgmentQuer
         const a = positions(n.left, n.leftPrefix), b = positions(n.right, n.rightPrefix);
         return a.some(x => b.some(y => x !== y && Math.abs(x - y) <= n.distance));
       }
-      case 'citation': return !!doc.citation && normalizeCitation(doc.citation) === n.value;
+      case 'citation': return !!cleanDoc.citation && normalizeCitation(cleanDoc.citation) === n.value;
       case 'and': return n.children.every(evalNode);
       case 'or': return n.children.some(evalNode);
       case 'not': return !evalNode(n.child);
     }
   };
-  return evalNode(node);
+  return evalNode(cleanNode);
 }
