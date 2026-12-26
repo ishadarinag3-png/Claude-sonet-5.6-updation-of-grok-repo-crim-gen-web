@@ -26,13 +26,88 @@ export interface OpsHealth {
   reasons: string[];
 }
 
+const SAFETY_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_KILL_EXTERNAL_AI',
+  'CLPA_KILL_PAYMENTS',
+  'CLPA_KILL_UPLOADS',
+  'CLPA_KILL_SEARCH',
+] as const;
+
+const BOOLEAN_ENV_KEYS = [
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_KILL_EXTERNAL_AI',
+  'CLPA_KILL_PAYMENTS',
+  'CLPA_KILL_UPLOADS',
+  'CLPA_KILL_SEARCH',
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function evaluateOpsHealth(
   env: Record<string, string | undefined> = process.env,
   now: Date = new Date()
 ): OpsHealth {
-  const commercial = resolveCommercialMode(env);
-  const production = env.NODE_ENV === 'production';
   const reasons: string[] = [];
+
+  // Fail-closed env resolution: a supplied env object that omits a
+  // safety-critical key inherits the actual process value, so env:{}
+  // (or an env without NODE_ENV) can never mask a production process
+  // or a requested payments/external-AI gate. An explicit declaration
+  // in the supplied env always wins. Malformed declarations (non-record
+  // env, non-string values, truthy strings such as "yes"/"1", bogus
+  // commercial mode) report not-ready instead of healthy or throwing.
+  let declared: Record<string, unknown> = {};
+  if (isRecord(env)) {
+    declared = env;
+  } else {
+    reasons.push('Environment declaration is malformed; failing closed.');
+  }
+  const resolved: Record<string, string | undefined> = {};
+  for (const key of SAFETY_ENV_KEYS) {
+    // Omitted key inherits the process value; an explicitly declared
+    // undefined is a deliberate absent declaration and does not.
+    if (!(key in declared)) {
+      resolved[key] = process.env[key];
+      continue;
+    }
+    const value = declared[key];
+    if (value === undefined) {
+      resolved[key] = undefined;
+    } else if (typeof value === 'string') {
+      resolved[key] = value;
+    } else {
+      reasons.push(`Environment declaration for ${key} is malformed; failing closed.`);
+    }
+  }
+  for (const key of BOOLEAN_ENV_KEYS) {
+    const raw = resolved[key]?.trim().toLowerCase();
+    if (raw !== undefined && raw !== '' && raw !== 'true' && raw !== 'false') {
+      reasons.push(`Boolean environment flag ${key} is malformed; failing closed.`);
+    }
+  }
+  const rawMode = resolved.CLPA_COMMERCIAL_MODE?.trim().toLowerCase();
+  if (
+    rawMode !== undefined &&
+    rawMode !== '' &&
+    rawMode !== 'off' &&
+    rawMode !== 'preview' &&
+    rawMode !== 'sandbox' &&
+    rawMode !== 'live'
+  ) {
+    reasons.push('Commercial mode declaration is malformed; failing closed.');
+  }
+
+  const commercial = resolveCommercialMode(resolved);
+  const production = resolved.NODE_ENV === 'production';
 
   if (production && commercial.paymentsEnabled) {
     reasons.push('Live payments requested but no durable store adapter is wired; failing closed.');
@@ -40,8 +115,27 @@ export function evaluateOpsHealth(
   if (production && commercial.externalAiEnabled) {
     reasons.push('External AI requested but no durable store adapter is wired; failing closed.');
   }
-  if (findPublicEnvSecretViolations(env).length > 0) {
+  // Public-env secret scan over string-valued entries only; a
+  // non-string NEXT_PUBLIC_* value is itself a malformed declaration.
+  const publicEnv: Record<string, string | undefined> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (name.startsWith('NEXT_PUBLIC_')) publicEnv[name] = value;
+  }
+  for (const [name, value] of Object.entries(declared)) {
+    if (!name.startsWith('NEXT_PUBLIC_')) continue;
+    if (value === undefined || typeof value === 'string') {
+      publicEnv[name] = value;
+    } else {
+      reasons.push('Public environment declaration is malformed; failing closed.');
+    }
+  }
+  if (findPublicEnvSecretViolations(publicEnv).length > 0) {
     reasons.push('Public environment contains secret-shaped configuration; failing closed.');
+  }
+
+  const nowValid = now instanceof Date && Number.isFinite(now.getTime());
+  if (!nowValid) {
+    reasons.push('Health check timestamp declaration is malformed; failing closed.');
   }
 
   const servingReady = reasons.length === 0;
@@ -49,7 +143,7 @@ export function evaluateOpsHealth(
     ok: servingReady,
     servingReady,
     commercialReady: false,
-    checkedAt: now.toISOString(),
+    checkedAt: nowValid ? now.toISOString() : new Date(0).toISOString(),
     gates: {
       payments: commercial.paymentsEnabled ? 'requested-blocked' : 'off',
       externalAi: commercial.externalAiEnabled ? 'requested-blocked' : 'off',

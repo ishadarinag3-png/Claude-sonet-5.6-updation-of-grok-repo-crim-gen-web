@@ -73,15 +73,38 @@ export class AiGuardError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function malformedDeclaration(what: string): never {
+  throw new AiGuardError(`${what} declaration is malformed; failing closed.`, 503);
+}
+
+function isBoundedInteger(value: unknown, min: number, max: number): value is number {
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+}
+
 export function jsonNoStore(
   body: unknown,
   init: { status?: number; headers?: Record<string, string> } = {}
 ): NextResponse {
+  if (!isRecord(init)) malformedDeclaration('JSON response options');
+  const status = init.status ?? 200;
+  if (!isBoundedInteger(status, 100, 599)) malformedDeclaration('JSON response status');
+  if (init.headers !== undefined && !isRecord(init.headers)) {
+    malformedDeclaration('JSON response headers');
+  }
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(init.headers ?? {})) {
+    if (typeof value !== 'string') malformedDeclaration('JSON response headers');
+    headers[name] = value;
+  }
   return NextResponse.json(body, {
-    status: init.status ?? 200,
+    status,
     headers: {
       'Cache-Control': 'no-store',
-      ...(init.headers ?? {}),
+      ...headers,
     },
   });
 }
@@ -170,6 +193,31 @@ export async function verifyFirebaseIdToken(
   token: string,
   options: VerifyFirebaseTokenOptions = {}
 ): Promise<Omit<VerifiedAiCaller, 'ip'>> {
+  // Malformed declarations fail closed as 401 before any comparison:
+  // a NaN/string nowSeconds would otherwise make every expiry and
+  // issue-time comparison false and revive an expired token.
+  if (!isRecord(options)) throw new AiGuardError('Malformed authentication token options.', 401);
+  if (
+    options.nowSeconds !== undefined &&
+    !isBoundedInteger(options.nowSeconds, 0, Number.MAX_SAFE_INTEGER)
+  ) {
+    throw new AiGuardError('Malformed authentication token options.', 401);
+  }
+  if (
+    options.projectId !== undefined &&
+    (typeof options.projectId !== 'string' || !options.projectId.trim())
+  ) {
+    throw new AiGuardError('Malformed authentication token options.', 401);
+  }
+  if (
+    options.getPublicKeyByKid !== undefined &&
+    typeof options.getPublicKeyByKid !== 'function'
+  ) {
+    throw new AiGuardError('Malformed authentication token options.', 401);
+  }
+  if (typeof token !== 'string' || token.length === 0) {
+    throw new AiGuardError('Invalid authentication token format.', 401);
+  }
   if (token.length > 16_384) throw new AiGuardError('Authentication token is too large.', 401);
   const parts = token.split('.');
   if (parts.length !== 3 || parts.some((p) => p.length === 0)) {
@@ -185,7 +233,10 @@ export async function verifyFirebaseIdToken(
     throw new AiGuardError('Malformed authentication token.', 401);
   }
 
-  if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object') {
+  if (
+    !header || typeof header !== 'object' || Array.isArray(header) ||
+    !payload || typeof payload !== 'object' || Array.isArray(payload)
+  ) {
     throw new AiGuardError('Malformed authentication token.', 401);
   }
 
@@ -232,7 +283,11 @@ export async function verifyFirebaseIdToken(
 
   let publicKeyPem: string | undefined;
   if (options.getPublicKeyByKid) {
-    publicKeyPem = await options.getPublicKeyByKid(header.kid);
+    try {
+      publicKeyPem = await options.getPublicKeyByKid(header.kid);
+    } catch {
+      throw new AiGuardError('Unable to match signing certificate for authentication token.', 401);
+    }
   } else {
     const certs = await fetchGoogleSecureTokenCerts();
     publicKeyPem = Object.hasOwn(certs, header.kid) ? certs[header.kid] : undefined;
@@ -247,7 +302,12 @@ export async function verifyFirebaseIdToken(
   verifier.end();
 
   const signatureBytes = decodeBase64UrlBuffer(parts[2]);
-  const signatureValid = verifier.verify(publicKeyPem, signatureBytes);
+  let signatureValid = false;
+  try {
+    signatureValid = verifier.verify(publicKeyPem, signatureBytes);
+  } catch {
+    signatureValid = false;
+  }
   if (!signatureValid) {
     throw new AiGuardError('Authentication token signature verification failed.', 401);
   }
@@ -266,13 +326,29 @@ export async function verifyFirebaseIdToken(
     authTimeSeconds: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
     issuedAtSeconds: payload.iat,
     ownerClaim: payload.clpa_owner,
-    secondFactor: payload.firebase?.sign_in_second_factor,
-    signInProvider: payload.firebase?.sign_in_provider,
+    secondFactor:
+      typeof payload.firebase?.sign_in_second_factor === 'string'
+        ? payload.firebase.sign_in_second_factor
+        : undefined,
+    signInProvider:
+      typeof payload.firebase?.sign_in_provider === 'string'
+        ? payload.firebase.sign_in_provider
+        : undefined,
   };
 }
 
 export function assertJsonContentType(req: Request): void {
-  const parts = (req.headers.get('content-type') || '').split(';');
+  const headers: unknown = isRecord(req) ? req.headers : undefined;
+  if (!isRecord(headers) || typeof headers.get !== 'function') {
+    throw new AiGuardError('Expected an application/json request body.', 415);
+  }
+  let contentType: unknown;
+  try {
+    contentType = (headers.get as (name: string) => unknown)('content-type');
+  } catch {
+    throw new AiGuardError('Expected an application/json request body.', 415);
+  }
+  const parts = (typeof contentType === 'string' ? contentType : '').split(';');
   const mediaType = parts[0].trim().toLowerCase();
   const charset = parts.slice(1).map((v) => v.trim().toLowerCase()).find((v) => v.startsWith('charset='));
   if (charset && charset !== 'charset=utf-8' && charset !== 'charset="utf-8"') {
@@ -317,7 +393,13 @@ export async function requireVerifiedAiCaller(
   req: Request,
   options?: RequireVerifiedCallerOptions
 ): Promise<VerifiedAiCaller> {
-  const authHeader = req.headers.get('authorization') || '';
+  let authHeader = '';
+  try {
+    const value: unknown = req.headers.get('authorization');
+    authHeader = typeof value === 'string' ? value : '';
+  } catch {
+    authHeader = '';
+  }
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match || !match[1]?.trim()) {
     await countAuthFailure(options?.recordAuthFailure, 'missing_bearer');
@@ -379,9 +461,23 @@ export async function requireSoleOwner(
     verifyCaller?: (req: Request) => Promise<VerifiedAiCaller>;
   }
 ): Promise<VerifiedAiCaller> {
+  if (options?.verifyCaller !== undefined && typeof options.verifyCaller !== 'function') {
+    await countAuthFailure(options?.recordAuthFailure, 'owner_identity_rejected');
+    throw new AiGuardError('Only the verified Sole Owner may perform this operation.', 403);
+  }
   const caller = options?.verifyCaller
     ? await options.verifyCaller(req)
     : await requireVerifiedAiCaller(req, options);
+  if (
+    !isRecord(caller) ||
+    typeof caller.uid !== 'string' ||
+    !caller.uid ||
+    typeof caller.email !== 'string' ||
+    !caller.email
+  ) {
+    await countAuthFailure(options?.recordAuthFailure, 'owner_identity_rejected');
+    throw new AiGuardError('Only the verified Sole Owner may perform this operation.', 403);
+  }
   const sessionStore = getSessionRevocationStore();
   const result = await verifyOwnerIdentity(
     caller,
@@ -427,9 +523,16 @@ export async function reserveAiRouteUsage(
   snapshot: EntitlementSnapshot,
   feature: FeatureKey
 ): Promise<AiUsageHandle> {
+  let idempotencyKey: string | null = null;
+  try {
+    const value: unknown = req.headers.get('idempotency-key');
+    idempotencyKey = typeof value === 'string' ? value : null;
+  } catch {
+    malformedDeclaration('AI usage request');
+  }
   return reserveAiUsage({
     caller, snapshot, feature,
-    idempotencyKey: req.headers.get('idempotency-key'),
+    idempotencyKey,
   });
 }
 
@@ -505,11 +608,47 @@ export interface QuotaLease {
 
 let nextLeaseId = 1;
 
+/**
+ * Bogus quota declarations (NaN/string/Infinity limits, missing uid or
+ * route key, NaN clock) would silently disable the rate/concurrency
+ * caps, because every comparison against NaN is false. Refuse them
+ * before any bucket or lease state is touched.
+ */
+function assertQuotaDeclaration(
+  caller: { uid: string; ip: string },
+  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>
+): void {
+  if (
+    !isRecord(caller) ||
+    typeof caller.uid !== 'string' ||
+    !caller.uid ||
+    caller.uid.length > 128 ||
+    typeof caller.ip !== 'string'
+  ) {
+    malformedDeclaration('AI quota caller');
+  }
+  if (
+    !isRecord(config) ||
+    typeof config.routeKey !== 'string' ||
+    !config.routeKey ||
+    config.routeKey.length > 128 ||
+    !isBoundedInteger(config.maxRequestsPerWindow, 1, 100_000) ||
+    !isBoundedInteger(config.windowMs, 1, 86_400_000) ||
+    !isBoundedInteger(config.maxConcurrentPerUser, 1, 10_000)
+  ) {
+    malformedDeclaration('AI quota configuration');
+  }
+}
+
 export function acquireAiQuotaLease(
   caller: { uid: string; ip: string },
   config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
   nowMs = Date.now()
 ): QuotaLease {
+  assertQuotaDeclaration(caller, config);
+  if (typeof nowMs !== 'number' || !Number.isFinite(nowMs) || nowMs < 0) {
+    malformedDeclaration('AI quota clock');
+  }
   sweepExpired(concurrencyStore, nowMs);
   if (nowMs - lastQuotaSweepMs >= 60_000) { sweepExpired(quotaStore, nowMs); lastQuotaSweepMs = nowMs; }
   const concKey = `${config.routeKey}:conc:${caller.uid}`;
@@ -560,10 +699,20 @@ export function acquireAiQuotaLease(
     deferUntilSettled: (work, graceMs = 60_000) => {
       if (released || deferred) return;
       deferred = true;
-      const graceTimer = setTimeout(doRelease, Math.max(0, graceMs));
+      // A bogus grace (NaN/negative/oversized) must not free the slot
+      // early: fall back to the bounded default grace. Non-thenable
+      // work likewise keeps the slot until that grace expires.
+      const boundedGrace = isBoundedInteger(graceMs, 0, 600_000) ? graceMs : 60_000;
+      const graceTimer = setTimeout(doRelease, boundedGrace);
       graceTimer.unref?.();
       const settle = () => { clearTimeout(graceTimer); doRelease(); };
-      work.then(settle, settle);
+      if (
+        work !== null &&
+        (typeof work === 'object' || typeof work === 'function') &&
+        typeof (work as Promise<unknown>).then === 'function'
+      ) {
+        work.then(settle, settle);
+      }
     },
   };
 }
@@ -585,7 +734,42 @@ export async function acquireAiQuotaLeaseShared(
   config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
   options: { nowMs?: number; signal?: AbortSignal; store?: SharedQuotaStore } = {}
 ): Promise<QuotaLease> {
-  const store = options.store ?? resolveSharedQuotaStore();
+  assertQuotaDeclaration(caller, config);
+  if (!isRecord(options)) malformedDeclaration('AI shared quota options');
+  if (
+    options.nowMs !== undefined &&
+    (typeof options.nowMs !== 'number' || !Number.isFinite(options.nowMs) || options.nowMs < 0)
+  ) {
+    malformedDeclaration('AI shared quota clock');
+  }
+  // An explicitly supplied store must declare itself honestly: explicit
+  // null is refused (never replaced by a minted fallback), bogus
+  // kind/durable declarations are refused, and an in-memory store
+  // injected directly cannot bypass the production durable-store gate
+  // that resolveSharedQuotaStore enforces.
+  let store: SharedQuotaStore;
+  if (options.store !== undefined) {
+    const supplied: unknown = options.store;
+    if (
+      !isRecord(supplied) ||
+      (supplied.kind !== 'durable' && supplied.kind !== 'in-memory') ||
+      typeof supplied.durable !== 'boolean' ||
+      (supplied.kind === 'durable') !== supplied.durable ||
+      typeof supplied.acquire !== 'function' ||
+      typeof supplied.release !== 'function'
+    ) {
+      malformedDeclaration('AI shared quota store');
+    }
+    if (process.env.NODE_ENV === 'production' && !supplied.durable) {
+      throw new AiGuardError(
+        'In-memory shared quota store is development/test only; production requires a durable store.',
+        503
+      );
+    }
+    store = supplied as unknown as SharedQuotaStore;
+  } else {
+    store = resolveSharedQuotaStore();
+  }
   const handle = await store.acquire({
     routeKey: config.routeKey,
     uid: caller.uid,
@@ -596,6 +780,13 @@ export async function acquireAiQuotaLeaseShared(
     nowMs: options.nowMs,
     signal: options.signal,
   });
+  if (
+    !isRecord(handle) ||
+    typeof handle.release !== 'function' ||
+    typeof handle.deferUntilSettled !== 'function'
+  ) {
+    malformedDeclaration('AI shared quota lease handle');
+  }
   return {
     // Fire-and-forget with the failure swallowed: release is idempotent
     // and identity-scoped, and the lease TTL bounds any lost release.
@@ -637,7 +828,48 @@ export async function runAiWorkWithTimeout<T>(
   options: AiWorkOptions,
   work: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
+  // Malformed declarations are refused before provider work starts:
+  // a bogus timeout/signal/lease/usage would otherwise start the work
+  // and then throw (or free the lease / skip credit settlement) while
+  // it is still running.
+  if (!isRecord(options)) malformedDeclaration('AI work options');
+  if (typeof work !== 'function') malformedDeclaration('AI work');
   const { lease, timeoutMs, label, clientSignal, leaseGraceMs, usage } = options;
+  if (!isBoundedInteger(timeoutMs, 1, 600_000)) malformedDeclaration('AI work timeout');
+  if (typeof label !== 'string' || !label) malformedDeclaration('AI work label');
+  if (
+    leaseGraceMs !== undefined &&
+    !isBoundedInteger(leaseGraceMs, 0, 600_000)
+  ) {
+    malformedDeclaration('AI work lease grace');
+  }
+  if (
+    clientSignal !== undefined &&
+    (!isRecord(clientSignal) ||
+      typeof clientSignal.aborted !== 'boolean' ||
+      typeof clientSignal.addEventListener !== 'function' ||
+      typeof clientSignal.removeEventListener !== 'function')
+  ) {
+    malformedDeclaration('AI work client signal');
+  }
+  if (
+    lease !== undefined &&
+    lease !== null &&
+    (!isRecord(lease) ||
+      typeof lease.release !== 'function' ||
+      typeof lease.deferUntilSettled !== 'function')
+  ) {
+    malformedDeclaration('AI work lease');
+  }
+  if (
+    usage !== undefined &&
+    usage !== null &&
+    (!isRecord(usage) ||
+      typeof usage.commit !== 'function' ||
+      typeof usage.release !== 'function')
+  ) {
+    malformedDeclaration('AI work usage reservation');
+  }
   if (clientSignal?.aborted) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
     throw new AiGuardError('Client disconnected before the AI request started.', 499);
@@ -694,6 +926,15 @@ export async function withRequestTimeout<T>(
   timeoutMs: number,
   label: string
 ): Promise<T> {
+  if (!isBoundedInteger(timeoutMs, 1, 600_000)) malformedDeclaration('AI work timeout');
+  if (typeof label !== 'string' || !label) malformedDeclaration('AI work label');
+  if (
+    work === null ||
+    (typeof work !== 'object' && typeof work !== 'function') ||
+    typeof (work as Promise<T>).then !== 'function'
+  ) {
+    malformedDeclaration('AI work');
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -766,6 +1007,25 @@ export function createResearchPollToken(
   ttlSeconds = 3600,
   nowSeconds = Math.floor(Date.now() / 1000)
 ): string {
+  // A NaN ttl/clock would mint a token whose expiry never compares
+  // true; bogus identity declarations are refused before signing.
+  if (typeof uid !== 'string' || !uid || uid.length > 128) {
+    malformedDeclaration('Research poll token uid');
+  }
+  if (
+    typeof interactionId !== 'string' ||
+    interactionId.length === 0 ||
+    interactionId.length > 200 ||
+    !/^[a-zA-Z0-9_\-:.]+$/.test(interactionId)
+  ) {
+    malformedDeclaration('Research poll token interaction');
+  }
+  if (!isBoundedInteger(ttlSeconds, 1, 86_400)) {
+    malformedDeclaration('Research poll token ttl');
+  }
+  if (!isBoundedInteger(nowSeconds, 0, Number.MAX_SAFE_INTEGER)) {
+    malformedDeclaration('Research poll token clock');
+  }
   const payload: ResearchPollPayload = {
     uid,
     interactionId,
@@ -784,6 +1044,17 @@ export function verifyResearchPollToken(
   expectedUid: string,
   nowSeconds = Math.floor(Date.now() / 1000)
 ): { interactionId: string; uid: string } {
+  // A NaN clock would make the expiry comparison false and revive an
+  // expired token; non-string declarations fail closed.
+  if (typeof token !== 'string' || !token) {
+    throw new AiGuardError('Invalid or missing research polling token.', 400);
+  }
+  if (typeof expectedUid !== 'string' || !expectedUid) {
+    throw new AiGuardError('This research task belongs to a different account.', 403);
+  }
+  if (!isBoundedInteger(nowSeconds, 0, Number.MAX_SAFE_INTEGER)) {
+    throw new AiGuardError('Research polling session has expired. Please start a new research query.', 401);
+  }
   const parts = token.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
     throw new AiGuardError('Invalid or missing research polling token.', 400);
@@ -812,9 +1083,10 @@ export function verifyResearchPollToken(
   }
 
   if (
+    !isRecord(parsed) ||
     typeof parsed.uid !== 'string' ||
     typeof parsed.interactionId !== 'string' ||
-    typeof parsed.exp !== 'number'
+    !Number.isInteger(parsed.exp)
   ) {
     throw new AiGuardError('Incomplete research polling token payload.', 400);
   }
@@ -842,7 +1114,21 @@ export async function readBoundedRequestBytes(
   req: Request,
   maxBytes: number
 ): Promise<Uint8Array> {
-  const contentLengthHeader = req.headers.get('content-length');
+  // A NaN/string/Infinity bound would silently unbound the read,
+  // because every size comparison against it is false or coerced.
+  if (!isBoundedInteger(maxBytes, 1, 64 * 1024 * 1024)) {
+    malformedDeclaration('Request size bound');
+  }
+  if (!isRecord(req) || !isRecord(req.headers) || typeof req.headers.get !== 'function') {
+    malformedDeclaration('Request');
+  }
+  let contentLengthHeader: string | null;
+  try {
+    const value: unknown = req.headers.get('content-length');
+    contentLengthHeader = typeof value === 'string' ? value : null;
+  } catch {
+    malformedDeclaration('Request');
+  }
   if (contentLengthHeader !== null) {
     const declaredLength = Number(contentLengthHeader);
     if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
@@ -918,7 +1204,10 @@ export function guardErrorToResponse(error: unknown): NextResponse | null {
     error instanceof SharedQuotaRequestError
   ) {
     const headers: Record<string, string> = {};
-    if (error instanceof SharedQuotaLimitError && error.retryAfterSeconds) {
+    if (
+      error instanceof SharedQuotaLimitError &&
+      isBoundedInteger(error.retryAfterSeconds, 1, 86_400)
+    ) {
       headers['Retry-After'] = String(error.retryAfterSeconds);
     }
     return jsonNoStore(
@@ -939,7 +1228,7 @@ export function guardErrorToResponse(error: unknown): NextResponse | null {
   }
   if (error instanceof AiGuardError) {
     const headers: Record<string, string> = {};
-    if (error.retryAfterSeconds) {
+    if (isBoundedInteger(error.retryAfterSeconds, 1, 86_400)) {
       headers['Retry-After'] = String(error.retryAfterSeconds);
     }
     return jsonNoStore({ error: error.message }, { status: error.status, headers });
