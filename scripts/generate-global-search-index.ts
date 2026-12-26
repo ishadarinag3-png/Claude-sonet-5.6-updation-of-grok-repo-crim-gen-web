@@ -16,8 +16,19 @@
  * Run after any change to the source datasets:
  *   bun scripts/generate-global-search-index.ts
  * tests/unit/global-search-index-slim.test.ts fails if the projection drifts.
+ *
+ * Fail-closed (infra-generators2): the generated file is deep-frozen at
+ * runtime, so this generator emits that exact freeze block — regeneration
+ * must never silently unfreeze the shared index. Output is deterministic
+ * (canonical export order, source record order, no timestamps), source data
+ * is validated before anything is written (malformed data throws and the
+ * existing file is untouched), and the write is atomic via a same-directory
+ * temp file + rename. Importing this module has no side effects; the CLI
+ * runs only when invoked directly.
  */
-import { writeFileSync } from 'node:fs';
+import { renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   ACADEMY_COURSES,
   CRIMINAL_CASE_ROADMAP,
@@ -30,108 +41,56 @@ import { PUNJAB_CRIMINAL_LAWS, PUNJAB_POLICE_REGISTERS } from '../lib/punjab-cri
 import { SPECIAL_STATUTE_WORKSPACES } from '../lib/practice-lab/special-statutes';
 import { CANONICAL_LOCALITY_PROFILES } from '../lib/practice-lab/localities';
 
-const index = {
-  ACADEMY_COURSES: ACADEMY_COURSES.map((course) => ({
-    id: course.id,
-    slug: course.slug,
-    moduleNumber: course.moduleNumber,
-    title: course.title,
-    titlePa: course.titlePa,
-    titleHi: course.titleHi,
-    subjectTag: course.subjectTag,
-    summary: course.summary,
-    lessons: course.lessons.map((lesson) => ({
-      id: lesson.id,
-      slug: lesson.slug,
-      title: lesson.title,
-      titlePa: lesson.titlePa,
-      titleHi: lesson.titleHi,
-      whichOffice: lesson.whichOffice,
-      governingStatute: lesson.governingStatute,
-    })),
-  })),
-  PUNJAB_COURT_GLOSSARY: PUNJAB_COURT_GLOSSARY.map((term) => ({
-    id: term.id,
-    romanPunjabi: term.romanPunjabi,
-    gurmukhi: term.gurmukhi,
-    devanagari: term.devanagari,
-    englishLegal: term.englishLegal,
-    officeContext: term.officeContext,
-  })),
-  STATUTE_TRANSITION_TABLE: STATUTE_TRANSITION_TABLE.map((row) => ({
-    topic: row.topic,
-    oldCode: row.oldCode,
-    oldSection: row.oldSection,
-    newCode: row.newCode,
-    newSection: row.newSection,
-    applicabilityNote: row.applicabilityNote,
-  })),
-  CRIMINAL_CASE_ROADMAP: CRIMINAL_CASE_ROADMAP.map((stage) => ({
-    id: stage.id,
-    stageCode: stage.stageCode,
-    title: stage.title,
-    titlePa: stage.titlePa,
-    titleHi: stage.titleHi,
-    officeResponsible: stage.officeResponsible,
-    keyStatuteOld: stage.keyStatuteOld,
-    keyStatuteNew: stage.keyStatuteNew,
-  })),
-  SAMPLE_JUDGMENTS: SAMPLE_JUDGMENTS.map((judgment) => ({
-    id: judgment.id,
-    slug: judgment.slug,
-    caseTitle: judgment.caseTitle,
-    citation: judgment.citation,
-    courtName: judgment.courtName,
-    statutes: judgment.statutes,
-    isSample: judgment.isSample,
-  })),
-  PRACTICAL_QUESTIONS: PRACTICAL_QUESTIONS.map((question) => ({
-    id: question.id,
-    question: question.question,
-    punjabiHint: question.punjabiHint,
-    officeContext: question.officeContext,
-    href: question.href,
-    status: question.status,
-  })),
-  PRACTICE_DIRECTORIES: PRACTICE_DIRECTORIES.map((directory) => ({
-    slug: directory.slug,
-    title: directory.title,
-    punjabiTitle: directory.punjabiTitle,
-    scope: directory.scope,
-    href: directory.href,
-    status: directory.status,
-  })),
-  PUNJAB_CRIMINAL_LAWS: PUNJAB_CRIMINAL_LAWS.map((law) => ({
-    id: law.id,
-    actName: law.actName,
-    title: law.title,
-    titlePa: law.titlePa,
-    titleHi: law.titleHi,
-    summaryEn: law.summaryEn,
-    responsibleForum: law.responsibleForum,
-    keyProvisions: law.keyProvisions,
-  })),
-  PUNJAB_POLICE_REGISTERS: PUNJAB_POLICE_REGISTERS.map((register) => ({
-    registerNo: register.registerNo,
-    punjabiName: register.punjabiName,
-    governingRule: register.governingRule,
-    purposeInTrial: register.purposeInTrial,
-  })),
-  SPECIAL_STATUTE_WORKSPACES: SPECIAL_STATUTE_WORKSPACES.map((workspace) => ({
-    slug: workspace.slug,
-    shortName: workspace.shortName,
-    formalActTitle: workspace.formalActTitle,
-    titlePa: workspace.titlePa,
-  })),
-  CANONICAL_LOCALITY_PROFILES: CANONICAL_LOCALITY_PROFILES.map((locality) => ({
-    id: locality.id,
-    name: locality.name,
-    namePa: locality.namePa,
-    jurisdictionSummary: locality.jurisdictionSummary,
-  })),
-};
+export const GLOBAL_SEARCH_INDEX_OUTPUT = 'lib/global-search-index.ts';
 
-const header = `/**
+export const GLOBAL_SEARCH_INDEX_EXPORT_ORDER = [
+  'ACADEMY_COURSES',
+  'PUNJAB_COURT_GLOSSARY',
+  'STATUTE_TRANSITION_TABLE',
+  'CRIMINAL_CASE_ROADMAP',
+  'SAMPLE_JUDGMENTS',
+  'PRACTICAL_QUESTIONS',
+  'PRACTICE_DIRECTORIES',
+  'PUNJAB_CRIMINAL_LAWS',
+  'PUNJAB_POLICE_REGISTERS',
+  'SPECIAL_STATUTE_WORKSPACES',
+  'CANONICAL_LOCALITY_PROFILES',
+] as const;
+
+/** Exact runtime freeze block appended to the generated file. */
+export const GLOBAL_SEARCH_INDEX_FREEZE_BLOCK = `
+// Fail-closed (infra-searchidx2): the generated index is shared, read-only
+// search data. Deep-freeze every export so no caller can mutate a record
+// in place (e.g. flip a sample judgment's isSample flag) or inject hits.
+// NOTE: scripts/generate-global-search-index.ts must retain this block on
+// regeneration, or the freeze is lost.
+function deepFreezeIndex<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreezeIndex((value as Record<string, unknown>)[key]);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+for (const indexExport of [
+  ACADEMY_COURSES,
+  PUNJAB_COURT_GLOSSARY,
+  STATUTE_TRANSITION_TABLE,
+  CRIMINAL_CASE_ROADMAP,
+  SAMPLE_JUDGMENTS,
+  PRACTICAL_QUESTIONS,
+  PRACTICE_DIRECTORIES,
+  PUNJAB_CRIMINAL_LAWS,
+  PUNJAB_POLICE_REGISTERS,
+  SPECIAL_STATUTE_WORKSPACES,
+  CANONICAL_LOCALITY_PROFILES,
+]) {
+  deepFreezeIndex(indexExport);
+}
+`;
+
+const HEADER = `/**
  * GENERATED by scripts/generate-global-search-index.ts — do not edit by hand.
  *
  * Slim generated search index for the global search dialog
@@ -147,14 +106,271 @@ const header = `/**
 
 `;
 
-const body = Object.entries(index)
-  .map(([name, records]) => `export const ${name} = ${JSON.stringify(records, null, 2)};\n`)
-  .join('\n');
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
-writeFileSync(new URL('../lib/global-search-index.ts', import.meta.url), header + body);
-console.log(
-  'Wrote lib/global-search-index.ts:',
-  Object.entries(index)
-    .map(([name, records]) => `${name}=${records.length}`)
-    .join(' '),
-);
+/**
+ * JSON.stringify silently drops undefined fields and turns NaN/Infinity into
+ * null, so reject anything it would mangle instead of emitting a quietly
+ * corrupted index.
+ */
+function assertJsonSafe(value: unknown, path: string, ancestors: Set<object>): void {
+  if (value === undefined) {
+    throw new Error(`Malformed search index: undefined value at ${path}`);
+  }
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new Error(`Malformed search index: non-finite number (NaN/Infinity) at ${path}`);
+    }
+    return;
+  }
+  if (Array.isArray(value) || isPlainRecord(value)) {
+    if (ancestors.has(value)) {
+      throw new Error(`Malformed search index: circular reference at ${path}`);
+    }
+    ancestors.add(value);
+    const entries: [string, unknown][] = Array.isArray(value)
+      ? value.map((item, i) => [String(i), item])
+      : Object.entries(value);
+    for (const [key, nested] of entries) assertJsonSafe(nested, `${path}.${key}`, ancestors);
+    ancestors.delete(value);
+    return;
+  }
+  throw new Error(`Malformed search index: unsupported ${typeof value} value at ${path}`);
+}
+
+export function validateGlobalSearchIndex(
+  index: Readonly<Record<string, readonly unknown[]>>,
+): void {
+  if (!isPlainRecord(index)) {
+    throw new Error('Malformed search index: expected an object of datasets');
+  }
+  for (const name of GLOBAL_SEARCH_INDEX_EXPORT_ORDER) {
+    if (!(name in index)) throw new Error(`Malformed search index: missing dataset ${name}`);
+  }
+  for (const name of Object.keys(index)) {
+    if (!(GLOBAL_SEARCH_INDEX_EXPORT_ORDER as readonly string[]).includes(name)) {
+      throw new Error(`Malformed search index: unexpected extra dataset ${name}`);
+    }
+  }
+  for (const name of GLOBAL_SEARCH_INDEX_EXPORT_ORDER) {
+    const records = index[name];
+    if (!Array.isArray(records) || records.length === 0) {
+      throw new Error(`Malformed search index: dataset ${name} is empty or not an array`);
+    }
+    const seen = new Map<string, Set<string>>();
+    records.forEach((record, i) => {
+      if (!isPlainRecord(record)) {
+        throw new Error(`Malformed search index: ${name}[${i}] is not a record object`);
+      }
+      assertJsonSafe(record, `${name}[${i}]`, new Set());
+      for (const key of ['id', 'slug', 'registerNo'] as const) {
+        if (!(key in record)) continue;
+        const value = record[key];
+        if (typeof value !== 'string' || value.trim() === '') {
+          throw new Error(`Malformed search index: ${name}[${i}].${key} must be a non-empty string`);
+        }
+        const values = seen.get(key) ?? new Set<string>();
+        if (values.has(value)) {
+          throw new Error(`Malformed search index: duplicate ${key} "${value}" in ${name}`);
+        }
+        values.add(value);
+        seen.set(key, values);
+      }
+      if ('lessons' in record) {
+        if (!Array.isArray(record.lessons) || record.lessons.length === 0) {
+          throw new Error(`Malformed search index: ${name}[${i}].lessons must be a non-empty array`);
+        }
+        const lessonIds = new Set<string>();
+        for (const lesson of record.lessons) {
+          if (!isPlainRecord(lesson) || typeof lesson.id !== 'string' || lesson.id.trim() === '') {
+            throw new Error(`Malformed search index: ${name}[${i}] has a lesson without an id`);
+          }
+          if (lessonIds.has(lesson.id)) {
+            throw new Error(`Malformed search index: duplicate lesson id "${lesson.id}" in ${name}[${i}]`);
+          }
+          lessonIds.add(lesson.id);
+        }
+      }
+    });
+  }
+}
+
+const defaultSources = {
+  ACADEMY_COURSES,
+  PUNJAB_COURT_GLOSSARY,
+  STATUTE_TRANSITION_TABLE,
+  CRIMINAL_CASE_ROADMAP,
+  SAMPLE_JUDGMENTS,
+  PRACTICAL_QUESTIONS,
+  PRACTICE_DIRECTORIES,
+  PUNJAB_CRIMINAL_LAWS,
+  PUNJAB_POLICE_REGISTERS,
+  SPECIAL_STATUTE_WORKSPACES,
+  CANONICAL_LOCALITY_PROFILES,
+};
+export type GlobalSearchIndexSources = typeof defaultSources;
+
+export function buildGlobalSearchIndex(sources: GlobalSearchIndexSources = defaultSources) {
+  const index = {
+    ACADEMY_COURSES: sources.ACADEMY_COURSES.map((course) => ({
+      id: course.id,
+      slug: course.slug,
+      moduleNumber: course.moduleNumber,
+      title: course.title,
+      titlePa: course.titlePa,
+      titleHi: course.titleHi,
+      subjectTag: course.subjectTag,
+      summary: course.summary,
+      lessons: course.lessons.map((lesson) => ({
+        id: lesson.id,
+        slug: lesson.slug,
+        title: lesson.title,
+        titlePa: lesson.titlePa,
+        titleHi: lesson.titleHi,
+        whichOffice: lesson.whichOffice,
+        governingStatute: lesson.governingStatute,
+      })),
+    })),
+    PUNJAB_COURT_GLOSSARY: sources.PUNJAB_COURT_GLOSSARY.map((term) => ({
+      id: term.id,
+      romanPunjabi: term.romanPunjabi,
+      gurmukhi: term.gurmukhi,
+      devanagari: term.devanagari,
+      englishLegal: term.englishLegal,
+      officeContext: term.officeContext,
+    })),
+    STATUTE_TRANSITION_TABLE: sources.STATUTE_TRANSITION_TABLE.map((row) => ({
+      topic: row.topic,
+      oldCode: row.oldCode,
+      oldSection: row.oldSection,
+      newCode: row.newCode,
+      newSection: row.newSection,
+      applicabilityNote: row.applicabilityNote,
+    })),
+    CRIMINAL_CASE_ROADMAP: sources.CRIMINAL_CASE_ROADMAP.map((stage) => ({
+      id: stage.id,
+      stageCode: stage.stageCode,
+      title: stage.title,
+      titlePa: stage.titlePa,
+      titleHi: stage.titleHi,
+      officeResponsible: stage.officeResponsible,
+      keyStatuteOld: stage.keyStatuteOld,
+      keyStatuteNew: stage.keyStatuteNew,
+    })),
+    SAMPLE_JUDGMENTS: sources.SAMPLE_JUDGMENTS.map((judgment) => ({
+      id: judgment.id,
+      slug: judgment.slug,
+      caseTitle: judgment.caseTitle,
+      citation: judgment.citation,
+      courtName: judgment.courtName,
+      statutes: judgment.statutes,
+      isSample: judgment.isSample,
+    })),
+    PRACTICAL_QUESTIONS: sources.PRACTICAL_QUESTIONS.map((question) => ({
+      id: question.id,
+      question: question.question,
+      punjabiHint: question.punjabiHint,
+      officeContext: question.officeContext,
+      href: question.href,
+      status: question.status,
+    })),
+    PRACTICE_DIRECTORIES: sources.PRACTICE_DIRECTORIES.map((directory) => ({
+      slug: directory.slug,
+      title: directory.title,
+      punjabiTitle: directory.punjabiTitle,
+      scope: directory.scope,
+      href: directory.href,
+      status: directory.status,
+    })),
+    PUNJAB_CRIMINAL_LAWS: sources.PUNJAB_CRIMINAL_LAWS.map((law) => ({
+      id: law.id,
+      actName: law.actName,
+      title: law.title,
+      titlePa: law.titlePa,
+      titleHi: law.titleHi,
+      summaryEn: law.summaryEn,
+      responsibleForum: law.responsibleForum,
+      keyProvisions: law.keyProvisions,
+    })),
+    PUNJAB_POLICE_REGISTERS: sources.PUNJAB_POLICE_REGISTERS.map((register) => ({
+      registerNo: register.registerNo,
+      punjabiName: register.punjabiName,
+      governingRule: register.governingRule,
+      purposeInTrial: register.purposeInTrial,
+    })),
+    SPECIAL_STATUTE_WORKSPACES: sources.SPECIAL_STATUTE_WORKSPACES.map((workspace) => ({
+      slug: workspace.slug,
+      shortName: workspace.shortName,
+      formalActTitle: workspace.formalActTitle,
+      titlePa: workspace.titlePa,
+    })),
+    CANONICAL_LOCALITY_PROFILES: sources.CANONICAL_LOCALITY_PROFILES.map((locality) => ({
+      id: locality.id,
+      name: locality.name,
+      namePa: locality.namePa,
+      jurisdictionSummary: locality.jurisdictionSummary,
+    })),
+  };
+  validateGlobalSearchIndex(index);
+  return index;
+}
+
+export function renderGlobalSearchIndex(
+  index: Readonly<Record<string, readonly unknown[]>>,
+): string {
+  validateGlobalSearchIndex(index);
+  const body = GLOBAL_SEARCH_INDEX_EXPORT_ORDER.map(
+    (name) => `export const ${name} = ${JSON.stringify(index[name], null, 2)};\n`,
+  ).join('\n');
+  return HEADER + body + GLOBAL_SEARCH_INDEX_FREEZE_BLOCK;
+}
+
+/** Output must stay inside the repo root; absolute/traversal paths refuse. */
+export function resolveOutputPath(repoRoot: string, relativePath: string): string {
+  if (!relativePath || isAbsolute(relativePath)) {
+    throw new Error(`Refusing absolute or empty output path: ${relativePath}`);
+  }
+  const root = resolve(repoRoot);
+  const target = resolve(root, relativePath);
+  if (!target.startsWith(root + sep)) {
+    throw new Error(`Refusing output path outside repo root: ${relativePath}`);
+  }
+  return target;
+}
+
+/**
+ * Atomic write: render/validate fully first, refuse output without the
+ * freeze block, then temp-file + rename in the same directory so a failure
+ * never leaves a partial or truncated generated file behind.
+ */
+export function writeGeneratedOutput(outputPath: string, contents: string): void {
+  if (!contents.endsWith(GLOBAL_SEARCH_INDEX_FREEZE_BLOCK)) {
+    throw new Error('Refusing to write generated search index without its freeze block');
+  }
+  const tmp = join(dirname(outputPath), `.${basename(outputPath)}.tmp-${process.pid}`);
+  try {
+    writeFileSync(tmp, contents, 'utf8');
+    renameSync(tmp, outputPath);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
+}
+
+function main(): void {
+  const index = buildGlobalSearchIndex();
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const outputPath = resolveOutputPath(repoRoot, GLOBAL_SEARCH_INDEX_OUTPUT);
+  writeGeneratedOutput(outputPath, renderGlobalSearchIndex(index));
+  console.log(
+    'Wrote lib/global-search-index.ts:',
+    GLOBAL_SEARCH_INDEX_EXPORT_ORDER.map((name) => `${name}=${index[name].length}`).join(' '),
+  );
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

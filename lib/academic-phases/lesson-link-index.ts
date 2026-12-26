@@ -188,3 +188,21 @@ export function getAcademicPhaseIdsForLesson(courseSlug: string, lessonSlug: str
 export function hasAc01ChaptersForLesson(courseSlug: string, lessonSlug: string): boolean {
   return AC01_LESSON_KEYS.includes(`${courseSlug}/${lessonSlug}`);
 }
+
+// Shared link index is read-only at runtime: getAcademicPhaseIdsForLesson
+// returns the stored array directly, so deep-freeze both exports to stop a
+// caller mutating phase links for every other surface. Emitted by
+// scripts/generate-academic-lesson-links.ts — regeneration retains it.
+function deepFreezeLessonLinks(value: unknown): void {
+  const seen = new Set<object>();
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || typeof current !== 'object' || seen.has(current)) continue;
+    seen.add(current);
+    for (const nested of Object.values(current)) stack.push(nested);
+    Object.freeze(current);
+  }
+}
+deepFreezeLessonLinks(ACADEMIC_PHASE_IDS_BY_LESSON);
+deepFreezeLessonLinks(AC01_LESSON_KEYS);
