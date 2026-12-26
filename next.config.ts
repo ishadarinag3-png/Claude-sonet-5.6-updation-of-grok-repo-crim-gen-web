@@ -2,13 +2,17 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // No framework fingerprint header; no browser source maps in production.
+  poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   eslint: {
     ignoreDuringBuilds: true,
   },
   typescript: {
     ignoreBuildErrors: false,
   },
-  // Allow access to remote image placeholder.
+  // No remote image hosts: docs/design/MEDIA-REGISTRY.md forbids stock/
+  // placeholder hosts (picsum etc.); artwork is local Roman assets only.
   experimental: {
     // 79 files import lucide-react; keep icon imports tree-shaken per route.
     optimizePackageImports: ['lucide-react'],
@@ -17,14 +21,8 @@ const nextConfig: NextConfig = {
     // Modern formats first: Roman artwork JPEGs are ~800-970 kB sources;
     // AVIF/WebP derivatives cut mobile image bytes materially.
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'picsum.photos',
-        port: '',
-        pathname: '/**', // This allows any path under the hostname
-      },
-    ],
+    remotePatterns: [],
+    dangerouslyAllowSVG: false,
   },
   // Application baseline. Enforced CSP is the narrow subset that cannot
   // break Next/Firebase (framing/base/object/form/manifest); the full
@@ -37,7 +35,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), autoplay=(), encrypted-media=(), picture-in-picture=(), screen-wake-lock=(), fullscreen=(self)' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), autoplay=(), encrypted-media=(), picture-in-picture=(), screen-wake-lock=(), fullscreen=(self)' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-DNS-Prefetch-Control', value: 'off' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
@@ -58,7 +56,7 @@ const nextConfig: NextConfig = {
           {
             key: 'Content-Security-Policy-Report-Only',
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://picsum.photos https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
           },
           // HSTS only on the real HTTPS production host (explicit opt-in),
           // starting with a short max-age ramp; never preload without owner decision.
@@ -79,11 +77,20 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/admin/:path*',
-        headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
+        // Authenticated surface: never shared-cacheable, incl. error pages.
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
       },
       {
         source: '/api/:path*',
-        headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
+        // Defence in depth: routes set no-store themselves; config covers
+        // any route/error response that omits it (cache-poisoning guard).
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
       },
     ];
   },
