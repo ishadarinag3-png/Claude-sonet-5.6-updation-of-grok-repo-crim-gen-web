@@ -37,7 +37,11 @@ import type { OpsHealth } from './ops-health.server';
  * site yet, so its builder below is the integration point) and the
  * consent service blocked/failed outcomes
  * (lib/consent-service.server.ts; likewise no route call site yet,
- * so its builder below is the integration point).
+ * so its builder below is the integration point) and the audit-log
+ * store/governance failures and hash-chain verification failures
+ * (lib/audit-log.server.ts / lib/audit-log-service.server.ts /
+ * lib/audit-wire.server.ts; likewise no alert call site yet, so its
+ * builder below is the integration point).
  * No live provider is
  * wired and none can
  * be enabled from the environment: naming a provider (PagerDuty, Slack,
@@ -70,6 +74,7 @@ export type AlertSignalType =
   | 'owner_decisions_failure'
   | 'session_revocation_failure'
   | 'consent_service_failure'
+  | 'audit_log_failure'
   | 'health_degradation'
   | 'generic';
 
@@ -142,6 +147,7 @@ const SIGNALS: readonly AlertSignalType[] = [
   'owner_decisions_failure',
   'session_revocation_failure',
   'consent_service_failure',
+  'audit_log_failure',
   'health_degradation',
   'generic',
 ];
@@ -159,6 +165,7 @@ const DEFAULT_SEVERITY: Record<AlertSignalType, AlertSeverity> = {
   owner_decisions_failure: 'warning',
   session_revocation_failure: 'warning',
   consent_service_failure: 'warning',
+  audit_log_failure: 'critical',
   health_degradation: 'warning',
   generic: 'info',
 };
@@ -2562,6 +2569,205 @@ export async function alertOnConsentServiceFailure(
   try {
     return await dispatchOpsAlert(
       buildConsentServiceFailureAlert(input),
+      dispatcher
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Audit-log failure reason codes: the store error code
+ * lib/audit-log.server.ts throws (AuditLogUnavailableError, also
+ * raised by lib/audit-log-service.server.ts / persistence for a
+ * corrupt, contended, ambiguous or non-durable store and for a
+ * stored chain that fails verification), the governance append
+ * refusal code lib/audit-wire.server.ts throws
+ * (GovernanceAuditError), and the hash-chain verification failure
+ * categories classifyAuditChainVerificationFailures derives from
+ * verifyAuditChain / verifyAuditCheckpoint failure strings. Those
+ * strings embed event ids, so they are classified by category and
+ * never echoed. Only these allowlisted codes and their counts may
+ * reach an alert — never an actorRef/fingerprint, eventId, entityId,
+ * summary, metadata or hash. Unknown runtime codes bucket as
+ * UNCLASSIFIED and are never echoed; normal outcomes (success,
+ * denied, recorded, ...) are deliberately not allowlisted, so they
+ * can never be echoed as failures. A store that cannot be trusted,
+ * a governance action refused unaudited and any chain-verification
+ * failure (possible tampering) are critical: privileged work cannot
+ * be audited, or the record cannot be trusted, until an operator
+ * acts. Alerting appends, truncates and anchors nothing:
+ * AUDIT_LOG_POLICY stays preview/unapproved, Gate 0 stays open,
+ * Level A stays 0 and deletion is never performed.
+ */
+export type AuditLogFailureReasonCode =
+  | 'AUDIT_LOG_STORE_UNAVAILABLE'
+  | 'GOVERNANCE_AUDIT_UNAVAILABLE'
+  | 'chain_seq_out_of_order'
+  | 'chain_duplicate_event_id'
+  | 'chain_prev_hash_mismatch'
+  | 'chain_malformed_hash'
+  | 'chain_entry_hash_mismatch'
+  | 'chain_backdated_entry'
+  | 'chain_head_hash_mismatch'
+  | 'chain_length_mismatch'
+  | 'chain_checkpoint_hash_mismatch'
+  | 'UNCLASSIFIED';
+
+const AUDIT_LOG_REASON_CODES: readonly AuditLogFailureReasonCode[] = [
+  'AUDIT_LOG_STORE_UNAVAILABLE',
+  'GOVERNANCE_AUDIT_UNAVAILABLE',
+  'chain_seq_out_of_order',
+  'chain_duplicate_event_id',
+  'chain_prev_hash_mismatch',
+  'chain_malformed_hash',
+  'chain_entry_hash_mismatch',
+  'chain_backdated_entry',
+  'chain_head_hash_mismatch',
+  'chain_length_mismatch',
+  'chain_checkpoint_hash_mismatch',
+  'UNCLASSIFIED',
+];
+
+const AUDIT_LOG_CRITICAL_CODES: ReadonlySet<AuditLogFailureReasonCode> =
+  new Set(
+    AUDIT_LOG_REASON_CODES.filter((code) => code !== 'UNCLASSIFIED')
+  );
+
+/**
+ * Classify verifyAuditChain / verifyAuditCheckpoint failure strings
+ * into allowlisted categories. The strings themselves (which embed
+ * event ids) are never returned or echoed; an unrecognised string
+ * buckets as UNCLASSIFIED.
+ */
+export function classifyAuditChainVerificationFailures(
+  failures: readonly string[]
+): AuditLogFailureReasonCode[] {
+  return (failures ?? []).map((failure) => {
+    const text = typeof failure === 'string' ? failure : '';
+    if (text.includes('seq ') && text.includes('out of order')) {
+      return 'chain_seq_out_of_order';
+    }
+    if (text.includes('duplicate eventId')) return 'chain_duplicate_event_id';
+    if (text.includes('prevHash does not match')) {
+      return 'chain_prev_hash_mismatch';
+    }
+    if (text.includes('malformed hash')) return 'chain_malformed_hash';
+    if (text.includes('entry hash mismatch')) {
+      return 'chain_entry_hash_mismatch';
+    }
+    if (text.includes('occurredAt goes backwards')) {
+      return 'chain_backdated_entry';
+    }
+    if (text.includes('head hash does not match expected head')) {
+      return 'chain_head_hash_mismatch';
+    }
+    if (text.includes('does not match expected length')) {
+      return 'chain_length_mismatch';
+    }
+    if (text.includes('checkpoint hash mismatch')) {
+      return 'chain_checkpoint_hash_mismatch';
+    }
+    return 'UNCLASSIFIED';
+  });
+}
+
+export interface AuditLogFailureInput {
+  /** Coarse call-site label, e.g. 'governance-append'. */
+  operation?: string;
+  /** Service/chain category codes only; ids/hashes must never be passed. */
+  reasonCodes: readonly string[];
+  /**
+   * Thrown service failure or chain verification result, if any:
+   * only classified `failures` categories or an allowlisted `code`
+   * is extracted — never its message or failure strings, which may
+   * embed event ids or backend detail. Failures outrank the wrapper
+   * code so one failure is never double-counted.
+   */
+  error?: unknown;
+}
+
+export function buildAuditLogFailureAlert(
+  input: AuditLogFailureInput
+): AlertInput {
+  const operation = sanitizeDedupeKey(input.operation, 'audit-log');
+  const rawCodes: unknown[] = [...(input.reasonCodes ?? [])];
+  if (input.error !== undefined && input.error !== null) {
+    const failures = (input.error as { failures?: unknown }).failures;
+    if (Array.isArray(failures) && failures.length > 0) {
+      rawCodes.push(
+        ...classifyAuditChainVerificationFailures(
+          failures.filter(
+            (failure): failure is string => typeof failure === 'string'
+          )
+        )
+      );
+      // A non-string failure entry still counts, as UNCLASSIFIED.
+      for (const failure of failures) {
+        if (typeof failure !== 'string') rawCodes.push('UNCLASSIFIED');
+      }
+    } else {
+      const code = (input.error as { code?: unknown }).code;
+      // A forged/non-allowlisted code still counts, as UNCLASSIFIED.
+      rawCodes.push(
+        typeof code === 'string' &&
+          (AUDIT_LOG_REASON_CODES as readonly string[]).includes(code)
+          ? code
+          : 'UNCLASSIFIED'
+      );
+    }
+  }
+  const reasonCounts: Partial<Record<AuditLogFailureReasonCode, number>> = {};
+  let totalRejections = 0;
+  let critical = false;
+  for (const raw of rawCodes) {
+    const code =
+      typeof raw === 'string' &&
+      (AUDIT_LOG_REASON_CODES as readonly string[]).includes(raw)
+        ? (raw as AuditLogFailureReasonCode)
+        : 'UNCLASSIFIED';
+    reasonCounts[code] = (reasonCounts[code] ?? 0) + 1;
+    totalRejections += 1;
+    if (AUDIT_LOG_CRITICAL_CODES.has(code)) critical = true;
+  }
+  if (totalRejections === 0) {
+    reasonCounts.UNCLASSIFIED = 1;
+    totalRejections = 1;
+  }
+  // Deterministic primary code (allowlist order) for the dedupe key:
+  // a critical code outranks UNCLASSIFIED so an escalation is never
+  // cooldown-suppressed behind an earlier unclassified warning.
+  const primary =
+    AUDIT_LOG_REASON_CODES.find(
+      (code) => AUDIT_LOG_CRITICAL_CODES.has(code) && reasonCounts[code]
+    ) ??
+    AUDIT_LOG_REASON_CODES.find((code) => reasonCounts[code]) ??
+    'UNCLASSIFIED';
+  return {
+    signal: 'audit_log_failure',
+    severity: critical ? 'critical' : 'warning',
+    message: `Audit log failure (${primary}) during ${operation}: ${totalRejections} reason(s); audit semantics unchanged, nothing appended, truncated or anchored by alerting, AUDIT_LOG_POLICY stays preview, Gate 0 stays open, Level A stays 0, no deletion performed.`,
+    dedupeKey: `audit-log:${operation}:${primary.toLowerCase()}`,
+    context: { operation, totalRejections, reasonCounts },
+  };
+}
+
+/**
+ * Audit-log failure call site (future route/service wrapper; none is
+ * wired yet). Reason codes/counts only. Provider stays OFF (local
+ * log sink or no-send), repeats are cooldown-deduped per
+ * operation/primary code, and this helper never throws: the service
+ * result the caller returns is identical whether or not alerting
+ * succeeds, and alerting can never append, truncate or anchor an
+ * audit entry.
+ */
+export async function alertOnAuditLogFailure(
+  input: AuditLogFailureInput,
+  dispatcher: AlertDispatcher = getDefaultAlertDispatcher()
+): Promise<AlertDispatchResult | null> {
+  try {
+    return await dispatchOpsAlert(
+      buildAuditLogFailureAlert(input),
       dispatcher
     );
   } catch {
