@@ -9,7 +9,7 @@ import type { SpecialStatuteLesson } from './special-statute-lessons';
  * Hindi draft staging for special-statute lessons (QP-STATUTE units).
  *
  * `titleHi` / `bodyHi` are optional while Hindi is staged statute by
- * statute (3/18 at staging). Present Hindi is a Gemini Neon High draft
+ * statute (17/18 at batch-2 staging; arms extraction pending). Present Hindi is a Gemini Neon High draft
  * only: NOT legal or language verified, NOT filing-ready, batch frozen
  * pending human audit, and must always render with HINDI_DRAFT_LABEL.
  * Missing/blank Hindi must never be presented as Hindi — the client
