@@ -728,11 +728,13 @@ export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
 
 
 /**
- * Draft Primary Supreme Court Precedent Records (16 verified official api.sci.gov.in PDFs).
+ * Draft Primary Supreme Court Precedent Records (16 draft records linking
+ * api.sci.gov.in PDFs; not official-verified — Level A count is 0).
  *
  * EDITORIAL & VERIFICATION POLICY:
- * - Every record below is grounded ONLY in official api.sci.gov.in Supreme Court PDFs already retrieved
- *   and cross-verified in CLPAV4 curriculum primary-source audits (Modules 02, 05, 09, 10).
+ * - Every record below links an api.sci.gov.in Supreme Court PDF retrieved
+ *   during CLPAV4 curriculum primary-source audits (Modules 02, 05, 09, 10);
+ *   retrieval alone is not verification.
  * - Any metadata field not directly extracted from the retrieved PDF is explicitly flagged
  *   `VERIFICATION PENDING — official primary source retrieval pending` and listed in `unavailableFields`.
  * - Every record remains strictly `reviewState: 'draft'` and `reviewedBindingStatus: 'sample_preview_unverified'`
