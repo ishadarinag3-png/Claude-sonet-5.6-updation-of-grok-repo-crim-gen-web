@@ -208,6 +208,14 @@ Mandatory Requirements:
         groundingSourcesStep(sources.length),
         'Synthesized structured chamber memorandum with verification checklist',
       ],
+      // Additive: lets the client localise step chrome (EN/PA/HI) while
+      // `steps` above stays the English fallback for unknown codes.
+      stepCodes: [
+        'parsedScope',
+        'queriedWeb',
+        { code: 'sourcesReceived', count: sources.length },
+        'synthesizedMemo',
+      ],
     });
   } catch (error: unknown) {
     try { await usage?.release(); } catch { /* TTL reconciles */ }
