@@ -101,7 +101,14 @@ describe('CAS consent-retention persistence', () => {
     assert.throws(() => new CasConsentRetentionLedger(durable(), { maxAttempts: 0 }), ConsentRetentionUnavailableError);
     assert.throws(() => new CasConsentRetentionLedger(durable(), { maxEvents: 10_001 }), ConsentRetentionUnavailableError);
     assert.throws(() => new CasConsentRetentionLedger(durable(), { ledgerId: 'bad id @x' }), ConsentRetentionUnavailableError);
-    const dev = resolveCasConsentRetentionLedger({ env: { NODE_ENV: 'development' } });
+    assert.throws(
+      () => resolveCasConsentRetentionLedger({ env: { NODE_ENV: 'development' } }),
+      ConsentRetentionUnavailableError,
+    );
+    const dev = resolveCasConsentRetentionLedger({
+      backend: new InMemoryConsentCasBackend(),
+      env: { NODE_ENV: 'development' },
+    });
     assert.equal(dev.kind, 'in-memory');
     assert.equal(dev.durable, false);
   });
