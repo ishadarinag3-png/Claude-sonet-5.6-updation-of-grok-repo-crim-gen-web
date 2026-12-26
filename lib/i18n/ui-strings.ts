@@ -650,6 +650,68 @@ export interface UiStrings {
     expandSidebar: string;
     collapseSidebar: string;
   };
+  notebook: {
+    formErrorMissing: string;
+    formErrorSave: string;
+    exportSummary: string;
+    signInEyebrow: string;
+    signInHeading: string;
+    signInBody: string;
+    signInButton: string;
+    workspaceEyebrow: string;
+    notebookHeading: string;
+    advocateFallback: string;
+    progressLine: string;
+    curriculumHeading: string;
+    moduleLabel: string;
+    completedMcq: string;
+    inProgress: string;
+    researchEyebrow: string;
+    researchHeading: string;
+    researchIntro: string;
+    exportFormatAria: string;
+    markdownOption: string;
+    plainTextOption: string;
+    exportButton: string;
+    browsePrecedents: string;
+    closeExportPreview: string;
+    exportPreviewAria: string;
+    noCardsBefore: string;
+    noCardsLink: string;
+    noCardsAfter: string;
+    locatorLine: string;
+    deleteCardAria: string;
+    withdrawnAlert: string;
+    restrictedAlert: string;
+    correctionAlert: string;
+    propositionHeading: string;
+    learnerCommentHeading: string;
+    editComment: string;
+    saveComment: string;
+    cancel: string;
+    noComment: string;
+    verifySource: string;
+    addNoteHeading: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    categoryLabel: string;
+    categoryNote: string;
+    categoryBookmark: string;
+    categoryDraft: string;
+    categoryChecklist: string;
+    detailsLabel: string;
+    detailsPlaceholder: string;
+    saving: string;
+    saveNote: string;
+    savedHeading: string;
+    filterAll: string;
+    filterNote: string;
+    filterBookmark: string;
+    filterDraft: string;
+    filterChecklist: string;
+    noEntries: string;
+    deleteNoteAria: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1315,6 +1377,68 @@ const EN_STRINGS: UiStrings = {
     sidebarBody: 'Persists collapsed or expanded sidebar state on desktop screens.',
     expandSidebar: 'Expand Desktop Sidebar',
     collapseSidebar: 'Collapse Desktop Sidebar',
+  },
+  notebook: {
+    formErrorMissing: 'Enter both a title and note content.',
+    formErrorSave: 'Unable to save note. Verify you are signed in with a verified Google account.',
+    exportSummary: 'Included {included} active card(s) · Blocked withdrawn: {blocked} · Redacted suppressed: {redacted}.',
+    signInEyebrow: 'Private Student Dashboard & Chamber Notebook (M08)',
+    signInHeading: 'Sign In to Access Your Chamber Notebook',
+    signInBody: 'Your saved case digests, court-procedure checklists, drafting notes, and canonical multilingual MCQ progress are isolated strictly to your private account.',
+    signInButton: 'Sign In with Google',
+    workspaceEyebrow: 'Personal Chamber Workspace · Private Sync',
+    notebookHeading: '{name}’s Chamber Notebook',
+    advocateFallback: 'Advocate',
+    progressLine: '{email} · Canonical Lesson Progress: {completed} / {total} Completed',
+    curriculumHeading: 'Canonical Curriculum Progress (Shared Across All Languages)',
+    moduleLabel: 'Module 0{number}',
+    completedMcq: 'Completed · MCQ {score}/{total}',
+    inProgress: 'In Progress',
+    researchEyebrow: 'Phase 07 · Pinpoint Citation Cards & Propagation Alerts',
+    researchHeading: 'Private Research Reference Cards ({count})',
+    researchIntro: 'Judicial holdings are strictly separated from your personal study comments. Withdrawn or confidential sources are automatically flagged and blocked from raw export.',
+    exportFormatAria: 'Citation export format',
+    markdownOption: 'Markdown (.md)',
+    plainTextOption: 'Plain Text (.txt)',
+    exportButton: 'Export Restricted Citations',
+    browsePrecedents: 'Browse Precedent Library',
+    closeExportPreview: 'Close Export Preview',
+    exportPreviewAria: 'Notebook export preview',
+    noCardsBefore: 'No pinpoint research cards saved yet. Open the',
+    noCardsLink: 'Precedent Library & Citation Inspector',
+    noCardsAfter: 'to save structured propositions with passage locators and access dates.',
+    locatorLine: 'Locator: {locator} · Version {version} · Accessed {date}',
+    deleteCardAria: 'Delete research card {title}',
+    withdrawnAlert: 'WITHDRAWN SOURCE ALERT:',
+    restrictedAlert: 'RESTRICTED / REDACTED SOURCE:',
+    correctionAlert: 'STUDY CORRECTION NOTICE:',
+    propositionHeading: 'Judicial Proposition (Verified Source Text)',
+    learnerCommentHeading: 'Learner Comment (Strictly Separate from Court Holding)',
+    editComment: 'Edit Comment',
+    saveComment: 'Save Comment',
+    cancel: 'Cancel',
+    noComment: 'No personal study note added yet.',
+    verifySource: 'Verify Official Source URL',
+    addNoteHeading: 'Add Private Chamber Note',
+    titleLabel: 'Title',
+    titlePlaceholder: 'e.g., Sunam Court Surety Bond Checklist',
+    categoryLabel: 'Folder Category',
+    categoryNote: 'Chamber Note',
+    categoryBookmark: 'Case / Statute Bookmark',
+    categoryDraft: 'Pleading Draft',
+    categoryChecklist: 'Court Procedure Checklist',
+    detailsLabel: 'Details',
+    detailsPlaceholder: 'Write hearing reminders, cross-examination questions, or section notes...',
+    saving: 'Saving...',
+    saveNote: 'Save Private Note',
+    savedHeading: 'Saved Briefs, Drafts & Bookmarks ({count})',
+    filterAll: 'all',
+    filterNote: 'note',
+    filterBookmark: 'bookmark',
+    filterDraft: 'draft',
+    filterChecklist: 'checklist',
+    noEntries: 'No saved entries in this folder yet. Save checklists from the Criminal Roadmap, drafts from the Drafting Lab, or create a note on the left.',
+    deleteNoteAria: 'Delete {title}',
   },
 };
 
@@ -1989,6 +2113,70 @@ const PA_STRINGS: UiStrings = {
     expandSidebar: 'ਡੈਸਕਟਾਪ ਸਾਈਡਬਾਰ ਫੈਲਾਓ',
     collapseSidebar: 'ਡੈਸਕਟਾਪ ਸਾਈਡਬਾਰ ਸੁੰਗੜਾਓ',
   },
+  // TODO(Sim review): PA notebook draft translations,
+  // infra-i18n-residual6 2026-12-26. Not approved.
+  notebook: {
+    formErrorMissing: 'ਸਿਰਲੇਖ ਅਤੇ ਨੋਟ ਸਮੱਗਰੀ ਦੋਵੇਂ ਦਰਜ ਕਰੋ।',
+    formErrorSave: 'ਨੋਟ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਤਸਦੀਕ ਕਰੋ ਕਿ ਤੁਸੀਂ ਤਸਦੀਕਸ਼ੁਦਾ Google ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਹੋ।',
+    exportSummary: 'ਸ਼ਾਮਲ {included} ਸਰਗਰਮ ਕਾਰਡ · ਰੋਕੇ ਵਾਪਸ ਲਏ: {blocked} · ਸੰਪਾਦਿਤ ਦਬਾਏ: {redacted}।',
+    signInEyebrow: 'ਨਿੱਜੀ ਵਿਦਿਆਰਥੀ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਚੈਂਬਰ ਨੋਟਬੁੱਕ (M08)',
+    signInHeading: 'ਆਪਣੀ ਚੈਂਬਰ ਨੋਟਬੁੱਕ ਤੱਕ ਪਹੁੰਚ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ',
+    signInBody: 'ਤੁਹਾਡੇ ਸੰਭਾਲੇ ਕੇਸ ਸਾਰ, ਅਦਾਲਤੀ ਪ੍ਰਕਿਰਿਆ ਚੈੱਕਲਿਸਟਾਂ, ਡਰਾਫਟਿੰਗ ਨੋਟ ਅਤੇ ਮੂਲ ਬਹੁ-ਭਾਸ਼ੀ MCQ ਪ੍ਰਗਤੀ ਸਖ਼ਤੀ ਨਾਲ ਤੁਹਾਡੇ ਨਿੱਜੀ ਖਾਤੇ ਤੱਕ ਸੀਮਤ ਹਨ।',
+    signInButton: 'Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ',
+    workspaceEyebrow: 'ਨਿੱਜੀ ਚੈਂਬਰ ਵਰਕਸਪੇਸ · ਨਿੱਜੀ ਸਿੰਕ',
+    notebookHeading: '{name} ਦੀ ਚੈਂਬਰ ਨੋਟਬੁੱਕ',
+    advocateFallback: 'ਵਕੀਲ',
+    progressLine: '{email} · ਮੂਲ ਪਾਠ ਪ੍ਰਗਤੀ: {completed} / {total} ਪੂਰੇ',
+    curriculumHeading: 'ਮੂਲ ਪਾਠਕ੍ਰਮ ਪ੍ਰਗਤੀ (ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਸਾਂਝੀ)',
+    moduleLabel: 'ਮੋਡੀਊਲ 0{number}',
+    completedMcq: 'ਪੂਰਾ · MCQ {score}/{total}',
+    inProgress: 'ਜਾਰੀ ਹੈ',
+    researchEyebrow: 'ਫੇਜ਼ 07 · ਸਟੀਕ ਹਵਾਲਾ ਕਾਰਡ ਅਤੇ ਪ੍ਰਸਾਰ ਚੇਤਾਵਨੀਆਂ',
+    researchHeading: 'ਨਿੱਜੀ ਖੋਜ ਹਵਾਲਾ ਕਾਰਡ ({count})',
+    researchIntro: 'ਨਿਆਂਇਕ ਫ਼ੈਸਲੇ ਤੁਹਾਡੀਆਂ ਨਿੱਜੀ ਅਧਿਐਨ ਟਿੱਪਣੀਆਂ ਤੋਂ ਸਖ਼ਤੀ ਨਾਲ ਵੱਖ ਰੱਖੇ ਜਾਂਦੇ ਹਨ। ਵਾਪਸ ਲਏ ਜਾਂ ਗੁਪਤ ਸਰੋਤ ਆਪਣੇ ਆਪ ਨਿਸ਼ਾਨਬੱਧ ਹੋ ਕੇ ਕੱਚੇ ਨਿਰਯਾਤ ਤੋਂ ਰੋਕੇ ਜਾਂਦੇ ਹਨ।',
+    exportFormatAria: 'ਹਵਾਲਾ ਨਿਰਯਾਤ ਫਾਰਮੈਟ',
+    markdownOption: 'ਮਾਰਕਡਾਊਨ (.md)',
+    plainTextOption: 'ਸਾਦਾ ਪਾਠ (.txt)',
+    exportButton: 'ਪਾਬੰਦੀਸ਼ੁਦਾ ਹਵਾਲੇ ਨਿਰਯਾਤ ਕਰੋ',
+    browsePrecedents: 'ਮਿਸਾਲ ਲਾਇਬ੍ਰੇਰੀ ਵੇਖੋ',
+    closeExportPreview: 'ਨਿਰਯਾਤ ਝਲਕ ਬੰਦ ਕਰੋ',
+    exportPreviewAria: 'ਨੋਟਬੁੱਕ ਨਿਰਯਾਤ ਝਲਕ',
+    noCardsBefore: 'ਅਜੇ ਕੋਈ ਸਟੀਕ ਖੋਜ ਕਾਰਡ ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ। ਖੋਲ੍ਹੋ',
+    noCardsLink: 'ਮਿਸਾਲ ਲਾਇਬ੍ਰੇਰੀ ਅਤੇ ਹਵਾਲਾ ਨਿਰੀਖਕ',
+    noCardsAfter: 'ਤਾਂ ਜੋ ਪਾਠ ਸਥਾਨਾਂ ਅਤੇ ਪਹੁੰਚ ਮਿਤੀਆਂ ਸਮੇਤ ਢਾਂਚਾਬੱਧ ਪ੍ਰਸਤਾਵ ਸੰਭਾਲੇ ਜਾ ਸਕਣ।',
+    locatorLine: 'ਸਥਾਨ: {locator} · ਸੰਸਕਰਣ {version} · ਪਹੁੰਚ {date}',
+    deleteCardAria: 'ਖੋਜ ਕਾਰਡ ਮਿਟਾਓ {title}',
+    withdrawnAlert: 'ਵਾਪਸ ਲਿਆ ਸਰੋਤ ਚੇਤਾਵਨੀ:',
+    restrictedAlert: 'ਪਾਬੰਦੀਸ਼ੁਦਾ / ਸੰਪਾਦਿਤ ਸਰੋਤ:',
+    correctionAlert: 'ਅਧਿਐਨ ਸੁਧਾਰ ਨੋਟਿਸ:',
+    propositionHeading: 'ਨਿਆਂਇਕ ਪ੍ਰਸਤਾਵ (ਤਸਦੀਕਸ਼ੁਦਾ ਸਰੋਤ ਪਾਠ)',
+    learnerCommentHeading: 'ਸਿਖਿਆਰਥੀ ਟਿੱਪਣੀ (ਅਦਾਲਤੀ ਫ਼ੈਸਲੇ ਤੋਂ ਸਖ਼ਤੀ ਨਾਲ ਵੱਖ)',
+    editComment: 'ਟਿੱਪਣੀ ਸੋਧੋ',
+    saveComment: 'ਟਿੱਪਣੀ ਸੰਭਾਲੋ',
+    cancel: 'ਰੱਦ ਕਰੋ',
+    noComment: 'ਅਜੇ ਕੋਈ ਨਿੱਜੀ ਅਧਿਐਨ ਨੋਟ ਨਹੀਂ ਜੋੜਿਆ ਗਿਆ।',
+    verifySource: 'ਅਧਿਕਾਰਤ ਸਰੋਤ URL ਤਸਦੀਕ ਕਰੋ',
+    addNoteHeading: 'ਨਿੱਜੀ ਚੈਂਬਰ ਨੋਟ ਜੋੜੋ',
+    titleLabel: 'ਸਿਰਲੇਖ',
+    titlePlaceholder: 'ਉਦਾਹਰਨ: ਸੁਨਾਮ ਅਦਾਲਤ ਜ਼ਮਾਨਤ ਬਾਂਡ ਚੈੱਕਲਿਸਟ',
+    categoryLabel: 'ਫੋਲਡਰ ਸ਼੍ਰੇਣੀ',
+    categoryNote: 'ਚੈਂਬਰ ਨੋਟ',
+    categoryBookmark: 'ਕੇਸ / ਕਾਨੂੰਨ ਬੁੱਕਮਾਰਕ',
+    categoryDraft: 'ਪਲੀਡਿੰਗ ਡਰਾਫਟ',
+    categoryChecklist: 'ਅਦਾਲਤੀ ਪ੍ਰਕਿਰਿਆ ਚੈੱਕਲਿਸਟ',
+    detailsLabel: 'ਵੇਰਵੇ',
+    detailsPlaceholder: 'ਸੁਣਵਾਈ ਯਾਦ-ਪੱਤਰ, ਜਿਰ੍ਹਾ ਸਵਾਲ ਜਾਂ ਧਾਰਾ ਨੋਟ ਲਿਖੋ...',
+    saving: 'ਸੰਭਾਲਿਆ ਜਾ ਰਿਹਾ ਹੈ...',
+    saveNote: 'ਨਿੱਜੀ ਨੋਟ ਸੰਭਾਲੋ',
+    savedHeading: 'ਸੰਭਾਲੇ ਬ੍ਰੀਫ, ਡਰਾਫਟ ਅਤੇ ਬੁੱਕਮਾਰਕ ({count})',
+    filterAll: 'ਸਭ',
+    filterNote: 'ਨੋਟ',
+    filterBookmark: 'ਬੁੱਕਮਾਰਕ',
+    filterDraft: 'ਡਰਾਫਟ',
+    filterChecklist: 'ਚੈੱਕਲਿਸਟ',
+    noEntries: 'ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਅਜੇ ਕੋਈ ਸੰਭਾਲੀ ਐਂਟਰੀ ਨਹੀਂ। ਫੌਜਦਾਰੀ ਰੋਡਮੈਪ ਤੋਂ ਚੈੱਕਲਿਸਟਾਂ, ਡਰਾਫਟਿੰਗ ਲੈਬ ਤੋਂ ਡਰਾਫਟ ਸੰਭਾਲੋ, ਜਾਂ ਖੱਬੇ ਪਾਸੇ ਨੋਟ ਬਣਾਓ।',
+    deleteNoteAria: 'ਮਿਟਾਓ {title}',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -2661,6 +2849,70 @@ const HI_STRINGS: UiStrings = {
     sidebarBody: 'डेस्कटॉप स्क्रीन पर सिकुड़ी या फैली साइडबार स्थिति बनाए रखता है।',
     expandSidebar: 'डेस्कटॉप साइडबार फैलाएँ',
     collapseSidebar: 'डेस्कटॉप साइडबार सिकोड़ें',
+  },
+  // TODO(Sim review): HI notebook draft translations,
+  // infra-i18n-residual6 2026-12-26. Not approved.
+  notebook: {
+    formErrorMissing: 'शीर्षक और नोट सामग्री दोनों दर्ज करें।',
+    formErrorSave: 'नोट सहेजा नहीं जा सका। सत्यापित करें कि आप सत्यापित Google खाते से साइन इन हैं।',
+    exportSummary: 'शामिल {included} सक्रिय कार्ड · रोके गए वापस लिए: {blocked} · संपादित दबाए: {redacted}।',
+    signInEyebrow: 'निजी छात्र डैशबोर्ड और चैंबर नोटबुक (M08)',
+    signInHeading: 'अपनी चैंबर नोटबुक तक पहुँच के लिए साइन इन करें',
+    signInBody: 'आपके सहेजे केस सार, न्यायालय-प्रक्रिया चेकलिस्ट, ड्राफ्टिंग नोट और मूल बहुभाषी MCQ प्रगति सख्ती से आपके निजी खाते तक सीमित हैं।',
+    signInButton: 'Google से साइन इन करें',
+    workspaceEyebrow: 'निजी चैंबर कार्यक्षेत्र · निजी सिंक',
+    notebookHeading: '{name} की चैंबर नोटबुक',
+    advocateFallback: 'अधिवक्ता',
+    progressLine: '{email} · मूल पाठ प्रगति: {completed} / {total} पूर्ण',
+    curriculumHeading: 'मूल पाठ्यक्रम प्रगति (सभी भाषाओं में साझा)',
+    moduleLabel: 'मॉड्यूल 0{number}',
+    completedMcq: 'पूर्ण · MCQ {score}/{total}',
+    inProgress: 'जारी है',
+    researchEyebrow: 'चरण 07 · सटीक उद्धरण कार्ड और प्रसार चेतावनियाँ',
+    researchHeading: 'निजी शोध संदर्भ कार्ड ({count})',
+    researchIntro: 'न्यायिक निर्णय आपकी निजी अध्ययन टिप्पणियों से सख्ती से अलग रखे जाते हैं। वापस लिए या गोपनीय स्रोत स्वतः चिह्नित होकर कच्चे निर्यात से रोके जाते हैं।',
+    exportFormatAria: 'उद्धरण निर्यात प्रारूप',
+    markdownOption: 'मार्कडाउन (.md)',
+    plainTextOption: 'सादा पाठ (.txt)',
+    exportButton: 'प्रतिबंधित उद्धरण निर्यात करें',
+    browsePrecedents: 'मिसाल पुस्तकालय देखें',
+    closeExportPreview: 'निर्यात झलक बंद करें',
+    exportPreviewAria: 'नोटबुक निर्यात झलक',
+    noCardsBefore: 'अभी कोई सटीक शोध कार्ड सहेजा नहीं गया। खोलें',
+    noCardsLink: 'मिसाल पुस्तकालय और उद्धरण निरीक्षक',
+    noCardsAfter: 'ताकि पाठ स्थानों और पहुँच तिथियों सहित संरचित प्रस्ताव सहेजे जा सकें।',
+    locatorLine: 'स्थान: {locator} · संस्करण {version} · पहुँच {date}',
+    deleteCardAria: 'शोध कार्ड हटाएँ {title}',
+    withdrawnAlert: 'वापस लिया स्रोत चेतावनी:',
+    restrictedAlert: 'प्रतिबंधित / संपादित स्रोत:',
+    correctionAlert: 'अध्ययन सुधार सूचना:',
+    propositionHeading: 'न्यायिक प्रस्ताव (सत्यापित स्रोत पाठ)',
+    learnerCommentHeading: 'शिक्षार्थी टिप्पणी (न्यायालय निर्णय से सख्ती से अलग)',
+    editComment: 'टिप्पणी संपादित करें',
+    saveComment: 'टिप्पणी सहेजें',
+    cancel: 'रद्द करें',
+    noComment: 'अभी कोई निजी अध्ययन नोट नहीं जोड़ा गया।',
+    verifySource: 'आधिकारिक स्रोत URL सत्यापित करें',
+    addNoteHeading: 'निजी चैंबर नोट जोड़ें',
+    titleLabel: 'शीर्षक',
+    titlePlaceholder: 'उदाहरण: सुनाम न्यायालय ज़मानत बांड चेकलिस्ट',
+    categoryLabel: 'फ़ोल्डर श्रेणी',
+    categoryNote: 'चैंबर नोट',
+    categoryBookmark: 'केस / क़ानून बुकमार्क',
+    categoryDraft: 'प्लीडिंग ड्राफ्ट',
+    categoryChecklist: 'न्यायालय प्रक्रिया चेकलिस्ट',
+    detailsLabel: 'विवरण',
+    detailsPlaceholder: 'सुनवाई स्मरण, जिरह प्रश्न या धारा नोट लिखें...',
+    saving: 'सहेजा जा रहा है...',
+    saveNote: 'निजी नोट सहेजें',
+    savedHeading: 'सहेजे ब्रीफ़, ड्राफ्ट और बुकमार्क ({count})',
+    filterAll: 'सभी',
+    filterNote: 'नोट',
+    filterBookmark: 'बुकमार्क',
+    filterDraft: 'ड्राफ्ट',
+    filterChecklist: 'चेकलिस्ट',
+    noEntries: 'इस फ़ोल्डर में अभी कोई सहेजी प्रविष्टि नहीं। आपराधिक रोडमैप से चेकलिस्ट, ड्राफ्टिंग लैब से ड्राफ्ट सहेजें, या बाईं ओर नोट बनाएँ।',
+    deleteNoteAria: 'हटाएँ {title}',
   },
 };
 
