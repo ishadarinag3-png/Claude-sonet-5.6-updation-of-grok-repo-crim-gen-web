@@ -14,7 +14,6 @@ import {
 } from './consent-retention.server';
 import {
   CasConsentRetentionLedger,
-  resolveCasConsentRetentionLedger,
   type ConsentCasBackend,
 } from './consent-retention-persistence.server';
 import {
@@ -37,8 +36,12 @@ import {
  * (lib/consent-retention-persistence.server.ts) behind an injected
  * store. No route/UI wiring and no live backend: a future
  * owner-approved durable adapter plugs in as a ConsentCasBackend with
- * kind 'durable'; production without one fails closed (503) via the
- * persistence resolver, exactly as the underlying ledger does.
+ * kind 'durable'. Injection is required in every environment — there
+ * is no default/fallback store, because a silently minted in-memory
+ * ledger would fork the consent record (grants recorded on one
+ * instance invisible to every other) — and production /
+ * `requireDurable` callers refuse volatile state with 503, matching
+ * the audit-log / owner-decisions / Gate 0 / privacy services.
  *
  * Vocabulary rules (owner vocabulary decision still owed):
  *   - The ledger is the system of record. Ledger-native purposes
@@ -67,17 +70,19 @@ import {
  * (they may carry personal data).
  */
 
-export const CONSENT_SERVICE_POLICY = {
+export const CONSENT_SERVICE_POLICY = Object.freeze({
   mode: 'preview',
   ownerApproved: false,
   deletionEnabled: false,
   dryRunOnly: true,
   routeWired: false,
   liveBackendWired: false,
+  requiresInjectedBackend: true,
+  fallbackStore: false,
   mappingVersion: CONSENT_VOCABULARY_MAPPING_VERSION,
   /** Computed from the default table: currently zero, by design. */
   exactMappingCount: CONSENT_VOCABULARY_MAPPING.filter((e) => e.status === 'exact').length,
-} as const;
+} as const);
 
 /** Minimal async store the service composes; CasConsentRetentionLedger satisfies it. */
 export interface ConsentServiceLedger {
@@ -102,6 +107,8 @@ export interface ConsentServiceOptions {
   maxEvents?: number;
   ledgerId?: string;
   env?: Record<string, string | undefined>;
+  /** Refuse a non-durable backend/ledger even outside production. */
+  requireDurable?: boolean;
 }
 
 export interface ConsentRecordRequest {
@@ -189,6 +196,20 @@ export class ConsentService {
       );
     }
     this.mappingTable = table;
+    if (options.backend && options.ledger) {
+      throw new ConsentRetentionUnavailableError(
+        'Ambiguous consent configuration: inject backend or ledger, not both.',
+      );
+    }
+    const tuning =
+      options.maxAttempts !== undefined ||
+      options.maxEvents !== undefined ||
+      options.ledgerId !== undefined;
+    if (tuning && !options.backend) {
+      throw new ConsentRetentionUnavailableError(
+        'Consent CAS tuning without a backend is not a configuration; refusing it.',
+      );
+    }
     if (options.ledger) {
       const ledger = options.ledger;
       if (
@@ -211,7 +232,14 @@ export class ConsentService {
     } else if (options.backend) {
       this.ledger = new CasConsentRetentionLedger(options.backend, options);
     } else {
-      this.ledger = resolveCasConsentRetentionLedger(options);
+      throw new ConsentRetentionUnavailableError(
+        'A consent backend or ledger must be injected; no live or preview fallback exists. Failing closed.',
+      );
+    }
+    if (options.requireDurable === true && !this.ledger.durable) {
+      throw new ConsentRetentionUnavailableError(
+        'Durable consent ledger store is required but not configured; failing closed rather than falling back to in-memory state.',
+      );
     }
     this.kind = this.ledger.kind;
     this.durable = this.ledger.durable;
