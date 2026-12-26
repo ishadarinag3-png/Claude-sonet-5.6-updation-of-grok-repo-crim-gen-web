@@ -82,7 +82,10 @@ describe('S-04: special-statute workspace draft lesson bodies (18 subjects, EN +
       'utf8'
     );
     for (const lesson of Object.values(SPECIAL_STATUTE_LESSONS)) {
-      const all = JSON.stringify(lesson);
+      // EN/PA fields only: staged Hindi drafts (titleHi/bodyHi, 3/18) are
+      // governed by education-statute-hindi-staging.test.ts.
+      const { titleHi: _t, bodyHi: _b, hindiDraft: _h, ...enPa } = lesson;
+      const all = JSON.stringify(enPa);
       assert.ok(!all.includes('|'), 'pipe found in ' + lesson.slug);
       assert.ok(!/good[\s_-]?law/i.test(all), 'good-law claim in ' + lesson.slug);
       assert.ok(!/\b(INSC|SCC|AIR|SCR|CriLJ|PHHC)\b/.test(all.replace(/Draft/g, '')), 'citation-like token in ' + lesson.slug);
