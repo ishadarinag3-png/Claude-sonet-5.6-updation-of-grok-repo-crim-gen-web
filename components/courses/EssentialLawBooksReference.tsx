@@ -13,9 +13,9 @@ export function EssentialLawBooksReference() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
+          <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
             Essential Law Books &amp; Bare Acts for Punjab Court Practice &amp; Judiciary
-          </h2>
+          </h3>
           <p lang="pa" className="font-gurmukhi text-sm text-[var(--ink-secondary)]">
             ਪੰਜਾਬ ਅਦਾਲਤੀ ਅਭਿਆਸ ਅਤੇ ਨਿਆਂਇਕ ਸੇਵਾ ਲਈ ਜ਼ਰੂਰੀ ਕਾਨੂੰਨੀ ਪੁਸਤਕਾਂ ਅਤੇ ਬੇਅਰ ਐਕਟ
           </p>
@@ -31,7 +31,7 @@ export function EssentialLawBooksReference() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {ESSENTIAL_BOOK_GROUPS.map((g) => (
           <div key={g.id} id={'books-' + g.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
-            <h3 className="text-sm font-semibold text-[var(--link-color)]">{g.headingEn}</h3>
+            <h4 className="text-sm font-semibold text-[var(--link-color)]">{g.headingEn}</h4>
             <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[var(--ink-secondary)]">{g.headingPa}</p>
             <ul className="space-y-2 list-disc pl-4 text-xs text-[var(--ink-secondary)]">
               {g.entries.map((e) => (

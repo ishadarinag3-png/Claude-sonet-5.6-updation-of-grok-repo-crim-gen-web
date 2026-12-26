@@ -274,13 +274,13 @@ export function Phase12CustodyBailOfficesPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 12 Subject Module · Custody, Bail &amp; Court Offices (Sunam · Sangrur · P&amp;H HC)
             </p>
-            <h2 id="phase12-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase12-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Custody, Bail & Court Offices — Bilingual File Journey',
                 'ਹਿਰਾਸਤ, ਜ਼ਮਾਨਤ ਅਤੇ ਅਦਾਲਤੀ ਦਫ਼ਤਰ — ਦੋਭਾਸ਼ੀ ਫ਼ਾਈਲ ਯਾਤਰਾ',
                 'हिरासत, जमानत एवं न्यायालय कार्यालय — द्विभाषी फाइल यात्रा'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਹਿਰਾਸਤ, ਜ਼ਮਾਨਤ ਅਤੇ ਅਦਾਲਤੀ ਦਫ਼ਤਰ — ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤੀ ਅਭਿਆਸ
@@ -370,9 +370,9 @@ export function Phase12CustodyBailOfficesPanel() {
                 {corrBadge.badge}
               </span>
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {pick(activeStage.titleEn, activeStage.titlePa, activeStage.titleHi)}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
@@ -390,10 +390,10 @@ export function Phase12CustodyBailOfficesPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Custody, Bail &amp; Court-Office Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
                 {pick(activeStage.practicalRecordEn, activeStage.practicalRecordPa, activeStage.practicalRecordHi)}
               </p>
@@ -407,13 +407,13 @@ export function Phase12CustodyBailOfficesPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {pick(
                   activeStage.syntheticFileExcerpt.documentTitleEn,
                   activeStage.syntheticFileExcerpt.documentTitlePa,
                   activeStage.syntheticFileExcerpt.documentTitleHi
                 )}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {pick(
                   activeStage.syntheticFileExcerpt.excerptEn,
@@ -426,9 +426,9 @@ export function Phase12CustodyBailOfficesPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Advocate Inspection Checklist (memory-only)
-              </h4>
+              </h5>
               <ul className="space-y-1.5">
                 {stageChecklist.map((item, idx) => {
                   const key = `${activeStage.id}-${idx}`;
@@ -480,14 +480,14 @@ export function Phase12CustodyBailOfficesPanel() {
       {/* Default Bail Timeline Calculator */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Calculator className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             {pick(
               'Default Bail Timeline Calculator (BNSS s. 187(3) / CrPC s. 167(2))',
               'ਡਿਫਾਲਟ ਜ਼ਮਾਨਤ ਸਮਾਂ-ਰੇਖਾ ਕੈਲਕੁਲੇਟਰ (BNSS ਧਾਰਾ 187(3) / CrPC ਧਾਰਾ 167(2))',
               'डिफॉल्ट जमानत समय-रेखा कैलकुलेटर (BNSS धारा 187(3) / CrPC धारा 167(2))'
             )}
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Day 1 = first remand date · study aid</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -565,14 +565,14 @@ export function Phase12CustodyBailOfficesPanel() {
       {/* Court Office Directory */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             {pick(
               'Punjab Court-Office Directory — Custody & Bail Touchpoints',
               'ਪੰਜਾਬ ਅਦਾਲਤੀ ਦਫ਼ਤਰ ਡਾਇਰੈਕਟਰੀ — ਹਿਰਾਸਤ ਅਤੇ ਜ਼ਮਾਨਤ',
               'पंजाब न्यायालय कार्यालय निर्देशिका — हिरासत एवं जमानत'
             )}
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Counter details: pending local verification</span>
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter court offices by locality">
@@ -616,9 +616,9 @@ export function Phase12CustodyBailOfficesPanel() {
             ))}
           </ul>
           <div className="lg:col-span-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3" data-testid="phase12-office-detail">
-            <h4 className="font-display text-base font-semibold text-[var(--ink-primary)]">
+            <h5 className="font-display text-base font-semibold text-[var(--ink-primary)]">
               {pick(activeOffice.nameEn, activeOffice.namePa, activeOffice.nameHi)}
-            </h4>
+            </h5>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeOffice.namePa}</p>
             )}
@@ -654,9 +654,9 @@ export function Phase12CustodyBailOfficesPanel() {
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="phase12-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 id="phase12-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 12 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
@@ -700,10 +700,10 @@ export function Phase12CustodyBailOfficesPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
               <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Phase 12 Custody &amp; Bail Assessment (5 Questions)
-            </h3>
+            </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
           </div>
           <div className="space-y-4">
@@ -765,9 +765,9 @@ export function Phase12CustodyBailOfficesPanel() {
 
         <div className="space-y-5">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3.5">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
               Compile Non-Filing-Ready Study Brief
-            </h3>
+            </h4>
             <p className="text-xs text-[var(--ink-secondary)]">
               Select stages and court offices to bundle into a printable educational checklist. Confidential
               client notes or phone/Aadhaar/email PII are blocked by HTTP 422 privacy validation. Nothing is
@@ -881,10 +881,10 @@ export function Phase12CustodyBailOfficesPanel() {
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-              </h3>
+              </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}

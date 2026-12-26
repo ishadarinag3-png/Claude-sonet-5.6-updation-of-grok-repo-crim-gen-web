@@ -238,13 +238,13 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 17 Subject Module · Matrimonial &amp; Protective Remedies (Sunam · Sangrur · P&amp;H HC)
             </p>
-            <h2 id="phase17-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase17-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Matrimonial & Protective Remedies — Bilingual Training Journey',
                 'ਵਿਆਹੁਤਾ ਅਤੇ ਸੁਰੱਖਿਆ ਉਪਾਅ — ਦੋਭਾਸ਼ੀ ਸਿਖਲਾਈ ਯਾਤਰਾ',
                 'वैवाहिक एवं संरक्षण उपचार — द्विभाषी प्रशिक्षण यात्रा'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਵਿਆਹੁਤਾ ਅਤੇ ਸੁਰੱਖਿਆ ਉਪਾਅ — ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਤੇ ਪਰਿਵਾਰਕ ਅਦਾਲਤੀ ਅਭਿਆਸ
@@ -294,9 +294,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
       {/* Synthetic Records */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3" data-testid="phase17-synthetic-records">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
           Synthetic Training Records (Fictional · Punjab)
-        </h3>
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {PHASE17_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
@@ -358,9 +358,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                 Track: {pick(TRACK_LABELS[activeStage.track].en, TRACK_LABELS[activeStage.track].pa, TRACK_LABELS[activeStage.track].hi)}
               </span>
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {pick(activeStage.titleEn, activeStage.titlePa, activeStage.titleHi)}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
@@ -378,10 +378,10 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Matrimonial &amp; Protective-Relief Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
                 {pick(activeStage.practicalRecordEn, activeStage.practicalRecordPa, activeStage.practicalRecordHi)}
               </p>
@@ -395,13 +395,13 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {pick(
                   activeStage.syntheticFileExcerpt.documentTitleEn,
                   activeStage.syntheticFileExcerpt.documentTitlePa,
                   activeStage.syntheticFileExcerpt.documentTitleHi
                 )}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {pick(
                   activeStage.syntheticFileExcerpt.excerptEn,
@@ -412,9 +412,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2" data-testid="phase17-proof-questions">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Separate Proof Questions
-              </h4>
+              </h5>
               <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--ink-secondary)]">
                 {activeStage.proofQuestionsEn.map((q) => (
                   <li key={q}>{q}</li>
@@ -425,9 +425,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Advocate Inspection Checklist (memory-only)
-              </h4>
+              </h5>
               <ul className="space-y-1.5">
                 {stageChecklist.map((item, idx) => {
                   const key = activeStage.id + '-' + idx;
@@ -481,10 +481,10 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
       {/* Parallel Tracks */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3" data-testid="phase17-tracks">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
           <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
           Parallel Tracks — Legal Test, Party, Forum, Material, Relief, Burden &amp; Remedy
-        </h3>
+        </h4>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select parallel track">
           {PHASE17_RELIEF_TRACKS.map((t) => (
             <button
@@ -524,9 +524,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="phase17-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 id="phase17-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 17 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
@@ -571,10 +571,10 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
               <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Phase 17 Matrimonial &amp; Protective Remedies Assessment (5 Questions)
-            </h3>
+            </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
           </div>
           <div className="space-y-4">
@@ -636,9 +636,9 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
         <div className="space-y-5">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3.5">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
               Compile Non-Filing-Ready Study Brief
-            </h3>
+            </h4>
             <p className="text-xs text-[var(--ink-secondary)]">
               Select stages to bundle into a printable educational checklist. Confidential client notes or
               phone/Aadhaar/email PII are blocked by HTTP 422 privacy validation. Nothing is stored in browser
@@ -731,10 +731,10 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-              </h3>
+              </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}

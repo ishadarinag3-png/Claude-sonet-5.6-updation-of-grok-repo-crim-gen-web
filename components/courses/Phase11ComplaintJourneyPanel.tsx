@@ -285,7 +285,7 @@ export function Phase11ComplaintJourneyPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 11 Subject Module · Punjab District Courts (Sunam &amp; Sangrur)
             </p>
-            <h2
+            <h3
               id="phase11-heading"
               className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]"
             >
@@ -294,7 +294,7 @@ export function Phase11ComplaintJourneyPanel() {
                 : language === 'hi'
                   ? 'शिकायत से पुलिस रिपोर्ट (चालान) — द्विभाषी फाइल यात्रा'
                   : 'Complaint to Police Report (Challan) — Bilingual File Journey'}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਸ਼ਿਕਾਇਤ ਤੋਂ ਪੁਲਿਸ ਰਿਪੋਰਟ (ਚਲਾਨ) — ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤੀ ਅਭਿਆਸ
@@ -389,9 +389,9 @@ export function Phase11ComplaintJourneyPanel() {
                 {corrBadge.badge}
               </span>
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {stageTitle}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
                 {activeStage.titlePa}
@@ -417,10 +417,10 @@ export function Phase11ComplaintJourneyPanel() {
           {/* Practical Court/Police Record & Synthetic Excerpt */}
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Police &amp; Court Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">{stageRecord}</p>
               <p className="text-xs text-[var(--ink-muted)] pt-1">
                 Statutory correspondence note: {activeStage.correspondenceNoteEn}
@@ -432,13 +432,13 @@ export function Phase11ComplaintJourneyPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {language === 'pa'
                   ? activeStage.syntheticFileExcerpt.documentTitlePa
                   : language === 'hi'
                     ? activeStage.syntheticFileExcerpt.documentTitleHi
                     : activeStage.syntheticFileExcerpt.documentTitleEn}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {language === 'pa'
                   ? activeStage.syntheticFileExcerpt.excerptPa
@@ -452,10 +452,10 @@ export function Phase11ComplaintJourneyPanel() {
           {/* Interactive Advocate Inspection Checklist & Official Source Locator */}
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 Advocate Inspection Checklist (Session Memory Only)
-              </h4>
+              </h5>
               <ul className="space-y-2">
                 {stageChecklist.map((item, idx) => {
                   const key = `${activeStage.id}-chk-${idx}`;
@@ -513,9 +513,9 @@ export function Phase11ComplaintJourneyPanel() {
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="phase11-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 id="phase11-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 11 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
@@ -570,10 +570,10 @@ export function Phase11ComplaintJourneyPanel() {
         {/* Assessment */}
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
               <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Phase 11 File-Inspection Assessment (5 Questions)
-            </h3>
+            </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
           </div>
 
@@ -666,9 +666,9 @@ export function Phase11ComplaintJourneyPanel() {
         {/* Printable Study Brief Compiler & Live HTTP 422 Self-Test */}
         <div className="space-y-5">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3.5">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
               Compile Non-Filing-Ready Study Brief
-            </h3>
+            </h4>
             <p className="text-xs text-[var(--ink-secondary)]">
               Select stages to bundle into a printable educational checklist. Confidential client
               notes or phone/Aadhaar/email PII are blocked by HTTP 422 privacy validation.
@@ -749,10 +749,10 @@ export function Phase11ComplaintJourneyPanel() {
           {/* Live HTTP 422 Security & Legal-Integrity Self-Test */}
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-              </h3>
+              </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}

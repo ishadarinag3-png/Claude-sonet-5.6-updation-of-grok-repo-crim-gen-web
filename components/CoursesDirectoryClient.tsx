@@ -29,7 +29,7 @@ const panelLoading = () => {
 // Heavy subject/academic panels are code-split and mounted only on user
 // intent (or matching hash deep-link), keeping their corpora out of the
 // /courses First Load JS. Content is unchanged once opened.
-const LAZY_PANELS: Array<{ id: string; title: string; Panel: React.ComponentType }> = [
+const LAZY_PANELS: Array<{ id: string; title: string; Panel: React.ComponentType<{ headingLevel?: 2 | 3 }> }> = [
   { id: 'academic-phase-01-companion', title: 'Academic Phase 01 · Deep Study Companion', Panel: dynamic(() => import('@/components/AcademicPhase01CompanionPanel').then((m) => m.AcademicPhase01CompanionPanel), { ssr: false, loading: panelLoading }) },
   { id: 'academic-phases-companion', title: 'Academic Phases · Deep Study Companions', Panel: dynamic(() => import('@/components/AcademicPhasesCompanionPanel').then((m) => m.AcademicPhasesCompanionPanel), { ssr: false, loading: panelLoading }) },
   { id: 'phase11-complaint-to-police-report', title: 'Phase 11 · Complaint to Police Report', Panel: dynamic(() => import('@/components/courses/Phase11ComplaintJourneyPanel').then((m) => m.Phase11ComplaintJourneyPanel), { ssr: false, loading: panelLoading }) },
@@ -45,7 +45,7 @@ const LAZY_PANELS: Array<{ id: string; title: string; Panel: React.ComponentType
   { id: 'essential-law-books', title: 'Reference · Essential Law Books & Bare Acts', Panel: dynamic(() => import('@/components/courses/EssentialLawBooksReference').then((m) => m.EssentialLawBooksReference), { ssr: false, loading: panelLoading }) },
 ];
 
-function LazyPanelShell({ id, title, Panel }: { id: string; title: string; Panel: React.ComponentType }) {
+function LazyPanelShell({ id, title, Panel }: { id: string; title: string; Panel: React.ComponentType<{ headingLevel?: 2 | 3 }> }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -82,7 +82,8 @@ function LazyPanelShell({ id, title, Panel }: { id: string; title: string; Panel
       </h2>
       {mounted && (
         <div id={`${id}-body`} hidden={!open}>
-          <Panel />
+          {/* Panels sit under this shell's <h2>; dual-use panels take headingLevel to nest correctly. */}
+          <Panel headingLevel={3} />
         </div>
       )}
     </section>
@@ -339,6 +340,7 @@ export function CoursesDirectoryClient() {
       <section className="py-8" aria-label="Canonical Curriculum Modules">
         {filteredCourses.length === 0 ? (
           <EmptyState
+            headingLevel={2}
             statusKind="info"
             statusLabel={strings.courses.noMatchStatus}
             title={strings.courses.noMatchTitle}

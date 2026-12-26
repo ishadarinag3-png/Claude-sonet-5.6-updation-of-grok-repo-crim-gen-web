@@ -264,13 +264,13 @@ export function Phase15TrialAdvocacyPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 15 Subject Module · Trial Advocacy (Court of Session, Sangrur · Sunam)
             </p>
-            <h2 id="phase15-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase15-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Trial Advocacy — Bilingual Criminal Trial Journey',
                 'ਮੁਕੱਦਮੇ ਦੀ ਵਕਾਲਤ — ਦੋਭਾਸ਼ੀ ਫ਼ੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਯਾਤਰਾ',
                 'विचारण पैरवी — द्विभाषी आपराधिक विचारण यात्रा'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਮੁਕੱਦਮੇ ਦੀ ਵਕਾਲਤ — ਦੋਸ਼ ਆਇਦ ਕਰਨ ਤੋਂ ਸਜ਼ਾ ਬਾਰੇ ਸੁਣਵਾਈ ਤੱਕ
@@ -324,10 +324,10 @@ export function Phase15TrialAdvocacyPanel() {
           </span>
           <span className="text-[var(--ink-muted)]">{PHASE15_SYNTHETIC_TRIAL_RECORD.id}</span>
         </div>
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
           <Gavel className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
           {PHASE15_SYNTHETIC_TRIAL_RECORD.caseTitleEn}
-        </h3>
+        </h4>
         <p className="text-xs text-[var(--ink-muted)]">
           {PHASE15_SYNTHETIC_TRIAL_RECORD.courtForum} · {PHASE15_SYNTHETIC_TRIAL_RECORD.policeStation}
         </p>
@@ -398,9 +398,9 @@ export function Phase15TrialAdvocacyPanel() {
                 {corrBadge.badge}
               </span>
             </div>
-            <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {pick(activeStage.titleEn, activeStage.titlePa, activeStage.titleHi)}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
@@ -424,10 +424,10 @@ export function Phase15TrialAdvocacyPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Trial Records
-              </h4>
+              </h5>
               <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
                 {pick(activeStage.practicalRecordEn, activeStage.practicalRecordPa, activeStage.practicalRecordHi)}
               </p>
@@ -446,13 +446,13 @@ export function Phase15TrialAdvocacyPanel() {
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
-              <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+              <h5 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {pick(
                   activeStage.syntheticFileExcerpt.documentTitleEn,
                   activeStage.syntheticFileExcerpt.documentTitlePa,
                   activeStage.syntheticFileExcerpt.documentTitleHi
                 )}
-              </h4>
+              </h5>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
                 {pick(
                   activeStage.syntheticFileExcerpt.excerptEn,
@@ -465,9 +465,9 @@ export function Phase15TrialAdvocacyPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
                 Advocate Trial Checklist (memory-only)
-              </h4>
+              </h5>
               <ul className="space-y-1.5">
                 {stageChecklist.map((item, idx) => {
                   const key = activeStage.id + '-' + idx;
@@ -520,14 +520,14 @@ export function Phase15TrialAdvocacyPanel() {
       {/* Cross-Examination Contradiction Planner */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             {pick(
               'Cross-Examination Contradiction Planner (BSA s. 148 / IEA s. 145)',
               'ਜਿਰ੍ਹਾ ਵਿਰੋਧਾਭਾਸ ਯੋਜਨਾਕਾਰ (BSA ਧਾਰਾ 148 / IEA ਧਾਰਾ 145)',
               'प्रतिपरीक्षा विरोधाभास योजनाकार (BSA धारा 148 / IEA धारा 145)'
             )}
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Lock → Confront → Prove · study aid · memory-only</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -618,9 +618,9 @@ export function Phase15TrialAdvocacyPanel() {
       {/* 4-Way Statutory Correspondence Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="phase15-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h4 id="phase15-crosswalk-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Phase 15 Statutory Correspondence Crosswalk (All 4 Mandatory Categories)
-          </h3>
+          </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
@@ -669,10 +669,10 @@ export function Phase15TrialAdvocacyPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
               <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Phase 15 Trial Advocacy Assessment (5 Questions)
-            </h3>
+            </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
           </div>
           <div className="space-y-4">
@@ -734,9 +734,9 @@ export function Phase15TrialAdvocacyPanel() {
 
         <div className="space-y-5">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3.5">
-            <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+            <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
               Compile Non-Filing-Ready Study Brief
-            </h3>
+            </h4>
             <p className="text-xs text-[var(--ink-secondary)]">
               Select trial stages to bundle into a printable educational checklist. Confidential client notes
               or phone/Aadhaar/email PII are blocked by HTTP 422 privacy validation. Nothing is stored in
@@ -831,10 +831,10 @@ export function Phase15TrialAdvocacyPanel() {
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
-              </h3>
+              </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}

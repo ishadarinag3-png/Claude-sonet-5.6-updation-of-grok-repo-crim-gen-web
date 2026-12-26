@@ -226,12 +226,12 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
               Phase 19 Subject Module · Punjab Special Statutes, Cyber &amp; Financial Crime Files
             </p>
-            <h2 id="phase19-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
+            <h3 id="phase19-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
               {pick(
                 'Punjab Special Statutes, Cyber & Financial Crime Files',
                 'ਪੰਜਾਬ ਵਿਸ਼ੇਸ਼ ਕਾਨੂੰਨ, ਸਾਇਬਰ ਅਤੇ ਵਿੱਤੀ ਅਪਰਾਧ ਫਾਈਲਾਂ'
               )}
-            </h2>
+            </h3>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-base text-[var(--link-color)]">
                 ਪੰਜਾਬ ਆਬਕਾਰੀ, ਅਸਲਾ, ਸਾਇਬਰ ਧੋਖਾਧੜੀ, ਧਾਰਾ 63 ਬੀ.ਐਸ.ਏ. ਅਤੇ ਧਾਰਾ 106/107 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਫਾਈਲਾਂ
@@ -280,9 +280,9 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
 
       {/* Synthetic Records */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3" data-testid="phase19-synthetic-records">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
           Synthetic Training Records (Fictional · Punjab &amp; Cyber PS)
-        </h3>
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {PHASE19_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
@@ -337,9 +337,9 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
             <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
               STAGE {activeStage.stageNumber} OF {PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES.length} · {activeStage.editorialStage.toUpperCase()} · PRECEDENT: {activeStage.precedentTreatmentStatus.toUpperCase()}
             </p>
-            <h3 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
+            <h4 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
               {stageTitle(activeStage).text}
-            </h3>
+            </h4>
             {language === 'bilingual' && (
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
                 {activeStage.titlePa}
@@ -384,10 +384,10 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
         {/* Memory-Only Interactive Checklist */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-            <h4 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+            <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Stage Checklist (Memory-Only)
-            </h4>
+            </h5>
             <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
               {stageChecklist.map((item, idx) => {
                 const key = `${activeStage.id}-${idx}`;
@@ -410,10 +410,10 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
           </div>
 
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3">
-            <h4 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+            <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               {pick(activeStage.syntheticFileExcerpt.documentTitleEn, activeStage.syntheticFileExcerpt.documentTitlePa)}
-            </h4>
+            </h5>
             <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
               {activeStage.syntheticFileExcerpt.syntheticMarker}
             </p>
@@ -441,10 +441,10 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
       {/* Practice Tracks */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Special Statute, Cyber &amp; Financial Practice Tracks
-          </h3>
+          </h4>
           <div className="flex flex-wrap gap-1.5">
             {PHASE19_PRACTICE_TRACKS.map((track) => (
               <button
@@ -488,9 +488,9 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
 
       {/* Statutory Crosswalk */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-        <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+        <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
           Statutory Crosswalk (BNSS / BSA / BNS / IT Act · 4 Correspondence Categories)
-        </h3>
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           {PHASE19_STATUTORY_CROSSWALK.map((row) => (
             <div key={row.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
@@ -511,10 +511,10 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
       {/* 5-Question Assessment & Study Brief Compiler */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Phase 19 Bilingual Assessment (5 Questions)
-          </h3>
+          </h4>
           <div className="space-y-4">
             {PHASE19_ASSESSMENT_QUESTIONS.map((q, idx) => (
               <fieldset key={q.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-2 text-xs">
@@ -556,10 +556,10 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
         </div>
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+          <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
             <Printer className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             Study Brief Compiler &amp; Policy Lock Self-Test
-          </h3>
+          </h4>
           <div className="space-y-2 text-xs">
             <p className="text-[var(--ink-secondary)]">Select stages to include in a non-filing educational study brief:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

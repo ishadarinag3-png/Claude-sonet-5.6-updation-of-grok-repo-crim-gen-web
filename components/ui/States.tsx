@@ -8,6 +8,7 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 
 export function EmptyState({
+  headingLevel = 3,
   title,
   description,
   statusKind = 'pending',
@@ -16,6 +17,9 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: {
+  // Callers directly under the page <h1> pass 2 so the outline does not
+  // skip a level; default 3 suits callers under an <h2> section heading.
+  headingLevel?: 2 | 3;
   title: string;
   description: string;
   statusKind?: StatusKind;
@@ -33,7 +37,11 @@ export function EmptyState({
         <Inbox className="w-5 h-5 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
         <StatusIndicator kind={statusKind} label={statusLabel} />
       </div>
-      <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">{title}</h3>
+      {headingLevel === 2 ? (
+        <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)]">{title}</h2>
+      ) : (
+        <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">{title}</h3>
+      )}
       <p className="text-sm text-[var(--ink-secondary)] leading-relaxed max-w-2xl">{description}</p>
       {actionHref && actionLabel ? (
         <Link
@@ -78,10 +86,12 @@ export function LoadingState({
 }
 
 export function ErrorState({
+  headingLevel = 3,
   title,
   message,
   onRetry,
 }: {
+  headingLevel?: 2 | 3;
   title?: string;
   message: string;
   onRetry?: () => void;
