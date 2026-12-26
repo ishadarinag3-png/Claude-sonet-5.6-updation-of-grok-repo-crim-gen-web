@@ -988,7 +988,7 @@ export function PrecedentLibraryClient() {
                 </ul>
               </div>
 
-              <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              <div tabIndex={0} className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
@@ -1075,7 +1075,7 @@ export function PrecedentLibraryClient() {
             ))}
           </div>
 
-          <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div tabIndex={0} className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">

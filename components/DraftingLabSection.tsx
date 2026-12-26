@@ -208,7 +208,7 @@ export function DraftingLabSection() {
               </div>
             </div>
 
-            <pre className="whitespace-pre-wrap font-mono-legal text-xs sm:text-sm leading-relaxed text-[var(--ink-primary)] bg-[var(--bg-canvas)] p-5 border border-[var(--border-hairline)] overflow-x-auto">
+            <pre tabIndex={0} className="whitespace-pre-wrap font-mono-legal text-xs sm:text-sm leading-relaxed text-[var(--ink-primary)] bg-[var(--bg-canvas)] p-5 border border-[var(--border-hairline)] overflow-x-auto">
               {compiledDraft}
             </pre>
           </div>

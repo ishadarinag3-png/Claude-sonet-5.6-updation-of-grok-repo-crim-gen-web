@@ -352,7 +352,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
               filingReady: false · Advocate Verification Required
             </span>
           </div>
-          <pre className="whitespace-pre-wrap break-words rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-xs text-[var(--ink-primary)] overflow-x-auto">
+          <pre tabIndex={0} className="whitespace-pre-wrap break-words rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-xs text-[var(--ink-primary)] overflow-x-auto">
             {compiledBrief.markdownPreview}
           </pre>
         </div>

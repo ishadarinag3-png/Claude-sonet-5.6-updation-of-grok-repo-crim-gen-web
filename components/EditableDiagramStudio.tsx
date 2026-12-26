@@ -416,7 +416,7 @@ export function EditableDiagramStudio() {
               </div>
             </div>
             {isClient ? (
-              <div
+              <div tabIndex={0}
                 className="w-full overflow-x-auto bg-[#F8F4EA] [&_svg]:w-full [&_svg]:h-auto"
                 dangerouslySetInnerHTML={{ __html: sanitizedPreview }}
               />

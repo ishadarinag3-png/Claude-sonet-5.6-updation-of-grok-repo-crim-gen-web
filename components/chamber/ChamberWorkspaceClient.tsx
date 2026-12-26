@@ -560,7 +560,7 @@ export function ChamberWorkspaceClient() {
                   <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
                     {formatChamberText(compiledBrief.mandatoryBanner, lang)}
                   </p>
-                  <pre className="text-xs whitespace-pre-wrap font-mono rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--ink-primary)] overflow-x-auto">
+                  <pre tabIndex={0} className="text-xs whitespace-pre-wrap font-mono rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--ink-primary)] overflow-x-auto">
                     {compiledBrief.printableText}
                   </pre>
                 </div>

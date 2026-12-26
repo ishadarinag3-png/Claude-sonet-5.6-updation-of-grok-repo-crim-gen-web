@@ -656,7 +656,7 @@ export function Phase12CustodyBailOfficesPanel() {
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
         </div>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">

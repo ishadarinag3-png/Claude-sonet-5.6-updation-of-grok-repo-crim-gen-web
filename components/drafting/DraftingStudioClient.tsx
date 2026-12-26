@@ -385,7 +385,7 @@ export function DraftingStudioClient() {
                 </ul>
               </div>
             ) : (
-              <pre className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] font-mono-legal text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-[420px]">
+              <pre tabIndex={0} className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] font-mono-legal text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-[420px]">
                 {compiled.previewText}
               </pre>
             )}

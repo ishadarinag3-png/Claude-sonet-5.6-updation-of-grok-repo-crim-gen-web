@@ -220,7 +220,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             </p>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-xs border border-[var(--border-hairline)]">
             <caption className="sr-only">Phase 52 script parity by academy module</caption>
             <thead className="bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
@@ -422,7 +422,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
           </p>
         )}
         {sheetText && (
-          <pre
+          <pre tabIndex={0}
             data-testid="phase52-study-sheet"
             className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto"
           >

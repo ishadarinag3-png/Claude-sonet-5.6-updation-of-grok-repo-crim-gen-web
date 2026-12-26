@@ -56,6 +56,7 @@ export default function DesignSystemShowcasePage() {
                 <div
                   className="h-16 w-full border-b border-[var(--border-hairline)]"
                   style={{ backgroundColor: swatch.hex }}
+                  role="img"
                   aria-label={`${swatch.name} colour swatch ${swatch.hex}`}
                 />
                 <div className="p-4 space-y-1">
@@ -215,7 +216,7 @@ export default function DesignSystemShowcasePage() {
           <h2 id="ds-media-heading" className="type-chapter-heading text-2xl">
             06. Media Asset &amp; Provenance Registry ({MEDIA_ASSET_REGISTRY.length} Registered Assets)
           </h2>
-          <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
+          <div tabIndex={0} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[820px] text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/55 font-semibold uppercase tracking-wider text-[var(--ink-primary)]">

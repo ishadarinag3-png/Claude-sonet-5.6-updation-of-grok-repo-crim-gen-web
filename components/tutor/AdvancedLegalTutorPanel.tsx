@@ -995,7 +995,7 @@ export function AdvancedLegalTutorPanel({
               <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               Printable Study Sheet (FILING-READY: FALSE)
             </h3>
-            <pre className="p-3 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
+            <pre tabIndex={0} className="p-3 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
               {printableSummary}
             </pre>
             <div className="flex flex-wrap gap-2">
