@@ -41,7 +41,11 @@ test('visual evidence study bench teaches a linked record-review process with dr
   }
   const view = read('components/home/EvidenceLearningBench.tsx');
   assert.match(view, /<ol/);
-  assert.match(view, /Fictional/);
+  // Caption localised via evidenceLearningBench strings
+  // (infra-i18n-residual12); EN fictional-setting wording must remain
+  // in the string table.
+  assert.match(view, /strings\.figureCaption/);
+  assert.match(read('lib/i18n/ui-strings.ts'), /Fictional evidence setting/);
   assert.match(view, /forensic_evidence_lab_1797235433043.jpg/);
   assert.match(read('components/home/EvidenceSpotlightSection.tsx'), /<EvidenceLearningBench/);
 });
