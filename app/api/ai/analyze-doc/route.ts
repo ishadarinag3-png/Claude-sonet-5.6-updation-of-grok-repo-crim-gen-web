@@ -62,11 +62,52 @@ async function handlePOST(req: NextRequest) {
       body: Buffer.from(rawBytes),
     });
 
-    const formData = await boundedRequest.formData();
+    let formData: FormData;
+    try {
+      formData = await boundedRequest.formData();
+    } catch {
+      // Malformed multipart is a client error, never a provider 500.
+      return jsonNoStore(
+        { error: 'Malformed multipart/form-data request body.' },
+        { status: 400 }
+      );
+    }
     const file = formData.get('file');
-    const promptInput = String(formData.get('prompt') || '').trim().slice(0, 2000);
-    const lens = String(formData.get('lens') || 'case-audit').trim();
-    const language = String(formData.get('language') || 'en').trim();
+    // Text fields must actually be text: a File part coerced via
+    // String() ('[object File]') must never reach the provider, and a
+    // present-but-invalid lens/language is refused instead of being
+    // downgraded to case-audit/en.
+    const textField = (name: string): string | null => {
+      const value = formData.get(name);
+      return value === null ? '' : typeof value === 'string' ? value : null;
+    };
+    const promptRaw = textField('prompt');
+    const lensRaw = textField('lens');
+    const languageRaw = textField('language');
+    if (promptRaw === null) {
+      return jsonNoStore({ error: 'prompt must be a text field.' }, { status: 400 });
+    }
+    const promptInput = promptRaw.trim().slice(0, 2000);
+    const lens = (lensRaw ?? '').trim() || 'case-audit';
+    if (
+      lensRaw === null ||
+      !['case-audit', 'judgment-headnote', 'cross-exam', 'custom'].includes(lens)
+    ) {
+      return jsonNoStore(
+        { error: 'lens must be one of case-audit, judgment-headnote, cross-exam, custom.' },
+        { status: 400 }
+      );
+    }
+    const language = (languageRaw ?? '').trim() || 'en';
+    if (
+      languageRaw === null ||
+      !['en', 'pa', 'hi', 'bilingual'].includes(language)
+    ) {
+      return jsonNoStore(
+        { error: 'language must be one of en, pa, hi, bilingual.' },
+        { status: 400 }
+      );
+    }
 
     if (!(file instanceof File)) {
       return jsonNoStore(
@@ -88,7 +129,7 @@ async function handlePOST(req: NextRequest) {
     const fileBytes = new Uint8Array(await file.arrayBuffer());
     const validation = validateAiUpload({
       bytes: fileBytes,
-      fileName: file.name,
+      fileName: file.name.slice(0, 128),
       declaredMime: file.type,
       prompt: promptInput,
       externalAiConsent: String(formData.get('externalAiConsent') || ''),
@@ -175,7 +216,7 @@ ${promptInput || 'Provide a comprehensive structured legal analysis and procedur
     }
 
     return jsonNoStore({
-      fileName: file.name,
+      fileName: file.name.slice(0, 128),
       mimeType: resolvedMime,
       fileSizeBytes: file.size,
       modelUsed: 'gemini-4-hydrogen',

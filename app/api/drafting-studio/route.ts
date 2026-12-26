@@ -40,6 +40,32 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
+  // Fail-closed declarations: present flags must be strict booleans
+  // (a truthy string is a declaration, never dropped by `=== true`),
+  // present language must be a valid mode (never downgraded to 'en'),
+  // and echoed template/forum ids are bounded before the lib sees them.
+  if (
+    (body.filingReady !== undefined && typeof body.filingReady !== 'boolean') ||
+    (body.bypassVerification !== undefined &&
+      typeof body.bypassVerification !== 'boolean') ||
+    (body.language !== undefined &&
+      !(['en', 'pa', 'hi', 'bilingual'] as string[]).includes(body.language as string)) ||
+    (body.templateId !== undefined &&
+      (typeof body.templateId !== 'string' || body.templateId.length > 128)) ||
+    (body.forumId !== undefined &&
+      (typeof body.forumId !== 'string' || body.forumId.length > 128))
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        errors: [
+          'filingReady/bypassVerification must be strict booleans; language, templateId and forumId must be valid and bounded.',
+        ],
+      },
+      { status: 422, headers: NO_STORE_HEADERS }
+    );
+  }
+
   // Strictly block any attempt to mark generated drafts as filing-ready
   if (body.filingReady === true || body.bypassVerification === true) {
     return NextResponse.json(
