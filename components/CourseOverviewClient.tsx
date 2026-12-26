@@ -326,6 +326,7 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
                     <button
                       type="button"
                       aria-expanded={isOpen}
+                      aria-controls={`course-briefing-${item.id}`}
                       onClick={() => setExpandedLessonId(isOpen ? null : item.id)}
                       className="shrink-0 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
                     >
@@ -334,7 +335,7 @@ export function CourseOverviewClient({ course }: { course: AcademyCourse }) {
                   </div>
 
                   {isOpen && (
-                    <div className="pt-4 border-t border-[var(--border-hairline)] space-y-4">
+                    <div id={`course-briefing-${item.id}`} className="pt-4 border-t border-[var(--border-hairline)] space-y-4">
                       <p className="text-sm text-[var(--ink-primary)] leading-relaxed whitespace-pre-line">
                         {displayBody}
                       </p>
