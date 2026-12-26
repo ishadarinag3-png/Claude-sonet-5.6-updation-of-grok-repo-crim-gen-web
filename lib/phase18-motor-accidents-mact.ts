@@ -6,11 +6,13 @@ import {
   type StatutoryCorrespondenceCategory,
 } from '@/lib/legal-verification';
 import { detectConfidentialOrPiiContent } from '@/lib/storage-privacy-guard';
+import type { PanelHindiDraftMeta } from '@/lib/panel-hindi-draft';
 
 /**
  * Phase 18 — Motor Accidents, Rash & Negligent Driving & MACT Coordination (Subject Phase)
  *
- * Bilingual (English + Punjabi Gurmukhi ONLY) interactive training module covering dual-track
+ * English + Punjabi Gurmukhi interactive training module, with Hindi (Devanagari)
+ * title/summary staged as unverified draft only (titleHi/summaryHi + hindiDraft meta) covering dual-track
  * motor accident litigation in Punjab practice (Sunam Judicial Magistrate Courts, Sangrur MACT
  * Tribunal, and Punjab & Haryana High Court).
  *
@@ -87,6 +89,8 @@ export interface MotorAccidentMactJourneyStage {
   track: Phase18TrackId;
   titleEn: string;
   titlePa: string;
+  /** Hindi draft (unverified); absent = English fallback, labelled. */
+  titleHi?: string;
   newLawProvision: string;
   oldLawProvision: string;
   correspondenceCategory: StatutoryCorrespondenceCategory;
@@ -94,6 +98,9 @@ export interface MotorAccidentMactJourneyStage {
   statutoryReviewStatus: Phase18StatutoryReviewStatus;
   summaryEn: string;
   summaryPa: string;
+  /** Hindi draft summary staged from QP-PNL first learning outcome; unverified. */
+  summaryHi?: string;
+  hindiDraft?: PanelHindiDraftMeta;
   practicalRecordEn: string;
   practicalRecordPa: string;
   checklistEn: string[];
@@ -363,6 +370,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'criminal_prosecution',
     titleEn: 'FIR, Site Plan, MLR / Post-Mortem & Mechanical Inspection Report',
     titlePa: 'ਐਫ.ਆਈ.ਆਰ., ਨਕਸ਼ਾ-ਮੌਕਾ, ਐਮ.ਐਲ.ਆਰ. / ਪੋਸਟ-ਮਾਰਟਮ ਅਤੇ ਮਕੈਨੀਕਲ ਰਿਪੋਰਟ',
+    titleHi: "एफ.आई.आर. (FIR), नक्शा मौका (Site Plan), एम.एल.आर./पोस्ट-मार्टम रिपोर्ट (MLR/Post-Mortem) और यांत्रिक निरीक्षण रिपोर्ट (Mechanical Inspection Report): प्रारंभिक जांच अभिलेखों का व्यावहारिक विश्लेषण",
     newLawProvision: 'Sec. 173 & Sec. 193 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'Sec. 154 & Sec. 173 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
@@ -373,6 +381,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Every motor accident file splits into two parallel tracks from day one. Before arguing rashness or claim quantum, map four foundational police records: the FIR/ruqa timing, the site plan showing road width and impact point, the MLR or post-mortem report linking injuries to road-traffic trauma, and the mechanical inspection report ruling out sudden brake or steering failure.',
     summaryPa:
       'ਹਰ ਸੜਕ ਹਾਦਸੇ ਦੀ ਫਾਈਲ ਪਹਿਲੇ ਦਿਨ ਤੋਂ ਦੋ ਵੱਖਰੇ ਟਰੈਕਾਂ ਵਿੱਚ ਵੰਡੀ ਜਾਂਦੀ ਹੈ. ਤੇਜ਼-ਰਫ਼ਤਾਰ ਜਾਂ ਮੁਆਵਜ਼ੇ ਉੱਤੇ ਬਹਿਸ ਤੋਂ ਪਹਿਲਾਂ ਚਾਰ ਬੁਨਿਆਦੀ ਰਿਕਾਰਡ ਮਿਲਾਓ: ਐਫ.ਆਈ.ਆਰ./ਰੁੱਕਾ ਦਾ ਸਮਾਂ, ਸੜਕ ਦੀ ਚੌੜਾਈ ਤੇ ਟੱਕਰ ਵਾਲਾ ਨਕਸ਼ਾ-ਮੌਕਾ, ਐਮ.ਐਲ.ਆਰ. ਜਾਂ ਪੋਸਟ-ਮਾਰਟਮ ਰਿਪੋਰਟ, ਅਤੇ ਮਕੈਨੀਕਲ ਰਿਪੋਰਟ.',
+    summaryHi: "प्रारंभिक पुलिस अभिलेखों में अंतर करना: अस्पताल से भेजे गए रुक्का (Ruqa), दैनिक रपट रोज़नामचा (DDR) और प्रथम सूचना रिपोर्ट (FIR) के बीच विधिक और समय-क्रम (chronological) अंतर को पहचानना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG01-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Compare the exact point of impact (Mark A) on the site plan against damage zones on both vehicles in the mechanical report. Unexplained delay between hospital ruqa and FIR registration often becomes the central dispute on driver identity.',
     practicalRecordPa:
@@ -424,6 +434,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'criminal_prosecution',
     titleEn: 'Sec. 281, 125 & 106 BNS vs Sec. 279, 337/338 & 304A IPC Crosswalk',
     titlePa: 'ਧਾਰਾ 281, 125 ਅਤੇ 106 ਬੀ.ਐਨ.ਐਸ. ਬਨਾਮ ਧਾਰਾ 279, 337/338 ਅਤੇ 304A ਆਈ.ਪੀ.ਸੀ.',
+    titleHi: "उतावलेपन से वाहन चलाना, चोट, गंभीर चोट और लापरवाही से मृत्यु: भारतीय न्याय संहिता, 2023 (BNS) बनाम भारतीय दंड संहिता, 1860 (IPC) व्यावहारिक क्रॉसवाक",
     newLawProvision: 'Sec. 281, Sec. 125 & Sec. 106(1)/(2) BNS 2023 (106(2) commencement: VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 279, Sec. 337/338 & Sec. 304A IPC 1860',
     correspondenceCategory: 'partial_correspondence',
@@ -434,6 +445,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Criminal liability in road collisions turns on culpable rashness or gross negligence, not mere error of judgment or high speed alone. Distinguish Sec. 281 BNS (rash driving), Sec. 125(a)/(b) BNS (hurt/grievous hurt endangering life), and Sec. 106(1) BNS (causing death by negligence). Always check the current Official Gazette notification status of Sec. 106(2) BNS before advising on hit-and-run charges.',
     summaryPa:
       'ਸੜਕ ਹਾਦਸੇ ਵਿੱਚ ਫ਼ੌਜਦਾਰੀ ਜ਼ਿੰਮੇਵਾਰੀ ਸਿਰਫ਼ ਤੇਜ਼ ਰਫ਼ਤਾਰ ਨਾਲ ਨਹੀਂ ਸਗੋਂ ਘੋਰ ਲਾਪਰਵਾਹੀ ਸਾਬਤ ਕਰਨ ਨਾਲ ਬਣਦੀ ਹੈ. ਧਾਰਾ 281, 125(a)/(b) ਅਤੇ 106(1) ਬੀ.ਐਨ.ਐਸ. ਵਿਚਕਾਰ ਫ਼ਰਕ ਸਮਝੋ ਅਤੇ ਧਾਰਾ 106(2) ਦੇ ਲਾਗੂ ਹੋਣ ਦੀ ਸੂਚਨਾ (VERIFICATION PENDING) ਜ਼ਰੂਰ ਜਾਂਚੋ.',
+    summaryHi: "सही मूल अधिनियम का चयन करना: घटना की तारीख (1 जुलाई 2024 से पूर्व बनाम 1 जुलाई 2024 या उसके बाद) के आधार पर यह तय करना कि मामले में IPC, 1860 लागू होगी या BNS, 2023। [Press Release: Press Information Bureau]",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG02-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'For collisions prior to 01-07-2024, IPC sections continue to apply under the saving framework; for post-01-07-2024 collisions, verify whether the police invoked Sec. 106(2) prematurely despite pending commencement notification.',
     practicalRecordPa:
@@ -485,6 +498,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'mact_compensation',
     titleEn: 'Detailed Accident Report (DAR) & Motor Vehicles Act Coordination',
     titlePa: 'ਡਿਟੇਲਡ ਐਕਸੀਡੈਂਟ ਰਿਪੋਰਟ (DAR) ਅਤੇ ਮੋਟਰ ਵਹੀਕਲ ਐਕਟ ਤਾਲਮੇਲ',
+    titleHi: "विस्तृत दुर्घटना रिपोर्ट (DAR) और मोटर वाहन अधिनियम, 1988 समन्वय: पुलिस जांच, आपराधिक न्यायालय, एम.ए.सी.टी. (MACT) और बीमा कार्यवाही का पंजाब व्यावहारिक ढांचा",
     newLawProvision: 'Sec. 159, Sec. 166, Sec. 164 & Sec. 161 MV Act, 1988 (post-2019 — VERIFICATION PENDING)',
     oldLawProvision: 'Former Sec. 158(6), Sec. 140 & Sec. 163A MV Act, 1988',
     correspondenceCategory: 'newly_introduced',
@@ -495,6 +509,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'On the MACT track, claimants choose between fault-based compensation (Sec. 166 MV Act), fixed no-fault compensation (Sec. 164 MV Act), or the statutory hit-and-run solatium scheme (Sec. 161 MV Act). Under Sec. 159 MV Act, the Investigating Officer files a Detailed Accident Report (DAR) with verified vehicle, licence, and policy records, which the Tribunal may treat as a claim petition.',
     summaryPa:
       'ਐਮ.ਏ.ਸੀ.ਟੀ. ਟਰੈਕ ਉੱਤੇ ਦਾਅਵੇਦਾਰ ਧਾਰਾ 166 (ਕਸੂਰ-ਅਧਾਰਤ ਮੁਆਵਜ਼ਾ), ਧਾਰਾ 164 (ਨਿਸ਼ਚਿਤ ਮੁਆਵਜ਼ਾ) ਜਾਂ ਧਾਰਾ 161 (ਹਿੱਟ-ਐਂਡ-ਰਨ ਸਕੀਮ) ਵਿੱਚੋਂ ਢੁੱਕਵਾਂ ਰਾਹ ਚੁਣਦੇ ਹਨ. ਧਾਰਾ 159 ਹੇਠ ਪੁਲਿਸ ਵੱਲੋਂ ਦਾਇਰ ਡੀ.ਏ.ਆਰ. (DAR) ਨੂੰ ਟ੍ਰਿਬਿਊਨਲ ਕਲੇਮ ਪਟੀਸ਼ਨ ਵਜੋਂ ਲੈ ਸਕਦਾ ਹੈ.',
+    summaryHi: "FAR–IAR–DAR समय-श्रृंखला समझना: मोटर वाहन अधिनियम, 1988 (संशोधित 2019) और केंद्रीय मोटर वाहन नियम, 1989 के नियम 150A (अनुलग्नक XIII) के अंतर्गत 48 घंटे, 30 दिन, 50 दिन, 60 दिन और 90 दिन की चरणबद्ध रिपोर्टिंग प्रणाली को लागू करना। [cdnbbsr.s3waas.gov.in]",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG03-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Verify limitation periods under post-2019 Sec. 166(3) MV Act (six months from occurrence — verify current judicial orders on condonation/applicability: VERIFICATION PENDING) and ensure all necessary parties (driver, registered owner, insurer) are properly impleaded.',
     practicalRecordPa:
@@ -546,6 +562,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'vehicle_insurance_supurdari',
     titleEn: 'Vehicle Supurdari (Sec. 497 BNSS) & Insurance / Document Verification',
     titlePa: 'ਵਾਹਨ ਸਪੁਰਦਾਰੀ (ਧਾਰਾ 497 ਬੀ.ਐਨ.ਐਸ.ਐਸ.) ਅਤੇ ਬੀਮਾ/ਦਸਤਾਵੇਜ਼ ਜਾਂਚ',
+    titleHi: "वाहन सुपुर्दगी (Vehicle Supurdari) और बीमा व दस्तावेज़ सत्यापन: पंजाब आपराधिक न्यायालयों में ज़ब्त वाहनों की अंतरिम अभिरक्षा एवं विधिक जांच की व्यावहारिक प्रक्रिया",
     newLawProvision: 'Sec. 497 BNSS 2023 (Gazette verified)',
     oldLawProvision: 'Sec. 451 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
@@ -556,6 +573,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Seized vehicles deteriorate rapidly in police malkhanas. Under Sec. 497 BNSS, the registered owner applies for interim release (supurdari) once mechanical inspection is completed and colour photographs / panchnama are placed on record. Simultaneously, both criminal and MACT counsel must audit the driving licence class, route permit, fitness certificate, and third-party insurance cover.',
     summaryPa:
       'ਥਾਣੇ ਦੇ ਮਾਲਖਾਨੇ ਵਿੱਚ ਖੜ੍ਹੇ ਜ਼ਬਤ ਵਾਹਨ ਜਲਦੀ ਖ਼ਰਾਬ ਹੋ ਜਾਂਦੇ ਹਨ. ਧਾਰਾ 497 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਹੇਠ ਮਕੈਨੀਕਲ ਜਾਂਚ ਅਤੇ ਰੰਗਦਾਰ ਫੋਟੋਆਂ/ਪੰਚਨਾਮਾ ਰਿਕਾਰਡ ਉੱਤੇ ਆਉਣ ਤੋਂ ਬਾਅਦ ਰਜਿਸਟਰਡ ਮਾਲਕ ਸਪੁਰਦਾਰੀ ਲਈ ਅਰਜ਼ੀ ਦਿੰਦਾ ਹੈ. ਨਾਲ ਹੀ ਡੀ.ਐਲ., ਪਰਮਿਟ, ਫਿਟਨੈੱਸ ਅਤੇ ਬੀਮਾ ਪਾਲਿਸੀ ਦੀ ਜਾਂਚ ਜ਼ਰੂਰੀ ਹੈ.',
+    summaryHi: "सही वैधानिक प्रावधान का चयन करना: भारतीय नागरिक सुरक्षा संहिता, 2023 (BNSS) की धारा 497 (पुराना CrPC 451) और धारा 503 (पुराना CrPC 457) के बीच प्रक्रियात्मक अंतर समझना और लागू चरण के अनुसार सही सुपुर्दगी आवेदन तैयार करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG04-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Verify whether the vehicle is uninsured (in which case state rules/court orders may require security deposit for MACT satisfaction — VERIFICATION PENDING) and verify hypothecation/financier NOC if the owner is not the sole titleholder.',
     practicalRecordPa:
@@ -607,6 +626,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'mact_compensation',
     titleEn: 'MACT vs Criminal Trial Evidentiary Coordination',
     titlePa: 'ਐਮ.ਏ.ਸੀ.ਟੀ. ਬਨਾਮ ਫ਼ੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਸਬੂਤ ਤਾਲਮੇਲ',
+    titleHi: "एम.ए.सी.टी. (MACT) बनाम आपराधिक ट्रायल: समानांतर कार्यवाहियों में साक्ष्य समन्वय, पूर्व बयानों से खंडन और निर्णयों के परस्पर प्रभाव की व्यावहारिक गाइड",
     newLawProvision: 'Sec. 34–38 BSA 2023 (Relevancy of judgments — VERIFICATION PENDING) & Sec. 169 MV Act',
     oldLawProvision: 'Sec. 40–44 Indian Evidence Act, 1872 & Sec. 169 MV Act',
     correspondenceCategory: 'equivalent',
@@ -617,6 +637,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'A criminal acquittal for rash driving does not automatically defeat a MACT claim, because MACT evaluates negligence on preponderance of probabilities under summary procedure (Sec. 169 MV Act). Conversely, a criminal conviction or charge-sheet does not automatically establish compensation quantum or functional disability. Coordinate witness testimony carefully so contradictions in the criminal court are not weaponized in MACT cross-examination.',
     summaryPa:
       'ਫ਼ੌਜਦਾਰੀ ਅਦਾਲਤ ਵਿੱਚੋਂ ਬਰੀ ਹੋਣਾ ਐਮ.ਏ.ਸੀ.ਟੀ. ਕਲੇਮ ਨੂੰ ਆਪਣੇ ਆਪ ਖ਼ਾਰਜ ਨਹੀਂ ਕਰਦਾ, ਕਿਉਂਕਿ ਟ੍ਰਿਬਿਊਨਲ ਸੰਭਾਵਨਾਵਾਂ ਦੇ ਪਲੜੇ (preponderance of probabilities) ਉੱਤੇ ਫ਼ੈਸਲਾ ਕਰਦਾ ਹੈ. ਇਸੇ ਤਰ੍ਹਾਂ ਫ਼ੌਜਦਾਰੀ ਸਜ਼ਾ ਨਾਲ ਮੁਆਵਜ਼ੇ ਦੀ ਰਕਮ ਆਪਣੇ ਆਪ ਤੈਅ ਨਹੀਂ ਹੁੰਦੀ. ਦੋਵਾਂ ਅਦਾਲਤਾਂ ਵਿੱਚ ਗਵਾਹਾਂ ਦੇ ਬਿਆਨਾਂ ਵਿੱਚ ਵਿਰੋਧਾਭਾਸ ਤੋਂ ਬਚਣ ਲਈ ਤਾਲਮੇਲ ਜ਼ਰੂਰੀ ਹੈ.',
+    summaryHi: "साक्ष्य मानकों और प्रक्रियात्मक अंतर को लागू करना: आपराधिक न्यायालय (\"वाजब संदेह से परे\") और एम.ए.सी.टी. (\"संभावनाओं की प्रबलता\" व संक्षिप्त जांच) के बीच साक्ष्य मूल्यांकन के अंतर को व्यवहार में स्पष्ट करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG05-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Use certified copies of the FIR, site plan, mechanical report, and MLR/PMR across both forums, but prove negligence and income independently before the MACT through eye-witness affidavit and documentary exhibits.',
     practicalRecordPa:
@@ -668,6 +690,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'mact_compensation',
     titleEn: 'Transparent Injury & Fatal Compensation Worksheet (Disputed & Missing Inputs)',
     titlePa: 'ਸੱਟ ਅਤੇ ਮੌਤ ਮੁਆਵਜ਼ਾ ਵਰਕਸ਼ੀਟ (ਵਿਵਾਦਤ ਅਤੇ ਅਧੂਰੇ ਤੱਥਾਂ ਸਮੇਤ)',
+    titleHi: "पारदर्शी चोट एवं घातक दुर्घटना मुआवज़ा गणना वर्कशीट: विवादित और अनुपस्थित इनपुट्स (Disputed/Missing Inputs) का व्यावहारिक प्रबंधन",
     newLawProvision: 'Sec. 166 & Sec. 168 MV Act, 1988 (Just compensation framework — VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 166 & Sec. 168 MV Act, 1988',
     correspondenceCategory: 'equivalent',
@@ -678,6 +701,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Never quote a guaranteed award figure or fee. Build a transparent computation worksheet separating: (1) proved vs disputed monthly income (using notified Punjab minimum wages only where documentary wage proof is missing, marking uncertainty clearly), (2) age-based multiplier, (3) future prospects percentage, (4) personal-expense deduction in fatal claims, and (5) functional disability vs raw physical impairment in injury claims.',
     summaryPa:
       'ਕਦੇ ਵੀ ਪੱਕੀ ਮੁਆਵਜ਼ਾ ਰਕਮ ਦੀ ਗਾਰੰਟੀ ਨਾ ਦਿਓ. ਇੱਕ ਪਾਰਦਰਸ਼ੀ ਵਰਕਸ਼ੀਟ ਬਣਾਓ ਜੋ ਵੱਖਰੇ ਤੌਰ ਉੱਤੇ ਦਰਸਾਵੇ: (1) ਸਾਬਤ ਬਨਾਮ ਵਿਵਾਦਤ ਮਹੀਨਾਵਾਰ ਆਮਦਨ, (2) ਉਮਰ-ਅਧਾਰਤ ਮਲਟੀਪਲਾਇਰ, (3) ਭਵਿੱਖੀ ਤਰੱਕੀ, (4) ਮੌਤ ਦੇ ਮਾਮਲੇ ਵਿੱਚ ਨਿੱਜੀ ਖ਼ਰਚ ਕਟੌਤੀ, ਅਤੇ (5) ਸੱਟ ਦੇ ਮਾਮਲੇ ਵਿੱਚ ਸਰੀਰਕ ਅਪੰਗਤਾ ਬਨਾਮ ਕਮਾਈ-ਸਮਰੱਥਾ (functional disability).',
+    summaryHi: "आर्थिक (Pecuniary) और गैर-आर्थिक (Non-Pecuniary) शीर्षों को अलग करना: मोटर वाहन अधिनियम, 1988 की धारा 166 और 168 [VERIFY against bare Act] के अंतर्गत \"न्यायोचित मुआवज़ा (Just Compensation)\" के लिए घातक (Fatal) और चोट (Injury) दावों के अलग-अलग गणना घटकों को व्यवस्थित करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG06-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'Identical 35% right-leg medical impairment produces sharply different functional earning loss for a heavy-vehicle driver versus a desk clerk. Always flag missing ITRs, bank statements, or employer attendance registers as explicit uncertainty items.',
     practicalRecordPa:
@@ -729,6 +754,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     track: 'local_tribunal_practice',
     titleEn: 'Sangrur MACT & Sunam Court Practice — Certified Copies, Execution & Appeals',
     titlePa: 'ਸੰਗਰੂਰ ਐਮ.ਏ.ਸੀ.ਟੀ. ਅਤੇ ਸੁਨਾਮ ਅਦਾਲਤੀ ਅਭਿਆਸ — ਨਕਲਾਂ, ਐਗਜ਼ੀਕਿਊਸ਼ਨ ਅਤੇ ਅਪੀਲ',
+    titleHi: "संगरूर एम.ए.सी.टी. (MACT) एवं सुनाम न्यायालय अभ्यास: प्रमाणित प्रतियाँ (Certified Copies), निष्पादन/इजरा (Execution) और अपील (Appeals) की व्यावहारिक कार्यप्रणाली",
     newLawProvision: 'Sec. 173 & Sec. 174 MV Act, 1988 (Appeal & Recovery — VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 173 & Sec. 174 MV Act, 1988',
     correspondenceCategory: 'equivalent',
@@ -739,6 +765,8 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
       'Practical coordination between the Sunam Magistrate complex (criminal trial and supurdari) and the Sangrur District MACT (claim petition and execution) prevents adjournments. Track certified copies of the police challan, winter/summer diary dates, insurer deposit timelines, bank account/FDR disbursement orders, and the 90-day appeal window to the Punjab & Haryana High Court under Sec. 173 MV Act.',
     summaryPa:
       'ਸੁਨਾਮ ਮੈਜਿਸਟ੍ਰੇਟ ਅਦਾਲਤ (ਫ਼ੌਜਦਾਰੀ ਮੁਕੱਦਮਾ ਅਤੇ ਸਪੁਰਦਾਰੀ) ਅਤੇ ਸੰਗਰੂਰ ਜ਼ਿਲ੍ਹਾ ਐਮ.ਏ.ਸੀ.ਟੀ. (ਕਲੇਮ ਅਤੇ ਐਗਜ਼ੀਕਿਊਸ਼ਨ) ਵਿਚਕਾਰ ਸਹੀ ਤਾਲਮੇਲ ਬੇਲੋੜੀਆਂ ਤਾਰੀਖ਼ਾਂ ਤੋਂ ਬਚਾਉਂਦਾ ਹੈ. ਚਲਾਨ ਦੀਆਂ ਤਸਦੀਕਸ਼ੁਦਾ ਨਕਲਾਂ, ਬੀਮਾ ਕੰਪਨੀ ਵੱਲੋਂ ਰਕਮ ਜਮ੍ਹਾਂ ਕਰਵਾਉਣ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਵਿੱਚ ਧਾਰਾ 173 ਹੇਠ ਅਪੀਲ ਦੀ ਸਮਾਂ-ਸੀਮਾ ਉੱਤੇ ਨਜ਼ਰ ਰੱਖੋ.',
+    summaryHi: "सुनाम और संगरूर की नकल एजेंसी (Copying Agency) प्रक्रिया संचालित करना: निर्णय, अवार्ड, ज़िमनी आदेश, गवाही और व्यय-पत्रक (Memo of Costs) की प्रमाणित प्रतियाँ प्राप्त करना, तथा परिसीमा (Limitation) गणना के लिए आवेदन, तैयारी और प्राप्ति तिथियों की मुहर (Copying Stamps) की जांच करना।",
+    hindiDraft: { sourceUnitId: "QP-PNL-PH18-STG07-HI-01", status: 'draft_unverified', verified: false, filingReady: false, review: 'legal_and_language_review_pending' },
     practicalRecordEn:
       'PENDING LOCAL VERIFICATION: Confirm current Sangrur MACT filing counter timings, e-Courts CIS filing codes, copying-agency urgent fees, and district nazarat disbursement cheque/RTGS procedure directly at the Sangrur / Sunam bar office before filing.',
     practicalRecordPa:
