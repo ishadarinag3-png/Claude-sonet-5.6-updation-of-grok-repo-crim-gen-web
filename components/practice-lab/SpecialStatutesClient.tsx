@@ -25,6 +25,7 @@ import {
   getSpecialStatuteLesson,
   SPECIAL_STATUTE_LESSON_STATUS_PA,
 } from '@/lib/practice-lab/special-statute-lessons';
+import { resolveStatuteHindi } from '@/lib/practice-lab/statute-hindi-draft';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 
@@ -350,6 +351,38 @@ export function SpecialStatutesClient() {
                       ))}
                     </div>
                   )}
+                  {(() => {
+                    const hindi = resolveStatuteHindi(selectedLesson);
+                    return (
+                      <article
+                        className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 space-y-2"
+                        aria-label="Hindi draft for selected special statute"
+                      >
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                          Hindi Draft · हिंदी खरड़ा
+                        </h4>
+                        <p className="text-[11px] font-semibold text-[var(--link-color)]">
+                          {hindi.label}
+                          {hindi.sourceUnitId ? ` · ${hindi.sourceUnitId}` : ''}
+                        </p>
+                        {hindi.hasHindi ? (
+                          <>
+                            <h5 lang="hi" className="font-devanagari text-sm font-semibold text-[var(--ink-primary)]">
+                              {hindi.titleHi}
+                            </h5>
+                            <div lang="hi" className="legal-prose font-devanagari text-sm whitespace-pre-wrap">
+                              <Markdown>{hindi.bodyHi ?? ''}</Markdown>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                            Hindi draft not yet staged for this statute — the English/Punjabi
+                            draft above is the fallback. Verified Hindi: 0.
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })()}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {(
                       [
