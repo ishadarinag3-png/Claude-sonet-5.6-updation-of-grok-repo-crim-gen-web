@@ -29,7 +29,19 @@ export interface SafeStorageWriteResult {
 }
 
 const TEN_PLUS_DIGITS_RE = /\b\d{10,}\b/;
+/** Digit groups separated by spaces/hyphens totalling 10+ digits
+ *  (spaced phone / Aadhaar shapes a plain \d{10,} scan would miss). */
+const SEPARATED_DIGITS_RE = /\b\d[\d -]*\d\b/g;
+const PAN_RE = /\b[A-Z]{5}\d{4}[A-Z]\b/;
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+const DATA_KINDS = new Set<ClientStorageDataKind>([
+  'ui_preference', 'bookmark_metadata', 'client_note', 'case_file_note',
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 const CONFIDENTIAL_KEYWORDS = [
   'confidential',
   'client note',
@@ -45,11 +57,21 @@ export function detectConfidentialOrPiiContent(text: string): {
   hasConfidentialOrPii: boolean;
   reasons: string[];
 } {
+  // Non-string content cannot be scanned, so it fails closed as
+  // confidential rather than throwing or passing unscanned.
+  if (typeof text !== 'string') {
+    return { hasConfidentialOrPii: true, reasons: ['Content is not scannable text.'] };
+  }
   const reasons: string[] = [];
   const lower = text.toLowerCase();
 
-  if (TEN_PLUS_DIGITS_RE.test(text)) {
+  const separated = text.match(SEPARATED_DIGITS_RE) ?? [];
+  if (TEN_PLUS_DIGITS_RE.test(text) ||
+      separated.some((group) => group.replace(/\D/g, '').length >= 10)) {
     reasons.push('Contains 10+ digit identifier or phone/Aadhaar-like number.');
+  }
+  if (PAN_RE.test(text)) {
+    reasons.push('Contains PAN-like identifier.');
   }
   if (EMAIL_RE.test(text)) {
     reasons.push('Contains email address PII.');
@@ -72,32 +94,104 @@ function mapDataKindToRecordType(kind: ClientStorageDataKind): OfflineStorageRec
   return kind;
 }
 
-export function evaluateClientStorageWrite(input: ClientStorageWriteInput): {
-  allowed: boolean;
-  reason: string;
-} {
-  const isEncrypted = Boolean(input.isEncrypted);
-  const piiCheck = detectConfidentialOrPiiContent(input.value);
-  const decision = canPersistToUnencryptedLocalStorage({
-    recordType: mapDataKindToRecordType(input.dataKind),
-    containsConfidentialClientData: piiCheck.hasConfidentialOrPii,
-    isEncrypted,
-  });
+interface StorageWriteSnapshot {
+  key: string;
+  value: string;
+  dataKind: ClientStorageDataKind;
+  isEncrypted: boolean;
+}
 
+/**
+ * Snapshot and validate a write declaration exactly once. Bogus data
+ * kinds and truthy-string encryption flags ('false', 'yes', 1) are
+ * malformed declarations, never a licence to persist: only boolean
+ * true means encrypted, and only the four known kinds may persist.
+ */
+function snapshotStorageWrite(input: unknown): StorageWriteSnapshot | { error: string } {
+  if (!isRecord(input)) return { error: 'Blocked by privacy guard: malformed storage write.' };
+  const key: unknown = input.key;
+  const value: unknown = input.value;
+  const dataKind: unknown = input.dataKind;
+  const isEncryptedRaw: unknown = input.isEncrypted;
+  if (typeof key !== 'string' || !key || key.length > 256 || CONTROL_RE.test(key)) {
+    return { error: 'Blocked by privacy guard: malformed storage key.' };
+  }
+  if (typeof value !== 'string') {
+    return { error: 'Blocked by privacy guard: storage value must be text.' };
+  }
+  if (typeof dataKind !== 'string' || !DATA_KINDS.has(dataKind as ClientStorageDataKind)) {
+    return { error: 'Blocked by privacy guard: unknown storage data kind.' };
+  }
+  if (isEncryptedRaw !== undefined && typeof isEncryptedRaw !== 'boolean') {
+    return { error: 'Blocked by privacy guard: malformed encryption declaration.' };
+  }
+  return {
+    key, value,
+    dataKind: dataKind as ClientStorageDataKind,
+    isEncrypted: isEncryptedRaw === true,
+  };
+}
+
+function evaluateSnapshot(snapshot: StorageWriteSnapshot): { allowed: boolean; reason: string } {
+  // The key itself is persisted too: PII in the key blocks the write.
+  const keyCheck = detectConfidentialOrPiiContent(snapshot.key);
+  if (keyCheck.hasConfidentialOrPii) {
+    return {
+      allowed: false,
+      reason: `Blocked by privacy guard: storage key contains confidential/PII content. ${keyCheck.reasons.join(' ')}`.trim(),
+    };
+  }
+  const piiCheck = detectConfidentialOrPiiContent(snapshot.value);
+  const decision = canPersistToUnencryptedLocalStorage({
+    recordType: mapDataKindToRecordType(snapshot.dataKind),
+    containsConfidentialClientData: piiCheck.hasConfidentialOrPii,
+    isEncrypted: snapshot.isEncrypted,
+  });
   if (!decision.allowed && piiCheck.hasConfidentialOrPii) {
     return {
       allowed: false,
       reason: `Blocked by privacy guard: ${decision.reason} ${piiCheck.reasons.join(' ')}`.trim(),
     };
   }
-
   return decision;
+}
+
+export function evaluateClientStorageWrite(input: ClientStorageWriteInput): {
+  allowed: boolean;
+  reason: string;
+} {
+  try {
+    const snapshot = snapshotStorageWrite(input);
+    if ('error' in snapshot) return { allowed: false, reason: snapshot.error };
+    return evaluateSnapshot(snapshot);
+  } catch {
+    return { allowed: false, reason: 'Blocked by privacy guard: malformed storage write.' };
+  }
 }
 
 export function safeSetLocalStorageItem(
   input: ClientStorageWriteInput & { storage?: StorageLike | null }
 ): SafeStorageWriteResult {
-  const decision = evaluateClientStorageWrite(input);
+  let snapshot: StorageWriteSnapshot;
+  let storageRaw: unknown;
+  try {
+    if (!isRecord(input)) {
+      return { persisted: false, blockedByPrivacyGuard: true,
+        reason: 'Blocked by privacy guard: malformed storage write.' };
+    }
+    storageRaw = input.storage;
+    const snap = snapshotStorageWrite(input);
+    if ('error' in snap) {
+      return { persisted: false, blockedByPrivacyGuard: true, reason: snap.error };
+    }
+    snapshot = snap;
+  } catch {
+    return { persisted: false, blockedByPrivacyGuard: true,
+      reason: 'Blocked by privacy guard: malformed storage write.' };
+  }
+  // Decide on, and write, the same snapshotted key/value: a flipping
+  // getter cannot pass the PII check with one value and persist another.
+  const decision = evaluateSnapshot(snapshot);
   if (!decision.allowed) {
     return {
       persisted: false,
@@ -107,8 +201,10 @@ export function safeSetLocalStorageItem(
   }
 
   const targetStorage: StorageLike | null =
-    input.storage !== undefined
-      ? input.storage
+    storageRaw !== undefined
+      ? (isRecord(storageRaw) && typeof storageRaw.setItem === 'function'
+          ? (storageRaw as unknown as StorageLike)
+          : null)
       : typeof window !== 'undefined'
         ? window.localStorage
         : null;
@@ -122,7 +218,7 @@ export function safeSetLocalStorageItem(
   }
 
   try {
-    targetStorage.setItem(input.key, input.value);
+    targetStorage.setItem(snapshot.key, snapshot.value);
     return {
       persisted: true,
       blockedByPrivacyGuard: false,
@@ -146,11 +242,21 @@ export function buildNonFilingReadyExportText(input: {
   text: string;
   readiness: BriefExportReadiness;
 } {
+  // Snapshot once; malformed declarations degrade to an untitled draft
+  // export, which is still never filing-ready.
+  const raw: Record<string, unknown> = isRecord(input) ? input : {};
+  const itemId = typeof raw.itemId === 'string' && raw.itemId ? raw.itemId : 'untitled-export';
+  const title = typeof raw.title === 'string' && raw.title ? raw.title : 'Untitled export';
+  const body = typeof raw.body === 'string' ? raw.body : '';
+  const editorialStage =
+    raw.editorialStage === 'legal_review' || raw.editorialStage === 'verified'
+      ? raw.editorialStage
+      : 'draft';
   const readiness = evaluateBriefExportReadiness([
     {
-      id: input.itemId,
-      title: input.title,
-      editorialStage: input.editorialStage ?? 'draft',
+      id: itemId,
+      title,
+      editorialStage,
       verification: {
         officialSourceUrl: '',
         documentVerified: false,
@@ -171,11 +277,11 @@ export function buildNonFilingReadyExportText(input: {
   const text = [
     '========================================================================',
     `${readiness.disclaimer}`,
-    `Export Title: ${input.title}`,
+    `Export Title: ${title}`,
     `Filing Ready: ${String(readiness.filingReady)} | Requires Advocate Verification: ${String(readiness.requiresAdvocateVerification)}`,
     '========================================================================',
     '',
-    input.body.trim(),
+    body.trim(),
     '',
     '------------------------------------------------------------------------',
     'MANDATORY ADVOCATE VERIFICATION CHECKLIST (BEFORE ANY COURT USE):',
