@@ -810,3 +810,67 @@ are **held** internal estimates under frozen method v1 (never
 shorten subsystem-verified to "verified"); point-by-point scoring
 for the 169 commits since `b00f094` is still owed. No commercial
 coverage or launch claim. See INFRASTRUCTURE-SCORECARD.md.
+
+## Full verification refresh 2026-12-26 night at canonical `9db83f9`
+
+Branch-only evidence run in worktree `CLPAV4-infra-fullverify4`
+(branch `monkey/infra-fullverify4`) from canonical `9db83f9`
+(merge: test mock isolation `ee2eec7`). This section supersedes the
+stale current-head implication of the `567de2b` refresh above.
+Docs-only slice: no code was changed or fixed in this run; the only
+committed change is this refresh section. Where a check failed, the
+failure is recorded exactly below for a separate fix slice.
+
+Commands actually run, in order, with exact results:
+
+- `bun test tests/unit` — **3435 pass / 0 fail**, ran 3435 tests
+  across 349 files, exit 0.
+- `bun test tests/security` — **7 pass / 0 fail**, ran 7 tests
+  across 1 file, exit 0.
+- `npx tsc --noEmit` — exit 0, no output.
+- `npm run lint` — exit 0 (`eslint .`, no findings output).
+- `npm run build` — exit 0 (Next.js 15.5.29, compiled successfully,
+  73/73 static pages generated).
+- `node scripts/run-production-integration.mjs --port 3347` (after
+  build) — **114 pass / 2 fail**, ran 116 tests across 29 files,
+  **exit 1**. The two failures, exactly as reported:
+  1. Phase 42 — `POST /api/judgment-search enforces 4-part
+     verification, rejects good_law & URL-only verification with
+     422, and accepts complete sole-owner payload`
+     (`tests/integration/judgment-search-http.test.ts:56`):
+     `AssertionError: 401 !== 422` on `urlOnlyRes.status`
+     (actual 401, expected 422).
+  2. Phase 43 — `POST /api/precedent-intelligence rejects
+     evidence-free links, good_law, and URL-only verification with
+     422, and accepts complete 4-part evidence with 200`
+     (`tests/integration/precedent-intelligence-http.test.ts:49`):
+     `AssertionError: 401 !== 422` on `missingEvidence.status`
+     (actual 401, expected 422).
+  Both are stale-expectation candidates (anonymous POST now returns
+  the sole-owner 401 gate before 422 validation, matching the
+  passing Phase 46/49/53-54/55-65 integration expectations), but
+  that diagnosis is **not** applied here: no test or code fix was
+  made in this slice, and integration at `9db83f9` is therefore
+  **not green** (114/116) until a separate fix slice lands and is
+  re-run.
+
+Caveats, unchanged by this run:
+
+- Worktree `node_modules` was symlinked from canonical
+  (`../CLPAV4/node_modules`) and is not committed; this is not a
+  clean-install proof.
+- Harness conditions: production integration ran only through the
+  documented harness — loopback trusted proxy overwriting
+  `X-Forwarded-For`/`X-Real-IP`, single-host temp file-backed quota
+  store enabled only for integration, payments and external AI OFF,
+  no secret used. This is integration evidence, not a commercial
+  backend or deployment proof; direct production without the
+  harness still fails closed by design.
+- No green CI claim and no emulator/rules proof claim: no recorded
+  green CI run at a named head and no local Java/emulator proof in
+  this run; Firestore and storage rules remain undeployed.
+- Verified phases remain **0/65** and commercial launch gates
+  **0/12** (unchanged by this evidence run); Gate 0 open, content
+  counts remain separate (Level A 0, pilot separate/unintegrated),
+  payments/external AI/indexing OFF, Bob baseline `1bb231a`,
+  0 commits. No commercial coverage or launch claim.
