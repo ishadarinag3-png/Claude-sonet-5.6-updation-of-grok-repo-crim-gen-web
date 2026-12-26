@@ -755,6 +755,37 @@ export interface UiStrings {
     lastCheck: string;
     filterArchive: string;
   };
+  // Read-aloud control (course stage panels, bilingual-audio parity,
+  // advanced tutor) chrome only: transport buttons, speed control, aria
+  // labels, aria-live status line, unsupported-browser fallback. Narration
+  // segment text stays as authored by callers; a caller-supplied label
+  // prop overrides defaultLabel. PA/HI are drafts for Sim review (not
+  // approved). {label}/{rate} are substituted by the client.
+  readAloud: {
+    defaultLabel: string;
+    controlsAria: string;
+    play: string;
+    resume: string;
+    pause: string;
+    stop: string;
+    speed: string;
+    rateAria: string;
+    playAria: string;
+    resumeAria: string;
+    pauseAria: string;
+    stopAria: string;
+    statusReady: string;
+    statusStoppedSelection: string;
+    statusUnavailable: string;
+    statusResumed: string;
+    statusNoScript: string;
+    statusFinished: string;
+    statusError: string;
+    statusPlaying: string;
+    statusPaused: string;
+    statusStopped: string;
+    fallback: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1516,6 +1547,35 @@ const EN_STRINGS: UiStrings = {
     reviewedPublished: 'Reviewed Published',
     lastCheck: 'Last Check',
     filterArchive: 'Filter Archive →',
+  },
+  readAloud: {
+    defaultLabel: 'Read aloud',
+    controlsAria: '{label} controls (local browser speech only)',
+    play: 'Play',
+    resume: 'Resume',
+    pause: 'Pause',
+    stop: 'Stop',
+    speed: 'Speed',
+    rateAria: 'Read-aloud speech rate',
+    playAria: 'Play {label}',
+    resumeAria: 'Resume {label}',
+    pauseAria: 'Pause {label}',
+    stopAria: 'Stop {label}',
+    statusReady: 'Ready for local read-aloud.',
+    statusStoppedSelection: 'Read-aloud stopped because the selection changed.',
+    statusUnavailable:
+      'Read-aloud unavailable: this browser does not support local speechSynthesis. The text remains readable on screen.',
+    statusResumed: 'Resumed local read-aloud.',
+    statusNoScript: 'No narration script selected.',
+    statusFinished: 'Local read-aloud finished.',
+    statusError:
+      'Local read-aloud could not play on this device. The text remains readable on screen.',
+    statusPlaying:
+      'Playing local read-aloud at {rate}x via browser speechSynthesis (no external TTS).',
+    statusPaused: 'Local read-aloud paused.',
+    statusStopped: 'Local read-aloud stopped.',
+    fallback:
+      'Read-aloud is unavailable in this browser (local speechSynthesis not supported). Please read the text on screen.',
   },
 };
 
@@ -2292,6 +2352,38 @@ const PA_STRINGS: UiStrings = {
     lastCheck: 'ਆਖਰੀ ਜਾਂਚ',
     filterArchive: 'ਆਰਕਾਈਵ ਫਿਲਟਰ ਕਰੋ →',
   },
+  // TODO(Sim review): PA read-aloud draft translations,
+  // infra-i18n-residual9 2026-12-26. Not approved; narration segment
+  // text unchanged.
+  readAloud: {
+    defaultLabel: 'ਉੱਚੀ ਪੜ੍ਹੋ',
+    controlsAria: '{label} ਨਿਯੰਤਰਣ (ਸਿਰਫ਼ ਸਥਾਨਕ ਬ੍ਰਾਊਜ਼ਰ ਬੋਲੀ)',
+    play: 'ਚਲਾਓ',
+    resume: 'ਮੁੜ ਚਲਾਓ',
+    pause: 'ਰੋਕੋ',
+    stop: 'ਬੰਦ ਕਰੋ',
+    speed: 'ਰਫ਼ਤਾਰ',
+    rateAria: 'ਉੱਚੀ ਪੜ੍ਹਨ ਦੀ ਬੋਲੀ ਰਫ਼ਤਾਰ',
+    playAria: '{label} ਚਲਾਓ',
+    resumeAria: '{label} ਮੁੜ ਚਲਾਓ',
+    pauseAria: '{label} ਰੋਕੋ',
+    stopAria: '{label} ਬੰਦ ਕਰੋ',
+    statusReady: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨ ਲਈ ਤਿਆਰ।',
+    statusStoppedSelection: 'ਚੋਣ ਬਦਲਣ ਕਾਰਨ ਉੱਚੀ ਪੜ੍ਹਨਾ ਬੰਦ ਹੋ ਗਿਆ।',
+    statusUnavailable:
+      'ਉੱਚੀ ਪੜ੍ਹਨਾ ਉਪਲਬਧ ਨਹੀਂ: ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਸਥਾਨਕ speechSynthesis ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ। ਪਾਠ ਸਕਰੀਨ ਉੱਤੇ ਪੜ੍ਹਿਆ ਜਾ ਸਕਦਾ ਹੈ।',
+    statusResumed: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਮੁੜ ਚਾਲੂ ਹੋਇਆ।',
+    statusNoScript: 'ਕੋਈ ਬਿਰਤਾਂਤ ਸਕ੍ਰਿਪਟ ਨਹੀਂ ਚੁਣੀ ਗਈ।',
+    statusFinished: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਖਤਮ ਹੋਇਆ।',
+    statusError:
+      'ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਨਹੀਂ ਚੱਲ ਸਕਿਆ। ਪਾਠ ਸਕਰੀਨ ਉੱਤੇ ਪੜ੍ਹਿਆ ਜਾ ਸਕਦਾ ਹੈ।',
+    statusPlaying:
+      'ਬ੍ਰਾਊਜ਼ਰ speechSynthesis ਰਾਹੀਂ {rate}x ਰਫ਼ਤਾਰ ਨਾਲ ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਚੱਲ ਰਿਹਾ ਹੈ (ਕੋਈ ਬਾਹਰੀ TTS ਨਹੀਂ)।',
+    statusPaused: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਰੁਕਿਆ ਹੋਇਆ ਹੈ।',
+    statusStopped: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਬੰਦ ਹੋ ਗਿਆ।',
+    fallback:
+      'ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਉੱਚੀ ਪੜ੍ਹਨਾ ਉਪਲਬਧ ਨਹੀਂ (ਸਥਾਨਕ speechSynthesis ਸਮਰਥਿਤ ਨਹੀਂ)। ਕਿਰਪਾ ਕਰਕੇ ਸਕਰੀਨ ਉੱਤੇ ਪਾਠ ਪੜ੍ਹੋ।',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -3066,6 +3158,38 @@ const HI_STRINGS: UiStrings = {
     reviewedPublished: 'समीक्षित प्रकाशित',
     lastCheck: 'अंतिम जाँच',
     filterArchive: 'अभिलेख फ़िल्टर करें →',
+  },
+  // TODO(Sim review): HI read-aloud draft translations,
+  // infra-i18n-residual9 2026-12-26. Not approved; narration segment
+  // text unchanged.
+  readAloud: {
+    defaultLabel: 'ज़ोर से पढ़ें',
+    controlsAria: '{label} नियंत्रण (केवल स्थानीय ब्राउज़र वाणी)',
+    play: 'चलाएँ',
+    resume: 'फिर चलाएँ',
+    pause: 'रोकें',
+    stop: 'बंद करें',
+    speed: 'गति',
+    rateAria: 'ज़ोर से पढ़ने की वाणी गति',
+    playAria: '{label} चलाएँ',
+    resumeAria: '{label} फिर चलाएँ',
+    pauseAria: '{label} रोकें',
+    stopAria: '{label} बंद करें',
+    statusReady: 'स्थानीय ज़ोर से पढ़ने के लिए तैयार।',
+    statusStoppedSelection: 'चयन बदलने के कारण ज़ोर से पढ़ना बंद हो गया।',
+    statusUnavailable:
+      'ज़ोर से पढ़ना उपलब्ध नहीं: यह ब्राउज़र स्थानीय speechSynthesis का समर्थन नहीं करता। पाठ स्क्रीन पर पढ़ा जा सकता है।',
+    statusResumed: 'स्थानीय ज़ोर से पढ़ना फिर शुरू हुआ।',
+    statusNoScript: 'कोई वर्णन स्क्रिप्ट नहीं चुनी गई।',
+    statusFinished: 'स्थानीय ज़ोर से पढ़ना समाप्त हुआ।',
+    statusError:
+      'इस डिवाइस पर स्थानीय ज़ोर से पढ़ना नहीं चल सका। पाठ स्क्रीन पर पढ़ा जा सकता है।',
+    statusPlaying:
+      'ब्राउज़र speechSynthesis द्वारा {rate}x गति से स्थानीय ज़ोर से पढ़ना चल रहा है (कोई बाहरी TTS नहीं)।',
+    statusPaused: 'स्थानीय ज़ोर से पढ़ना रुका हुआ है।',
+    statusStopped: 'स्थानीय ज़ोर से पढ़ना बंद हो गया।',
+    fallback:
+      'इस ब्राउज़र में ज़ोर से पढ़ना उपलब्ध नहीं (स्थानीय speechSynthesis समर्थित नहीं)। कृपया स्क्रीन पर पाठ पढ़ें।',
   },
 };
 
