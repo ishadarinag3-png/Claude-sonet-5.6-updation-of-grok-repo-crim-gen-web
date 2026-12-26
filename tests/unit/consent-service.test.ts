@@ -82,14 +82,21 @@ describe('consent service policy surface', () => {
     });
     assert.equal(svc.kind, 'durable');
     assert.equal(svc.durable, true);
-    const dev = createConsentService({ env: { NODE_ENV: 'development' } });
+    const dev = createConsentService({
+      backend: new InMemoryConsentCasBackend(),
+      env: { NODE_ENV: 'development' },
+    });
     assert.equal(dev.kind, 'in-memory');
     assert.equal(dev.durable, false);
   });
 
   it('invalid injected mapping table fails closed at construction', () => {
     assert.throws(
-      () => createConsentService({ mappingTable: [] }),
+      () =>
+        createConsentService({
+          backend: new InMemoryConsentCasBackend(),
+          mappingTable: [],
+        }),
       ConsentRetentionUnavailableError,
     );
   });
@@ -145,7 +152,7 @@ describe('record / withdraw / status (ledger-native purposes)', () => {
   });
 
   it('missing consent denies; other uid does not leak into status counts', async () => {
-    const svc = createConsentService({});
+    const svc = createConsentService({ backend: new InMemoryConsentCasBackend() });
     await svc.recordConsent({ uid: 'someone-else', purpose: 'account', occurredAt: T });
     const status = await svc.getConsentStatus({ uid: UID, purpose: 'account' });
     assert.equal(status.status, 'missing');
@@ -193,7 +200,7 @@ describe('vocabulary gate (fail-closed, zero exact mappings by default)', () => 
   });
 
   it('unknown purpose is blocked and never echoed back', async () => {
-    const svc = createConsentService({});
+    const svc = createConsentService({ backend: new InMemoryConsentCasBackend() });
     const r = await svc.recordConsent({
       uid: UID,
       purpose: 'person@example.com',
@@ -209,7 +216,10 @@ describe('vocabulary gate (fail-closed, zero exact mappings by default)', () => 
   });
 
   it('owner-approved exact mapping (injected) enables cross-vocabulary recording', async () => {
-    const svc = createConsentService({ mappingTable: exactTable() });
+    const svc = createConsentService({
+      backend: new InMemoryConsentCasBackend(),
+      mappingTable: exactTable(),
+    });
     const r = await svc.recordConsent({
       uid: UID,
       vocabulary: 'user_rights',
@@ -232,7 +242,7 @@ describe('vocabulary gate (fail-closed, zero exact mappings by default)', () => 
 
 describe('retention eligibility (async, dry-run only)', () => {
   it('default table: eligibility blocked in both vocabularies, never deletes', async () => {
-    const svc = createConsentService({});
+    const svc = createConsentService({ backend: new InMemoryConsentCasBackend() });
     await svc.recordConsent({ uid: UID, purpose: 'analytics', occurredAt: T });
     for (const input of [
       { vocabulary: 'ledger' as const, purpose: 'analytics' },
@@ -251,7 +261,7 @@ describe('retention eligibility (async, dry-run only)', () => {
   });
 
   it('unknown purpose eligibility is blocked and not echoed', async () => {
-    const svc = createConsentService({});
+    const svc = createConsentService({ backend: new InMemoryConsentCasBackend() });
     const r = await svc.evaluateRetentionEligibility({
       purpose: 'person@example.com',
       ...ELIGIBLE,
@@ -263,7 +273,10 @@ describe('retention eligibility (async, dry-run only)', () => {
   });
 
   it('exact injected mapping reaches retention policy; holds still block', async () => {
-    const svc = createConsentService({ mappingTable: exactTable() });
+    const svc = createConsentService({
+      backend: new InMemoryConsentCasBackend(),
+      mappingTable: exactTable(),
+    });
     const ok = await svc.evaluateRetentionEligibility({
       vocabulary: 'user_rights',
       purpose: 'account_service',
@@ -342,7 +355,7 @@ describe('CAS conflict and store failures surface, never swallowed', () => {
   });
 
   it('duplicate eventId and PII-shaped uid surface as request errors', async () => {
-    const svc = createConsentService({});
+    const svc = createConsentService({ backend: new InMemoryConsentCasBackend() });
     await svc.recordConsent({ uid: UID, purpose: 'account', eventId: 'evt-1', occurredAt: T });
     await assert.rejects(
       svc.recordConsent({ uid: UID, purpose: 'account', eventId: 'evt-1', occurredAt: T }),
