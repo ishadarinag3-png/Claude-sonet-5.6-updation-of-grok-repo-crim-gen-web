@@ -114,8 +114,52 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function isLanguage(v: unknown): v is RagLanguage {
   return v === 'en' || v === 'pa' || v === 'hi';
 }
+const MAX_ID_CHARS = 256;
+/** Mirror the citation stage caps; refused before any stage work. */
+const MAX_CITATIONS = 100;
+const MAX_CHUNKS = 200;
 function isExactId(v: unknown): v is string {
-  return typeof v === 'string' && v.length > 0 && v.trim() === v;
+  return (
+    typeof v === 'string' &&
+    v.length > 0 &&
+    v.length <= MAX_ID_CHARS &&
+    v.trim() === v
+  );
+}
+
+/**
+ * Shallow-snapshot one untrusted record: each own enumerable field
+ * is read exactly once, so a flipping getter cannot present one
+ * chunk/citation to provenance and another to citation/policy.
+ * Non-records pass through for the stages to reject.
+ */
+function snapshotRecord(v: unknown): unknown {
+  return isRecord(v) ? { ...v } : v;
+}
+
+/**
+ * Snapshot the manifest (entries and counts copied) for the same
+ * reason: entry level/hash getters must not flip between structural
+ * validation, freeze verification and chunk binding. Malformed
+ * shapes pass through for provenance to reject as MANIFEST_INVALID.
+ */
+const MAX_MANIFEST_ENTRIES = 10_000;
+function snapshotManifest(v: unknown): unknown {
+  if (!isRecord(v)) return v;
+  const entries = v.entries;
+  const counts = v.counts;
+  if (Array.isArray(entries) && entries.length > MAX_MANIFEST_ENTRIES) {
+    // Oversized manifest: hand provenance a shape it must reject
+    // instead of copying/iterating an unbounded entries array.
+    return { ...v, entries: 'oversized' };
+  }
+  return {
+    ...v,
+    ...(Array.isArray(entries)
+      ? { entries: entries.slice().map(snapshotRecord) }
+      : {}),
+    ...(isRecord(counts) ? { counts: { ...counts } } : {}),
+  };
 }
 
 function stage(
@@ -168,8 +212,7 @@ function abstain(
  * and citation fields (`judgmentId`, `citation`, `paragraph`, ...).
  */
 export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
-  const language: RagLanguage =
-    isRecord(input) && isLanguage(input.language) ? input.language : 'en';
+  let language: RagLanguage = 'en';
   const counts: GateCounts = {
     citedChunks: 0, citations: 0, boundChunks: 0, verifiedCitations: 0,
   };
@@ -185,24 +228,57 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
   try {
     if (!isRecord(input)) return provenanceFailed(['INVALID_INPUT']);
 
+    // Snapshot every field exactly once and hand only the snapshot
+    // to the three stages: a flipping getter (or mutation between
+    // stages) cannot bind one chunk/citation set at provenance and
+    // verify another at citation/policy. Declared decision/status/
+    // verified/grounded/badge/level declarations are never read.
+    const provider = input.provider;
+    const manifest = snapshotManifest(input.manifest);
+    const rawLanguage = input.language;
+    const answerText = input.answerText;
+    const rawCitations = input.citations;
+    const rawChunks = input.chunks;
+    const requireInlineMarkers = input.requireInlineMarkers;
+    language = isLanguage(rawLanguage) ? rawLanguage : 'en';
+
     // Stage 1a: provider OFF, enforced by the provenance gate itself
     // before anything else is inspected or claimed.
-    if (input.provider !== 'off') {
+    if (provider !== 'off') {
       const providerCheck = verifyRagProvenance({
-        provider: input.provider, manifest: input.manifest, chunks: [],
+        provider, manifest, chunks: [],
       });
       return provenanceFailed(
         providerCheck.reasons.length > 0 ? providerCheck.reasons : ['PROVIDER_NOT_OFF'],
       );
     }
 
-    if (!Array.isArray(input.citations)) return provenanceFailed(['INVALID_INPUT']);
-    counts.citations = input.citations.length;
-    if (input.citations.length === 0) return provenanceFailed(['NO_CITATIONS']);
-    if (!Array.isArray(input.chunks)) return provenanceFailed(['INVALID_INPUT']);
+    if (!Array.isArray(rawCitations)) return provenanceFailed(['INVALID_INPUT']);
+    counts.citations = rawCitations.length;
+    if (rawCitations.length === 0) return provenanceFailed(['NO_CITATIONS']);
+    if (rawCitations.length > MAX_CITATIONS) {
+      return provenanceFailed(['INVALID_INPUT']);
+    }
+    if (!Array.isArray(rawChunks) || rawChunks.length > MAX_CHUNKS) {
+      return provenanceFailed(['INVALID_INPUT']);
+    }
+    const citations = rawCitations.slice().map(snapshotRecord) as Record<string, unknown>[];
+    const chunks = rawChunks.slice().map(snapshotRecord) as Record<string, unknown>[];
+    if (citations.length > MAX_CITATIONS || chunks.length > MAX_CHUNKS) {
+      return provenanceFailed(['INVALID_INPUT']);
+    }
+    const snapshot = {
+      provider: 'off' as const,
+      manifest,
+      language: rawLanguage,
+      answerText,
+      citations,
+      chunks,
+      ...(requireInlineMarkers !== undefined ? { requireInlineMarkers } : {}),
+    };
 
     const citedIds = new Set<string>();
-    for (const citation of input.citations) {
+    for (const citation of citations) {
       if (!isRecord(citation) || !isExactId(citation.chunkId)) {
         return provenanceFailed(['INVALID_INPUT']);
       }
@@ -211,7 +287,7 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
 
     // Cited chunks only: uncited material (quarantined or not) is
     // invisible to provenance and to every count below.
-    const citedChunks = input.chunks.filter(
+    const citedChunks = chunks.filter(
       (chunk) => isRecord(chunk) && isExactId(chunk.chunkId) && citedIds.has(chunk.chunkId),
     );
     const retrievedIds = new Set(
@@ -219,7 +295,15 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
     );
     counts.citedChunks = citedChunks.filter((chunk) => {
       const c = chunk as Record<string, unknown>;
-      return c.authenticationLevel !== 'D' && c.quarantined !== true;
+      // Only a well-formed usable declaration counts: bogus/lowercase
+      // levels and truthy-string quarantined flags are not usable
+      // cited chunks and must not leak through the count.
+      return (
+        (c.authenticationLevel === 'A' ||
+          c.authenticationLevel === 'B' ||
+          c.authenticationLevel === 'C') &&
+        (c.quarantined === false || c.quarantined === undefined)
+      );
     }).reduce((seen, chunk) => {
       seen.add((chunk as Record<string, unknown>).chunkId as string);
       return seen;
@@ -240,7 +324,7 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
     // Stage 1b: bind every cited chunk to the frozen manifest.
     if (citedChunks.length > 0) {
       const provenance = verifyRagProvenance({
-        provider: 'off', manifest: input.manifest, chunks: citedChunks,
+        provider: 'off', manifest, chunks: citedChunks,
       });
       counts.boundChunks = provenance.counts.boundChunks;
       provenanceCodes.push(
@@ -255,7 +339,7 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
     const provenanceStage = stage('passed');
 
     // Stage 2: citation verification (incl. delegated grounding).
-    const verification = verifyAnswerCitations(input);
+    const verification = verifyAnswerCitations(snapshot);
     if (verification.status !== 'verified') {
       const codes: RagAnswerGateReasonCode[] = [];
       for (const error of verification.errors) {
@@ -264,7 +348,7 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
       }
       if (codes.length === 0) {
         codes.push(
-          typeof input.answerText === 'string' && !input.answerText.trim()
+          typeof answerText === 'string' && !answerText.trim()
             ? 'EMPTY_ANSWER'
             : 'NO_GROUNDED_PASSAGE',
         );
@@ -279,7 +363,7 @@ export function evaluateRagAnswerGate(input: unknown): RagAnswerGateResult {
     const citationStage = stage('passed');
 
     // Stage 3: answer policy (language grounding / script).
-    const policy = decideRagAnswer(input);
+    const policy = decideRagAnswer(snapshot);
     if (policy.decision !== 'allow') {
       const codes: RagAnswerGateReasonCode[] =
         policy.reasonCodes.length > 0 ? policy.reasonCodes : ['NO_GROUNDED_PASSAGE'];
