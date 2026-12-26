@@ -87,5 +87,7 @@ it('archive completeness and owner safeguards use bounded server reads and hones
  assert.ok(paged.includes('getDocsFromServer'));assert.ok(paged.includes('pageNumber<maxPages'));
  assert.ok(paged.includes('result completeness is unknown'));
  assert.ok(admin.includes('Complete intake state unavailable. Mutation disabled.'));
- assert.ok(archive.includes('Sample previews only; do not interpret this as an empty court archive.'));
+ const strings=readFileSync(new URL('../../lib/i18n/ui-strings.ts',import.meta.url),'utf8');
+ assert.ok(strings.includes('Sample previews only; do not interpret this as an empty court archive.'));
+ assert.ok(archive.includes('results.archiveIncomplete'));
 });
