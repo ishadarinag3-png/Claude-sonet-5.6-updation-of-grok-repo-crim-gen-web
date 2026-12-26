@@ -25,8 +25,13 @@ import {
  *    constructing an allocator over the in-memory store in production
  *    throws. The in-memory implementation is development/test only:
  *    per-instance, lost on restart, never durable enforcement.
- *  - Fail closed. Store read/write failure, a structurally corrupt stored
- *    record, persistent CAS contention and sequence exhaustion all throw
+ *  - Fail closed. Malformed options/env declarations (an env object
+ *    without NODE_ENV resolves against process.env, never as
+ *    non-production), bogus kind/durable store declarations (kind is
+ *    allowlisted, durable must be boolean and consistent), store
+ *    read/write failure (including non-boolean CAS results and
+ *    undefined reads), a structurally corrupt stored record,
+ *    persistent CAS contention and sequence exhaustion all throw
  *    without allocating. A corrupt record is never silently reset (that
  *    would reuse numbers); gaps are reported, never backfilled, and
  *    voided numbers are never reused because `nextSequence` only moves
@@ -197,6 +202,15 @@ export interface InvoiceSequenceTransitionInput {
 }
 
 export interface InvoiceSequenceAllocator {
+  /**
+   * Store declaration stamped by createInvoiceSequenceAllocator /
+   * resolveInvoiceSequenceAllocator. Optional only so foreign
+   * implementations type-check; production consumers (the billing
+   * coordinator) refuse an allocator that does not declare
+   * kind: 'durable', durable: true.
+   */
+  readonly kind?: 'durable' | 'in-memory';
+  readonly durable?: boolean;
   allocate(input: AllocateInvoiceSequenceInput): Promise<InvoiceSequenceAllocation>;
   markIssued(input: InvoiceSequenceTransitionInput): Promise<InvoiceSequenceTransition>;
   markVoid(input: InvoiceSequenceTransitionInput): Promise<InvoiceSequenceTransition>;
@@ -207,6 +221,8 @@ export interface InvoiceSequenceAllocator {
 }
 
 export interface InvoiceSequenceAllocatorOptions {
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production check. */
   env?: Record<string, string | undefined>;
   /** Series bound, 1..INVOICE_SEQUENCE_MAX. Defaults to the format bound. */
   maxSequence?: number;
@@ -278,6 +294,53 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function corrupt(message: string): never {
   return fail('STORE_CORRUPT', `stored invoice sequence record is corrupt: ${message}`);
+}
+
+/**
+ * Resolve the effective NODE_ENV fail-closed: malformed options/env
+ * declarations refuse with STORE_UNAVAILABLE instead of masking a
+ * production process env, and an env object without NODE_ENV resolves
+ * against process.env, never as non-production.
+ */
+function resolveNodeEnv(options: InvoiceSequenceAllocatorOptions): string | undefined {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    fail('STORE_UNAVAILABLE', 'invoice sequence allocator options are malformed; failing closed');
+  }
+  if (
+    options.env !== undefined &&
+    (!isRecord(options.env) ||
+      (options.env.NODE_ENV !== undefined && typeof options.env.NODE_ENV !== 'string'))
+  ) {
+    fail('STORE_UNAVAILABLE', 'invoice sequence env declaration is malformed; failing closed');
+  }
+  return options.env?.NODE_ENV ?? process.env.NODE_ENV;
+}
+
+/**
+ * A store declaration must be exact in every environment: kind is
+ * allowlisted, durable is boolean, and the two must agree. A truthy
+ * non-boolean durable (e.g. 'yes') on a 'durable' kind previously
+ * passed the production check.
+ */
+function assertStoreDeclaration(store: InvoiceSequenceStore): void {
+  if (
+    !store ||
+    typeof store !== 'object' ||
+    typeof store.read !== 'function' ||
+    typeof store.compareAndSwap !== 'function'
+  ) {
+    fail('STORE_UNAVAILABLE', 'an invoice sequence store must be injected; no local fallback exists');
+  }
+  if (
+    (store.kind !== 'durable' && store.kind !== 'in-memory') ||
+    typeof store.durable !== 'boolean' ||
+    (store.kind === 'durable') !== store.durable
+  ) {
+    fail(
+      'STORE_UNAVAILABLE',
+      'invoice sequence store kind/durable declaration is inconsistent; refusing it',
+    );
+  }
 }
 
 /**
@@ -432,11 +495,9 @@ export function createInvoiceSequenceAllocator(
   store: InvoiceSequenceStore,
   options: InvoiceSequenceAllocatorOptions = {},
 ): InvoiceSequenceAllocator {
-  if (!store || typeof store.read !== 'function' || typeof store.compareAndSwap !== 'function') {
-    fail('STORE_UNAVAILABLE', 'an invoice sequence store must be injected; no local fallback exists');
-  }
-  const env = options.env ?? process.env;
-  if (env.NODE_ENV === 'production' && (!store.durable || store.kind !== 'durable')) {
+  const nodeEnv = resolveNodeEnv(options);
+  assertStoreDeclaration(store);
+  if (nodeEnv === 'production' && !store.durable) {
     fail(
       'STORE_UNAVAILABLE',
       'Durable invoice sequence store is not configured; sandbox numbering fails closed in production rather than falling back to a local counter.',
@@ -483,7 +544,13 @@ export function createInvoiceSequenceAllocator(
     } catch {
       fail('STORE_UNAVAILABLE', 'invoice sequence store read failed; allocating nothing');
     }
-    if (raw === null || raw === undefined) return null;
+    if (raw === undefined) {
+      fail(
+        'STORE_UNAVAILABLE',
+        'invoice sequence store read returned undefined instead of a record or null; allocating nothing',
+      );
+    }
+    if (raw === null) return null;
     return validateRecord(raw, series, financialYear, key, maxSequence);
   }
 
@@ -492,14 +559,22 @@ export function createInvoiceSequenceAllocator(
     expectedVersion: number | null,
     next: InvoiceSequenceRecord,
   ): Promise<boolean> {
+    let swapped: boolean;
     try {
-      return await store.compareAndSwap(key, expectedVersion, cloneRecord(next));
+      swapped = await store.compareAndSwap(key, expectedVersion, cloneRecord(next));
     } catch {
       return fail(
         'STORE_UNAVAILABLE',
         'invoice sequence store write failed; allocating nothing',
       );
     }
+    if (typeof swapped !== 'boolean') {
+      fail(
+        'STORE_UNAVAILABLE',
+        'invoice sequence store compareAndSwap returned a non-boolean; allocating nothing',
+      );
+    }
+    return swapped;
   }
 
   /**
@@ -542,6 +617,8 @@ export function createInvoiceSequenceAllocator(
   }
 
   return {
+    kind: store.kind,
+    durable: store.durable,
     async allocate(input) {
       const series = validateSeries(input?.series);
       const financialYear = validateFinancialYear(input?.financialYear);
@@ -751,9 +828,12 @@ let sharedInMemoryStore: InMemoryInvoiceSequenceStore | null = null;
 export function resolveInvoiceSequenceAllocator(
   options: ResolveInvoiceSequenceAllocatorOptions = {},
 ): InvoiceSequenceAllocator {
-  const env = options.env ?? process.env;
-  if (options.store) {
-    if (env.NODE_ENV === 'production' && (!options.store.durable || options.store.kind !== 'durable')) {
+  const nodeEnv = resolveNodeEnv(options);
+  if (options.store !== undefined) {
+    // A present-but-malformed store refuses; it never falls through to
+    // the shared in-memory store.
+    assertStoreDeclaration(options.store);
+    if (nodeEnv === 'production' && !options.store.durable) {
       fail(
         'STORE_UNAVAILABLE',
         'Injected invoice sequence store is not a durable store; refusing it in production.',
@@ -761,7 +841,7 @@ export function resolveInvoiceSequenceAllocator(
     }
     return createInvoiceSequenceAllocator(options.store, options);
   }
-  if (env.NODE_ENV === 'production') {
+  if (nodeEnv === 'production') {
     fail(
       'STORE_UNAVAILABLE',
       'Durable invoice sequence store is not configured; sandbox numbering fails closed in production rather than falling back to a local counter.',

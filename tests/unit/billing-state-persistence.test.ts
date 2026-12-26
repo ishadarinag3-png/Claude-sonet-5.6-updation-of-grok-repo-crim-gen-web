@@ -62,6 +62,20 @@ function makeAllocator(): InvoiceSequenceAllocator {
   });
 }
 
+/** Production coordinators refuse a non-durable allocator declaration. */
+function makeDurableAllocator(): InvoiceSequenceAllocator {
+  const inner = new InMemoryInvoiceSequenceStore();
+  return createInvoiceSequenceAllocator(
+    {
+      kind: 'durable',
+      durable: true,
+      read: (k) => inner.read(k),
+      compareAndSwap: (k, e, n) => inner.compareAndSwap(k, e, n),
+    },
+    { env: { NODE_ENV: 'production' } },
+  );
+}
+
 /** Coordinator with a paid invoice, a second issued invoice and a refund. */
 async function populated() {
   const allocator = makeAllocator();
@@ -297,7 +311,7 @@ describe('billing state persistence: fail-closed validation', () => {
   });
 
   it('refuses a non-durable store in production; accepts an injected durable one', async () => {
-    const prod = makeCoordinator(makeAllocator(), { NODE_ENV: 'production' });
+    const prod = makeCoordinator(makeDurableAllocator(), { NODE_ENV: 'production' });
     await expectCode(
       prod.saveState(new InMemoryBillingStateStore(), {
         key: KEY,
@@ -319,7 +333,7 @@ describe('billing state persistence: fail-closed validation', () => {
       savedAt: SAVED,
     });
     assert.equal(saved.durable, true);
-    const restored = await makeCoordinator(makeAllocator(), {
+    const restored = await makeCoordinator(makeDurableAllocator(), {
       NODE_ENV: 'production',
     }).restoreState(durable, { key: KEY });
     assert.equal(restored.version, 1);
