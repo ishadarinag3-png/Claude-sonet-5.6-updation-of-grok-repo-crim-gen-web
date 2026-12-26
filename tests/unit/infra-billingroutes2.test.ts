@@ -4,9 +4,21 @@ import { createHmac } from 'node:crypto';
 import { NextRequest } from 'next/server';
 // @ts-expect-error bun:test types are not installed; bun provides it at runtime
 import { mock } from 'bun:test';
-import * as actualGuard from '../../lib/ai-route-guard.server';
-import * as actualAlerts from '../../lib/ops-alerting.server';
-import * as actualGate from '../../lib/professional-gate.server';
+// Test isolation: a static import of a module this file mock.module()s
+// binds to whichever mock an earlier file registered (and re-registering
+// it in after() poisons later files), so the real implementation is
+// captured through a '?real' specifier Bun treats as a distinct module.
+// After this file the mocks delegate to that real implementation and
+// mock.restore() clears the registrations for downstream suites.
+const actualGuard = (await import(
+  '../../lib/ai-route-guard.server.ts?real' as string
+)) as typeof import('../../lib/ai-route-guard.server');
+const actualAlerts = (await import(
+  '../../lib/ops-alerting.server.ts?real' as string
+)) as typeof import('../../lib/ops-alerting.server');
+const actualGate = (await import(
+  '../../lib/professional-gate.server.ts?real' as string
+)) as typeof import('../../lib/professional-gate.server');
 
 // Billing/health/search route hardening (slice AT): live payments stay OFF
 // (checkout never creates a live session, webhook never grants from an
@@ -28,12 +40,9 @@ let alertsThrow = false;
 let mocksActive = true;
 after(() => {
   mocksActive = false;
+  alertsThrow = false;
   setCaller('anon');
-  // Re-register the real modules so later files importing these libs
-  // (by any specifier) do not inherit this file's mocks.
-  mock.module('@/lib/professional-gate.server', () => actualGate);
-  mock.module('@/lib/ai-route-guard.server', () => actualGuard);
-  mock.module('@/lib/ops-alerting.server', () => actualAlerts);
+  mock.restore();
 });
 
 function setCaller(kind: 'owner' | 'user' | 'anon') {
@@ -46,8 +55,8 @@ function setCaller(kind: 'owner' | 'user' | 'anon') {
 mock.module('@/lib/professional-gate.server', () => ({
   // Denial deliberately lacks Cache-Control: the route must still serve
   // the sensitive readiness surface as no-store.
-  ownerGate: async (request: Request) => {
-    if (!mocksActive) return actualGate.ownerGate(request);
+  ownerGate: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGate.ownerGate as (...a: unknown[]) => unknown)(...args);
     return ownerPass
       ? null
       : new Response(JSON.stringify({ error: 'Owner verification required.' }), {
@@ -63,13 +72,13 @@ mock.module('@/lib/professional-gate.server', () => ({
 
 mock.module('@/lib/ai-route-guard.server', () => ({
   ...actualGuard,
-  requireSoleOwner: async (request: Request) => {
-    if (!mocksActive) return actualGuard.requireSoleOwner(request);
+  requireSoleOwner: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireSoleOwner as (...a: unknown[]) => unknown)(...args);
     if (!ownerPass) throw new actualGuard.AiGuardError('Owner verification required.', 401);
     return { uid: callerUid, email: OWNER_EMAIL, emailVerified: true };
   },
-  requireVerifiedAiCaller: async (request: Request) => {
-    if (!mocksActive) return actualGuard.requireVerifiedAiCaller(request);
+  requireVerifiedAiCaller: async (...args: unknown[]) => {
+    if (!mocksActive) return (actualGuard.requireVerifiedAiCaller as (...a: unknown[]) => unknown)(...args);
     if (callerKind === 'anon') throw new actualGuard.AiGuardError('Sign in required.', 401);
     return {
       uid: callerUid,
