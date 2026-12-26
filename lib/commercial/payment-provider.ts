@@ -84,20 +84,42 @@ export class DisabledProvider implements PaymentProvider {
   async verifyWebhook(_rawBody: string, _signature: string | null): Promise<NormalizedBillingEvent> { return this.fail(); }
 }
 
+function isNonBlankString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/** Malformed checkout input is refused, never coerced into a session. */
+function assertCheckoutInput(input: CheckoutInput): void {
+  if (
+    typeof input !== 'object' ||
+    input === null ||
+    Array.isArray(input) ||
+    !isNonBlankString(input.uid) ||
+    !isNonBlankString(input.planId)
+  ) {
+    throw new PaymentDisabledError('Checkout input is malformed; no checkout was created.');
+  }
+}
+
 export class SandboxProvider implements PaymentProvider {
   readonly kind = 'sandbox' as const;
   private counter = 0;
   private readonly subscriptions = new Map<string, ProviderSubscription>();
+  private readonly webhookSecret: string | undefined;
 
   constructor(
-    private readonly webhookSecret?: string,
+    webhookSecret?: string,
     private readonly alertOptions?: {
       /** Injectable for tests; defaults to the ops-alerting dispatcher. */
       alertDispatcher?: AlertDispatcher;
       /** Injectable for tests; defaults to the shared spike tracker. */
       signatureSpikeTracker?: WebhookSignatureSpikeTracker;
     }
-  ) {}
+  ) {
+    // A non-string or blank secret is no secret: webhook verification
+    // stays unconfigured instead of HMAC-ing with a coerced/blank key.
+    this.webhookSecret = isNonBlankString(webhookSecret) ? webhookSecret : undefined;
+  }
 
   private nextId(prefix: string): string {
     this.counter += 1;
@@ -107,16 +129,27 @@ export class SandboxProvider implements PaymentProvider {
   private priceFor(planId: PlanId): number {
     const plan = getSeedPlan(planId);
     if (!plan || plan.status !== 'published' || plan.visibility !== 'public') {
-      throw new PaymentDisabledError(`Plan "${planId}" is not available for checkout.`);
+      throw new PaymentDisabledError('The requested plan is not available for checkout.');
     }
-    const monthly = plan.prices.find((p) => p.interval === 'month');
-    if (!monthly || monthly.amountPaise <= 0) {
+    const monthly = Array.isArray(plan.prices)
+      ? plan.prices.find((p) => p?.interval === 'month')
+      : undefined;
+    // A malformed price (NaN/string/float/negative amount, non-INR
+    // currency) must never reach a checkout session: NaN comparisons
+    // are all false, so an amount check alone would wave NaN through.
+    if (
+      !monthly ||
+      monthly.currency !== 'INR' ||
+      !Number.isInteger(monthly.amountPaise) ||
+      monthly.amountPaise <= 0
+    ) {
       throw new PaymentDisabledError('The free plan requires no checkout.');
     }
     return monthly.amountPaise;
   }
 
   async createCheckout(input: CheckoutInput): Promise<CheckoutSession> {
+    assertCheckoutInput(input);
     return {
       id: this.nextId('checkout'),
       provider: 'sandbox',
@@ -130,6 +163,7 @@ export class SandboxProvider implements PaymentProvider {
   }
 
   async createSubscription(input: CheckoutInput): Promise<ProviderSubscription> {
+    assertCheckoutInput(input);
     this.priceFor(input.planId);
     const sub: ProviderSubscription = {
       id: this.nextId('sub'),
@@ -139,7 +173,9 @@ export class SandboxProvider implements PaymentProvider {
       state: { ...INITIAL_BILLING_STATE },
     };
     this.subscriptions.set(sub.id, sub);
-    return sub;
+    // Callers get a copy: mutating the returned object must not corrupt
+    // the provider's stored lifecycle state.
+    return { ...sub, state: { ...sub.state } };
   }
 
   /** Fake lifecycle step: verified-webhook equivalent inside the sandbox. */
@@ -152,25 +188,35 @@ export class SandboxProvider implements PaymentProvider {
   }
 
   private transition(id: string, event: Parameters<typeof applyBillingEvent>[1]): ProviderSubscription {
-    const sub = this.subscriptions.get(id);
-    if (!sub) throw new PaymentDisabledError(`Unknown sandbox subscription "${id}".`);
+    const sub = typeof id === 'string' ? this.subscriptions.get(id) : undefined;
+    if (!sub) throw new PaymentDisabledError('Unknown sandbox subscription.');
     sub.state = applyBillingEvent(sub.state, event);
-    return sub;
+    return { ...sub, state: { ...sub.state } };
   }
 
   async cancelSubscription(id: string, atPeriodEnd: boolean): Promise<ProviderSubscription> {
+    // A truthy string ('false') must not silently schedule instead of
+    // cancel: only a real boolean declares the cancellation timing.
+    if (typeof atPeriodEnd !== 'boolean') {
+      throw new PaymentDisabledError('Cancellation timing must be declared as a boolean.');
+    }
     return this.transition(id, atPeriodEnd ? 'subscription.cancel_scheduled' : 'subscription.cancelled');
   }
 
-  async refund(paymentId: string, amountPaise: number, _reason: string): Promise<{ id: string; status: 'sandbox_refunded' }> {
+  async refund(paymentId: string, amountPaise: number, reason: string): Promise<{ id: string; status: 'sandbox_refunded' }> {
+    if (!isNonBlankString(paymentId) || typeof reason !== 'string') {
+      throw new PaymentDisabledError('Refund input is malformed; no refund was created.');
+    }
     if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
       throw new PaymentDisabledError('Refund amount must be a positive integer (paise).');
     }
-    void paymentId;
     return { id: this.nextId('refund'), status: 'sandbox_refunded' };
   }
 
   async verifyWebhook(rawBody: string, signature: string | null): Promise<NormalizedBillingEvent> {
+    if (typeof rawBody !== 'string' || (signature !== null && typeof signature !== 'string')) {
+      throw new PaymentDisabledError('Webhook input is malformed.');
+    }
     if (!this.webhookSecret) {
       throw new PaymentDisabledError('Sandbox webhook secret is not configured.');
     }
@@ -208,8 +254,22 @@ export class SandboxProvider implements PaymentProvider {
 export function selectPaymentProvider(
   env: Record<string, string | undefined> = process.env
 ): PaymentProvider {
+  // Malformed env / non-string mode never throws and never selects a
+  // provider; omitted keys inherit the process env (via the kill-switch
+  // and commercial-mode resolution, and for the sandbox secret here),
+  // so env:{} cannot mask a sandbox process or its kill switch, while
+  // an explicitly declared key — including explicit undefined — wins.
+  if (typeof env !== 'object' || env === null || Array.isArray(env)) {
+    return new DisabledProvider();
+  }
   if (isKillSwitchActive('payments', env)) return new DisabledProvider();
   const { mode } = resolveCommercialMode(env);
-  if (mode === 'sandbox') return new SandboxProvider(env.CLPA_SANDBOX_WEBHOOK_SECRET);
+  if (mode === 'sandbox') {
+    const secret =
+      'CLPA_SANDBOX_WEBHOOK_SECRET' in env
+        ? env.CLPA_SANDBOX_WEBHOOK_SECRET
+        : process.env.CLPA_SANDBOX_WEBHOOK_SECRET;
+    return new SandboxProvider(secret);
+  }
   return new DisabledProvider();
 }
