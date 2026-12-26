@@ -9,7 +9,10 @@
  * vulnerability-free or up to date; that needs an online advisory scan
  * (Trivy/OSV) in CI, tracked in reports/DEPENDENCY-AUDIT-2026-12-25.md.
  *
- * Fail-closed on: missing integrity hash, non-registry dependency spec
+ * Fail-closed on: missing integrity hash, non-registry/unbounded dependency
+ * spec, locked version outside its declared range, non-private package,
+ * deploy/publish/spend scripts, unreviewed overrides/trustedDependencies,
+ * non-registry dependency spec
  * (git/file/link/workspace/URL), package.json vs lockfile workspace drift,
  * direct dependency absent from the lockfile, banned licence in the
  * exception register. Known hygiene issues are warnings with a register
@@ -51,6 +54,7 @@ const LICENCE_EXCEPTIONS = [
   { name: 'lightningcss', licence: 'MPL-2.0', disposition: 'build tool; file-level copyleft, no modification' },
   { name: 'lightningcss-linux-x64-gnu', licence: 'MPL-2.0', disposition: 'build tool platform binary' },
   { name: '@img/sharp-libvips-linux-x64', licence: 'LGPL-3.0-or-later', disposition: 'transitive platform package via sharp; dynamic-link review before launch' },
+  { name: 'dompurify', licence: '(MPL-2.0 OR Apache-2.0)', disposition: 'dual-licensed direct dependency; Apache-2.0 elected, unmodified' },
   { name: 'valid-url', licence: 'Unknown', disposition: 'licence metadata missing in installed tree; verify upstream before launch' },
 ];
 for (const e of LICENCE_EXCEPTIONS) {
@@ -65,6 +69,34 @@ const UNUSED_CANDIDATES = ['@hookform/resolvers', 'class-variance-authority', 'm
 /** Build/type tooling currently in runtime dependencies. Moving them needs a
  *  lockfile update and production-install proof; warn until done. */
 const MISCLASSIFIED = ['@firebase/eslint-plugin-security-rules', '@types/dompurify', 'autoprefixer', 'postcss'];
+
+/** Minimal offline semver for the bounded ranges this repo allows:
+ *  exact x.y.z, ^x[.y[.z]], ~x.y.z. Anything else is rejected by the
+ *  range-shape check below, so no general semver engine is needed. */
+function parseVersion(v) {
+  const parts = String(v).split('.').map((n) => (/^\d+$/.test(n) ? Number(n) : NaN));
+  return parts.length >= 1 && parts.length <= 3 && parts.every(Number.isInteger)
+    ? [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0]
+    : null;
+}
+function satisfiesDeclaredRange(range, version) {
+  const locked = parseVersion(version);
+  if (!locked) return false;
+  const m = String(range).match(/^(\^|~)?(\d+(?:\.\d+){0,2})$/);
+  if (!m) return false;
+  const base = parseVersion(m[2]);
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  if (cmp(locked, base) < 0) return false;
+  if (!m[1]) return cmp(locked, base) === 0;
+  if (m[1] === '~') return locked[0] === base[0] && locked[1] === base[1];
+  // caret: leftmost non-zero component is fixed (^0.0.x pins exactly)
+  if (base[0] > 0) return locked[0] === base[0];
+  if (base[1] > 0) return locked[0] === 0 && locked[1] === base[1];
+  return cmp(locked, base) === 0;
+}
+const BOUNDED_RANGE = /^(\^|~)?\d+(\.\d+){0,2}$/;
+const DANGEROUS_SCRIPT = /\b(deploy|publish|vercel|netlify|wrangler|gcloud|aws|az)\b/;
+const ESCAPE_HATCHES = ['overrides', 'resolutions', 'trustedDependencies', 'patchedDependencies'];
 
 /** bun.lock is JSON with trailing commas; strip them string-safely. */
 function parseBunLock(path) {
@@ -148,6 +180,15 @@ function checkLockfile(relPath, pkgRelPath) {
     fail(`${pkgRelPath} is not a JSON object (contents not echoed)`);
     return;
   }
+  if (pkg.private !== true) fail(`${pkgRelPath} must set "private": true (no accidental publish)`);
+  for (const key of ESCAPE_HATCHES) {
+    if (key in pkg) fail(`${pkgRelPath} ${key} present: supply-chain escape hatch needs explicit owner review`);
+  }
+  for (const [name, cmd] of Object.entries(isPlainObject(pkg.scripts) ? pkg.scripts : {})) {
+    if (typeof cmd === 'string' && DANGEROUS_SCRIPT.test(cmd)) {
+      fail(`${pkgRelPath} script ${redactForLog(name)} could deploy/publish/spend: ${redactForLog(cmd)}`);
+    }
+  }
   const ws = isPlainObject(lock.workspaces?.['']) ? lock.workspaces[''] : {};
   for (const section of ['dependencies', 'devDependencies']) {
     const declared = isPlainObject(pkg[section]) ? pkg[section] : {};
@@ -158,6 +199,18 @@ function checkLockfile(relPath, pkgRelPath) {
       }
       if (!versionsByName.has(name)) {
         fail(`${pkgRelPath} direct dependency ${name} absent from ${relPath}`);
+      }
+      if (typeof range !== 'string' || !BOUNDED_RANGE.test(range)) {
+        fail(`${pkgRelPath} ${section}.${redactForLog(name)} range ${redactForLog(range)} is not bounded registry semver (no wildcard/latest/URL/git/file)`);
+      } else {
+        const direct = packages[name];
+        const directSpec = Array.isArray(direct) && typeof direct[0] === 'string' ? direct[0] : '';
+        const directVersion = directSpec.startsWith(`${name}@`) ? directSpec.slice(name.length + 1) : '';
+        if (!directVersion) {
+          fail(`${relPath}: no top-level resolution entry for direct dependency ${name}`);
+        } else if (!satisfiesDeclaredRange(range, directVersion)) {
+          fail(`${relPath}: direct dependency ${name} locked at ${directVersion}, outside declared range ${range}`);
+        }
       }
     }
     for (const name of Object.keys(locked)) {
@@ -177,6 +230,20 @@ if (main) {
   }
   for (const name of MISCLASSIFIED) {
     if (name in (main.pkg.dependencies ?? {})) warn(`build/type tooling in runtime dependencies: ${name}`);
+  }
+  const caretCount = Object.values(declared).filter((r) => typeof r === 'string' && r.startsWith('^')).length;
+  console.log(`INFO caret ranges: ${caretCount} of ${Object.keys(declared).length} direct dependencies (frozen lockfile pins actual versions; pinning policy is an owner decision)`);
+  for (const name of Object.keys(declared)) {
+    const versions = main.versionsByName.get(name);
+    if (versions && versions.size > 1) {
+      warn(`direct dependency ${name} resolves to multiple versions in tree: ${[...versions].sort().join(', ')}`);
+    }
+  }
+  for (const name of [...UNUSED_CANDIDATES, ...MISCLASSIFIED]) {
+    if (!(name in declared)) warn(`stale register entry (no longer declared, remove from checker): ${name}`);
+  }
+  for (const e of LICENCE_EXCEPTIONS) {
+    if (!main.versionsByName.has(e.name)) warn(`stale licence exception (absent from bun.lock, remove or re-verify): ${e.name}`);
   }
   const nextMajor = String(declared.next ?? '').replace(/^\D*/, '').split('.')[0];
   const eslintNextMajor = String(declared['eslint-config-next'] ?? '').replace(/^\D*/, '').split('.')[0];
