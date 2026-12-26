@@ -504,6 +504,77 @@ export interface UiStrings {
       swapDates: string;
       clearDates: string;
     };
+    // Results list chrome only: summary, active-filter chips, empty /
+    // invalid-range states, card meta labels. Judgment records, court
+    // names, citations, headnotes and filter values stay authoritative
+    // as entered. {shown}/{total}/{label}/{value}/{date}/{bench}/
+    // {numbers}/{fields}/{from}/{to} are substituted by the client.
+    results: {
+      showing: string;
+      clearAllFilters: string;
+      activeFiltersAria: string;
+      removeFilterAria: string;
+      archiveIncomplete: string;
+      invalidRangeHeading: string;
+      clearDateRange: string;
+      emptyHeading: string;
+      emptyBody: string;
+      resetFilters: string;
+      decidedOn: string;
+      samplePreview: string;
+      draftPending: string;
+      publishedUnrecorded: string;
+      pdfAttached: string;
+      benchAuthority: string;
+      caseNos: string;
+      academyPublished: string;
+      matchedIn: string;
+      openDigest: string;
+      filterLabels: {
+        courtTab: string;
+        query: string;
+        titleQuery: string;
+        citationQuery: string;
+        caseNumberQuery: string;
+        benchQuery: string;
+        statuteQuery: string;
+        headnoteQuery: string;
+        courtFilter: string;
+        statuteFilter: string;
+        docClassFilter: string;
+        verificationFilter: string;
+        dateRange: string;
+        hasPdfOnly: string;
+      };
+      filterValues: {
+        pdfOnly: string;
+        dateAny: string;
+        datePresent: string;
+        dateRange: string;
+      };
+      documentClasses: {
+        judgment: string;
+        daily_order: string;
+        circular: string;
+        statutory_amendment: string;
+        commencement_notification: string;
+      };
+      matchedFields: {
+        caseTitle: string;
+        citation: string;
+        caseNumber: string;
+        bench: string;
+        statutes: string;
+        headnoteEn: string;
+        headnotePa: string;
+        headnoteHi: string;
+      };
+      dateErrors: {
+        startInvalid: string;
+        endInvalid: string;
+        startAfterEnd: string;
+      };
+    };
   };
 }
 
@@ -1028,6 +1099,75 @@ const EN_STRINGS: UiStrings = {
       },
       swapDates: 'Swap Start & End Dates',
       clearDates: 'Clear Dates',
+    },
+    results: {
+      showing: 'Showing {shown} of {total} records',
+      clearAllFilters: 'Clear all filters',
+      activeFiltersAria: 'Active search filters',
+      removeFilterAria: 'Remove {label} filter: {value}',
+      archiveIncomplete:
+        'Complete live archive unavailable. Sample previews only; do not interpret this as an empty court archive.',
+      invalidRangeHeading: 'Invalid Decision Date Range',
+      clearDateRange: 'Clear Date Range',
+      emptyHeading: 'No Judgments Match Your Filter',
+      emptyBody:
+        'An empty Academy list means no reviewed entries match your active criteria yet — never that the selected court issued zero orders. Adjust your search fields or check official court portals directly.',
+      resetFilters: 'Reset Filters',
+      decidedOn: 'Decided {date}',
+      samplePreview: 'Sample Preview Record',
+      draftPending: 'Draft — Legal Verification Pending',
+      publishedUnrecorded: 'Published record — verification status not recorded',
+      pdfAttached: 'PDF Attached',
+      benchAuthority: 'Bench / Authority: {bench}',
+      caseNos: 'Case Nos: {numbers}',
+      academyPublished: 'Academy Published: {date}',
+      matchedIn: 'Matched in: {fields}',
+      openDigest: 'Open Full Digest & Sources →',
+      filterLabels: {
+        courtTab: 'Court Desk',
+        query: 'Keyword',
+        titleQuery: 'Case Title',
+        citationQuery: 'Citation',
+        caseNumberQuery: 'Case Number',
+        benchQuery: 'Bench / Coram',
+        statuteQuery: 'Section Query',
+        headnoteQuery: 'Headnote / Ratio',
+        courtFilter: 'Court',
+        statuteFilter: 'Statute Tag',
+        docClassFilter: 'Doc Class',
+        verificationFilter: 'Verification',
+        dateRange: 'Decision Date',
+        hasPdfOnly: 'PDF',
+      },
+      filterValues: {
+        pdfOnly: 'Attached PDF Only',
+        dateAny: 'Any',
+        datePresent: 'Present',
+        dateRange: '{from} to {to}',
+      },
+      documentClasses: {
+        judgment: 'Judgment',
+        daily_order: 'Daily Order / Zimni',
+        circular: 'Practice Circular',
+        statutory_amendment: 'Statutory Amendment',
+        commencement_notification: 'Commencement Notification',
+      },
+      matchedFields: {
+        caseTitle: 'Case Title',
+        citation: 'Citation',
+        caseNumber: 'Case Number',
+        bench: 'Bench / Coram',
+        statutes: 'Statutes',
+        headnoteEn: 'Headnote (EN)',
+        headnotePa: 'Headnote (PA)',
+        headnoteHi: 'Headnote (HI)',
+      },
+      dateErrors: {
+        startInvalid: 'Start date must be a valid calendar date (YYYY-MM-DD).',
+        endInvalid: 'End date must be a valid calendar date (YYYY-MM-DD).',
+        startAfterEnd:
+          'Start date cannot be later than end date. Adjust the decision date range to filter records.',
+      },
     },
   },
 };
@@ -1556,6 +1696,77 @@ const PA_STRINGS: UiStrings = {
       swapDates: 'ਸ਼ੁਰੂਆਤ ਅਤੇ ਅੰਤ ਦੀਆਂ ਮਿਤੀਆਂ ਬਦਲੋ',
       clearDates: 'ਮਿਤੀਆਂ ਸਾਫ਼ ਕਰੋ',
     },
+    // TODO(Sim review): PA judgments results-list draft translations,
+    // monkey/infra-i18n-residual3 2026-12-26.
+    results: {
+      showing: '{total} ਰਿਕਾਰਡਾਂ ਵਿੱਚੋਂ {shown} ਦਿਖਾਏ ਜਾ ਰਹੇ ਹਨ',
+      clearAllFilters: 'ਸਾਰੀਆਂ ਛਾਂਟੀਆਂ ਸਾਫ਼ ਕਰੋ',
+      activeFiltersAria: 'ਸਰਗਰਮ ਖੋਜ ਛਾਂਟੀਆਂ',
+      removeFilterAria: '{label} ਛਾਂਟੀ ਹਟਾਓ: {value}',
+      archiveIncomplete:
+        'ਪੂਰਾ ਲਾਈਵ ਅਕਾਇਵ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਸਿਰਫ਼ ਨਮੂਨਾ ਝਲਕਾਂ; ਇਸ ਨੂੰ ਖਾਲੀ ਅਦਾਲਤੀ ਅਕਾਇਵ ਨਾ ਸਮਝੋ।',
+      invalidRangeHeading: 'ਅਵੈਧ ਫ਼ੈਸਲਾ ਮਿਤੀ-ਸੀਮਾ',
+      clearDateRange: 'ਮਿਤੀ-ਸੀਮਾ ਸਾਫ਼ ਕਰੋ',
+      emptyHeading: 'ਤੁਹਾਡੀ ਛਾਂਟੀ ਨਾਲ ਕੋਈ ਫ਼ੈਸਲਾ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ',
+      emptyBody:
+        'ਖਾਲੀ ਅਕੈਡਮੀ ਸੂਚੀ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਅਜੇ ਕੋਈ ਸਮੀਖਿਆ ਕੀਤੀ ਐਂਟਰੀ ਤੁਹਾਡੇ ਸਰਗਰਮ ਮਾਪਦੰਡਾਂ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ — ਕਦੇ ਵੀ ਇਹ ਨਹੀਂ ਕਿ ਚੁਣੀ ਅਦਾਲਤ ਨੇ ਕੋਈ ਹੁਕਮ ਜਾਰੀ ਨਹੀਂ ਕੀਤਾ। ਆਪਣੇ ਖੋਜ ਖੇਤਰ ਬਦਲੋ ਜਾਂ ਅਧਿਕਾਰਤ ਅਦਾਲਤੀ ਪੋਰਟਲ ਸਿੱਧੇ ਵੇਖੋ।',
+      resetFilters: 'ਛਾਂਟੀਆਂ ਮੁੜ-ਸੈੱਟ ਕਰੋ',
+      decidedOn: 'ਫ਼ੈਸਲਾ {date} ਨੂੰ',
+      samplePreview: 'ਨਮੂਨਾ ਝਲਕ ਰਿਕਾਰਡ',
+      draftPending: 'ਡਰਾਫ਼ਟ — ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਬਾਕੀ ਹੈ',
+      publishedUnrecorded: 'ਪ੍ਰਕਾਸ਼ਿਤ ਰਿਕਾਰਡ — ਤਸਦੀਕ ਸਥਿਤੀ ਦਰਜ ਨਹੀਂ ਹੈ',
+      pdfAttached: 'PDF ਜੁੜਿਆ ਹੈ',
+      benchAuthority: 'ਬੈਂਚ / ਅਧਿਕਾਰੀ: {bench}',
+      caseNos: 'ਕੇਸ ਨੰ.: {numbers}',
+      academyPublished: 'ਅਕੈਡਮੀ ਪ੍ਰਕਾਸ਼ਿਤ: {date}',
+      matchedIn: 'ਇਸ ਵਿੱਚ ਮੇਲ ਖਾਂਦਾ ਹੈ: {fields}',
+      openDigest: 'ਪੂਰਾ ਡਾਇਜੈਸਟ ਅਤੇ ਸਰੋਤ ਖੋਲ੍ਹੋ →',
+      filterLabels: {
+        courtTab: 'ਅਦਾਲਤੀ ਡੈਸਕ',
+        query: 'ਸ਼ਬਦ-ਖੋਜ',
+        titleQuery: 'ਕੇਸ ਸਿਰਲੇਖ',
+        citationQuery: 'ਹਵਾਲਾ',
+        caseNumberQuery: 'ਕੇਸ ਨੰਬਰ',
+        benchQuery: 'ਬੈਂਚ / ਕੋਰਮ',
+        statuteQuery: 'ਧਾਰਾ ਖੋਜ',
+        headnoteQuery: 'ਸਿਰਲੇਖ-ਸਾਰ / ਅਨੁਪਾਤ',
+        courtFilter: 'ਅਦਾਲਤ',
+        statuteFilter: 'ਕਾਨੂੰਨ ਟੈਗ',
+        docClassFilter: 'ਦਸਤਾਵੇਜ਼ ਸ਼੍ਰੇਣੀ',
+        verificationFilter: 'ਤਸਦੀਕ',
+        dateRange: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ',
+        hasPdfOnly: 'PDF ਫ਼ਾਈਲ',
+      },
+      filterValues: {
+        pdfOnly: 'ਸਿਰਫ਼ ਜੁੜਿਆ PDF',
+        dateAny: 'ਕੋਈ ਵੀ',
+        datePresent: 'ਵਰਤਮਾਨ',
+        dateRange: '{from} ਤੋਂ {to}',
+      },
+      documentClasses: {
+        judgment: 'ਫ਼ੈਸਲਾ',
+        daily_order: 'ਰੋਜ਼ਾਨਾ ਹੁਕਮ / ਜ਼ਿਮਨੀ',
+        circular: 'ਅਭਿਆਸ ਸਰਕੂਲਰ',
+        statutory_amendment: 'ਵਿਧਾਨਕ ਸੋਧ',
+        commencement_notification: 'ਸ਼ੁਰੂਆਤ ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ',
+      },
+      matchedFields: {
+        caseTitle: 'ਕੇਸ ਸਿਰਲੇਖ',
+        citation: 'ਹਵਾਲਾ',
+        caseNumber: 'ਕੇਸ ਨੰਬਰ',
+        bench: 'ਬੈਂਚ / ਕੋਰਮ',
+        statutes: 'ਕਾਨੂੰਨ',
+        headnoteEn: 'ਸਿਰਲੇਖ-ਸਾਰ (EN)',
+        headnotePa: 'ਸਿਰਲੇਖ-ਸਾਰ (PA)',
+        headnoteHi: 'ਸਿਰਲੇਖ-ਸਾਰ (HI)',
+      },
+      dateErrors: {
+        startInvalid: 'ਸ਼ੁਰੂਆਤ ਮਿਤੀ ਵੈਧ ਕੈਲੰਡਰ ਮਿਤੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ (YYYY-MM-DD)।',
+        endInvalid: 'ਅੰਤ ਮਿਤੀ ਵੈਧ ਕੈਲੰਡਰ ਮਿਤੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ (YYYY-MM-DD)।',
+        startAfterEnd:
+          'ਸ਼ੁਰੂਆਤ ਮਿਤੀ ਅੰਤ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਦੀ ਨਹੀਂ ਹੋ ਸਕਦੀ। ਰਿਕਾਰਡ ਛਾਂਟਣ ਲਈ ਫ਼ੈਸਲਾ ਮਿਤੀ-ਸੀਮਾ ਠੀਕ ਕਰੋ।',
+      },
+    },
   },
 };
 
@@ -2082,6 +2293,77 @@ const HI_STRINGS: UiStrings = {
       },
       swapDates: 'प्रारंभ एवं अंत तिथियाँ बदलें',
       clearDates: 'तिथियाँ साफ़ करें',
+    },
+    // TODO(Sim review): HI judgments results-list draft translations,
+    // monkey/infra-i18n-residual3 2026-12-26.
+    results: {
+      showing: '{total} रिकॉर्ड में से {shown} दिखाए जा रहे हैं',
+      clearAllFilters: 'सभी छँटाई साफ़ करें',
+      activeFiltersAria: 'सक्रिय खोज छँटाई',
+      removeFilterAria: '{label} छँटाई हटाएँ: {value}',
+      archiveIncomplete:
+        'पूर्ण लाइव अभिलेखागार उपलब्ध नहीं है। केवल नमूना झलकियाँ; इसे खाली न्यायालय अभिलेखागार न समझें।',
+      invalidRangeHeading: 'अमान्य निर्णय तिथि-सीमा',
+      clearDateRange: 'तिथि-सीमा साफ़ करें',
+      emptyHeading: 'आपकी छँटाई से कोई निर्णय मेल नहीं खाता',
+      emptyBody:
+        'खाली अकादमी सूची का अर्थ है कि अभी कोई समीक्षित प्रविष्टि आपके सक्रिय मानदंडों से मेल नहीं खाती — कभी यह नहीं कि चुने न्यायालय ने कोई आदेश जारी नहीं किया। अपने खोज क्षेत्र बदलें या आधिकारिक न्यायालय पोर्टल सीधे देखें।',
+      resetFilters: 'छँटाई पुनः सेट करें',
+      decidedOn: 'निर्णय {date} को',
+      samplePreview: 'नमूना झलकी रिकॉर्ड',
+      draftPending: 'प्रारूप — विधिक सत्यापन शेष है',
+      publishedUnrecorded: 'प्रकाशित रिकॉर्ड — सत्यापन स्थिति दर्ज नहीं है',
+      pdfAttached: 'PDF संलग्न है',
+      benchAuthority: 'पीठ / अधिकारी: {bench}',
+      caseNos: 'प्रकरण क्र.: {numbers}',
+      academyPublished: 'अकादमी प्रकाशित: {date}',
+      matchedIn: 'इसमें मेल खाता है: {fields}',
+      openDigest: 'पूर्ण डाइजेस्ट एवं स्रोत खोलें →',
+      filterLabels: {
+        courtTab: 'न्यायालय डेस्क',
+        query: 'शब्द-खोज',
+        titleQuery: 'प्रकरण शीर्षक',
+        citationQuery: 'उद्धरण',
+        caseNumberQuery: 'प्रकरण संख्या',
+        benchQuery: 'पीठ / कोरम',
+        statuteQuery: 'धारा खोज',
+        headnoteQuery: 'शीर्ष-सार / अनुपात',
+        courtFilter: 'न्यायालय',
+        statuteFilter: 'संहिता टैग',
+        docClassFilter: 'दस्तावेज़ वर्ग',
+        verificationFilter: 'सत्यापन',
+        dateRange: 'निर्णय तिथि',
+        hasPdfOnly: 'PDF फ़ाइल',
+      },
+      filterValues: {
+        pdfOnly: 'केवल संलग्न PDF',
+        dateAny: 'कोई भी',
+        datePresent: 'वर्तमान',
+        dateRange: '{from} से {to}',
+      },
+      documentClasses: {
+        judgment: 'निर्णय',
+        daily_order: 'दैनिक आदेश / ज़िमनी',
+        circular: 'अभ्यास परिपत्र',
+        statutory_amendment: 'वैधानिक संशोधन',
+        commencement_notification: 'प्रारंभ अधिसूचना',
+      },
+      matchedFields: {
+        caseTitle: 'प्रकरण शीर्षक',
+        citation: 'उद्धरण',
+        caseNumber: 'प्रकरण संख्या',
+        bench: 'पीठ / कोरम',
+        statutes: 'संहिताएँ',
+        headnoteEn: 'शीर्ष-सार (EN)',
+        headnotePa: 'शीर्ष-सार (PA)',
+        headnoteHi: 'शीर्ष-सार (HI)',
+      },
+      dateErrors: {
+        startInvalid: 'प्रारंभ तिथि मान्य कैलेंडर तिथि होनी चाहिए (YYYY-MM-DD)।',
+        endInvalid: 'अंत तिथि मान्य कैलेंडर तिथि होनी चाहिए (YYYY-MM-DD)।',
+        startAfterEnd:
+          'प्रारंभ तिथि अंत तिथि से बाद की नहीं हो सकती। रिकॉर्ड छाँटने के लिए निर्णय तिथि-सीमा ठीक करें।',
+      },
     },
   },
 };
