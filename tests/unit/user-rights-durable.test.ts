@@ -22,6 +22,18 @@ function assertUnavailable(fn: () => unknown): void {
   );
 }
 
+function withProcessProduction(fn: () => void): void {
+  const env = process.env as Record<string, string | undefined>;
+  const prior = env.NODE_ENV;
+  env.NODE_ENV = 'production';
+  try {
+    fn();
+  } finally {
+    if (prior === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = prior;
+  }
+}
+
 describe('user rights store durable boundary', () => {
   it('policy declares injected store required and no fallback', () => {
     assert.equal(USER_RIGHTS_POLICY.requiresInjectedStore, true);
@@ -105,5 +117,59 @@ describe('user rights store durable boundary', () => {
         requireDurable: 'yes' as unknown as boolean,
       }),
     );
+  });
+
+  // Residual from 3498945: the raw env object was read directly, so
+  // env:{} bypassed the production check when process env was
+  // production. Same resolved-NODE_ENV pattern as audit/session.
+  it('refuses in-memory store when process env is production and env omits NODE_ENV', () => {
+    withProcessProduction(() => {
+      assertUnavailable(() =>
+        resolveUserRightsStore({ env: {}, store: createInMemoryUserRightsStore() }),
+      );
+      assertUnavailable(() =>
+        resolveUserRightsStore({ store: createInMemoryUserRightsStore() }),
+      );
+      const durable = durableStore();
+      assert.equal(resolveUserRightsStore({ env: {}, store: durable }), durable);
+    });
+  });
+
+  it('refuses malformed env declarations', () => {
+    for (const env of [
+      'production',
+      42,
+      null,
+      [],
+      { NODE_ENV: 42 },
+      { NODE_ENV: null },
+    ] as unknown[]) {
+      assertUnavailable(() =>
+        resolveUserRightsStore({ env: env as never, store: durableStore() }),
+      );
+      assertUnavailable(() =>
+        resolveUserRightsStore({
+          env: env as never,
+          store: createInMemoryUserRightsStore(),
+        }),
+      );
+    }
+  });
+
+  it('refuses non-boolean durable declarations', () => {
+    const base = createInMemoryUserRightsStore();
+    for (const store of [
+      { ...base, kind: 'in-memory', durable: 0 },
+      { ...base, kind: 'in-memory', durable: 'no' },
+      { ...base, kind: 'durable', durable: 'yes' },
+      { ...base, kind: 'volatile', durable: true },
+    ]) {
+      assertUnavailable(() =>
+        resolveUserRightsStore({
+          env: { NODE_ENV: 'development' },
+          store: store as unknown as UserRightsStore,
+        }),
+      );
+    }
   });
 });
