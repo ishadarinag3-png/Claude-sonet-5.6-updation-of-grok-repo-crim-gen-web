@@ -178,7 +178,7 @@ export function AiChamberSection() {
     try {
       const headers = await getVerifiedAiAuthHeaders({ 'Content-Type': 'application/json' });
       if (!headers) {
-        setResearchError('Please sign in with a verified Google account to run legal research.');
+        setResearchError(strings.deepResearch.errors.signInRequired);
         setResearchLoading(false);
         return;
       }
@@ -195,7 +195,7 @@ export function AiChamberSection() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setResearchError(data.error || 'Research request failed.');
+        setResearchError(data.error || strings.deepResearch.errors.requestFailed);
         setResearchLoading(false);
         return;
       }
@@ -229,7 +229,7 @@ export function AiChamberSection() {
 
       const pollToken = typeof data.pollToken === 'string' ? data.pollToken : '';
       if (!pollToken) {
-        setResearchError('No signed research polling token returned by server.');
+        setResearchError(strings.deepResearch.errors.noPollingToken);
         setResearchLoading(false);
         return;
       }
@@ -243,7 +243,7 @@ export function AiChamberSection() {
           });
           if (!pollHeaders) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-            setResearchError('Session ended while polling research progress.');
+            setResearchError(strings.deepResearch.errors.sessionEnded);
             setResearchLoading(false);
             return;
           }
@@ -255,7 +255,7 @@ export function AiChamberSection() {
           const pollData = await pollRes.json();
           if (!pollRes.ok) {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-            setResearchError(pollData.error || 'Polling error.');
+            setResearchError(pollData.error || strings.deepResearch.errors.pollingFailed);
             setResearchLoading(false);
             return;
           }
@@ -271,18 +271,20 @@ export function AiChamberSection() {
             setResearchLoading(false);
           } else if (pollData.status === 'failed') {
             if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-            setResearchError(pollData.error || 'Deep Research agent failed.');
+            setResearchError(pollData.error || strings.deepResearch.errors.agentFailed);
             setResearchStatus('failed');
             setResearchLoading(false);
           }
         } catch {
           if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-          setResearchError('Connection interrupted while polling research progress.');
+          setResearchError(strings.deepResearch.errors.connectionInterrupted);
           setResearchLoading(false);
         }
       }, 6000);
     } catch (err) {
-      setResearchError(err instanceof Error ? err.message : 'Network error.');
+      setResearchError(
+        err instanceof Error ? err.message : strings.deepResearch.errors.networkError
+      );
       setResearchLoading(false);
     }
   };
@@ -578,7 +580,7 @@ export function AiChamberSection() {
                   htmlFor="research-mode"
                   className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5"
                 >
-                  Research Engine
+                  {strings.deepResearch.form.engineLabel}
                 </label>
                 <select
                   id="research-mode"
@@ -592,10 +594,10 @@ export function AiChamberSection() {
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 >
                   <option value="grounded-search">
-                    Grounded Legal Web Research (Gemini 4 Hydrogen + Search · Free Tier)
+                    {strings.deepResearch.form.engineGrounded}
                   </option>
                   <option value="deep-research-agent">
-                    Autonomous Deep Research Agent (deep-research-preview-04-2026 · Paid Key)
+                    {strings.deepResearch.form.engineAgent}
                   </option>
                 </select>
               </div>
@@ -605,7 +607,7 @@ export function AiChamberSection() {
                   htmlFor="research-topic"
                   className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5"
                 >
-                  Statutory or Precedent Research Brief
+                  {strings.deepResearch.form.briefLabel}
                 </label>
                 <textarea
                   id="research-topic"
@@ -613,7 +615,7 @@ export function AiChamberSection() {
                   rows={4}
                   value={researchTopic}
                   onChange={(e) => setResearchTopic(e.target.value)}
-                  placeholder="e.g., Punjab and Haryana High Court legal principles on Section 52A NDPS Act sampling compliance and default bail when FSL report is awaited."
+                  placeholder={strings.deepResearch.form.briefPlaceholder}
                   className="w-full px-3 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)]"
                 />
               </div>
@@ -625,7 +627,11 @@ export function AiChamberSection() {
                 className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 disabled:opacity-60 transition-opacity flex items-center justify-center gap-2 min-h-11"
               >
                 {researchLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
-                <span>{researchLoading ? 'Conducting Legal Research...' : 'Run Legal Research'}</span>
+                <span>
+                  {researchLoading
+                    ? strings.deepResearch.form.runningButton
+                    : strings.deepResearch.form.runButton}
+                </span>
               </button>
 
               {researchSteps.length > 0 && (
@@ -670,7 +676,7 @@ export function AiChamberSection() {
             <div className="lg:col-span-7 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 min-h-[360px]">
               <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-hairline)]">
                 <span className="text-xs font-medium text-[var(--ink-muted)]">
-                  Cited Research Memorandum
+                  {strings.deepResearch.memoHeading}
                 </span>
                 {researchReport && (
                   <button
@@ -684,7 +690,7 @@ export function AiChamberSection() {
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)] hover:underline"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5" />
-                    <span>Save Memo</span>
+                    <span>{strings.deepResearch.saveMemo}</span>
                   </button>
                 )}
               </div>
@@ -702,7 +708,10 @@ export function AiChamberSection() {
                   {researchSources.length > 0 && (
                     <div className="pt-5 border-t border-[var(--border-hairline)]">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
-                        Cited Web Sources ({researchSources.length})
+                        {strings.deepResearch.webSourcesHeading.replace(
+                          '{count}',
+                          String(researchSources.length)
+                        )}
                       </h4>
                       <ul className="space-y-2">
                         {researchSources.map((src, i) => (
@@ -725,10 +734,10 @@ export function AiChamberSection() {
               ) : (
                 <div className="py-12 text-center">
                   <p className="font-display text-xl text-[var(--ink-primary)] mb-2">
-                    Grounded Statutory &amp; Case-Law Research
+                    {strings.deepResearch.emptyHeading}
                   </p>
                   <p className="text-sm text-[var(--ink-muted)] max-w-md mx-auto">
-                    Generates cited research memos prioritizing India Code, Supreme Court of India, and Punjab &amp; Haryana High Court jurisprudence.
+                    {strings.deepResearch.emptyBody}
                   </p>
                 </div>
               )}

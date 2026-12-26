@@ -8,7 +8,7 @@ import { groundingSourcesStep } from '@/lib/grounding-sources';
 const GURMUKHI = /[\u0A00-\u0A7F]/;
 const DEVANAGARI = /[\u0900-\u097F]/;
 
-describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12-26)', () => {
+describe('Deep-research chrome i18n (steps/status + form/memo/errors, 2026-12-26)', () => {
   const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
   const flatten = (value: unknown, prefix = ''): [string, string][] => {
     if (typeof value === 'string') return [[prefix, value]];
@@ -17,7 +17,7 @@ describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12
     );
   };
 
-  test('EN copy is byte-identical to the previous hardcoded step/status strings', () => {
+  test('EN copy is byte-identical to the previous hardcoded chrome strings', () => {
     assert.deepEqual(getUiStrings('en').deepResearch, {
       liveStepsHeading: 'Live Research Steps',
       statusRunning: 'running',
@@ -39,6 +39,36 @@ describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12
         synthesizedMemo:
           'Synthesized structured chamber memorandum with verification checklist',
       },
+      form: {
+        engineLabel: 'Research Engine',
+        engineGrounded:
+          'Grounded Legal Web Research (Gemini 4 Hydrogen + Search · Free Tier)',
+        engineAgent:
+          'Autonomous Deep Research Agent (deep-research-preview-04-2026 · Paid Key)',
+        briefLabel: 'Statutory or Precedent Research Brief',
+        briefPlaceholder:
+          'e.g., Punjab and Haryana High Court legal principles on Section 52A NDPS Act sampling compliance and default bail when FSL report is awaited.',
+        runButton: 'Run Legal Research',
+        runningButton: 'Conducting Legal Research...',
+      },
+      memoHeading: 'Cited Research Memorandum',
+      saveMemo: 'Save Memo',
+      webSourcesHeading: 'Cited Web Sources ({count})',
+      emptyHeading: 'Grounded Statutory & Case-Law Research',
+      emptyBody:
+        'Generates cited research memos prioritizing India Code, Supreme Court of India, and Punjab & Haryana High Court jurisprudence.',
+      errors: {
+        signInRequired:
+          'Please sign in with a verified Google account to run legal research.',
+        requestFailed: 'Research request failed.',
+        noPollingToken: 'No signed research polling token returned by server.',
+        sessionEnded: 'Session ended while polling research progress.',
+        pollingFailed: 'Polling error.',
+        agentFailed: 'Deep Research agent failed.',
+        connectionInterrupted:
+          'Connection interrupted while polling research progress.',
+        networkError: 'Network error.',
+      },
     });
   });
 
@@ -53,6 +83,10 @@ describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12
       groundingSourcesStep(7),
     );
     assert.equal(
+      getUiStrings('en').deepResearch.webSourcesHeading.replace('{count}', '4'),
+      'Cited Web Sources (4)',
+    );
+    assert.equal(
       steps.agentInProgress.replace('{count}', '3'),
       'Autonomous Deep Research in progress (3 research stages completed)...',
     );
@@ -60,7 +94,7 @@ describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12
 
   test('new keys exist in all 3 languages, PA/HI localised drafts, no English fallback', () => {
     const en = new Map(flatten(getUiStrings('en').deepResearch, 'deepResearch'));
-    assert.equal(en.size, 13);
+    assert.equal(en.size, 33);
     for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
       const localised = new Map(flatten(getUiStrings(locale).deepResearch, 'deepResearch'));
       assert.deepEqual([...localised.keys()].sort(), [...en.keys()].sort(), `${locale} key set`);
@@ -95,6 +129,22 @@ describe('Deep-research step/status i18n (monkey/infra-deepresearch-i18n 2026-12
       "'Planning multi-step statutory & judicial verification queries...'",
       'Autonomous Deep Research in progress (${',
       'Live Research Steps',
+      'Research Engine',
+      'Grounded Legal Web Research (Gemini 4 Hydrogen + Search · Free Tier)',
+      'Autonomous Deep Research Agent (deep-research-preview-04-2026 · Paid Key)',
+      'Statutory or Precedent Research Brief',
+      'Run Legal Research',
+      'Conducting Legal Research...',
+      'Cited Research Memorandum',
+      'Cited Web Sources (',
+      'Grounded Statutory & Case-Law Research',
+      'Please sign in with a verified Google account to run legal research.',
+      'Research request failed.',
+      'No signed research polling token returned by server.',
+      'Session ended while polling research progress.',
+      'Polling error.',
+      'Deep Research agent failed.',
+      'Connection interrupted while polling research progress.',
     ]) {
       assert.ok(!text.includes(hardcoded), `AiChamberSection still hardcodes: ${hardcoded}`);
     }
