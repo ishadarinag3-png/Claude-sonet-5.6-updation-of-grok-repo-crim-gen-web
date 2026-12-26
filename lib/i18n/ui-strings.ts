@@ -757,10 +757,11 @@ export interface UiStrings {
   };
   // Read-aloud control (course stage panels, bilingual-audio parity,
   // advanced tutor) chrome only: transport buttons, speed control, aria
-  // labels, aria-live status line, unsupported-browser fallback. Narration
-  // segment text stays as authored by callers; a caller-supplied label
-  // prop overrides defaultLabel. PA/HI are drafts for Sim review (not
-  // approved). {label}/{rate} are substituted by the client.
+  // labels, aria-live status line, unsupported-browser fallback, plus the
+  // caller-passed label props (course stage, parity selected narration,
+  // tutor Socratic prompt / glossary term). Narration segment text stays
+  // as authored by callers. PA/HI are drafts for Sim review (not
+  // approved). {label}/{rate}/{term} are substituted by the client.
   readAloud: {
     defaultLabel: string;
     controlsAria: string;
@@ -785,6 +786,10 @@ export interface UiStrings {
     statusPaused: string;
     statusStopped: string;
     fallback: string;
+    stageLabel: string;
+    selectedNarrationLabel: string;
+    socraticPromptLabel: string;
+    readTermLabel: string;
   };
 }
 
@@ -1576,6 +1581,10 @@ const EN_STRINGS: UiStrings = {
     statusStopped: 'Local read-aloud stopped.',
     fallback:
       'Read-aloud is unavailable in this browser (local speechSynthesis not supported). Please read the text on screen.',
+    stageLabel: 'Listen to Stage (Local)',
+    selectedNarrationLabel: 'selected narration',
+    socraticPromptLabel: 'Socratic prompt',
+    readTermLabel: 'Read {term}',
   },
 };
 
@@ -2383,6 +2392,12 @@ const PA_STRINGS: UiStrings = {
     statusStopped: 'ਸਥਾਨਕ ਉੱਚੀ ਪੜ੍ਹਨਾ ਬੰਦ ਹੋ ਗਿਆ।',
     fallback:
       'ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਉੱਚੀ ਪੜ੍ਹਨਾ ਉਪਲਬਧ ਨਹੀਂ (ਸਥਾਨਕ speechSynthesis ਸਮਰਥਿਤ ਨਹੀਂ)। ਕਿਰਪਾ ਕਰਕੇ ਸਕਰੀਨ ਉੱਤੇ ਪਾਠ ਪੜ੍ਹੋ।',
+    // TODO(Sim review): PA caller-label drafts, infra-i18n-residual10
+    // 2026-12-26. Not approved.
+    stageLabel: 'ਪੜਾਅ ਸੁਣੋ (ਸਥਾਨਕ)',
+    selectedNarrationLabel: 'ਚੁਣਿਆ ਬਿਰਤਾਂਤ',
+    socraticPromptLabel: 'ਸੁਕਰਾਤੀ ਸਵਾਲ',
+    readTermLabel: '{term} ਪੜ੍ਹੋ',
   },
 };
 
@@ -3190,6 +3205,12 @@ const HI_STRINGS: UiStrings = {
     statusStopped: 'स्थानीय ज़ोर से पढ़ना बंद हो गया।',
     fallback:
       'इस ब्राउज़र में ज़ोर से पढ़ना उपलब्ध नहीं (स्थानीय speechSynthesis समर्थित नहीं)। कृपया स्क्रीन पर पाठ पढ़ें।',
+    // TODO(Sim review): HI caller-label drafts, infra-i18n-residual10
+    // 2026-12-26. Not approved.
+    stageLabel: 'चरण सुनें (स्थानीय)',
+    selectedNarrationLabel: 'चयनित वर्णन',
+    socraticPromptLabel: 'सुकराती प्रश्न',
+    readTermLabel: '{term} पढ़ें',
   },
 };
 

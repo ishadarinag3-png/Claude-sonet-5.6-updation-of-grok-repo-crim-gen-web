@@ -15,6 +15,7 @@ import {
 import { useAcademy } from '@/components/AcademyProvider';
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
 import {
   MEDICAL_FORENSIC_JOURNEY_STAGES,
@@ -379,7 +380,7 @@ export function Phase13MedicalForensicRecordsPanel() {
               <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">{activeStage.titlePa}</p>
             )}
           </div>
-          <ReadAloudButton segments={narrationSegments} label="Listen to Stage (Local)" testId="phase13-read-aloud" />
+          <ReadAloudButton segments={narrationSegments} label={getUiStrings(language).readAloud.stageLabel} testId="phase13-read-aloud" />
         </div>
 
         <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">

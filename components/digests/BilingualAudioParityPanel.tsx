@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Accessibility, FileText, Languages, Lock, Printer, ShieldAlert, Volume2 } from 'lucide-react';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
+import { getUiStrings } from '@/lib/i18n/ui-strings';
 import {
   BILINGUAL_AUDIO_PARITY_POLICY,
   buildAccessibleNarrationPayload,
@@ -376,7 +377,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
                 </p>
               ))}
             </div>
-            <ReadAloudButton segments={narration.segments} label="selected narration" testId="phase52-read-aloud" />
+            <ReadAloudButton segments={narration.segments} label={getUiStrings(lang).readAloud.selectedNarrationLabel} testId="phase52-read-aloud" />
             <p className="text-[11px] text-[var(--ink-secondary)] break-words">{narration.speechSynthesisGuidance}</p>
           </div>
         )}
