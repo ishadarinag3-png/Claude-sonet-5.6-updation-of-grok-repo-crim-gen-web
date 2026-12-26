@@ -60,13 +60,18 @@ const BASE_COURT_FILTERS = [
   'Sessions Court Sangrur',
 ];
 
-const DATE_PRESETS: Array<{ id: JudgmentDatePresetId; label: string }> = [
-  { id: 'all', label: 'All Dates' },
-  { id: 'pre-bns-cutoff', label: 'Pre-01 Jul 2024 (IPC/CrPC/IEA)' },
-  { id: 'post-bns-cutoff', label: 'Post-01 Jul 2024 (BNS/BNSS/BSA)' },
-  { id: 'last-30-days', label: 'Last 30 Days' },
-  { id: 'last-90-days', label: 'Last 90 Days' },
-  { id: 'current-year', label: 'This Year' },
+// Preset ids are filter values and stay unchanged; labels localise via
+// strings.advanced.presets[labelKey].
+const DATE_PRESETS: Array<{
+  id: JudgmentDatePresetId;
+  labelKey: 'all' | 'preBns' | 'postBns' | 'last30Days' | 'last90Days' | 'currentYear';
+}> = [
+  { id: 'all', labelKey: 'all' },
+  { id: 'pre-bns-cutoff', labelKey: 'preBns' },
+  { id: 'post-bns-cutoff', labelKey: 'postBns' },
+  { id: 'last-30-days', labelKey: 'last30Days' },
+  { id: 'last-90-days', labelKey: 'last90Days' },
+  { id: 'current-year', labelKey: 'currentYear' },
 ];
 
 const CONFIGURED_COURT_TABS = filterConfiguredCourtTabs(OFFICIAL_COURT_ADAPTERS);
@@ -714,11 +719,10 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
-                  Multi-Field Legal Search
+                  {strings.advanced.heading}
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  All populated fields combine with AND logic; wrap phrases in quotes for exact
-                  matches.
+                  {strings.advanced.hint}
                 </p>
               </div>
 
@@ -728,14 +732,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-case-title"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Case Title / Parties
+                    {strings.advanced.fields.caseTitle}
                   </label>
                   <input
                     id="filter-case-title"
                     type="text"
                     value={filter.titleQuery}
                     onChange={(e) => updateFilter('titleQuery', e.target.value)}
-                    placeholder="e.g., State of Punjab, Grounds of Arrest..."
+                    placeholder={strings.advanced.fields.caseTitlePlaceholder}
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -745,14 +749,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-citation"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Neutral / Reporter Citation
+                    {strings.advanced.fields.citation}
                   </label>
                   <input
                     id="filter-citation"
                     type="text"
                     value={filter.citationQuery}
                     onChange={(e) => updateFilter('citationQuery', e.target.value)}
-                    placeholder="e.g., 2024 INSC, 2025:PHHC, SCC..."
+                    placeholder={strings.advanced.fields.citationPlaceholder}
                     className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -762,14 +766,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-case-number"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Case Number / Appeal No.
+                    {strings.advanced.fields.caseNumber}
                   </label>
                   <input
                     id="filter-case-number"
                     type="text"
                     value={filter.caseNumberQuery}
                     onChange={(e) => updateFilter('caseNumberQuery', e.target.value)}
-                    placeholder="e.g., CRM-M, CRA-S, Crl. Appeal..."
+                    placeholder={strings.advanced.fields.caseNumberPlaceholder}
                     className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -779,14 +783,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-bench"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Bench / Coram
+                    {strings.advanced.fields.bench}
                   </label>
                   <input
                     id="filter-bench"
                     type="text"
                     value={filter.benchQuery}
                     onChange={(e) => updateFilter('benchQuery', e.target.value)}
-                    placeholder="e.g., Hon'ble Justice, Division Bench..."
+                    placeholder={strings.advanced.fields.benchPlaceholder}
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -796,14 +800,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-statute-query"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Statute / Section Free-Text
+                    {strings.advanced.fields.statute}
                   </label>
                   <input
                     id="filter-statute-query"
                     type="text"
                     value={filter.statuteQuery}
                     onChange={(e) => updateFilter('statuteQuery', e.target.value)}
-                    placeholder="e.g., 52A NDPS, 531 BNSS, Article 22(1)..."
+                    placeholder={strings.advanced.fields.statutePlaceholder}
                     className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -813,7 +817,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-doc-class"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Document Class
+                    {strings.advanced.fields.documentClass}
                   </label>
                   <select
                     id="filter-doc-class"
@@ -826,7 +830,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     }
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
                   >
-                    <option value="all">All Document Classes</option>
+                    <option value="all">{strings.advanced.fields.allDocumentClasses}</option>
                     {Object.entries(DOCUMENT_CLASS_LABELS).map(([key, label]) => (
                       <option key={key} value={key}>
                         {label}
@@ -840,14 +844,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-headnote"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Headnote / Ratio &amp; Full Summary (English, ਪੰਜਾਬੀ Gurmukhi, हिन्दी)
+                    {strings.advanced.fields.headnote}
                   </label>
                   <input
                     id="filter-headnote"
                     type="text"
                     value={filter.headnoteQuery}
                     onChange={(e) => updateFilter('headnoteQuery', e.target.value)}
-                    placeholder="e.g., representative sampling, ਧਾਰਾ 531, लंबित, chain of custody..."
+                    placeholder={strings.advanced.fields.headnotePlaceholder}
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
                   />
                 </div>
@@ -860,11 +864,11 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
-                    Decision Date Range &amp; Statutory Era
+                    {strings.advanced.dateHeading}
                   </h2>
                 </div>
                 <span className="text-xs text-[var(--ink-muted)]">
-                  01 July 2024 marks the BNS / BNSS / BSA commencement boundary
+                  {strings.advanced.dateBoundaryNote}
                 </span>
               </div>
 
@@ -874,7 +878,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-date-from"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Decision Date From
+                    {strings.advanced.dateFrom}
                   </label>
                   <input
                     id="filter-date-from"
@@ -890,7 +894,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     htmlFor="filter-date-to"
                     className="block text-xs font-medium text-[var(--ink-secondary)] mb-1.5"
                   >
-                    Decision Date To
+                    {strings.advanced.dateTo}
                   </label>
                   <input
                     id="filter-date-to"
@@ -909,7 +913,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                       onChange={(e) => updateFilter('hasPdfOnly', e.target.checked)}
                       className="w-4 h-4 accent-[var(--accent-burgundy)]"
                     />
-                    <span>Show only judgments with an attached official PDF link</span>
+                    <span>{strings.advanced.pdfOnly}</span>
                   </label>
                 </div>
               </div>
@@ -917,7 +921,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               {/* Quick Date & Era Presets */}
               <div
                 role="group"
-                aria-label="Quick decision date range presets"
+                aria-label={strings.advanced.presetsAria}
                 className="flex flex-wrap items-center gap-2"
               >
                 {DATE_PRESETS.map((preset) => {
@@ -934,7 +938,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                           : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-navy)]'
                       }`}
                     >
-                      {preset.label}
+                      {strings.advanced.presets[preset.labelKey]}
                     </button>
                   );
                 })}
@@ -957,7 +961,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                         onClick={swapInvertedDates}
                         className="px-3 py-1.5 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)]"
                       >
-                        Swap Start &amp; End Dates
+                        {strings.advanced.swapDates}
                       </button>
                     )}
                     <button
@@ -965,7 +969,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                       onClick={() => clearSingleFilter('dateRange')}
                       className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--bg-canvas)]"
                     >
-                      Clear Dates
+                      {strings.advanced.clearDates}
                     </button>
                   </div>
                 </div>

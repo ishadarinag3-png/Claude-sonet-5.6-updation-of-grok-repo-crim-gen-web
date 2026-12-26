@@ -425,8 +425,8 @@ export interface UiStrings {
       networkError: string;
     };
   };
-  // Judgments archive (/judgments) header + primary search/filter toolbar
-  // chrome only. Judgment records/headnotes, the advanced drawer, results,
+  // Judgments archive (/judgments) header, primary toolbar and advanced
+  // drawer chrome only. Judgment records/headnotes, results,
   // alerts and owner surfaces are unchanged. PA/HI are drafts for Sim
   // one-pass review (not approved). {count} is substituted by the client;
   // 'All Courts' stays the court filter value, only its label localises.
@@ -465,6 +465,44 @@ export interface UiStrings {
       dateAsc: string;
       relevance: string;
       titleAsc: string;
+    };
+    // Advanced multi-field/date drawer labels, placeholders and presets.
+    // Preset ids and filter values stay unchanged; only labels localise.
+    advanced: {
+      heading: string;
+      hint: string;
+      fields: {
+        caseTitle: string;
+        caseTitlePlaceholder: string;
+        citation: string;
+        citationPlaceholder: string;
+        caseNumber: string;
+        caseNumberPlaceholder: string;
+        bench: string;
+        benchPlaceholder: string;
+        statute: string;
+        statutePlaceholder: string;
+        documentClass: string;
+        allDocumentClasses: string;
+        headnote: string;
+        headnotePlaceholder: string;
+      };
+      dateHeading: string;
+      dateBoundaryNote: string;
+      dateFrom: string;
+      dateTo: string;
+      pdfOnly: string;
+      presetsAria: string;
+      presets: {
+        all: string;
+        preBns: string;
+        postBns: string;
+        last30Days: string;
+        last90Days: string;
+        currentYear: string;
+      };
+      swapDates: string;
+      clearDates: string;
     };
   };
 }
@@ -955,6 +993,42 @@ const EN_STRINGS: UiStrings = {
       relevance: 'Best Match / Relevance',
       titleAsc: 'Case Title (A–Z)',
     },
+    advanced: {
+      heading: 'Multi-Field Legal Search',
+      hint: 'All populated fields combine with AND logic; wrap phrases in quotes for exact matches.',
+      fields: {
+        caseTitle: 'Case Title / Parties',
+        caseTitlePlaceholder: 'e.g., State of Punjab, Grounds of Arrest...',
+        citation: 'Neutral / Reporter Citation',
+        citationPlaceholder: 'e.g., 2024 INSC, 2025:PHHC, SCC...',
+        caseNumber: 'Case Number / Appeal No.',
+        caseNumberPlaceholder: 'e.g., CRM-M, CRA-S, Crl. Appeal...',
+        bench: 'Bench / Coram',
+        benchPlaceholder: 'e.g., Hon\'ble Justice, Division Bench...',
+        statute: 'Statute / Section Free-Text',
+        statutePlaceholder: 'e.g., 52A NDPS, 531 BNSS, Article 22(1)...',
+        documentClass: 'Document Class',
+        allDocumentClasses: 'All Document Classes',
+        headnote: 'Headnote / Ratio & Full Summary (English, ਪੰਜਾਬੀ Gurmukhi, हिन्दी)',
+        headnotePlaceholder: 'e.g., representative sampling, ਧਾਰਾ 531, लंबित, chain of custody...',
+      },
+      dateHeading: 'Decision Date Range & Statutory Era',
+      dateBoundaryNote: '01 July 2024 marks the BNS / BNSS / BSA commencement boundary',
+      dateFrom: 'Decision Date From',
+      dateTo: 'Decision Date To',
+      pdfOnly: 'Show only judgments with an attached official PDF link',
+      presetsAria: 'Quick decision date range presets',
+      presets: {
+        all: 'All Dates',
+        preBns: 'Pre-01 Jul 2024 (IPC/CrPC/IEA)',
+        postBns: 'Post-01 Jul 2024 (BNS/BNSS/BSA)',
+        last30Days: 'Last 30 Days',
+        last90Days: 'Last 90 Days',
+        currentYear: 'This Year',
+      },
+      swapDates: 'Swap Start & End Dates',
+      clearDates: 'Clear Dates',
+    },
   },
 };
 
@@ -1406,7 +1480,7 @@ const PA_STRINGS: UiStrings = {
       networkError: 'ਨੈੱਟਵਰਕ ਗਲਤੀ।',
     },
   },
-  // TODO(Sim review): PA judgments-archive header/toolbar draft translations,
+  // TODO(Sim review): PA judgments-archive header/toolbar/advanced-drawer draft translations,
   // monkey/infra-i18n-residual2 2026-12-26.
   judgmentsArchive: {
     breadcrumbAria: 'ਰਸਤਾ-ਸੂਚਕ',
@@ -1445,6 +1519,42 @@ const PA_STRINGS: UiStrings = {
       dateAsc: 'ਸਭ ਤੋਂ ਪੁਰਾਣਾ ਫ਼ੈਸਲਾ ਪਹਿਲਾਂ',
       relevance: 'ਸਭ ਤੋਂ ਵਧੀਆ ਮੇਲ / ਪ੍ਰਸੰਗਿਕਤਾ',
       titleAsc: 'ਕੇਸ ਸਿਰਲੇਖ (A–Z)',
+    },
+    advanced: {
+      heading: 'ਬਹੁ-ਖੇਤਰੀ ਕਾਨੂੰਨੀ ਖੋਜ',
+      hint: 'ਭਰੇ ਹੋਏ ਸਾਰੇ ਖੇਤਰ AND ਤਰਕ ਨਾਲ ਜੁੜਦੇ ਹਨ; ਠੀਕ ਮੇਲ ਲਈ ਵਾਕੰਸ਼ਾਂ ਨੂੰ ਹਵਾਲਾ-ਚਿੰਨ੍ਹਾਂ ਵਿੱਚ ਰੱਖੋ।',
+      fields: {
+        caseTitle: 'ਕੇਸ ਸਿਰਲੇਖ / ਧਿਰਾਂ',
+        caseTitlePlaceholder: 'ਉਦਾਹਰਨ: State of Punjab, Grounds of Arrest...',
+        citation: 'ਨਿਰਪੱਖ / ਰਿਪੋਰਟਰ ਹਵਾਲਾ',
+        citationPlaceholder: 'ਉਦਾਹਰਨ: 2024 INSC, 2025:PHHC, SCC...',
+        caseNumber: 'ਕੇਸ ਨੰਬਰ / ਅਪੀਲ ਨੰ.',
+        caseNumberPlaceholder: 'ਉਦਾਹਰਨ: CRM-M, CRA-S, Crl. Appeal...',
+        bench: 'ਬੈਂਚ / ਕੋਰਮ',
+        benchPlaceholder: 'ਉਦਾਹਰਨ: ਮਾਣਯੋਗ ਜੱਜ, Division Bench...',
+        statute: 'ਕਾਨੂੰਨ / ਧਾਰਾ ਮੁਫ਼ਤ-ਪਾਠ',
+        statutePlaceholder: 'ਉਦਾਹਰਨ: 52A NDPS, 531 BNSS, Article 22(1)...',
+        documentClass: 'ਦਸਤਾਵੇਜ਼ ਦੀ ਸ਼੍ਰੇਣੀ',
+        allDocumentClasses: 'ਸਾਰੀਆਂ ਦਸਤਾਵੇਜ਼ ਸ਼੍ਰੇਣੀਆਂ',
+        headnote: 'ਸਿਰਲੇਖ-ਸਾਰ / ਅਨੁਪਾਤ ਅਤੇ ਪੂਰਾ ਸਾਰ (English, ਪੰਜਾਬੀ Gurmukhi, हिन्दी)',
+        headnotePlaceholder: 'ਉਦਾਹਰਨ: representative sampling, ਧਾਰਾ 531, लंबित, chain of custody...',
+      },
+      dateHeading: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ-ਸੀਮਾ ਅਤੇ ਵਿਧਾਨਕ ਯੁੱਗ',
+      dateBoundaryNote: '01 ਜੁਲਾਈ 2024 BNS / BNSS / BSA ਸ਼ੁਰੂਆਤ ਦੀ ਸੀਮਾ ਦਰਸਾਉਂਦੀ ਹੈ',
+      dateFrom: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ ਤੋਂ',
+      dateTo: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ ਤੱਕ',
+      pdfOnly: 'ਸਿਰਫ਼ ਜੁੜੇ ਅਧਿਕਾਰਤ PDF ਲਿੰਕ ਵਾਲੇ ਫ਼ੈਸਲੇ ਦਿਖਾਓ',
+      presetsAria: 'ਤੇਜ਼ ਫ਼ੈਸਲਾ ਮਿਤੀ-ਸੀਮਾ ਪ੍ਰੀਸੈੱਟ',
+      presets: {
+        all: 'ਸਾਰੀਆਂ ਮਿਤੀਆਂ',
+        preBns: '01 ਜੁਲਾਈ 2024 ਤੋਂ ਪਹਿਲਾਂ (IPC/CrPC/IEA)',
+        postBns: '01 ਜੁਲਾਈ 2024 ਤੋਂ ਬਾਅਦ (BNS/BNSS/BSA)',
+        last30Days: 'ਪਿਛਲੇ 30 ਦਿਨ',
+        last90Days: 'ਪਿਛਲੇ 90 ਦਿਨ',
+        currentYear: 'ਇਸ ਸਾਲ',
+      },
+      swapDates: 'ਸ਼ੁਰੂਆਤ ਅਤੇ ਅੰਤ ਦੀਆਂ ਮਿਤੀਆਂ ਬਦਲੋ',
+      clearDates: 'ਮਿਤੀਆਂ ਸਾਫ਼ ਕਰੋ',
     },
   },
 };
@@ -1897,7 +2007,7 @@ const HI_STRINGS: UiStrings = {
       networkError: 'नेटवर्क त्रुटि।',
     },
   },
-  // TODO(Sim review): HI judgments-archive header/toolbar draft translations,
+  // TODO(Sim review): HI judgments-archive header/toolbar/advanced-drawer draft translations,
   // monkey/infra-i18n-residual2 2026-12-26.
   judgmentsArchive: {
     breadcrumbAria: 'पथ-सूचक',
@@ -1936,6 +2046,42 @@ const HI_STRINGS: UiStrings = {
       dateAsc: 'सबसे पुराना निर्णय पहले',
       relevance: 'सर्वोत्तम मेल / प्रासंगिकता',
       titleAsc: 'प्रकरण शीर्षक (A–Z)',
+    },
+    advanced: {
+      heading: 'बहु-क्षेत्रीय विधिक खोज',
+      hint: 'भरे हुए सभी क्षेत्र AND तर्क से जुड़ते हैं; सटीक मेल के लिए वाक्यांश उद्धरण-चिह्नों में रखें।',
+      fields: {
+        caseTitle: 'प्रकरण शीर्षक / पक्षकार',
+        caseTitlePlaceholder: 'उदाहरण: State of Punjab, Grounds of Arrest...',
+        citation: 'तटस्थ / रिपोर्टर उद्धरण',
+        citationPlaceholder: 'उदाहरण: 2024 INSC, 2025:PHHC, SCC...',
+        caseNumber: 'प्रकरण संख्या / अपील क्र.',
+        caseNumberPlaceholder: 'उदाहरण: CRM-M, CRA-S, Crl. Appeal...',
+        bench: 'पीठ / कोरम',
+        benchPlaceholder: 'उदाहरण: माननीय न्यायमूर्ति, Division Bench...',
+        statute: 'संहिता / धारा मुक्त-पाठ',
+        statutePlaceholder: 'उदाहरण: 52A NDPS, 531 BNSS, Article 22(1)...',
+        documentClass: 'दस्तावेज़ वर्ग',
+        allDocumentClasses: 'सभी दस्तावेज़ वर्ग',
+        headnote: 'शीर्ष-सार / अनुपात एवं पूर्ण सारांश (English, ਪੰਜਾਬੀ Gurmukhi, हिन्दी)',
+        headnotePlaceholder: 'उदाहरण: representative sampling, ਧਾਰਾ 531, लंबित, chain of custody...',
+      },
+      dateHeading: 'निर्णय तिथि-सीमा एवं वैधानिक युग',
+      dateBoundaryNote: '01 जुलाई 2024 BNS / BNSS / BSA प्रारंभ की सीमा दर्शाती है',
+      dateFrom: 'निर्णय तिथि से',
+      dateTo: 'निर्णय तिथि तक',
+      pdfOnly: 'केवल संलग्न आधिकारिक PDF लिंक वाले निर्णय दिखाएँ',
+      presetsAria: 'त्वरित निर्णय तिथि-सीमा प्रीसेट',
+      presets: {
+        all: 'सभी तिथियाँ',
+        preBns: '01 जुलाई 2024 से पहले (IPC/CrPC/IEA)',
+        postBns: '01 जुलाई 2024 के बाद (BNS/BNSS/BSA)',
+        last30Days: 'पिछले 30 दिन',
+        last90Days: 'पिछले 90 दिन',
+        currentYear: 'इस वर्ष',
+      },
+      swapDates: 'प्रारंभ एवं अंत तिथियाँ बदलें',
+      clearDates: 'तिथियाँ साफ़ करें',
     },
   },
 };

@@ -7,9 +7,9 @@ import { getUiStrings } from '@/lib/i18n/ui-strings';
 const GURMUKHI = /[\u0A00-\u0A7F]/;
 const DEVANAGARI = /[\u0900-\u097F]/;
 
-// Judgments archive (/judgments) header + primary search/filter toolbar
-// chrome only. Judgment records/headnotes, advanced drawer, results,
-// alerts and owner surfaces stay as they were. PA/HI are Sim-review drafts.
+// Judgments archive (/judgments) header, primary toolbar and advanced
+// multi-field/date drawer chrome only. Judgment records/headnotes,
+// results, alerts and owner surfaces stay as they were. PA/HI drafts.
 describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
   const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
   const flatten = (value: unknown, prefix = ''): [string, string][] => {
@@ -58,6 +58,44 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
         relevance: 'Best Match / Relevance',
         titleAsc: 'Case Title (A–Z)',
       },
+      advanced: {
+        heading: 'Multi-Field Legal Search',
+        hint: 'All populated fields combine with AND logic; wrap phrases in quotes for exact matches.',
+        fields: {
+          caseTitle: 'Case Title / Parties',
+          caseTitlePlaceholder: 'e.g., State of Punjab, Grounds of Arrest...',
+          citation: 'Neutral / Reporter Citation',
+          citationPlaceholder: 'e.g., 2024 INSC, 2025:PHHC, SCC...',
+          caseNumber: 'Case Number / Appeal No.',
+          caseNumberPlaceholder: 'e.g., CRM-M, CRA-S, Crl. Appeal...',
+          bench: 'Bench / Coram',
+          benchPlaceholder: "e.g., Hon'ble Justice, Division Bench...",
+          statute: 'Statute / Section Free-Text',
+          statutePlaceholder: 'e.g., 52A NDPS, 531 BNSS, Article 22(1)...',
+          documentClass: 'Document Class',
+          allDocumentClasses: 'All Document Classes',
+          headnote:
+            'Headnote / Ratio & Full Summary (English, ਪੰਜਾਬੀ Gurmukhi, हिन्दी)',
+          headnotePlaceholder:
+            'e.g., representative sampling, ਧਾਰਾ 531, लंबित, chain of custody...',
+        },
+        dateHeading: 'Decision Date Range & Statutory Era',
+        dateBoundaryNote: '01 July 2024 marks the BNS / BNSS / BSA commencement boundary',
+        dateFrom: 'Decision Date From',
+        dateTo: 'Decision Date To',
+        pdfOnly: 'Show only judgments with an attached official PDF link',
+        presetsAria: 'Quick decision date range presets',
+        presets: {
+          all: 'All Dates',
+          preBns: 'Pre-01 Jul 2024 (IPC/CrPC/IEA)',
+          postBns: 'Post-01 Jul 2024 (BNS/BNSS/BSA)',
+          last30Days: 'Last 30 Days',
+          last90Days: 'Last 90 Days',
+          currentYear: 'This Year',
+        },
+        swapDates: 'Swap Start & End Dates',
+        clearDates: 'Clear Dates',
+      },
     });
     assert.equal(
       getUiStrings('en').judgmentsArchive.resetAll.replace('{count}', '3'),
@@ -67,7 +105,7 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
 
   test('keys exist in all 3 languages, PA/HI localised drafts, no English fallback', () => {
     const en = new Map(flatten(getUiStrings('en').judgmentsArchive, 'judgmentsArchive'));
-    assert.equal(en.size, 33);
+    assert.equal(en.size, 63);
     for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
       const localised = new Map(
         flatten(getUiStrings(locale).judgmentsArchive, 'judgmentsArchive'),
@@ -82,6 +120,12 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
         }
       }
       // Statutory/honesty anchors retained in every language.
+      const adv = getUiStrings(locale).judgmentsArchive.advanced;
+      for (const anchor of ['IPC/CrPC/IEA']) assert.ok(adv.presets.preBns.includes(anchor));
+      for (const anchor of ['BNS/BNSS/BSA']) assert.ok(adv.presets.postBns.includes(anchor));
+      for (const anchor of ['01', '2024', 'BNS', 'BNSS', 'BSA'])
+        assert.ok(adv.dateBoundaryNote.includes(anchor), `${locale} boundary lost ${anchor}`);
+      assert.ok(adv.pdfOnly.includes('PDF'));
       const intro = getUiStrings(locale).judgmentsArchive.intro;
       for (const anchor of ['BNS', 'BNSS', 'BSA', 'NDPS', 'NI Act', 'Level A: 0']) {
         assert.ok(intro.includes(anchor), `${locale} intro lost anchor ${anchor}`);
@@ -139,6 +183,34 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
       "'Oldest Decision First'",
       "'Best Match / Relevance'",
       "'Case Title (A–Z)'",
+      '>Multi-Field Legal Search<',
+      'All populated fields combine with AND logic',
+      'Case Title / Parties',
+      'e.g., State of Punjab, Grounds of Arrest...',
+      'Neutral / Reporter Citation',
+      'e.g., 2024 INSC, 2025:PHHC, SCC...',
+      'Case Number / Appeal No.',
+      'e.g., CRM-M, CRA-S, Crl. Appeal...',
+      'Bench / Coram',
+      "e.g., Hon'ble Justice, Division Bench...",
+      'Statute / Section Free-Text',
+      'e.g., 52A NDPS, 531 BNSS, Article 22(1)...',
+      '>Document Class<',
+      '>All Document Classes<',
+      'Headnote / Ratio &amp; Full Summary',
+      'e.g., representative sampling',
+      'Decision Date Range &amp; Statutory Era',
+      '01 July 2024 marks the BNS',
+      'Decision Date From',
+      'Decision Date To',
+      'Show only judgments with an attached official PDF link',
+      'aria-label="Quick decision date range presets"',
+      "'All Dates'",
+      "'Pre-01 Jul 2024 (IPC/CrPC/IEA)'",
+      "'Post-01 Jul 2024 (BNS/BNSS/BSA)'",
+      "'Last 30 Days'",
+      "'Last 90 Days'",
+      "'This Year'",
     ]) {
       assert.ok(!text.includes(hardcoded), `JudgmentsPortalClient still hardcodes: ${hardcoded}`);
     }
@@ -147,5 +219,13 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
     assert.ok(text.includes("'All Courts'"), 'court filter value must stay unchanged');
     assert.match(text, /value=\{c\}/);
     assert.match(text, /c === 'All Courts' \? strings\.allCourts : c/);
+    // Filter/preset values unchanged; only labels localise.
+    for (const id of ['all', 'pre-bns-cutoff', 'post-bns-cutoff', 'last-30-days', 'last-90-days', 'current-year'])
+      assert.ok(text.includes(`id: '${id}'`), `preset id ${id} changed`);
+    assert.match(text, /<option value="all">\{strings\.advanced\.fields\.allDocumentClasses\}<\/option>/);
+    assert.match(text, /strings\.advanced\.presets\[preset\.labelKey\]/);
+    // Drawer alert buttons localised (results-area duplicates remain residual).
+    assert.ok(text.includes('{strings.advanced.swapDates}'));
+    assert.ok(text.includes('{strings.advanced.clearDates}'));
   });
 });
