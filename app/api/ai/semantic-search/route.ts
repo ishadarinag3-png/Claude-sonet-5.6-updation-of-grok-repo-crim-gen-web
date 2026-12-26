@@ -57,20 +57,27 @@ function cosineSimilarity(a: number[], b: number[]): number {
 // requests share one in-flight provider computation; a request's
 // timeout/disconnect signal only stops that request waiting and never
 // cancels the shared computation; failures and incomplete embedding
-// results are not cached. See lib/corpus-embeddings.server.ts. The
-// Gemini client is constructed inside the embed call so external-AI
-// OFF / missing-key errors surface at request time, not import time,
-// and no per-request abort signal is passed to this shared call.
+// results are not cached. The shared computation has its own internal
+// timeout, set to this route's time budget, so a hung provider call
+// cannot hold the in-flight slot forever: on timeout waiters reject
+// with CorpusEmbeddingsTimeoutError, the next request retries fresh,
+// and the cache-internal signal aborts the provider call itself. See
+// lib/corpus-embeddings.server.ts. The Gemini client is constructed
+// inside the embed call so external-AI OFF / missing-key errors
+// surface at request time, not import time, and no per-request abort
+// signal is passed to this shared call — only the internal one.
 const corpusEmbeddings = createCorpusEmbeddingCache(
   SEARCHABLE_KNOWLEDGE_CORPUS,
-  async (texts) => {
+  async (texts, signal) => {
     const ai = getGeminiClient();
     const result = await ai.models.embedContent({
       model: 'gemini-embedding-2',
       contents: [...texts],
+      config: { abortSignal: signal },
     });
     return (result.embeddings ?? []).map((embedding) => embedding.values);
-  }
+  },
+  { timeoutMs: SEMANTIC_SEARCH_QUOTA.timeoutMs }
 );
 
 async function handlePOST(req: NextRequest) {
