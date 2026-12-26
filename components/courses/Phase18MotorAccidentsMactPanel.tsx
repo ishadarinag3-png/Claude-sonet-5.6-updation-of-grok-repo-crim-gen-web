@@ -581,6 +581,7 @@ export function Phase18MotorAccidentsMactPanel() {
             <textarea
               value={studyNote}
               onChange={(e) => setStudyNote(e.target.value)}
+              aria-label="Optional educational study note"
               rows={2}
               placeholder="Optional educational study note (no real client names, FIR numbers, or phone numbers)..."
               className="w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 text-xs text-[var(--ink-primary)]"

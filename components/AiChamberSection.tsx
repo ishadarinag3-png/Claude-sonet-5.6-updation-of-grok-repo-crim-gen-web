@@ -901,6 +901,7 @@ export function AiChamberSection() {
                 suppressHydrationWarning
                 value={semanticQuery}
                 onChange={(e) => setSemanticQuery(e.target.value)}
+                aria-label="Semantic search query"
                 placeholder="Search in English, Punjabi (ਜ਼ਮਾਨਤ / ਸੁਪਰਦਾਰੀ), Hindi, or Roman Punjabi (e.g., 'challan incomplete default bail', 'malkhana register 19')..."
                 className="flex-1 px-4 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)]"
               />
