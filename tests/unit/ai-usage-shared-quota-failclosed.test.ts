@@ -92,7 +92,9 @@ describe('ai-usage production fail-closed residuals', () => {
       const handle = await reserveAiUsage(
         aiOptions({ env: { NODE_ENV: 'test' } })
       );
-      await handle.release();
+      assert.equal(typeof handle.commit, 'function');
+      assert.equal(typeof handle.release, 'function');
+      await assert.doesNotReject(handle.release());
     });
   });
 

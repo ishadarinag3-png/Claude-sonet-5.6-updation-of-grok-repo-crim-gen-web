@@ -46,6 +46,7 @@ describe('Bob P0 rescue (Monkey implementation, Bob headless produced no output)
     const req = new Request('https://example.test/', {
       headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'x-real-ip': '203.0.113.10' },
     });
+    const priorTrust = process.env.CLPA_TRUST_PROXY_HEADERS;
     delete process.env.CLPA_TRUST_PROXY_HEADERS;
     assert.equal(extractClientIp(req), 'unknown');
     process.env.CLPA_TRUST_PROXY_HEADERS = 'true';
@@ -57,7 +58,10 @@ describe('Bob P0 rescue (Monkey implementation, Bob headless produced no output)
         headers: { 'x-forwarded-for': 'not-an-ip' },
       });
       assert.equal(extractClientIp(spoof), 'unknown');
-    } finally { delete process.env.CLPA_TRUST_PROXY_HEADERS; }
+    } finally {
+      if (priorTrust === undefined) delete process.env.CLPA_TRUST_PROXY_HEADERS;
+      else process.env.CLPA_TRUST_PROXY_HEADERS = priorTrust;
+    }
   });
 
   it('bounds quota/concurrency stores and expires stale entries', () => {
@@ -93,7 +97,12 @@ describe('Bob P0 rescue (Monkey implementation, Bob headless produced no output)
       process.env.RESEARCH_TOKEN_SECRET = 'x'.repeat(40);
       assert.ok(createResearchPollToken('u1', 'int_1').includes('.'));
     } finally {
-      Object.assign(process.env, prev); if (!('RESEARCH_TOKEN_SECRET' in prev)) delete process.env.RESEARCH_TOKEN_SECRET;
+      // Object.assign alone leaks keys added during the test (e.g.
+      // CLPA_EXTERNAL_AI_ENABLED=true) into later files in this process.
+      for (const key of Object.keys(process.env)) {
+        if (!(key in prev)) delete process.env[key];
+      }
+      Object.assign(process.env, prev);
     }
   });
 

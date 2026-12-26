@@ -1,4 +1,4 @@
-import { after, describe, it } from 'node:test';
+import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { NextRequest } from 'next/server';
@@ -56,6 +56,10 @@ after(() => {
   providerThrows = false;
   mock.restore();
 });
+
+// Shared mock flags reset per test: a flag flipped by one test (or
+// left set by a failing assert) must not leak into the next.
+beforeEach(() => { ownerPass = false; providerThrows = false; });
 
 mock.module('@/lib/ai-route-guard.server', () => ({
   ...actualGuard,
