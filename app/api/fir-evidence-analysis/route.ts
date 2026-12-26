@@ -63,6 +63,41 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
+  // Fail-closed declarations: present flags must be strict booleans
+  // (truthy strings are declarations, never dropped by `=== true` or
+  // inverted by `!== false`), present category/severity/language must
+  // be valid (never downgraded to 'all'/'en'), and the echoed
+  // dossierId is bounded before the lib sees it.
+  if (
+    (body.filingReady !== undefined && typeof body.filingReady !== 'boolean') ||
+    (body.bypassVerification !== undefined &&
+      typeof body.bypassVerification !== 'boolean') ||
+    (body.persistToUnencryptedLocalStorage !== undefined &&
+      typeof body.persistToUnencryptedLocalStorage !== 'boolean') ||
+    (body.includeBriefExport !== undefined &&
+      typeof body.includeBriefExport !== 'boolean') ||
+    (body.category !== undefined &&
+      body.category !== 'all' &&
+      !(CONTRADICTION_CATEGORIES as readonly string[]).includes(body.category as string)) ||
+    (body.severity !== undefined &&
+      !(['all', 'high', 'medium', 'check'] as string[]).includes(body.severity as string)) ||
+    (body.language !== undefined &&
+      !(['en', 'pa', 'hi', 'bilingual'] as string[]).includes(body.language as string)) ||
+    (body.dossierId !== undefined &&
+      (typeof body.dossierId !== 'string' || body.dossierId.length > 128)) ||
+    (body.customNote !== undefined && typeof body.customNote !== 'string')
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        errors: [
+          'Flags must be strict booleans; category, severity, language, dossierId and customNote must be valid and bounded.',
+        ],
+      },
+      { status: 422, headers: NO_STORE_HEADERS }
+    );
+  }
+
   // Correction #6: Never allow filingReady: true or verification bypass
   if (body.filingReady === true || body.bypassVerification === true) {
     return NextResponse.json(

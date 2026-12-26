@@ -13,22 +13,23 @@ import {
 
 const EvaluateStepSchema = z.object({
   action: z.literal('evaluate_step'),
-  scenarioId: z.string().min(1),
-  stepId: z.string().min(1),
-  choiceId: z.string().min(1),
+  scenarioId: z.string().min(1).max(128),
+  stepId: z.string().min(1).max(128),
+  choiceId: z.string().min(1).max(128),
 });
 
 const EvaluateDebriefSchema = z.object({
   action: z.literal('evaluate_debrief'),
-  scenarioId: z.string().min(1),
+  scenarioId: z.string().min(1).max(128),
   selections: z
     .array(
       z.object({
-        stepId: z.string().min(1),
-        choiceId: z.string().min(1),
+        stepId: z.string().min(1).max(128),
+        choiceId: z.string().min(1).max(128),
       })
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 
 const SimulatorPostSchema = z.discriminatedUnion('action', [

@@ -61,6 +61,32 @@ async function handlePOST(req: NextRequest) {
     return reject('INVALID_JSON_BODY', 'Invalid JSON request body.', 400);
   }
 
+  // Fail-closed declarations: a present hard-lock flag must be a
+  // strict boolean — a truthy string ('yes'/'true') is a declaration
+  // and is refused, never silently dropped by `=== true` below. A
+  // non-string or good_law-variant treatmentStatus is likewise refused
+  // instead of downgrading to undefined.
+  const HARD_LOCK_FLAGS = [
+    'filingReady',
+    'persistClientNoteUnencrypted',
+    'enableExternalPaidAi',
+    'enableLivePayments',
+    'enableRealClientData',
+    'officialUrlOnlyApproval',
+  ] as const;
+  if (
+    HARD_LOCK_FLAGS.some(
+      (flag) => body[flag] !== undefined && typeof body[flag] !== 'boolean'
+    ) ||
+    (body.treatmentStatus !== undefined &&
+      (typeof body.treatmentStatus !== 'string' ||
+        (body.treatmentStatus.trim().toLowerCase().replace(/[\s-]+/g, '_') ===
+          'good_law' &&
+          body.treatmentStatus !== 'good_law')))
+  ) {
+    return reject('INVALID_HARD_LOCK_DECLARATION', 'Hard-lock flags must be strict booleans and treatmentStatus must be a valid string.', 422);
+  }
+
   // Global hard-lock rejection regardless of action
   if (
     body.treatmentStatus === 'good_law' ||
@@ -87,10 +113,22 @@ async function handlePOST(req: NextRequest) {
   const action = typeof body.action === 'string' ? body.action : '';
 
   if (action === 'evaluate_assessment') {
-    const rawAnswers =
-      body.answers && typeof body.answers === 'object' && !Array.isArray(body.answers)
-        ? (body.answers as Record<string, string | undefined>)
-        : {};
+    // Present-but-invalid answers are refused, never downgraded to an
+    // empty assessment; entries and values are bounded.
+    if (
+      body.answers !== undefined &&
+      (!body.answers ||
+        typeof body.answers !== 'object' ||
+        Array.isArray(body.answers) ||
+        Object.entries(body.answers).length > 100 ||
+        Object.entries(body.answers).some(
+          ([key, value]) =>
+            key.length > 128 || typeof value !== 'string' || value.length > 128
+        ))
+    ) {
+      return reject('INVALID_ANSWERS', 'answers must be an object of at most 100 short string entries.', 422);
+    }
+    const rawAnswers = (body.answers ?? {}) as Record<string, string | undefined>;
     const result = evaluatePhase17Assessment(rawAnswers);
     return NextResponse.json(
       { ok: true, action, result, policy: PHASE17_POLICY_LOCKS },
@@ -99,6 +137,18 @@ async function handlePOST(req: NextRequest) {
   }
 
   if (action === 'compile_study_brief') {
+    // Present-but-invalid brief inputs are refused, never downgraded
+    // (language to bilingual, id lists filtered, note dropped); the
+    // echoed studyNote is bounded.
+    if (
+      (body.stageIds !== undefined && (!Array.isArray(body.stageIds) || body.stageIds.length > 50 || body.stageIds.some((v) => typeof v !== 'string' || v.length > 128))) ||
+      (body.language !== undefined &&
+        !( ['en', 'pa', 'hi', 'bilingual'] as string[]).includes(body.language as string)) ||
+      (body.studyNote !== undefined &&
+        (typeof body.studyNote !== 'string' || body.studyNote.length > 2000))
+    ) {
+      return reject('INVALID_STUDY_BRIEF_INPUT', 'Study brief id lists, language and studyNote must be valid and bounded.', 422);
+    }
     const stageIds = Array.isArray(body.stageIds)
       ? body.stageIds.filter((s): s is string => typeof s === 'string')
       : [];
@@ -121,6 +171,44 @@ async function handlePOST(req: NextRequest) {
   }
 
   if (action === 'validate_stage_verification') {
+    // Bounded stageId (echoed by the lib on unknown stage), strict
+    // officialSourceUrl, and a strict four-part shape: truthy strings
+    // or a string verifiedParagraphRefs must not satisfy the lib's
+    // truthiness checks.
+    const fourPart = body.fourPartVerification;
+    if (
+      (body.stageId !== undefined &&
+        (typeof body.stageId !== 'string' || body.stageId.length > 128)) ||
+      (body.officialSourceUrl !== undefined &&
+        (typeof body.officialSourceUrl !== 'string' ||
+          body.officialSourceUrl.length > 600)) ||
+      (fourPart !== undefined &&
+        (!fourPart ||
+          typeof fourPart !== 'object' ||
+          Array.isArray(fourPart) ||
+          [
+            'documentVerified',
+            'caseIdentityVerified',
+            'relevantParagraphsVerified',
+            'subsequentTreatmentChecked',
+          ].some((key) => {
+            const value = (fourPart as Record<string, unknown>)[key];
+            return value !== undefined && typeof value !== 'boolean';
+          }) ||
+          ((fourPart as Record<string, unknown>).verifiedParagraphRefs !==
+            undefined &&
+            (!Array.isArray(
+              (fourPart as Record<string, unknown>).verifiedParagraphRefs
+            ) ||
+              ((fourPart as Record<string, unknown>)
+                .verifiedParagraphRefs as unknown[]).length > 50 ||
+              ((fourPart as Record<string, unknown>)
+                .verifiedParagraphRefs as unknown[]).some(
+                (ref) => typeof ref !== 'string' || ref.length > 256
+              )))))
+    ) {
+      return reject('INVALID_VERIFICATION_INPUT', 'Verification stageId, officialSourceUrl and four-part verification must be valid and bounded.', 422);
+    }
     const check = validatePhase17VerificationSubmission({
       stageId: typeof body.stageId === 'string' ? body.stageId : '',
       treatmentStatus: typeof body.treatmentStatus === 'string' ? body.treatmentStatus : undefined,
