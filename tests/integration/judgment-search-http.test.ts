@@ -29,7 +29,13 @@ describe('Phase 42 — Advanced Judgment & Citation Search Live HTTP Integration
     assert.equal(badRes.headers.get('cache-control'), 'no-store');
   });
 
-  test('POST /api/judgment-search enforces 4-part verification, rejects good_law & URL-only verification with 422, and accepts complete sole-owner payload', async () => {
+  // Owner authorisation precedes evaluation of any verified-involved
+  // submission: anonymous callers get 401 with no evaluation detail,
+  // whether the proof is URL-only, good_law, or complete. The 422
+  // validation contract itself (good_law / URL-only rejection) is
+  // covered at lib level in tests/unit/judgment-search.test.ts; this
+  // harness has no authenticated sole-owner path.
+  test('POST /api/judgment-search requires Sole-Owner auth before verified-transition evaluation (401 anonymous, incl. URL-only and good_law attempts)', async () => {
     const urlOnlyRes = await fetch(`${BASE_URL}/api/judgment-search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -53,7 +59,7 @@ describe('Phase 42 — Advanced Judgment & Citation Search Live HTTP Integration
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(urlOnlyRes.status, 422);
+    assert.equal(urlOnlyRes.status, 401);
     assert.equal(urlOnlyRes.headers.get('cache-control'), 'no-store');
 
     const goodLawRes = await fetch(`${BASE_URL}/api/judgment-search`, {
@@ -69,7 +75,8 @@ describe('Phase 42 — Advanced Judgment & Citation Search Live HTTP Integration
       }),
       signal: AbortSignal.timeout(10000),
     });
-    assert.equal(goodLawRes.status, 422);
+    assert.equal(goodLawRes.status, 401);
+    assert.equal(goodLawRes.headers.get('cache-control'), 'no-store');
 
     const validRes = await fetch(`${BASE_URL}/api/judgment-search`, {
       method: 'POST',
