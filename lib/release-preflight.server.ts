@@ -1,7 +1,6 @@
 import { ACADEMY_IDENTITY, findPublicEnvSecretViolations, validateRuntimeEnvironment } from './env';
 import { evaluateOpsHealth } from './ops-health.server';
 import { evaluateReleaseReadinessGate, RELEASE_READINESS_POLICY } from './release-readiness-gate';
-import { seoIndexingApproved } from './seo';
 import { evaluateStagingReadiness } from './staging-readiness.server';
 import { resolveCommercialMode } from './commercial/plans';
 import {
@@ -86,6 +85,20 @@ import { validateGate0Register } from './gate0-register.server';
  * `launchReady` stay false, Gate 0 stays open, Level A stays 0 and
  * deployment stays unauthorised. Supplied state is caller-asserted;
  * this module clears no source.
+ *
+ * Production fail-closed residuals: a supplied env that omits a
+ * safety-critical key inherits the actual process value, so `env:{}`
+ * can never mask a production process requesting live payments,
+ * external AI or indexing (an explicit declaration, including
+ * explicit `undefined`, still wins). Non-record env, accessor
+ * properties, non-string values, non-boolean gate/approval flags,
+ * a bogus commercial mode or NODE_ENV, and a malformed clock all
+ * fail closed instead of passing or throwing. Supplied owner/Gate 0/
+ * evaluation state is snapshotted as plain data first — accessors
+ * (flipping getters included), class instances, symbol keys and
+ * cycles are malformed — so no value can change between validation
+ * and use. Indexing approval fails while Gate 0 is open whether or
+ * not a site origin is configured.
  */
 export type PreflightCheckStatus = 'pass' | 'fail' | 'blocked-owner';
 
@@ -209,6 +222,79 @@ function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[])
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+/**
+ * Snapshot supplied state as plain data, or return null when it is
+ * not plain data: accessors (flipping/throwing getters), class
+ * instances, symbol keys, cycles, functions and oversized/deep
+ * structures are all malformed. Validation then runs on the
+ * snapshot, so no value can change between check and use.
+ */
+const SNAPSHOT_MAX_DEPTH = 12;
+const SNAPSHOT_MAX_NODES = 10_000;
+
+function snapshotPlainData(value: unknown): unknown {
+  let nodes = 0;
+  const seen = new Set<object>();
+  const walk = (input: unknown, depth: number): unknown => {
+    nodes += 1;
+    if (nodes > SNAPSHOT_MAX_NODES || depth > SNAPSHOT_MAX_DEPTH) {
+      throw new Error('snapshot-too-large');
+    }
+    if (
+      input === null || input === undefined ||
+      typeof input === 'string' || typeof input === 'boolean' ||
+      typeof input === 'number'
+    ) {
+      return input;
+    }
+    if (typeof input !== 'object') throw new Error('snapshot-not-plain');
+    if (seen.has(input)) throw new Error('snapshot-cycle');
+    seen.add(input);
+    try {
+      if (Object.getOwnPropertySymbols(input).length > 0) {
+        throw new Error('snapshot-symbol-key');
+      }
+      const descriptors = Object.getOwnPropertyDescriptors(input);
+      if (Array.isArray(input)) {
+        const proto: unknown = Object.getPrototypeOf(input);
+        if (proto !== Array.prototype) throw new Error('snapshot-not-plain');
+        const out: unknown[] = [];
+        for (let i = 0; i < input.length; i += 1) {
+          const descriptor = descriptors[String(i)];
+          if (!descriptor || !('value' in descriptor)) {
+            throw new Error('snapshot-accessor');
+          }
+          out.push(walk(descriptor.value, depth + 1));
+        }
+        for (const key of Object.keys(descriptors)) {
+          if (key !== 'length' && !/^(0|[1-9]\d*)$/.test(key)) {
+            throw new Error('snapshot-array-key');
+          }
+        }
+        return out;
+      }
+      const proto: unknown = Object.getPrototypeOf(input);
+      if (proto !== Object.prototype && proto !== null) {
+        throw new Error('snapshot-not-plain');
+      }
+      const out: Record<string, unknown> = {};
+      for (const [key, descriptor] of Object.entries(descriptors)) {
+        if (!('value' in descriptor)) throw new Error('snapshot-accessor');
+        if (!descriptor.enumerable) throw new Error('snapshot-hidden-key');
+        out[key] = walk(descriptor.value, depth + 1);
+      }
+      return out;
+    } finally {
+      seen.delete(input);
+    }
+  };
+  try {
+    return walk(value, 0);
+  } catch {
+    return null;
+  }
 }
 
 // Same shapes the owner-decision register itself enforces; duplicated
@@ -338,8 +424,9 @@ function parseOwnerDecisionSummary(input: Record<string, unknown>): OwnerDecisio
  * Returns null for anything malformed or inconsistent; never throws
  * (hostile getters included) and never echoes input values.
  */
-function parseOwnerDecisions(input: unknown): OwnerDecisionCounts | null {
+function parseOwnerDecisions(rawInput: unknown): OwnerDecisionCounts | null {
   try {
+    const input = snapshotPlainData(rawInput);
     if (!isRecord(input)) return null;
     const registerShape = 'entries' in input;
     const summaryShape = 'byStatus' in input || 'total' in input;
@@ -390,14 +477,25 @@ function summarizeGate0RegisterInput(input: unknown): PreflightGate0RegisterSumm
     withCompleteEvidence: 0, withCounselSignOff: 0, reasons: 1,
   };
   try {
-    const verdict = validateGate0Register(input);
-    valid = verdict.valid;
+    const verdict = validateGate0Register(snapshotPlainData(input));
+    const summary = verdict.summary;
+    if (
+      verdict.gate0Closed !== false || verdict.launchReady !== false ||
+      !isCount(summary.total) || !isCount(summary.clearedClaimed) ||
+      summary.clearedClaimed > summary.total ||
+      !isCount(summary.withCompleteEvidence) ||
+      !isCount(summary.withCounselSignOff) ||
+      !Array.isArray(verdict.reasons)
+    ) {
+      throw new Error('gate0-verdict-malformed');
+    }
+    valid = verdict.valid === true;
     counts = {
-      total: verdict.summary.total,
-      clearedClaimed: verdict.summary.clearedClaimed,
-      notCleared: verdict.summary.total - verdict.summary.clearedClaimed,
-      withCompleteEvidence: verdict.summary.withCompleteEvidence,
-      withCounselSignOff: verdict.summary.withCounselSignOff,
+      total: summary.total,
+      clearedClaimed: summary.clearedClaimed,
+      notCleared: summary.total - summary.clearedClaimed,
+      withCompleteEvidence: summary.withCompleteEvidence,
+      withCounselSignOff: summary.withCounselSignOff,
       reasons: verdict.reasons.length,
     };
   } catch {
@@ -452,7 +550,37 @@ function summarizeEvaluationGate(
       failureCodes: [],
     };
   }
-  const gate = run(input.report, input.thresholds as never);
+  let gate: GateRun;
+  try {
+    gate = run(input.report, input.thresholds as never);
+    if (
+      !isRecord(gate) ||
+      typeof gate.passed !== 'boolean' ||
+      !Array.isArray(gate.checks) ||
+      !gate.checks.every(
+        (c) => isRecord(c) && (c.status === 'pass' || c.status === 'fail'),
+      ) ||
+      !Array.isArray(gate.failureCodes) ||
+      !gate.failureCodes.every((code) => typeof code === 'string') ||
+      (gate.thresholdsSource !== 'owner-supplied' &&
+        gate.thresholdsSource !== 'not-set') ||
+      // A pass claim must reconcile: no failure codes, no failed checks.
+      (gate.passed &&
+        (gate.failureCodes.length > 0 ||
+          gate.checks.some((c) => c.status === 'fail')))
+    ) {
+      throw new Error('evaluation-gate-result-malformed');
+    }
+  } catch {
+    return {
+      ...base,
+      status: 'fail',
+      reportSupplied: true,
+      thresholdsSource: 'not-set',
+      counts: { checks: 1, pass: 0, fail: 1 },
+      failureCodes: ['evaluation-gate-malformed'],
+    };
+  }
   const onlyThresholdsMissing =
     gate.thresholdsSource === 'not-set' &&
     gate.failureCodes.length === 1 &&
@@ -499,12 +627,150 @@ const KILL_SWITCH_ENVS = [
 
 const OWNER_APPROVAL_ENVS = ['CLPA_OWNER_LIVE_APPROVAL', 'CLPA_SEO_INDEXING_APPROVED'] as const;
 
-function strictBool(env: Record<string, string | undefined>, name: string): boolean | null {
-  const raw = env[name]?.trim().toLowerCase();
-  if (raw === undefined || raw === '') return null; // absent is not "present"
+function strictBool(
+  env: Record<string, unknown>,
+  name: string,
+): boolean | null {
+  const value = env[name];
+  if (typeof value !== 'string') return null; // absent/non-string is not "present"
+  const raw = value.trim().toLowerCase();
+  if (raw === '') return null;
   if (raw === 'true') return true;
   if (raw === 'false') return false;
   return null;
+}
+
+/** Boolean flag state: absent/empty, strict boolean, or malformed. */
+function boolFlagState(
+  env: Record<string, unknown>,
+  name: string,
+): 'absent' | 'true' | 'false' | 'malformed' {
+  const value = env[name];
+  if (value === undefined) return 'absent';
+  if (typeof value !== 'string') return 'malformed';
+  const raw = value.trim().toLowerCase();
+  if (raw === '') return 'absent';
+  if (raw === 'true') return 'true';
+  if (raw === 'false') return 'false';
+  return 'malformed';
+}
+
+const BOOLEAN_FLAG_ENVS = [
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_SEO_INDEXING_APPROVED',
+  'CLPA_HTTPS_PRODUCTION',
+  'CLPA_TRUST_PROXY_HEADERS',
+  'CLPA_OWNER_REQUIRE_CLAIM',
+  ...KILL_SWITCH_ENVS,
+] as const;
+
+/**
+ * Safety-critical keys a supplied env may not mask by omission: an
+ * omitted key inherits the actual process value (explicit
+ * declarations, including explicit `undefined`, still win), so
+ * `env:{}` in a production process reports the process posture.
+ * Secret-bearing keys are inherited by reference for validation
+ * only; output carries counts/reason codes, never values.
+ */
+const SAFETY_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_DEPLOYMENT_ENV',
+  'APP_URL',
+  'CLPA_COMMERCIAL_MODE',
+  'CLPA_PAYMENTS_ENABLED',
+  'CLPA_EXTERNAL_AI_ENABLED',
+  'CLPA_OWNER_LIVE_APPROVAL',
+  'CLPA_SEO_INDEXING_APPROVED',
+  'CLPA_HTTPS_PRODUCTION',
+  'CLPA_TRUST_PROXY_HEADERS',
+  'CLPA_OWNER_REQUIRE_CLAIM',
+  'CLPA_OWNER_UID',
+  'CLPA_OBSERVABILITY_PROVIDER',
+  'NEXT_PUBLIC_ACADEMY_ID',
+  'NEXT_PUBLIC_ACADEMY_JURISDICTION',
+  'RESEARCH_TOKEN_SECRET',
+  'GEMINI_API_KEY',
+  ...KILL_SWITCH_ENVS,
+] as const;
+
+interface ResolvedPreflightEnv {
+  /** Snapshot with omitted safety keys inherited from the process. */
+  env: Record<string, unknown>;
+  /** String-only view safe for env/commercial/SEO helpers. */
+  stringEnv: Record<string, string | undefined>;
+  /** True when the declaration itself was malformed. */
+  malformed: boolean;
+}
+
+function resolvePreflightEnv(
+  declaredEnv: Record<string, string | undefined>,
+): ResolvedPreflightEnv {
+  let malformed = false;
+  const declared: Record<string, unknown> = {};
+  if (!isRecord(declaredEnv)) {
+    malformed = true;
+  } else {
+    try {
+      if (Object.getOwnPropertySymbols(declaredEnv).length > 0) malformed = true;
+      for (const [key, descriptor] of Object.entries(
+        Object.getOwnPropertyDescriptors(declaredEnv),
+      )) {
+        if (!descriptor.enumerable) {
+          malformed = true;
+          continue;
+        }
+        if (!('value' in descriptor)) {
+          // Accessor declarations are never read: a flipping getter
+          // cannot present one posture to one check and another to
+          // the next. The key counts as omitted, so the process
+          // value (if any) is what preflight evaluates.
+          malformed = true;
+          continue;
+        }
+        declared[key] = descriptor.value;
+        if (descriptor.value !== undefined && typeof descriptor.value !== 'string') {
+          malformed = true;
+        }
+      }
+    } catch {
+      malformed = true;
+    }
+  }
+  const env: Record<string, unknown> = { ...declared };
+  for (const key of SAFETY_ENV_KEYS) {
+    if (!(key in declared)) env[key] = process.env[key];
+  }
+  // Public-env secret scan must see the process bundle config too:
+  // omitted NEXT_PUBLIC_* keys inherit, explicit declarations win.
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.startsWith('NEXT_PUBLIC_') && !(key in declared)) env[key] = value;
+  }
+  for (const name of BOOLEAN_FLAG_ENVS) {
+    if (boolFlagState(env, name) === 'malformed') malformed = true;
+  }
+  const mode = env.CLPA_COMMERCIAL_MODE;
+  if (mode !== undefined && typeof mode !== 'string') malformed = true;
+  if (typeof mode === 'string') {
+    const raw = mode.trim().toLowerCase();
+    if (raw !== '' && !['off', 'preview', 'sandbox', 'live'].includes(raw)) {
+      malformed = true;
+    }
+  }
+  const nodeEnv = env.NODE_ENV;
+  if (nodeEnv !== undefined && typeof nodeEnv !== 'string') malformed = true;
+  if (typeof nodeEnv === 'string') {
+    const raw = nodeEnv.trim().toLowerCase();
+    if (raw !== '' && !['development', 'production', 'test'].includes(raw)) {
+      malformed = true;
+    }
+  }
+  const stringEnv: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined || typeof value === 'string') stringEnv[key] = value;
+  }
+  return { env, stringEnv, malformed };
 }
 
 export function evaluateReleasePreflight(
@@ -527,24 +793,34 @@ export function evaluateReleasePreflight(
     let gate0Supplied = false;
     let gate0Input: unknown;
     try {
-      wellFormed = isRecord(options) &&
-        hasOnlyKeys(options, ['ownerDecisions', 'gate0Register']);
       if (isRecord(options)) {
-        // A throwing getter counts as supplied-but-malformed input.
-        try {
-          ownerInput = options.ownerDecisions;
-          ownerSupplied = ownerInput !== undefined;
-        } catch {
-          ownerSupplied = true;
-          ownerInput = undefined;
-        }
-        try {
-          gate0Input = options.gate0Register;
-          gate0Supplied = gate0Input !== undefined;
-        } catch {
-          gate0Supplied = true;
-          gate0Input = undefined;
-        }
+        // Descriptor snapshot: symbol keys, unknown keys and
+        // accessor properties (throwing/flipping getters) are
+        // malformed; accessor values are never read.
+        const descriptors = Object.getOwnPropertyDescriptors(options);
+        wellFormed =
+          Object.getOwnPropertySymbols(options).length === 0 &&
+          Object.keys(descriptors).every(
+            (key) => key === 'ownerDecisions' || key === 'gate0Register',
+          );
+        const readOption = (key: 'ownerDecisions' | 'gate0Register') => {
+          const descriptor = descriptors[key];
+          if (!descriptor) return { supplied: false, value: undefined };
+          if (!('value' in descriptor) || !descriptor.enumerable) {
+            wellFormed = false;
+            return { supplied: true, value: undefined };
+          }
+          return {
+            supplied: descriptor.value !== undefined,
+            value: descriptor.value,
+          };
+        };
+        const owner = readOption('ownerDecisions');
+        ownerSupplied = owner.supplied;
+        ownerInput = owner.value;
+        const gate0 = readOption('gate0Register');
+        gate0Supplied = gate0.supplied;
+        gate0Input = gate0.value;
       }
     } catch {
       wellFormed = false;
@@ -563,34 +839,52 @@ export function evaluateReleasePreflight(
       if (gate0Supplied) gate0Register = summarizeGate0RegisterInput(undefined);
     }
   }
-  const staging = evaluateStagingReadiness(env, now);
-  const ops = evaluateOpsHealth(env, now);
+  const resolved = resolvePreflightEnv(env);
+  const resolvedEnv = resolved.env;
+  const nowValid = now instanceof Date && Number.isFinite(now.getTime());
+  const checkedAt = nowValid ? now : new Date(0);
+  const staging = evaluateStagingReadiness(
+    resolvedEnv as Record<string, string | undefined>, checkedAt);
+  const ops = evaluateOpsHealth(
+    resolvedEnv as Record<string, string | undefined>, checkedAt);
   const releaseGate = evaluateReleaseReadinessGate();
-  const commercial = resolveCommercialMode(env);
-  const publicSecretViolations = findPublicEnvSecretViolations(env).length;
+  const commercial = resolveCommercialMode(resolved.stringEnv);
+  const publicSecretViolations =
+    findPublicEnvSecretViolations(resolved.stringEnv).length +
+    Object.entries(resolvedEnv).filter(
+      ([name, value]) =>
+        name.startsWith('NEXT_PUBLIC_') &&
+        value !== undefined && typeof value !== 'string',
+    ).length;
   const envReport = validateRuntimeEnvironment(
     {
       projectId: ACADEMY_IDENTITY.expectedFirebaseProjectId,
       firestoreDatabaseId: ACADEMY_IDENTITY.expectedFirestoreDatabaseId,
     },
-    env,
+    resolved.stringEnv,
   );
-  const indexingRequested = seoIndexingApproved(env);
+  // Indexing approval is a request while Gate 0 is open whether or
+  // not a site origin happens to be configured; a malformed flag
+  // fails closed the same way.
+  const indexingState = boolFlagState(resolvedEnv, 'CLPA_SEO_INDEXING_APPROVED');
+  const indexingRequested = indexingState === 'true' || indexingState === 'malformed';
 
-  const ownerLiveApproval = strictBool(env, 'CLPA_OWNER_LIVE_APPROVAL') === true;
-  const paymentsRequested =
-    commercial.mode === 'live' || env.CLPA_PAYMENTS_ENABLED?.trim().toLowerCase() === 'true';
-  const externalAiRequested = env.CLPA_EXTERNAL_AI_ENABLED?.trim().toLowerCase() === 'true';
+  const ownerLiveApproval =
+    strictBool(resolvedEnv, 'CLPA_OWNER_LIVE_APPROVAL') === true;
+  const paymentsState = boolFlagState(resolvedEnv, 'CLPA_PAYMENTS_ENABLED');
+  const paymentsRequested = commercial.mode === 'live' || paymentsState === 'true';
+  const externalAiState = boolFlagState(resolvedEnv, 'CLPA_EXTERNAL_AI_ENABLED');
+  const externalAiRequested = externalAiState === 'true';
 
   const killSwitchPresence = KILL_SWITCH_ENVS.map((name) => ({
     name,
-    present: strictBool(env, name) !== null,
+    present: strictBool(resolvedEnv, name) !== null,
   }));
   const killSwitchesPresent = killSwitchPresence.filter((k) => k.present).length;
   const ownerApprovalPresence = OWNER_APPROVAL_ENVS.map((name) => ({
     name,
-    present: strictBool(env, name) !== null,
-    approved: strictBool(env, name) === true,
+    present: strictBool(resolvedEnv, name) !== null,
+    approved: strictBool(resolvedEnv, name) === true,
   }));
 
   const stagingFails = staging.checklist.filter((c) => c.status === 'fail').length;
@@ -608,25 +902,47 @@ export function evaluateReleasePreflight(
     envReport.errors.length === 0 ? 'env-valid' : 'env-validation-failed');
   add('public-env-secrets', publicSecretViolations === 0 ? 'pass' : 'fail',
     publicSecretViolations === 0 ? 'no-public-secret-violations' : 'public-secret-violation');
+  // Malformed declarations add a failing check; well-formed output
+  // is unchanged (no extra check, same counts).
+  if (resolved.malformed) {
+    add('env-declaration', 'fail', 'env-declaration-malformed');
+  }
+  if (!nowValid) {
+    add('checked-at-valid', 'fail', 'checked-at-malformed');
+  }
 
-  if (paymentsRequested && !ownerLiveApproval) {
+  if (paymentsState === 'malformed') {
+    add('payments-off', 'fail', 'payments-flag-malformed');
+  } else if (paymentsRequested && !ownerLiveApproval) {
     add('payments-off', 'fail', 'payments-live-without-owner-approval');
   } else if (staging.flags.payments.effective) {
     add('payments-off', 'fail', 'payments-effective');
+  } else if (paymentsRequested) {
+    // Live mode/payments requested with the approval flag present
+    // still fails: the flag authorises nothing while blockers stand.
+    add('payments-off', 'fail', 'payments-requested-while-blocked');
   } else {
     add('payments-off', 'pass', 'payments-off');
   }
 
-  if (externalAiRequested && !ownerLiveApproval) {
+  if (externalAiState === 'malformed') {
+    add('external-ai-off', 'fail', 'external-ai-flag-malformed');
+  } else if (externalAiRequested && !ownerLiveApproval) {
     add('external-ai-off', 'fail', 'external-ai-without-owner-approval');
   } else if (staging.flags.externalAi.effective) {
     add('external-ai-off', 'fail', 'external-ai-effective');
+  } else if (externalAiRequested) {
+    add('external-ai-off', 'fail', 'external-ai-requested-while-blocked');
   } else {
     add('external-ai-off', 'pass', 'external-ai-off');
   }
 
   add('indexing-off', indexingRequested ? 'fail' : 'pass',
-    indexingRequested ? 'indexing-requested-while-gate0-open' : 'indexing-off');
+    indexingState === 'malformed'
+      ? 'indexing-flag-malformed'
+      : indexingRequested
+        ? 'indexing-requested-while-gate0-open'
+        : 'indexing-off');
   add('kill-switches-present', killSwitchesPresent === KILL_SWITCH_ENVS.length ? 'pass' : 'fail',
     killSwitchesPresent === KILL_SWITCH_ENVS.length ? 'kill-switches-present' : 'kill-switch-missing-or-invalid');
   add('release-gate-policy',
@@ -670,13 +986,50 @@ export function evaluateReleasePreflight(
     }
   }
 
+  // Evaluation input is snapshotted as plain data first: a supplied
+  // non-record, unknown keys, non-record sections or accessor
+  // properties anywhere inside (flipping report/threshold getters
+  // included) fail both gates closed instead of reading as not-run.
+  let evaluation: PreflightEvaluationInput | undefined;
+  let evaluationMalformed = false;
+  if (evaluationInput !== undefined) {
+    const snapshot = snapshotPlainData(evaluationInput);
+    const sectionOk = (section: unknown): boolean =>
+      section === undefined ||
+      (isRecord(section) && hasOnlyKeys(section, ['report', 'thresholds']));
+    if (
+      isRecord(snapshot) &&
+      hasOnlyKeys(snapshot, ['rag', 'search', 'ownerThresholdConfig']) &&
+      sectionOk(snapshot.rag) &&
+      sectionOk(snapshot.search)
+    ) {
+      evaluation = snapshot as PreflightEvaluationInput;
+    } else {
+      evaluationMalformed = true;
+    }
+  }
+
   // A supplied owner threshold config is validated first and takes
   // precedence over raw Partial thresholds; absent config leaves the
   // existing raw-threshold path untouched.
-  const configSupplied = evaluationInput?.ownerThresholdConfig !== undefined;
-  const configResult = configSupplied
-    ? validateOwnerEvalThresholdConfig(evaluationInput?.ownerThresholdConfig)
-    : null;
+  const configSupplied = evaluation?.ownerThresholdConfig !== undefined;
+  let configResult: ReturnType<typeof validateOwnerEvalThresholdConfig> | null = null;
+  if (configSupplied) {
+    try {
+      configResult = validateOwnerEvalThresholdConfig(
+        evaluation?.ownerThresholdConfig);
+      if (
+        typeof configResult.usable !== 'boolean' ||
+        (configResult.usable && !isRecord(configResult.config)) ||
+        !Array.isArray(configResult.issues)
+      ) {
+        throw new Error('threshold-config-result-malformed');
+      }
+    } catch {
+      evaluationMalformed = true;
+      configResult = null;
+    }
+  }
   const ownerThresholdConfig: PreflightOwnerThresholdConfigSummary = configResult
     ? {
         supplied: true,
@@ -686,38 +1039,65 @@ export function evaluateReleasePreflight(
         counts: { ...configResult.counts },
         issues: configResult.issues.map((i) => ({ path: i.path, code: i.code })),
       }
-    : {
-        supplied: false,
-        usable: false,
-        status: 'not-supplied',
-        thresholdsSource: 'not-set',
-        counts: { issues: 0, missing: 0, unknownKeys: 0, invalid: 0 },
-        issues: [],
-      };
+    : evaluationMalformed
+      ? {
+          supplied: true,
+          usable: false,
+          status: 'unusable' as const,
+          thresholdsSource: 'not-set' as const,
+          counts: { issues: 1, missing: 0, unknownKeys: 0, invalid: 1 },
+          issues: [{ path: 'config', code: 'invalid-value' as const }],
+        }
+      : {
+          supplied: false,
+          usable: false,
+          status: 'not-supplied' as const,
+          thresholdsSource: 'not-set' as const,
+          counts: { issues: 0, missing: 0, unknownKeys: 0, invalid: 0 },
+          issues: [],
+        };
   const configUnusable = configResult !== null && !configResult.usable;
   const reportSupplied = (input: { report?: unknown } | undefined) =>
     input?.report !== undefined && input?.report !== null;
+  const malformedGateSummary = (): PreflightEvaluationGateSummary => ({
+    status: 'fail',
+    reportSupplied: false,
+    thresholdsSource: 'not-set',
+    counts: { checks: 1, pass: 0, fail: 1 },
+    failureCodes: ['evaluation-input-malformed'],
+    synthetic: true,
+    qualifiedBenchmark: false,
+    launchGateClosed: false,
+    gate0: 'open',
+    levelACount: 0,
+  });
 
-  const ragEvaluation = configUnusable
-    ? configBlockedGateSummary(reportSupplied(evaluationInput?.rag))
-    : summarizeEvaluationGate(
-        configResult?.usable
-          ? { report: evaluationInput?.rag?.report, thresholds: configResult.config.rag }
-          : evaluationInput?.rag,
-        (report, thresholds) => evaluateRagEvaluationGate(report, thresholds),
-      );
-  const searchEvaluation = configUnusable
-    ? configBlockedGateSummary(reportSupplied(evaluationInput?.search))
-    : summarizeEvaluationGate(
-        configResult?.usable
-          ? { report: evaluationInput?.search?.report, thresholds: configResult.config.search }
-          : evaluationInput?.search,
-        (report, thresholds) => evaluateSearchEvaluationGate(report, thresholds),
-      );
+  const ragEvaluation = evaluationMalformed
+    ? malformedGateSummary()
+    : configUnusable
+      ? configBlockedGateSummary(reportSupplied(evaluation?.rag))
+      : summarizeEvaluationGate(
+          configResult?.usable
+            ? { report: evaluation?.rag?.report, thresholds: configResult.config.rag }
+            : evaluation?.rag,
+          (report, thresholds) => evaluateRagEvaluationGate(report, thresholds),
+        );
+  const searchEvaluation = evaluationMalformed
+    ? malformedGateSummary()
+    : configUnusable
+      ? configBlockedGateSummary(reportSupplied(evaluation?.search))
+      : summarizeEvaluationGate(
+          configResult?.usable
+            ? { report: evaluation?.search?.report, thresholds: configResult.config.search }
+            : evaluation?.search,
+          (report, thresholds) => evaluateSearchEvaluationGate(report, thresholds),
+        );
   const addEvaluationCheck = (
     id: string, label: string, summary: PreflightEvaluationGateSummary,
   ) => {
-    if (configUnusable) {
+    if (evaluationMalformed) {
+      add(id, 'fail', `${label}-evaluation-input-malformed`);
+    } else if (configUnusable) {
       add(id, 'fail', `${label}-evaluation-threshold-config-unusable`);
     } else if (summary.status === 'pass') add(id, 'pass', `${label}-evaluation-synthetic-pass`);
     else if (summary.status === 'not-run') add(id, 'blocked-owner', `${label}-evaluation-not-run`);
@@ -755,7 +1135,7 @@ export function evaluateReleasePreflight(
     deploymentPerformed: false as const,
     deploymentAuthorized: false as const,
     commercialReady: false as const,
-    checkedAt: now.toISOString(),
+    checkedAt: checkedAt.toISOString(),
     environment: staging.environment,
     gates: {
       payments: staging.flags.payments.effective ? ('requested-blocked' as const) : ('off' as const),
