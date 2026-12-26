@@ -193,101 +193,261 @@ function isPosIntOrNull(v: unknown): v is number | null {
   return v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 1);
 }
 
+/** Real calendar date, yyyy-mm-dd (2025-02-30 never filters/widens). */
+function isRealDate(v: unknown): v is string {
+  if (typeof v !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const year = Number(m[1]); const month = Number(m[2]); const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= days[month - 1];
+}
+
+function nonEmptyString(v: unknown, max = 512): v is string {
+  return typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+}
+
 /**
  * Validate stored v2 metadata shape (boundary data, no coercion/repair)
- * and verify the offset invariant against canonical text. Returns the
- * public locator only when everything checks out; otherwise null.
+ * and verify the offset invariant against canonical text. Every field
+ * is read exactly once into locals first, so a flipping getter cannot
+ * verify as one locator and be emitted as another. Returns the public
+ * locator only when everything checks out; otherwise null.
  */
 function verifyLocator(
-  judgment: FixtureJudgment,
-  chunk: FixtureChunk
+  canonicalText: unknown,
+  chunkText: string,
+  rawLocator: unknown
 ): Extract<PassageLocator, { kind: 'chunk_v2' }> | null {
-  const loc = chunk.locator as InternalChunkLocator | undefined;
-  if (!loc || typeof loc !== 'object') return null;
-  if (!isNonNegInt(loc.chunk_index)) return null;
-  if (!isPosIntOrNull(loc.paragraph_no) || !isPosIntOrNull(loc.paragraph_no_end)) return null;
-  if ((loc.paragraph_no === null) !== (loc.paragraph_no_end === null)) return null;
-  if (loc.paragraph_no !== null && loc.paragraph_no_end! < loc.paragraph_no) return null;
-  if (!isPosIntOrNull(loc.page_start) || !isPosIntOrNull(loc.page_end)) return null;
-  if ((loc.page_start === null) !== (loc.page_end === null)) return null;
-  if (loc.page_start !== null && loc.page_end! < loc.page_start) return null;
-  if (loc.heading !== null && (typeof loc.heading !== 'string' || !loc.heading.trim())) return null;
-  if (typeof loc.starts_mid_paragraph !== 'boolean') return null;
-  if (loc.offset_basis !== 'unicode_code_points') return null;
-  if (typeof judgment.canonicalTextInternalOnly !== 'string') return null;
-  const check = verifyChunkAgainstCanonical(judgment.canonicalTextInternalOnly, {
-    text: chunk.text,
-    char_start: loc.char_start,
-    char_end: loc.char_end,
+  let chunkIndex: unknown; let para: unknown; let paraEnd: unknown;
+  let page: unknown; let pageEnd: unknown;
+  let charStart: unknown; let charEnd: unknown;
+  let heading: unknown; let mid: unknown; let basis: unknown;
+  try {
+    if (!rawLocator || typeof rawLocator !== 'object') return null;
+    const loc = rawLocator as Record<string, unknown>;
+    chunkIndex = loc.chunk_index; para = loc.paragraph_no; paraEnd = loc.paragraph_no_end;
+    page = loc.page_start; pageEnd = loc.page_end;
+    charStart = loc.char_start; charEnd = loc.char_end;
+    heading = loc.heading; mid = loc.starts_mid_paragraph; basis = loc.offset_basis;
+  } catch {
+    return null;
+  }
+  if (!isNonNegInt(chunkIndex)) return null;
+  if (!isPosIntOrNull(para) || !isPosIntOrNull(paraEnd)) return null;
+  if ((para === null) !== (paraEnd === null)) return null;
+  if (para !== null && paraEnd !== null && paraEnd < para) return null;
+  if (!isPosIntOrNull(page) || !isPosIntOrNull(pageEnd)) return null;
+  if ((page === null) !== (pageEnd === null)) return null;
+  if (page !== null && pageEnd !== null && pageEnd < page) return null;
+  if (heading !== null && !nonEmptyString(heading, 256)) return null;
+  if (typeof mid !== 'boolean') return null;
+  if (basis !== 'unicode_code_points') return null;
+  if (typeof canonicalText !== 'string') return null;
+  const check = verifyChunkAgainstCanonical(canonicalText, {
+    text: chunkText,
+    char_start: charStart as number,
+    char_end: charEnd as number,
   });
   if (!check.ok) return null;
-  // Explicit allowlist: internal record fields never spread into output.
+  // Explicit allowlist of snapshotted values: internal record fields
+  // (and flipping getters) never reach the output.
   return {
     kind: 'chunk_v2',
-    chunk_index: loc.chunk_index,
-    paragraph_no: loc.paragraph_no,
-    paragraph_no_end: loc.paragraph_no_end,
-    page_start: loc.page_start,
-    page_end: loc.page_end,
-    char_start: loc.char_start,
-    char_end: loc.char_end,
-    heading: loc.heading,
-    starts_mid_paragraph: loc.starts_mid_paragraph,
+    chunk_index: chunkIndex,
+    paragraph_no: para,
+    paragraph_no_end: paraEnd,
+    page_start: page,
+    page_end: pageEnd,
+    char_start: charStart as number,
+    char_end: charEnd as number,
+    heading: heading as string | null,
+    starts_mid_paragraph: mid,
     offset_basis: 'unicode_code_points',
     offset_verified: true,
   };
 }
 
+interface SnapshotChunk {
+  text: string;
+  authenticationLevel: unknown;
+  locator: unknown;
+  hasLocator: boolean;
+}
+
+interface SnapshotJudgment {
+  judgmentId: string;
+  title: string;
+  court: 'supreme_court' | 'phhc';
+  decisionDate: string;
+  citation: string | null;
+  cnr: string | null;
+  authenticationLevel: Exclude<AuthenticationLevel, 'D'>;
+  sourceLabel: string;
+  canonicalText: unknown;
+  chunks: SnapshotChunk[];
+}
+
+const REQUEST_KEYS = ['q', 'court', 'dateFrom', 'dateTo', 'level', 'limit'] as const;
+
 export function groupedJudgmentSearch(
   req: GroupedSearchRequest,
   corpus: FixtureJudgment[] = FIXTURE_JUDGMENTS
 ): GroupedSearchResponse {
-  const q = (req.q ?? '').trim();
-  if (!q) return { ok: false, state: 'error', error: 'Query is required.' };
-  if (req.level && !['all', 'A', 'B', 'C'].includes(req.level)) {
-    return { ok: false, state: 'error', error: 'Unsupported authentication level filter. Level D is quarantined and cannot be searched.' };
-  }
-  if ((req.dateFrom && !/^\d{4}-\d{2}-\d{2}$/.test(req.dateFrom)) ||
-      (req.dateTo && !/^\d{4}-\d{2}-\d{2}$/.test(req.dateTo))) {
-    return { ok: false, state: 'error', error: 'Dates must be ISO yyyy-mm-dd.' };
-  }
-  const limit = Math.min(Math.max(req.limit ?? 10, 1), 25);
+  const error = (message: string): GroupedSearchResponse =>
+    ({ ok: false, state: 'error', error: message });
 
-  // Quarantine first: Level D removed before any matching/ranking,
-  // so even a corrupt D record can only ever yield 'empty'.
-  let pool = corpus.filter((j) => j.authenticationLevel !== 'D');
-  if (req.court && req.court !== 'all') pool = pool.filter((j) => j.court === req.court);
-  if (req.level && req.level !== 'all') pool = pool.filter((j) => j.authenticationLevel === req.level);
-  if (req.dateFrom) pool = pool.filter((j) => j.decisionDate >= req.dateFrom!);
-  if (req.dateTo) pool = pool.filter((j) => j.decisionDate <= req.dateTo!);
+  // Snapshot the request reading each field exactly once: bogus
+  // sort/filter/mode declarations (unknown keys, non-string q, bogus
+  // court/level, impossible dates, NaN/string/fractional limit) are a
+  // typed error, never a silently widened or narrowed search, and a
+  // flipping getter cannot validate narrow and execute wide.
+  let qRaw: unknown; let court: unknown; let level: unknown;
+  let dateFrom: unknown; let dateTo: unknown; let limitRaw: unknown;
+  try {
+    if (!req || typeof req !== 'object' || Array.isArray(req)) {
+      return error('A search request is required.');
+    }
+    for (const key of Object.keys(req)) {
+      if (!(REQUEST_KEYS as readonly string[]).includes(key)) {
+        return error('Unsupported search declaration.');
+      }
+    }
+    const r = req as unknown as Record<string, unknown>;
+    qRaw = r.q; court = r.court; level = r.level;
+    dateFrom = r.dateFrom; dateTo = r.dateTo; limitRaw = r.limit;
+  } catch {
+    return error('A search request is required.');
+  }
+  if (typeof qRaw !== 'string' || !qRaw.trim()) return error('Query is required.');
+  const q = qRaw.trim();
+  if (court !== undefined && court !== 'all' && court !== 'supreme_court' && court !== 'phhc') {
+    return error('Unsupported court filter.');
+  }
+  if (level !== undefined && level !== 'all' && level !== 'A' && level !== 'B' && level !== 'C') {
+    return error('Unsupported authentication level filter. Level D is quarantined and cannot be searched.');
+  }
+  if ((dateFrom !== undefined && !isRealDate(dateFrom)) ||
+      (dateTo !== undefined && !isRealDate(dateTo))) {
+    return error('Dates must be real ISO yyyy-mm-dd dates.');
+  }
+  if (dateFrom !== undefined && dateTo !== undefined &&
+      (dateFrom as string) > (dateTo as string)) {
+    return error('Date range is inverted.');
+  }
+  if (limitRaw !== undefined &&
+      (typeof limitRaw !== 'number' || !Number.isSafeInteger(limitRaw) || limitRaw < 1)) {
+    return error('Limit must be a positive integer.');
+  }
+  const limit = Math.min(limitRaw ?? 10, 25);
+
+  if (!Array.isArray(corpus)) return error('Judgment search corpus is unavailable.');
+
+  // Snapshot + validate the corpus. Quarantine first: only an exact
+  // Level A/B/C declaration is searchable — Level D and every bogus,
+  // lowercase or non-string level are excluded before matching, and
+  // each record/chunk field is read exactly once so flipping getters
+  // cannot pass quarantine as B and be emitted as D (or emit text /
+  // locator offsets that were never verified).
+  const pool: SnapshotJudgment[] = [];
+  for (let i = 0; i < corpus.length; i += 1) {
+    let raw: Record<string, unknown> | null;
+    let jLevel: unknown;
+    try {
+      const entry = corpus[i] as unknown;
+      if (!entry || typeof entry !== 'object') continue;
+      raw = entry as Record<string, unknown>;
+      jLevel = raw.authenticationLevel;
+    } catch {
+      continue;
+    }
+    if (jLevel !== 'A' && jLevel !== 'B' && jLevel !== 'C') continue;
+    let judgmentId: unknown; let title: unknown; let jCourt: unknown;
+    let decisionDate: unknown; let citation: unknown; let cnr: unknown;
+    let sourceLabel: unknown; let canonicalText: unknown; let rawChunks: unknown;
+    try {
+      judgmentId = raw.judgmentId; title = raw.title; jCourt = raw.court;
+      decisionDate = raw.decisionDate; citation = raw.citation; cnr = raw.cnr;
+      sourceLabel = raw.sourceLabel;
+      canonicalText = raw.canonicalTextInternalOnly; rawChunks = raw.chunks;
+    } catch {
+      continue;
+    }
+    if (
+      !nonEmptyString(judgmentId, 128) || !nonEmptyString(title) ||
+      (jCourt !== 'supreme_court' && jCourt !== 'phhc') ||
+      !isRealDate(decisionDate) || !nonEmptyString(sourceLabel) ||
+      (citation !== null && !nonEmptyString(citation)) ||
+      (cnr !== null && (typeof cnr !== 'string' || !/^[A-Z]{4}\d{12}$/.test(cnr))) ||
+      !Array.isArray(rawChunks)
+    ) {
+      continue;
+    }
+    if (court !== undefined && court !== 'all' && jCourt !== court) continue;
+    if (level !== undefined && level !== 'all' && jLevel !== level) continue;
+    if (dateFrom !== undefined && decisionDate < (dateFrom as string)) continue;
+    if (dateTo !== undefined && decisionDate > (dateTo as string)) continue;
+    const chunks: SnapshotChunk[] = [];
+    for (let c = 0; c < rawChunks.length; c += 1) {
+      try {
+        const entry = rawChunks[c] as unknown;
+        if (!entry || typeof entry !== 'object') continue;
+        const chunk = entry as Record<string, unknown>;
+        const text = chunk.text;
+        const chunkLevel = chunk.authenticationLevel;
+        const locator = chunk.locator;
+        if (typeof text !== 'string' || text.length === 0) continue;
+        chunks.push({
+          text,
+          authenticationLevel: chunkLevel,
+          locator,
+          hasLocator: locator !== undefined,
+        });
+      } catch {
+        continue;
+      }
+    }
+    pool.push({
+      judgmentId, title, court: jCourt, decisionDate,
+      citation: citation as string | null, cnr: cnr as string | null,
+      authenticationLevel: jLevel, sourceLabel, canonicalText, chunks,
+    });
+  }
 
   const cnrMatch = q.match(CNR_RE)?.[0].toUpperCase();
   const terms = q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+  const normQ = norm(q);
 
   let integrityFailure = false;
 
   const scored = pool.map((j) => {
     let matchType: GroupedSearchResult['matchType'] = 'text';
     let score = 0;
-    const exact =
-      (cnrMatch !== undefined && j.cnr === cnrMatch) ||
-      (j.citation !== null && norm(q).includes(norm(j.citation)));
-    if (cnrMatch && j.cnr === cnrMatch) { matchType = 'exact_cnr'; score += 1000; }
-    if (j.citation && norm(q).includes(norm(j.citation))) { matchType = 'exact_citation'; score += 1000; }
+    // An empty-normalising citation ("---") is contained in every
+    // query; it must never manufacture an exact-citation match.
+    const citationNorm = j.citation !== null ? norm(j.citation) : '';
+    const citationExact = citationNorm.length >= 4 && normQ.includes(citationNorm);
+    const cnrExact = cnrMatch !== undefined && j.cnr === cnrMatch;
+    const exact = cnrExact || citationExact;
+    if (cnrExact) { matchType = 'exact_cnr'; score += 1000; }
+    if (citationExact) { matchType = 'exact_citation'; score += 1000; }
 
-    let best: { chunk: FixtureChunk; locator: PassageLocator } | null = null;
+    let best: { chunk: SnapshotChunk; locator: PassageLocator } | null = null;
     let bestScore = -1;
     for (const chunk of j.chunks) {
       // Chunk-level quarantine: a D or level-mismatched chunk is
       // excluded even inside a searchable judgment (fail closed).
-      if (chunk.authenticationLevel && chunk.authenticationLevel !== j.authenticationLevel) continue;
+      if (chunk.authenticationLevel !== undefined &&
+          chunk.authenticationLevel !== j.authenticationLevel) continue;
       const termScore = terms.reduce(
         (acc, t) => acc + (chunk.text.toLowerCase().includes(t) ? 1 : 0), 0);
       let locator: PassageLocator;
-      if (chunk.locator === undefined) {
+      if (!chunk.hasLocator) {
         locator = { kind: 'legacy_unlocated' };
       } else {
-        const verified = verifyLocator(j, chunk);
+        const verified = verifyLocator(j.canonicalText, chunk.text, chunk.locator);
         if (!verified) {
           // Corrupt v2 claim: never shown, never repaired. It counts
           // as an integrity failure only if it would have matched.
@@ -304,7 +464,12 @@ export function groupedJudgmentSearch(
   }).filter((r) => r.best !== null && (r.score >= 1000 || r.bestScore > 0));
 
   // Grouped by judgment: one result per judgment, best passage only.
-  scored.sort((a, b) => b.score - a.score);
+  // Deterministic tie-break (date desc, id asc) so equal scores never
+  // depend on corpus order.
+  scored.sort((a, b) =>
+    b.score - a.score ||
+    (a.j.decisionDate < b.j.decisionDate ? 1 : a.j.decisionDate > b.j.decisionDate ? -1 : 0) ||
+    (a.j.judgmentId < b.j.judgmentId ? -1 : a.j.judgmentId > b.j.judgmentId ? 1 : 0));
   const results: GroupedSearchResult[] = scored.slice(0, limit).map(({ j, matchType, best }) => {
     const { chunk, locator } = best!;
     const result: GroupedSearchResult = {
@@ -314,7 +479,7 @@ export function groupedJudgmentSearch(
       decisionDate: j.decisionDate,
       citation: j.citation,
       cnr: j.cnr,
-      authenticationLevel: j.authenticationLevel as Exclude<AuthenticationLevel, 'D'>,
+      authenticationLevel: j.authenticationLevel,
       levelDefinition: LEVEL_DEFINITIONS[j.authenticationLevel],
       officialVerifiedBadge: false,
       matchType,
@@ -333,11 +498,8 @@ export function groupedJudgmentSearch(
   });
 
   if (results.length === 0 && integrityFailure) {
-    return {
-      ok: false,
-      state: 'error',
-      error: 'Judgment search integrity check failed for a matching passage (chunk offset verification). This is a failure, not an empty result set.',
-    };
+    return error(
+      'Judgment search integrity check failed for a matching passage (chunk offset verification). This is a failure, not an empty result set.');
   }
 
   return {

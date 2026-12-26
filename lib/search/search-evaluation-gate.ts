@@ -157,28 +157,145 @@ function isRateOrNull(v: unknown): v is number | null {
     (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1);
 }
 
-function isMetrics(v: unknown, ks: number[]): v is SearchEvalMetrics {
-  if (!isRecord(v)) return false;
-  if (!isCount(v.queries) || !isCount(v.judgedQueries) ||
-      !isCount(v.zeroResults) || !isCount(v.leakCount)) return false;
-  if (v.judgedQueries > v.queries || v.zeroResults > v.queries) return false;
-  for (const field of ['precisionAt', 'recallAt', 'ndcgAt'] as const) {
-    const rec = v[field];
-    if (!isRecord(rec)) return false;
-    // Every evaluated k must be present; ranking means are null
-    // exactly when there are no judged queries (no denominator).
-    for (const k of ks) {
-      if (!isRateOrNull(rec[k])) return false;
-      if ((rec[k] === null) !== (v.judgedQueries === 0)) return false;
+const METRIC_KEYS = [
+  'queries', 'judgedQueries', 'precisionAt', 'recallAt', 'ndcgAt',
+  'mrr', 'zeroResults', 'zeroResultRate', 'leakCount',
+] as const;
+
+/**
+ * Snapshot one metrics block reading each field exactly once (a
+ * flipping getter cannot validate clean and gate dirty, or hide a
+ * leak between the consistency and hard-fail checks). Unknown keys,
+ * extra/missing k entries and a zero-result rate that disagrees with
+ * zeroResults/queries are invalid, never ignored or coerced.
+ */
+function snapshotMetrics(v: unknown, ks: number[]): SearchEvalMetrics | null {
+  try {
+    if (!isRecord(v)) return null;
+    for (const key of Object.keys(v)) {
+      if (!(METRIC_KEYS as readonly string[]).includes(key)) return null;
     }
+    const queries = v.queries; const judgedQueries = v.judgedQueries;
+    const zeroResults = v.zeroResults; const leakCount = v.leakCount;
+    const mrr = v.mrr; const zeroResultRate = v.zeroResultRate;
+    if (!isCount(queries) || !isCount(judgedQueries) ||
+        !isCount(zeroResults) || !isCount(leakCount)) return null;
+    if (judgedQueries > queries || zeroResults > queries) return null;
+    const atKRecords = {} as Record<'precisionAt' | 'recallAt' | 'ndcgAt', Record<number, number | null>>;
+    for (const field of ['precisionAt', 'recallAt', 'ndcgAt'] as const) {
+      const rec = v[field];
+      if (!isRecord(rec)) return null;
+      const keys = Object.keys(rec);
+      if (keys.length !== ks.length ||
+          !ks.every((k) => Object.prototype.hasOwnProperty.call(rec, k))) return null;
+      const copy: Record<number, number | null> = {};
+      for (const k of ks) {
+        const value = rec[k];
+        // Every evaluated k must be present; ranking means are null
+        // exactly when there are no judged queries (no denominator).
+        if (!isRateOrNull(value)) return null;
+        if ((value === null) !== (judgedQueries === 0)) return null;
+        copy[k] = value;
+      }
+      atKRecords[field] = copy;
+    }
+    // Recall@k is non-decreasing in k; a decrease is a forged report.
+    const sortedKs = [...ks].sort((a, b) => a - b);
+    for (let i = 1; i < sortedKs.length; i += 1) {
+      const prev = atKRecords.recallAt[sortedKs[i - 1]];
+      const cur = atKRecords.recallAt[sortedKs[i]];
+      if (prev !== null && cur !== null && cur < prev - 1e-9) return null;
+    }
+    if (!isRateOrNull(mrr) || (mrr === null) !== (judgedQueries === 0)) return null;
+    if (!isRateOrNull(zeroResultRate) ||
+        (zeroResultRate === null) !== (queries === 0)) return null;
+    if (queries > 0 && zeroResultRate !== null &&
+        Math.abs(zeroResultRate - zeroResults / queries) > 1e-9) return null;
+    return {
+      queries, judgedQueries, zeroResults, leakCount, mrr, zeroResultRate,
+      precisionAt: atKRecords.precisionAt,
+      recallAt: atKRecords.recallAt,
+      ndcgAt: atKRecords.ndcgAt,
+    };
+  } catch {
+    return null;
   }
-  if (!isRateOrNull(v.mrr) || (v.mrr === null) !== (v.judgedQueries === 0)) {
-    return false;
-  }
-  if (!isRateOrNull(v.zeroResultRate) ||
-      (v.zeroResultRate === null) !== (v.queries === 0)) return false;
-  return true;
 }
+
+interface SnapshotPerQuery {
+  queryId: string;
+  language: SearchEvalLanguage;
+  returnedIds: string[];
+  leakedIds: string[];
+  duplicateHits: number;
+  zeroResult: boolean;
+  reciprocalRank: number | null;
+}
+
+const PER_QUERY_KEYS = [
+  'queryId', 'language', 'returnedIds', 'duplicateHits',
+  'leakedIds', 'zeroResult', 'reciprocalRank',
+] as const;
+
+function snapshotPerQuery(v: unknown): SnapshotPerQuery[] | null {
+  try {
+    if (!Array.isArray(v)) return null;
+    const out: SnapshotPerQuery[] = [];
+    const seenQueryIds = new Set<string>();
+    for (let i = 0; i < v.length; i += 1) {
+      const p = v[i] as unknown;
+      if (!isRecord(p)) return null;
+      for (const key of Object.keys(p)) {
+        if (!(PER_QUERY_KEYS as readonly string[]).includes(key)) return null;
+      }
+      const queryId = p.queryId; const language = p.language;
+      const returnedRaw = p.returnedIds; const leakedRaw = p.leakedIds;
+      const duplicateHits = p.duplicateHits; const zeroResult = p.zeroResult;
+      const reciprocalRank = p.reciprocalRank;
+      if (typeof queryId !== 'string' || queryId.length === 0 ||
+          seenQueryIds.has(queryId)) return null;
+      seenQueryIds.add(queryId);
+      if (!LANGUAGES.includes(language as SearchEvalLanguage)) return null;
+      if (!Array.isArray(returnedRaw) || !Array.isArray(leakedRaw)) return null;
+      const returnedIds: string[] = [];
+      for (let r = 0; r < returnedRaw.length; r += 1) {
+        const id = returnedRaw[r] as unknown;
+        if (typeof id !== 'string' || id.length === 0) return null;
+        returnedIds.push(id);
+      }
+      const leakedIds: string[] = [];
+      for (let r = 0; r < leakedRaw.length; r += 1) {
+        const id = leakedRaw[r] as unknown;
+        if (typeof id !== 'string' || id.length === 0) return null;
+        leakedIds.push(id);
+      }
+      // Returned ids are deduped by the harness and leaked ids are a
+      // subset of them; anything else is internally inconsistent.
+      if (new Set(returnedIds).size !== returnedIds.length) return null;
+      if (new Set(leakedIds).size !== leakedIds.length) return null;
+      if (!leakedIds.every((id) => returnedIds.includes(id))) return null;
+      if (!isCount(duplicateHits) || typeof zeroResult !== 'boolean') return null;
+      if (zeroResult !== (returnedIds.length === 0)) return null;
+      if (!isRateOrNull(reciprocalRank)) return null;
+      if (zeroResult && reciprocalRank !== null && reciprocalRank !== 0) return null;
+      out.push({
+        queryId, language: language as SearchEvalLanguage,
+        returnedIds, leakedIds, duplicateHits, zeroResult, reciprocalRank,
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+const THRESHOLD_KEYS = [
+  'minQueries', 'minJudgedQueries', 'k', 'minPrecisionAtK', 'minRecallAtK',
+  'minNdcgAtK', 'minMrr', 'maxZeroResultRate', 'maxLeakCount',
+  'minQueriesPerLanguage', 'minJudgedQueriesPerLanguage',
+  'minLanguagePrecisionAtK', 'minLanguageRecallAtK', 'minLanguageNdcgAtK',
+  'minLanguageMrr', 'maxLanguageZeroResultRate',
+] as const;
 
 function validThreshold(spec: MetricSpec, v: unknown): v is number {
   if (spec.kind === 'rate') {
@@ -219,73 +336,163 @@ export function evaluateSearchEvaluationGate(
       disclaimer: SEARCH_EVAL_DISCLAIMER,
     };
   };
+  // Snapshot thresholds once: unknown keys are a bogus declaration
+  // (a typo'd strict threshold must never be silently ignored), a
+  // non-record thresholds value is invalid rather than "not set",
+  // and flipping getters are judged on one consistent snapshot.
+  const supplied: Record<string, unknown> = {};
+  let thresholdsMalformed = false;
+  let thresholdsUnknownKey = false;
+  try {
+    if (thresholds !== undefined && thresholds !== null) {
+      if (!isRecord(thresholds)) {
+        thresholdsMalformed = true;
+      } else {
+        for (const key of Object.keys(thresholds)) {
+          if (!(THRESHOLD_KEYS as readonly string[]).includes(key)) {
+            thresholdsUnknownKey = true;
+          }
+        }
+        for (const key of THRESHOLD_KEYS) {
+          supplied[key] = (thresholds as Record<string, unknown>)[key];
+        }
+      }
+    }
+  } catch {
+    thresholdsMalformed = true;
+  }
+  const anyCoreSupplied = OVERALL_SPECS.some(
+    (spec) => spec.core && supplied[spec.thresholdKey] !== undefined) ||
+    supplied.k !== undefined;
   const earlySource = (): SearchEvaluationGateResult['thresholdsSource'] =>
-    isRecord(thresholds) && Object.keys(thresholds).length > 0
+    anyCoreSupplied || thresholdsMalformed || thresholdsUnknownKey
       ? 'owner-supplied' : 'not-set';
 
   // --- Report eligibility: only the labelled synthetic offline report. ---
+  // Every claim field is read exactly once and must hold its exact
+  // safe value: truthy strings ("true"/"yes"/1) for liveCorpus,
+  // coverage, commercial or launch-gate claims are not eligible, and
+  // gate0 must be exactly 'open' when declared.
   if (!isRecord(report)) {
     fail('report', 'overall', 'report-invalid');
     return finish(earlySource());
   }
-  if (report.synthetic !== true || report.qualifiedBenchmark !== false ||
-      report.verified !== false || report.commercialClaimAllowed !== false ||
-      report.indexing !== 'off' || report.levelACount !== 0 ||
-      report.liveCorpus === true || report.coverageClaimAllowed === true ||
-      report.commercialCoverage === true ||
-      report.launchGateClosed === true || report.gate0 === 'closed') {
+  let synthetic: unknown; let qualified: unknown; let verified: unknown;
+  let commercialClaim: unknown; let indexing: unknown; let levelACount: unknown;
+  let liveCorpus: unknown; let coverageClaim: unknown;
+  let commercialCoverage: unknown; let launchGateClosed: unknown; let gate0: unknown;
+  let ksRaw: unknown; let overallRaw: unknown; let byLanguageRaw: unknown;
+  let perQueryRaw: unknown; let frozenSetId: unknown;
+  let frozenSetVersion: unknown; let reportPassed: unknown;
+  try {
+    synthetic = report.synthetic; qualified = report.qualifiedBenchmark;
+    verified = report.verified; commercialClaim = report.commercialClaimAllowed;
+    indexing = report.indexing; levelACount = report.levelACount;
+    liveCorpus = report.liveCorpus; coverageClaim = report.coverageClaimAllowed;
+    commercialCoverage = report.commercialCoverage;
+    launchGateClosed = report.launchGateClosed; gate0 = report.gate0;
+    ksRaw = report.ks; overallRaw = report.overall;
+    byLanguageRaw = report.byLanguage; perQueryRaw = report.perQuery;
+    frozenSetId = report.frozenSetId; frozenSetVersion = report.frozenSetVersion;
+    reportPassed = report.passed;
+  } catch {
+    fail('report', 'overall', 'report-invalid');
+    return finish(earlySource());
+  }
+  const absentOrFalse = (v: unknown) => v === undefined || v === false;
+  if (synthetic !== true || qualified !== false || verified !== false ||
+      commercialClaim !== false || indexing !== 'off' || levelACount !== 0 ||
+      !absentOrFalse(liveCorpus) || !absentOrFalse(coverageClaim) ||
+      !absentOrFalse(commercialCoverage) || !absentOrFalse(launchGateClosed) ||
+      (gate0 !== undefined && gate0 !== 'open')) {
     fail('report', 'overall', 'report-not-eligible');
     return finish(earlySource());
   }
 
-  // --- Structural validity and internal consistency. ---
-  const ks = report.ks;
-  const ksValid = Array.isArray(ks) && ks.length > 0 &&
-    ks.every((k) => Number.isSafeInteger(k) && (k as number) >= 1) &&
-    new Set(ks).size === ks.length;
-  const byLanguage = report.byLanguage;
-  const perQuery = report.perQuery;
-  const sumLang = (pick: (m: SearchEvalMetrics) => number) =>
-    LANGUAGES.reduce(
-      (n, l) => n + pick((byLanguage as Record<string, SearchEvalMetrics>)[l]), 0);
-  const perQueryValid = Array.isArray(perQuery) && perQuery.every((p) =>
-    isRecord(p) && typeof p.queryId === 'string' && p.queryId.length > 0 &&
-    LANGUAGES.includes(p.language as SearchEvalLanguage) &&
-    Array.isArray(p.returnedIds) && Array.isArray(p.leakedIds) &&
-    p.leakedIds.every((id) => typeof id === 'string') &&
-    isCount(p.duplicateHits) && typeof p.zeroResult === 'boolean' &&
-    isRateOrNull(p.reciprocalRank));
-  if (!ksValid || !isMetrics(report.overall, ks as number[]) ||
-      !isRecord(byLanguage) ||
-      !LANGUAGES.every((l) => isMetrics(byLanguage[l], ks as number[])) ||
-      !perQueryValid ||
-      typeof report.frozenSetId !== 'string' || report.frozenSetId.length === 0 ||
-      !Number.isSafeInteger(report.frozenSetVersion) ||
-      (report.frozenSetVersion as number) < 1) {
+  // --- Structural validity and internal consistency (snapshotted). ---
+  let ks: number[] | null = null;
+  try {
+    if (Array.isArray(ksRaw) && ksRaw.length > 0) {
+      const copy: unknown[] = [];
+      for (let i = 0; i < ksRaw.length; i += 1) copy.push(ksRaw[i]);
+      if (copy.every((k) => Number.isSafeInteger(k) && (k as number) >= 1) &&
+          new Set(copy).size === copy.length) {
+        ks = copy as number[];
+      }
+    }
+  } catch {
+    ks = null;
+  }
+  const overall = ks ? snapshotMetrics(overallRaw, ks) : null;
+  let langMetrics: Record<SearchEvalLanguage, SearchEvalMetrics> | null = null;
+  if (ks && isRecord(byLanguageRaw)) {
+    try {
+      const keys = Object.keys(byLanguageRaw);
+      if (keys.length === LANGUAGES.length &&
+          LANGUAGES.every((l) => keys.includes(l))) {
+        const en = snapshotMetrics(byLanguageRaw.en, ks);
+        const pa = snapshotMetrics(byLanguageRaw.pa, ks);
+        const hi = snapshotMetrics(byLanguageRaw.hi, ks);
+        if (en && pa && hi) langMetrics = { en, pa, hi };
+      }
+    } catch {
+      langMetrics = null;
+    }
+  }
+  const perQuery = snapshotPerQuery(perQueryRaw);
+  if (!ks || !overall || !langMetrics || !perQuery ||
+      typeof frozenSetId !== 'string' || frozenSetId.length === 0 ||
+      !Number.isSafeInteger(frozenSetVersion) ||
+      (frozenSetVersion as number) < 1) {
     fail('report', 'overall', 'report-invalid');
     return finish(earlySource());
   }
-  const overall = report.overall;
-  const langMetrics = byLanguage as Record<SearchEvalLanguage, SearchEvalMetrics>;
-  const perQueryLeaks = (perQuery as { leakedIds: string[] }[])
-    .reduce((n, p) => n + p.leakedIds.length, 0);
+  const sumLang = (pick: (m: SearchEvalMetrics) => number) =>
+    LANGUAGES.reduce((n, l) => n + pick(langMetrics[l]), 0);
+  const perQueryLeaks = perQuery.reduce((n, q) => n + q.leakedIds.length, 0);
+  // Per-query evidence must agree with the aggregates it supposedly
+  // produced: language counts, zero results, leaks, judged count
+  // (non-null reciprocal rank) and the MRR mean itself.
+  const langConsistent = LANGUAGES.every((l) => {
+    const qs = perQuery.filter((q) => q.language === l);
+    const judged = qs.filter((q) => q.reciprocalRank !== null);
+    const m = langMetrics[l];
+    return qs.length === m.queries &&
+      qs.filter((q) => q.zeroResult).length === m.zeroResults &&
+      qs.reduce((n, q) => n + q.leakedIds.length, 0) === m.leakCount &&
+      judged.length === m.judgedQueries &&
+      (m.judgedQueries === 0 ||
+        (m.mrr !== null &&
+          Math.abs(m.mrr -
+            judged.reduce((n, q) => n + (q.reciprocalRank ?? 0), 0) /
+              m.judgedQueries) <= 1e-9));
+  });
+  const overallJudged = perQuery.filter((q) => q.reciprocalRank !== null);
+  const overallMrrConsistent = overall.judgedQueries === 0 ||
+    (overall.mrr !== null &&
+      Math.abs(overall.mrr -
+        overallJudged.reduce((n, q) => n + (q.reciprocalRank ?? 0), 0) /
+          overall.judgedQueries) <= 1e-9);
   if (sumLang((m) => m.queries) !== overall.queries ||
       sumLang((m) => m.judgedQueries) !== overall.judgedQueries ||
       sumLang((m) => m.zeroResults) !== overall.zeroResults ||
       sumLang((m) => m.leakCount) !== overall.leakCount ||
-      (perQuery as unknown[]).length !== overall.queries ||
+      perQuery.length !== overall.queries ||
       perQueryLeaks !== overall.leakCount ||
-      report.passed !== (overall.leakCount === 0)) {
+      overallJudged.length !== overall.judgedQueries ||
+      !overallMrrConsistent || !langConsistent ||
+      reportPassed !== (overall.leakCount === 0)) {
+    // Recorded as a failing check and gating continues on the
+    // snapshotted aggregates, so per-metric reasons are still
+    // reported; the decision can never pass on an inconsistent report.
     fail('report', 'overall', 'report-invalid');
-    return finish(earlySource());
   }
 
   // --- Thresholds: owner-supplied or fail; never invented defaults. ---
-  const supplied: Record<string, unknown> = isRecord(thresholds) ? thresholds : {};
-  const anyCoreSupplied = OVERALL_SPECS.some(
-    (s) => s.core && supplied[s.thresholdKey] !== undefined) ||
-    supplied.k !== undefined;
-  const thresholdsSource = anyCoreSupplied ? 'owner-supplied' : 'not-set';
+  const thresholdsSource = earlySource();
+  if (thresholdsMalformed || thresholdsUnknownKey) {
+    fail('thresholds', 'overall', 'threshold-invalid');
+  }
 
   if (overall.queries === 0) fail('queries', 'overall', 'empty-report', 0);
 

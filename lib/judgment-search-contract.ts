@@ -114,27 +114,73 @@ export type GroupedSearchResponse =
  * Character offsets are not shown: meaningless precision in the UI.
  */
 export function formatPassageLocator(locator: PassageLocator): string {
-  if (locator.kind === 'legacy_unlocated') {
-    return 'Location in judgment not available for this passage.';
+  const unavailable = 'Location in judgment not available for this passage.';
+  // Snapshot every field exactly once and validate the whole
+  // declaration: a bogus kind, a truthy-string offset_verified, a
+  // NaN/string paragraph or a flipping getter must never be worded
+  // as a verified locator. Anything malformed is honestly
+  // unavailable, never partially described or coerced.
+  let kind: unknown;
+  try {
+    if (!locator || typeof locator !== 'object') return unavailable;
+    kind = (locator as Record<string, unknown>).kind;
+  } catch {
+    return unavailable;
+  }
+  if (kind === 'legacy_unlocated') return unavailable;
+  if (kind !== 'chunk_v2') return unavailable;
+  let chunkIndex: unknown; let para: unknown; let paraEnd: unknown;
+  let page: unknown; let pageEnd: unknown;
+  let charStart: unknown; let charEnd: unknown;
+  let heading: unknown; let mid: unknown; let basis: unknown; let verified: unknown;
+  try {
+    const l = locator as unknown as Record<string, unknown>;
+    chunkIndex = l.chunk_index; para = l.paragraph_no; paraEnd = l.paragraph_no_end;
+    page = l.page_start; pageEnd = l.page_end;
+    charStart = l.char_start; charEnd = l.char_end;
+    heading = l.heading; mid = l.starts_mid_paragraph;
+    basis = l.offset_basis; verified = l.offset_verified;
+  } catch {
+    return unavailable;
+  }
+  const posIntOrNull = (v: unknown): v is number | null =>
+    v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 1);
+  if (
+    verified !== true ||
+    basis !== 'unicode_code_points' ||
+    typeof chunkIndex !== 'number' || !Number.isSafeInteger(chunkIndex) || chunkIndex < 0 ||
+    !posIntOrNull(para) || !posIntOrNull(paraEnd) ||
+    (para === null) !== (paraEnd === null) ||
+    (para !== null && paraEnd !== null && paraEnd < para) ||
+    !posIntOrNull(page) || !posIntOrNull(pageEnd) ||
+    (page === null) !== (pageEnd === null) ||
+    (page !== null && pageEnd !== null && pageEnd < page) ||
+    typeof charStart !== 'number' || !Number.isSafeInteger(charStart) || charStart < 0 ||
+    typeof charEnd !== 'number' || !Number.isSafeInteger(charEnd) || charEnd < charStart ||
+    (heading !== null &&
+      (typeof heading !== 'string' || heading.trim().length === 0 || heading.length > 256)) ||
+    typeof mid !== 'boolean'
+  ) {
+    return unavailable;
   }
   const parts: string[] = [];
-  if (locator.paragraph_no !== null) {
+  if (para !== null) {
     parts.push(
-      locator.paragraph_no_end !== null && locator.paragraph_no_end !== locator.paragraph_no
-        ? `Paras ${locator.paragraph_no}–${locator.paragraph_no_end} (as printed)`
-        : `Para ${locator.paragraph_no} (as printed)`
+      paraEnd !== null && paraEnd !== para
+        ? `Paras ${para}–${paraEnd} (as printed)`
+        : `Para ${para} (as printed)`
     );
   }
-  if (locator.page_start !== null) {
+  if (page !== null) {
     parts.push(
-      locator.page_end !== null && locator.page_end !== locator.page_start
-        ? `PDF pages ${locator.page_start}–${locator.page_end}`
-        : `PDF page ${locator.page_start}`
+      pageEnd !== null && pageEnd !== page
+        ? `PDF pages ${page}–${pageEnd}`
+        : `PDF page ${page}`
     );
   }
-  if (locator.heading) parts.push(`Section heading (detected): ${locator.heading}`);
-  if (locator.starts_mid_paragraph) {
+  if (heading) parts.push(`Section heading (detected): ${heading}`);
+  if (mid) {
     parts.push('Passage begins mid-paragraph — preceding text omitted');
   }
-  return parts.length ? parts.join(' · ') : 'Location in judgment not available for this passage.';
+  return parts.length ? parts.join(' · ') : unavailable;
 }
