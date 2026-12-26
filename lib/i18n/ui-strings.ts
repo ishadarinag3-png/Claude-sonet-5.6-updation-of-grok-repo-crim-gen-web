@@ -576,6 +576,49 @@ export interface UiStrings {
       };
     };
   };
+  // Judgment detail (/judgments/[slug]) chrome only: breadcrumbs,
+  // status labels, meta/date-grid labels, action buttons, section
+  // headings, not-found state. The judgment record itself (case title,
+  // court, citation, headnote, full summary, withdrawal reason) stays
+  // authoritative as entered. PA/HI are drafts for Sim one-pass review
+  // (not approved). {date}/{bench}/{numbers}/{series}/{statutes}/
+  // {number} are substituted by the client. The document-class chip
+  // reuses judgmentsArchive.results.documentClasses.
+  judgmentDetail: {
+    notFoundHeading: string;
+    notFoundBody: string;
+    backToPortal: string;
+    breadcrumbHome: string;
+    breadcrumbDaily: string;
+    breadcrumbArchive: string;
+    statusSample: string;
+    statusDraftPending: string;
+    statusPublishedUnrecorded: string;
+    decidedOn: string;
+    benchAuthority: string;
+    caseNos: string;
+    series: string;
+    keyStatutes: string;
+    dates: {
+      decision: string;
+      sourcePosting: string;
+      academyPublished: string;
+      gazette: string;
+      commencement: string;
+      effective: string;
+      revision: string;
+      revisionValue: string;
+    };
+    withdrawalHeading: string;
+    saveToNotebook: string;
+    bookmarked: string;
+    openOfficialPdf: string;
+    verifyOnPortal: string;
+    reportCorrection: string;
+    headnoteHeading: string;
+    fullAnalysisHeading: string;
+    connectedLessonsHeading: string;
+  };
 }
 
 /** Step codes the deep-research API returns alongside its English steps. */
@@ -1169,6 +1212,42 @@ const EN_STRINGS: UiStrings = {
           'Start date cannot be later than end date. Adjust the decision date range to filter records.',
       },
     },
+  },
+  judgmentDetail: {
+    notFoundHeading: 'Judgment Record Not Found',
+    notFoundBody:
+      'The requested judgment slug does not exist or has not been published by the Sole Owner.',
+    backToPortal: 'Back to Daily Judgments Portal',
+    breadcrumbHome: 'Home',
+    breadcrumbDaily: 'Daily Judgments',
+    breadcrumbArchive: 'Judgments Archive',
+    statusSample: 'Sample preview record',
+    statusDraftPending: 'Draft — Legal Verification Pending',
+    statusPublishedUnrecorded: 'Published record — verification status not recorded',
+    decidedOn: 'Decided {date}',
+    benchAuthority: 'Bench / Authority: {bench}',
+    caseNos: 'Case Nos: {numbers}',
+    series: 'Series: {series}',
+    keyStatutes: 'Key Statutes: {statutes}',
+    dates: {
+      decision: 'Decision Date',
+      sourcePosting: 'Source Posting',
+      academyPublished: 'Academy Published',
+      gazette: 'Gazette Date',
+      commencement: 'Commencement Date',
+      effective: 'Effective Date',
+      revision: 'Revision',
+      revisionValue: 'Rev. {number}',
+    },
+    withdrawalHeading: 'Notice of Editorial Withdrawal / Clarification',
+    saveToNotebook: 'Save to Chamber Notebook',
+    bookmarked: 'Bookmarked in Notebook',
+    openOfficialPdf: 'Open Official PDF',
+    verifyOnPortal: 'Verify on Official Court Portal',
+    reportCorrection: 'Report Citation Correction',
+    headnoteHeading: 'Concise Ratio Decidendi / Headnote',
+    fullAnalysisHeading: 'Full Case Analysis & Practical Takeaways',
+    connectedLessonsHeading: 'Connected Academy Lessons Flagged for Review',
   },
 };
 
@@ -1768,6 +1847,44 @@ const PA_STRINGS: UiStrings = {
       },
     },
   },
+  // TODO(Sim review): PA judgment-detail draft translations,
+  // infra-i18n-residual4 2026-12-26. Not approved; legal body unchanged.
+  judgmentDetail: {
+    notFoundHeading: 'ਫ਼ੈਸਲੇ ਦਾ ਰਿਕਾਰਡ ਨਹੀਂ ਮਿਲਿਆ',
+    notFoundBody:
+      'ਮੰਗਿਆ ਗਿਆ ਫ਼ੈਸਲਾ ਸਲੱਗ ਮੌਜੂਦ ਨਹੀਂ ਹੈ ਜਾਂ ਇਕਲੌਤੇ ਮਾਲਕ ਵੱਲੋਂ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।',
+    backToPortal: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ ਪੋਰਟਲ ਵੱਲ ਵਾਪਸ',
+    breadcrumbHome: 'ਮੁੱਖ ਪੰਨਾ',
+    breadcrumbDaily: 'ਰੋਜ਼ਾਨਾ ਫ਼ੈਸਲੇ',
+    breadcrumbArchive: 'ਫ਼ੈਸਲਿਆਂ ਦਾ ਅਕਾਇਵ',
+    statusSample: 'ਨਮੂਨਾ ਝਲਕ ਰਿਕਾਰਡ',
+    statusDraftPending: 'ਡਰਾਫ਼ਟ — ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਬਾਕੀ ਹੈ',
+    statusPublishedUnrecorded: 'ਪ੍ਰਕਾਸ਼ਿਤ ਰਿਕਾਰਡ — ਤਸਦੀਕ ਸਥਿਤੀ ਦਰਜ ਨਹੀਂ ਹੈ',
+    decidedOn: 'ਫ਼ੈਸਲਾ {date} ਨੂੰ',
+    benchAuthority: 'ਬੈਂਚ / ਅਧਿਕਾਰੀ: {bench}',
+    caseNos: 'ਕੇਸ ਨੰ.: {numbers}',
+    series: 'ਲੜੀ: {series}',
+    keyStatutes: 'ਮੁੱਖ ਕਾਨੂੰਨ: {statutes}',
+    dates: {
+      decision: 'ਫ਼ੈਸਲੇ ਦੀ ਮਿਤੀ',
+      sourcePosting: 'ਸਰੋਤ ਪੋਸਟਿੰਗ',
+      academyPublished: 'ਅਕੈਡਮੀ ਪ੍ਰਕਾਸ਼ਿਤ',
+      gazette: 'ਗਜ਼ਟ ਮਿਤੀ',
+      commencement: 'ਸ਼ੁਰੂਆਤ ਮਿਤੀ',
+      effective: 'ਲਾਗੂ ਮਿਤੀ',
+      revision: 'ਸੰਸ਼ੋਧਨ',
+      revisionValue: 'ਸੰਸ਼ੋਧਨ {number}',
+    },
+    withdrawalHeading: 'ਸੰਪਾਦਕੀ ਵਾਪਸੀ / ਸਪੱਸ਼ਟੀਕਰਨ ਦਾ ਨੋਟਿਸ',
+    saveToNotebook: 'ਚੈਂਬਰ ਨੋਟਬੁੱਕ ਵਿੱਚ ਸੰਭਾਲੋ',
+    bookmarked: 'ਨੋਟਬੁੱਕ ਵਿੱਚ ਬੁੱਕਮਾਰਕ ਕੀਤਾ ਗਿਆ',
+    openOfficialPdf: 'ਅਧਿਕਾਰਤ PDF ਖੋਲ੍ਹੋ',
+    verifyOnPortal: 'ਅਧਿਕਾਰਤ ਅਦਾਲਤ ਪੋਰਟਲ ਉੱਤੇ ਤਸਦੀਕ ਕਰੋ',
+    reportCorrection: 'ਹਵਾਲਾ ਸੁਧਾਰ ਦੀ ਰਿਪੋਰਟ ਕਰੋ',
+    headnoteHeading: 'ਸੰਖੇਪ ਤਰਕ / ਮੁੱਖ ਨੋਟ (Ratio Decidendi / Headnote)',
+    fullAnalysisHeading: 'ਪੂਰਾ ਕੇਸ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਵਿਹਾਰਕ ਸਿੱਖਿਆਵਾਂ',
+    connectedLessonsHeading: 'ਸਮੀਖਿਆ ਲਈ ਨਿਸ਼ਾਨਬੱਧ ਜੁੜੇ ਅਕੈਡਮੀ ਪਾਠ',
+  },
 };
 
 const HI_STRINGS: UiStrings = {
@@ -2365,6 +2482,44 @@ const HI_STRINGS: UiStrings = {
           'प्रारंभ तिथि अंत तिथि से बाद की नहीं हो सकती। रिकॉर्ड छाँटने के लिए निर्णय तिथि-सीमा ठीक करें।',
       },
     },
+  },
+  // TODO(Sim review): HI judgment-detail draft translations,
+  // infra-i18n-residual4 2026-12-26. Not approved; legal body unchanged.
+  judgmentDetail: {
+    notFoundHeading: 'निर्णय रिकॉर्ड नहीं मिला',
+    notFoundBody:
+      'माँगा गया निर्णय स्लग मौजूद नहीं है या एकमात्र स्वामी द्वारा प्रकाशित नहीं किया गया है।',
+    backToPortal: 'दैनिक निर्णय पोर्टल पर वापस',
+    breadcrumbHome: 'मुख्य पृष्ठ',
+    breadcrumbDaily: 'दैनिक निर्णय',
+    breadcrumbArchive: 'निर्णयों का अभिलेखागार',
+    statusSample: 'नमूना झलकी रिकॉर्ड',
+    statusDraftPending: 'प्रारूप — विधिक सत्यापन शेष है',
+    statusPublishedUnrecorded: 'प्रकाशित रिकॉर्ड — सत्यापन स्थिति दर्ज नहीं है',
+    decidedOn: 'निर्णय {date} को',
+    benchAuthority: 'पीठ / अधिकारी: {bench}',
+    caseNos: 'प्रकरण क्र.: {numbers}',
+    series: 'शृंखला: {series}',
+    keyStatutes: 'मुख्य संहिताएँ: {statutes}',
+    dates: {
+      decision: 'निर्णय तिथि',
+      sourcePosting: 'स्रोत पोस्टिंग',
+      academyPublished: 'अकादमी प्रकाशित',
+      gazette: 'राजपत्र तिथि',
+      commencement: 'प्रारंभ तिथि',
+      effective: 'प्रभावी तिथि',
+      revision: 'संशोधन',
+      revisionValue: 'संशोधन {number}',
+    },
+    withdrawalHeading: 'संपादकीय वापसी / स्पष्टीकरण की सूचना',
+    saveToNotebook: 'चैंबर नोटबुक में सहेजें',
+    bookmarked: 'नोटबुक में बुकमार्क किया गया',
+    openOfficialPdf: 'आधिकारिक PDF खोलें',
+    verifyOnPortal: 'आधिकारिक न्यायालय पोर्टल पर सत्यापित करें',
+    reportCorrection: 'उद्धरण सुधार की रिपोर्ट करें',
+    headnoteHeading: 'संक्षिप्त तर्क / शीर्ष-सार (Ratio Decidendi / Headnote)',
+    fullAnalysisHeading: 'पूर्ण प्रकरण विश्लेषण और व्यावहारिक सीख',
+    connectedLessonsHeading: 'समीक्षा हेतु चिह्नित जुड़े अकादमी पाठ',
   },
 };
 
