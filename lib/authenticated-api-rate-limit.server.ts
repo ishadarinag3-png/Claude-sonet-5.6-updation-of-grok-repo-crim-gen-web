@@ -39,6 +39,90 @@ export interface VerifiedUidRateLimitConfig {
   verifyCaller?: (req: Request) => Promise<VerifiedAiCaller>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function identityUnavailable(): Response {
+  return jsonNoStore({ error: 'Unable to verify caller identity.' }, { status: 503 });
+}
+
+/**
+ * Snapshot and validate the verified principal exactly once. A malformed
+ * declaration (non-string/blank/whitespace uid, truthy-string
+ * emailVerified, non-string email/ip, NaN timestamps) or flipping
+ * getters must never reach the handler, share a bucket with other
+ * malformed principals, or key the limiter by one uid while the handler
+ * acts on another. Returns a plain snapshot, or null to fail closed.
+ */
+function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
+  if (!isRecord(raw)) return null;
+  let uid: unknown;
+  let email: unknown;
+  let emailVerified: unknown;
+  let ip: unknown;
+  let authTimeSeconds: unknown;
+  let issuedAtSeconds: unknown;
+  let ownerClaim: unknown;
+  let secondFactor: unknown;
+  let signInProvider: unknown;
+  try {
+    uid = raw.uid;
+    email = raw.email;
+    emailVerified = raw.emailVerified;
+    ip = raw.ip;
+    authTimeSeconds = raw.authTimeSeconds;
+    issuedAtSeconds = raw.issuedAtSeconds;
+    ownerClaim = raw.ownerClaim;
+    secondFactor = raw.secondFactor;
+    signInProvider = raw.signInProvider;
+  } catch {
+    return null;
+  }
+  if (
+    typeof uid !== 'string' ||
+    !uid ||
+    uid.length > 128 ||
+    uid !== uid.trim() ||
+    /[\s\u0000-\u001f\u007f]/.test(uid) ||
+    typeof email !== 'string' ||
+    !email.trim() ||
+    email.length > 320 ||
+    /[\s\u0000-\u001f\u007f]/.test(email) ||
+    emailVerified !== true ||
+    typeof ip !== 'string' ||
+    !ip ||
+    ip.length > 64 ||
+    /[\s\u0000-\u001f\u007f]/.test(ip)
+  ) {
+    return null;
+  }
+  for (const stamp of [authTimeSeconds, issuedAtSeconds]) {
+    if (
+      stamp !== undefined &&
+      (typeof stamp !== 'number' || !Number.isFinite(stamp) || stamp < 0)
+    ) {
+      return null;
+    }
+  }
+  for (const field of [secondFactor, signInProvider]) {
+    if (field !== undefined && (typeof field !== 'string' || field.length > 128)) {
+      return null;
+    }
+  }
+  return {
+    uid,
+    email,
+    emailVerified: true,
+    ip,
+    authTimeSeconds: authTimeSeconds as number | undefined,
+    issuedAtSeconds: issuedAtSeconds as number | undefined,
+    ownerClaim,
+    secondFactor: secondFactor as string | undefined,
+    signInProvider: signInProvider as string | undefined,
+  };
+}
+
 export async function withVerifiedUidApiRateLimit<
   M extends 'required' | 'optional' = 'required',
 >(
@@ -49,30 +133,87 @@ export async function withVerifiedUidApiRateLimit<
   ) => Promise<Response>,
   config: VerifiedUidRateLimitConfig & { mode?: M } = {}
 ): Promise<Response> {
-  const mode = config.mode ?? 'required';
-  const hasAuthorization = Boolean(req.headers.get('authorization')?.trim());
+  // Snapshot declarations once and allowlist them: a bogus mode
+  // ('Optional', true, null) previously fell through to the anonymous
+  // path, silently downgrading a required route; explicit-null or
+  // non-function verifyCaller, malformed options/handler/req likewise
+  // refuse 503 before any verification, bucket or handler work.
+  let mode: unknown;
+  let verifyCaller: unknown;
+  try {
+    if (!isRecord(config) || !isRecord(options) || typeof handler !== 'function') {
+      return identityUnavailable();
+    }
+    mode = config.mode;
+    verifyCaller = config.verifyCaller;
+  } catch {
+    return identityUnavailable();
+  }
+  if (mode !== undefined && mode !== 'required' && mode !== 'optional') {
+    return identityUnavailable();
+  }
+  if (verifyCaller !== undefined && typeof verifyCaller !== 'function') {
+    return identityUnavailable();
+  }
+  const resolvedMode = mode ?? 'required';
+
+  let hasAuthorization: boolean;
+  try {
+    const headers: unknown = isRecord(req) ? req.headers : undefined;
+    if (!isRecord(headers) && typeof headers !== 'function') {
+      return identityUnavailable();
+    }
+    const get: unknown = (headers as { get?: unknown }).get;
+    if (typeof get !== 'function') return identityUnavailable();
+    const authorization: unknown = (get as (name: string) => unknown).call(
+      headers,
+      'authorization'
+    );
+    if (authorization !== null && authorization !== undefined && typeof authorization !== 'string') {
+      return identityUnavailable();
+    }
+    hasAuthorization = Boolean(authorization?.trim());
+  } catch {
+    return identityUnavailable();
+  }
 
   let caller: VerifiedAiCaller | null = null;
-  if (mode === 'required' || hasAuthorization) {
+  if (resolvedMode === 'required' || hasAuthorization) {
+    let verified: unknown;
     try {
-      caller = await (config.verifyCaller ?? requireVerifiedAiCaller)(req);
+      verified = await (
+        (verifyCaller as ((request: Request) => Promise<unknown>) | undefined) ??
+        requireVerifiedAiCaller
+      )(req);
     } catch (error) {
-      return (
-        guardErrorToResponse(error) ??
-        jsonNoStore({ error: 'Unable to verify caller identity.' }, { status: 503 })
-      );
+      return guardErrorToResponse(error) ?? identityUnavailable();
     }
-    if (!caller?.uid) {
-      return jsonNoStore({ error: 'Unable to verify caller identity.' }, { status: 503 });
-    }
+    caller = snapshotVerifiedCaller(verified);
+    if (!caller) return identityUnavailable();
   }
 
   // Strip any uid a route might pass: identity comes only from the
-  // verified token above.
-  const { uid: _ignoredCallerSuppliedUid, ...rest } = options;
+  // verified token above. Snapshot options once so flipping getters
+  // cannot swap declarations between here and the limiter.
+  let rest: EnforceApiRateLimitOptions;
+  try {
+    const { uid: _ignoredCallerSuppliedUid, ...snapshot } = options;
+    rest = snapshot;
+  } catch {
+    return identityUnavailable();
+  }
   return withApiRateLimit(
     req,
     caller ? { ...rest, uid: caller.uid } : rest,
-    () => handler(caller as M extends 'optional' ? VerifiedAiCaller | null : VerifiedAiCaller)
+    async () => {
+      const response: unknown = await handler(
+        caller as M extends 'optional' ? VerifiedAiCaller | null : VerifiedAiCaller
+      );
+      // A handler resolving to a non-response must not mask as success.
+      if (!(response instanceof Response)) {
+        return jsonNoStore({ error: 'Internal error.' }, { status: 503 });
+      }
+      return response;
+    }
   );
 }
