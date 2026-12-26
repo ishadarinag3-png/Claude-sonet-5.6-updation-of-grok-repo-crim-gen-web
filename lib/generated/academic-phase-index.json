@@ -967,6 +967,23 @@
    ],
    "sectionCount": 25,
    "wordCount": 51413
+  },
+  {
+   "academicPhase": "AC34",
+   "clpavPhase": 34,
+   "titleEn": "AC34 (CLPAV4 Phase 34): Abetment, Criminal Conspiracy, Attempt and Joint Liability",
+   "titlePa": "AC34: ਉਕਸਾਉਣਾ, ਅਪਰਾਧਿਕ ਸਾਜ਼ਿਸ਼, ਕੋਸ਼ਿਸ਼ ਅਤੇ ਸਾਂਝੀ ਜ਼ਿੰਮੇਵਾਰੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "sourceModel": "OpenHands AI agent",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    }
+   ],
+   "sectionCount": 25,
+   "wordCount": 3482
   }
  ]
 }
