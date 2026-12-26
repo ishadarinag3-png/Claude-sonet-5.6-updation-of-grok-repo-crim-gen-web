@@ -8,7 +8,6 @@ import type { AcademyCourse, PracticalLesson } from '@/lib/legal-data';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { evaluateLessonAssessment } from '@/lib/learner-progress';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
 import dynamic from 'next/dynamic';
 import {
   getAcademicPhaseIdsForLesson,
@@ -30,6 +29,13 @@ const AcademicPhasesCompanionPanel = dynamic(
       (m) => m.AcademicPhasesCompanionPanel
     ),
   { ssr: false }
+);
+
+// Bottom-of-lesson panel: code-split like the companion panels above, but
+// SSR stays on so its content remains in the HTML.
+const ReportErrorPanel = dynamic(
+  () => import('@/components/phase07/ReportErrorPanel').then((m) => m.ReportErrorPanel),
+  { loading: () => <div aria-hidden="true" className="min-h-[320px]" /> }
 );
 
 async function loadFirestore() {

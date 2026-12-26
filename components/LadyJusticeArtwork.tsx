@@ -14,7 +14,7 @@ import ladyJusticeRoman from '../src/assets/images/lady_justice_roman_1797246784
  * - Displays bilingual terminology: ਤੱਕੜੀ — Scales of Justice.
  * - Visible, keyboard-operable, screen-reader-labelled Pause/Resume control respecting prefers-reduced-motion.
  */
-export function LadyJusticeArtwork() {
+export function LadyJusticeArtwork({ priority = true }: { priority?: boolean } = {}) {
   const {
     language,
     scalesMotionEnabled,
@@ -74,7 +74,7 @@ export function LadyJusticeArtwork() {
             src={ladyJusticeRoman}
             alt={label.alt}
             fill
-            priority
+            priority={priority}
             sizes="(max-width: 1024px) 100vw, 50vw"
             referrerPolicy="no-referrer"
             onError={() => setImageError(true)}
