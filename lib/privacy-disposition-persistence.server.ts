@@ -118,6 +118,91 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Deep-snapshot plain data exactly once (each field read a single time),
+ * so flipping getters cannot present one status/record to validation
+ * and another to storage. Non-plain objects pass through untouched for
+ * the validators to reject; cycles and throwing getters throw.
+ */
+function snapshotPlain(value: unknown, seen = new WeakSet<object>()): unknown {
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new Error('cyclic value');
+    seen.add(value);
+    const out = value.map((item) => snapshotPlain(item, seen));
+    seen.delete(value);
+    return out;
+  }
+  if (isRecord(value)) {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    if (seen.has(value)) throw new Error('cyclic value');
+    seen.add(value);
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = snapshotPlain(item, seen);
+    seen.delete(value);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Snapshot + strictly validate an injected CAS backend and options
+ * exactly once. Bogus kind, non-boolean/truthy-string durable or
+ * requireDurable, unknown option fields and flipping getters are
+ * refused; the returned backend calls the captured methods with the
+ * original receiver, so later mutation cannot swap them.
+ */
+function snapshotCasBackend<B extends { kind: string; durable: boolean; read: unknown; compareAndSwap: unknown }>(
+  backend: B,
+  options: unknown,
+  optionFields: ReadonlySet<string>,
+  label: string,
+): { backend: B; options: Record<string, unknown> } {
+  let kind: unknown; let durable: unknown; let read: unknown; let compareAndSwap: unknown;
+  let opts: Record<string, unknown>;
+  try {
+    if (!backend || (typeof backend !== 'object' && typeof backend !== 'function')) {
+      fail('UNAVAILABLE', `A ${label} CAS backend must be injected; no local fallback exists. Failing closed.`);
+    }
+    const b = backend as Record<string, unknown>;
+    kind = b.kind; durable = b.durable; read = b.read; compareAndSwap = b.compareAndSwap;
+    if (options === undefined) opts = {};
+    else if (!isRecord(options)) {
+      fail('INVALID_INPUT', `${label} options are invalid; refusing configuration.`);
+    } else opts = { ...options };
+  } catch (e) {
+    if (e instanceof Error && e.name.endsWith('PersistenceError')) throw e;
+    fail('UNAVAILABLE', `${label} backend/options could not be read; failing closed.`);
+  }
+  if (typeof read !== 'function' || typeof compareAndSwap !== 'function') {
+    fail('UNAVAILABLE', `A ${label} CAS backend must be injected; no local fallback exists. Failing closed.`);
+  }
+  if ((kind !== 'durable' && kind !== 'in-memory') || typeof durable !== 'boolean') {
+    fail('INVALID_INPUT', `${label} backend kind/durable declaration is malformed; refusing it.`);
+  }
+  if ((kind === 'durable') !== durable) {
+    fail('UNAVAILABLE', `${label} backend kind/durable declaration is inconsistent; refusing it.`);
+  }
+  for (const key of Object.keys(opts!)) {
+    if (!optionFields.has(key)) {
+      fail('INVALID_INPUT', `${label} options have unknown fields; refusing configuration.`);
+    }
+  }
+  if (opts!.requireDurable !== undefined && typeof opts!.requireDurable !== 'boolean') {
+    fail('INVALID_INPUT', `${label} requireDurable must be a boolean; refusing configuration.`);
+  }
+  if (opts!.requireDurable === true && durable !== true) {
+    fail('UNAVAILABLE', `Durable ${label} store is required but not configured; failing closed rather than falling back to in-memory state.`);
+  }
+  const captured = {
+    kind, durable,
+    read: (key: string) => (read as Function).call(backend, key),
+    compareAndSwap: (key: string, expected: number | null, next: unknown) =>
+      (compareAndSwap as Function).call(backend, key, expected, next),
+  };
+  return { backend: captured as B, options: opts! };
+}
+
 /** Canonical JSON: object keys sorted recursively, so checksums are stable. */
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
@@ -151,6 +236,9 @@ function validatedSortedEntries(
   rawEntries: unknown,
   code: 'INVALID_INPUT' | 'CORRUPT_RECORD',
 ): PrivacyDispositionEntry[] {
+  try { rawEntries = snapshotPlain(rawEntries); } catch {
+    fail(code, 'Privacy disposition entries could not be read; failing closed.');
+  }
   if (!Array.isArray(rawEntries)) {
     fail(code, 'Privacy disposition entries must be an array; failing closed.');
   }
@@ -201,8 +289,15 @@ export function parsePrivacyDispositionEnvelope(
   expectedRegisterId?: string,
 ): PrivacyDispositionEnvelope {
   const corrupt = (message: string): never => fail('CORRUPT_RECORD', message);
-  if (!isRecord(raw)) corrupt('Stored privacy disposition record is corrupt; failing closed.');
-  const record = raw as Record<string, unknown>;
+  let snapshot: unknown;
+  try { snapshot = snapshotPlain(raw); } catch {
+    corrupt('Stored privacy disposition record could not be read; failing closed.');
+  }
+  if (!isRecord(snapshot)) corrupt('Stored privacy disposition record is corrupt; failing closed.');
+  const record = snapshot as Record<string, unknown>;
+  if (Object.keys(record).length !== ENVELOPE_FIELDS.size) {
+    corrupt('Stored privacy disposition record has unknown or missing fields; failing closed.');
+  }
   for (const field of Object.keys(record)) {
     if (!ENVELOPE_FIELDS.has(field)) {
       corrupt('Stored privacy disposition record has unknown fields; failing closed.');
@@ -252,10 +347,12 @@ export class InMemoryPrivacyDispositionCasBackend implements PrivacyDispositionC
 
   /** Dev/test seeding of a raw stored value (including corrupt fixtures). */
   seedRawForTests(key: string, raw: unknown): void {
+    if (typeof key !== 'string' || !key) fail('INVALID_INPUT', 'Store key is invalid; refusing.');
     this.records.set(key, structuredClone(raw));
   }
 
   async read(key: string): Promise<unknown | null> {
+    if (typeof key !== 'string' || !key) fail('INVALID_INPUT', 'Store key is invalid; refusing.');
     const raw = this.records.get(key);
     return raw === undefined ? null : structuredClone(raw);
   }
@@ -265,6 +362,14 @@ export class InMemoryPrivacyDispositionCasBackend implements PrivacyDispositionC
     expectedVersion: number | null,
     next: PrivacyDispositionEnvelope,
   ): Promise<boolean> {
+    if (typeof key !== 'string' || !key
+      || (expectedVersion !== null
+        && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1))) {
+      return false;
+    }
+    let validated: PrivacyDispositionEnvelope;
+    try { validated = parsePrivacyDispositionEnvelope(next); } catch { return false; }
+    if (validated.version !== (expectedVersion ?? 0) + 1) return false;
     const current = this.records.get(key);
     const currentVersion =
       isRecord(current) && Number.isSafeInteger(current.version)
@@ -273,7 +378,7 @@ export class InMemoryPrivacyDispositionCasBackend implements PrivacyDispositionC
     if (current === undefined ? expectedVersion !== null : currentVersion !== expectedVersion) {
       return false;
     }
-    this.records.set(key, structuredClone(next));
+    this.records.set(key, structuredClone(validated));
     return true;
   }
 }
@@ -305,18 +410,11 @@ export class CasPrivacyDispositionRegister {
     backend: PrivacyDispositionCasBackend,
     options: CasPrivacyDispositionRegisterOptions = {},
   ) {
-    if (!backend || typeof backend.read !== 'function' || typeof backend.compareAndSwap !== 'function') {
-      fail('UNAVAILABLE', 'A privacy disposition CAS backend must be injected; no local fallback exists. Failing closed.');
-    }
-    if ((backend.kind === 'durable') !== (backend.durable === true)) {
-      fail('UNAVAILABLE', 'Privacy disposition backend kind/durable declaration is inconsistent; refusing it.');
-    }
-    if (options.requireDurable === true && !backend.durable) {
-      fail(
-        'UNAVAILABLE',
-        'Durable privacy disposition store is required but not configured; failing closed rather than falling back to in-memory state.',
-      );
-    }
+    const snap = snapshotCasBackend<PrivacyDispositionCasBackend>(
+      backend, options, new Set(['registerId', 'maxEntries', 'requireDurable']), 'Privacy disposition',
+    );
+    options = snap.options as typeof options;
+    backend = snap.backend;
     const maxEntries = options.maxEntries ?? PRIVACY_DISPOSITION_DEFAULT_MAX_ENTRIES;
     if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > MAX_ENTRIES_LIMIT) {
       fail('INVALID_INPUT', 'Privacy disposition maxEntries is out of bounds; refusing configuration.');
@@ -337,7 +435,10 @@ export class CasPrivacyDispositionRegister {
     } catch {
       fail('UNAVAILABLE', 'Privacy disposition store read failed; failing closed.');
     }
-    if (raw === null || raw === undefined) return null;
+    if (raw === undefined) {
+      fail('UNAVAILABLE', 'Store read returned no value; failing closed.');
+    }
+    if (raw === null) return null;
     const envelope = parsePrivacyDispositionEnvelope(raw, this.registerId);
     if (envelope.entries.length > this.maxEntries) {
       fail('CORRUPT_RECORD', 'Stored privacy disposition register exceeds the configured cap; failing closed.');

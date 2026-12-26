@@ -70,43 +70,105 @@ export interface CorpusFreezeManifest {
 
 const LEVELS: ReadonlySet<string> = new Set(['A', 'B', 'C', 'D']);
 const SHA256_HEX = /^[a-f0-9]{64}$/;
+const MAX_ID_CHARS = 256;
+const MAX_RECORDS = 100_000;
+const MAX_CHUNKS_PER_RECORD = 1_000_000;
+const RECORD_FIELDS: ReadonlySet<string> = new Set([
+  'id', 'level', 'text', 'sha256', 'chunkCount', 'quarantineReason',
+]);
+const ENTRY_FIELDS: ReadonlySet<string> = new Set([
+  'id', 'level', 'sha256', 'chunkCount', 'quarantined',
+]);
+const MANIFEST_FIELDS: ReadonlySet<string> = new Set([
+  'version', 'corpusId', 'frozenAt', 'synthetic', 'commercialUse', 'gate0',
+  'officialVerifiedBadgeAllowed', 'counts', 'entries', 'manifestHash',
+]);
+const COUNT_FIELDS = [
+  'total', 'levelA', 'levelB', 'levelC', 'levelD',
+  'quarantined', 'searchable', 'chunks', 'searchableChunks', 'quarantinedChunks',
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Exact id: non-empty, unpadded, bounded, no control characters. */
+function isExactId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
+    && value.length <= MAX_ID_CHARS && value.trim() === value
+    && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+/** Strict ISO date-time string (a bare date or coerced number is refused). */
+function isIsoDateTime(value: unknown): value is string {
+  return typeof value === 'string'
+    && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(value)
+    && !Number.isNaN(Date.parse(value));
+}
 
 export function hashCorpusText(text: string): string {
+  if (typeof text !== 'string') {
+    throw new CorpusFreezeError('Corpus text must be a string.');
+  }
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-function normalizeRecord(record: CorpusRecordInput): CorpusManifestEntry {
-  if (!record || typeof record.id !== 'string' || !record.id.trim()) {
-    throw new CorpusFreezeError('Corpus record id must be a non-empty string.');
+function normalizeRecord(rawRecord: CorpusRecordInput): CorpusManifestEntry {
+  // Snapshot once: a flipping getter cannot present one id/level/hash
+  // to the checks and another to the manifest entry.
+  if (!isRecord(rawRecord)) {
+    throw new CorpusFreezeError('Corpus record must be an object.');
   }
-  if (!LEVELS.has(record.level)) {
-    throw new CorpusFreezeError(`Corpus record ${record.id} has invalid level: ${String(record.level)}`);
+  const record = { ...rawRecord } as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!RECORD_FIELDS.has(key)) {
+      throw new CorpusFreezeError('Corpus record has unknown fields; refusing.');
+    }
+  }
+  const { id, level, text, sha256: suppliedSha, quarantineReason } = record;
+  if (!isExactId(id)) {
+    throw new CorpusFreezeError('Corpus record id must be a non-empty exact string.');
+  }
+  if (typeof level !== 'string' || !LEVELS.has(level)) {
+    throw new CorpusFreezeError(`Corpus record ${id} has invalid level.`);
   }
   const chunkCount = record.chunkCount ?? 0;
-  if (!Number.isInteger(chunkCount) || chunkCount < 0) {
-    throw new CorpusFreezeError(`Corpus record ${record.id} has invalid chunkCount: ${String(record.chunkCount)}`);
+  if (!Number.isSafeInteger(chunkCount) || (chunkCount as number) < 0
+    || (chunkCount as number) > MAX_CHUNKS_PER_RECORD) {
+    throw new CorpusFreezeError(`Corpus record ${id} has invalid chunkCount.`);
+  }
+  if (quarantineReason !== undefined
+    && (typeof quarantineReason !== 'string' || !quarantineReason.trim()
+      || quarantineReason.length > MAX_ID_CHARS)) {
+    throw new CorpusFreezeError(`Corpus record ${id} has invalid quarantineReason.`);
   }
   let sha256: string;
-  if (typeof record.text === 'string') {
-    sha256 = hashCorpusText(record.text);
-    if (record.sha256 !== undefined && record.sha256 !== sha256) {
-      throw new CorpusFreezeError(`Corpus record ${record.id} hash mismatch: supplied sha256 does not match text.`);
+  if (text !== undefined) {
+    if (typeof text !== 'string') {
+      throw new CorpusFreezeError(`Corpus record ${id} text must be a string.`);
     }
-  } else if (typeof record.sha256 === 'string' && SHA256_HEX.test(record.sha256)) {
-    sha256 = record.sha256;
+    sha256 = hashCorpusText(text);
+    if (suppliedSha !== undefined && suppliedSha !== sha256) {
+      throw new CorpusFreezeError(`Corpus record ${id} hash mismatch: supplied sha256 does not match text.`);
+    }
+  } else if (typeof suppliedSha === 'string' && SHA256_HEX.test(suppliedSha)) {
+    sha256 = suppliedSha;
   } else {
-    throw new CorpusFreezeError(`Corpus record ${record.id} must supply text or sha256 (64-char hex).`);
+    throw new CorpusFreezeError(`Corpus record ${id} must supply text or sha256 (64-char hex).`);
   }
   return {
-    id: record.id,
-    level: record.level,
+    id,
+    level: level as AuthenticationLevel,
     sha256,
-    chunkCount,
-    quarantined: record.level === 'D',
+    chunkCount: chunkCount as number,
+    quarantined: level === 'D',
   };
 }
 
 function normalizeAll(records: CorpusRecordInput[]): CorpusManifestEntry[] {
+  if (!Array.isArray(records) || records.length > MAX_RECORDS) {
+    throw new CorpusFreezeError('Corpus records must be an array within bounds.');
+  }
   const seen = new Set<string>();
   const entries = records.map((record) => {
     const entry = normalizeRecord(record);
@@ -152,46 +214,114 @@ export function buildCorpusFreeze(input: {
   frozenAt: string;
   records: CorpusRecordInput[];
 }): CorpusFreezeManifest {
-  if (!input.corpusId?.trim()) throw new CorpusFreezeError('corpusId must be non-empty.');
-  if (!input.frozenAt || Number.isNaN(Date.parse(input.frozenAt))) {
-    throw new CorpusFreezeError(`frozenAt must be a valid ISO date-time: ${String(input.frozenAt)}`);
+  if (!isRecord(input)) throw new CorpusFreezeError('Corpus freeze input must be an object.');
+  const { corpusId, frozenAt, records } = { ...input };
+  if (!isExactId(corpusId)) throw new CorpusFreezeError('corpusId must be a non-empty exact string.');
+  if (!isIsoDateTime(frozenAt)) {
+    throw new CorpusFreezeError('frozenAt must be a valid ISO date-time.');
   }
-  const entries = normalizeAll(input.records ?? []);
+  const entries = normalizeAll(records);
   const counts = countEntries(entries);
   return {
     version: 1,
-    corpusId: input.corpusId,
-    frozenAt: input.frozenAt,
+    corpusId,
+    frozenAt,
     synthetic: true,
     commercialUse: false,
     gate0: 'open',
     officialVerifiedBadgeAllowed: false,
     counts,
     entries,
-    manifestHash: manifestHashFor(input.corpusId, input.frozenAt, entries, counts),
+    manifestHash: manifestHashFor(corpusId, frozenAt, entries, counts),
   };
 }
 
-export function verifyCorpusFreeze(manifest: CorpusFreezeManifest): { ok: boolean; errors: string[] } {
+/**
+ * Snapshot a manifest exactly once (entries and counts copied field by
+ * field) so flipping getters cannot pass verification with one corpus
+ * and serve another. Malformed shapes snapshot to null.
+ */
+function snapshotManifest(manifest: unknown): Record<string, unknown> | null {
+  if (!isRecord(manifest)) return null;
+  const snap: Record<string, unknown> = { ...manifest };
+  if (Array.isArray(snap.entries)) {
+    snap.entries = snap.entries.map((e) => (isRecord(e) ? { ...e } : e));
+  }
+  if (isRecord(snap.counts)) snap.counts = { ...snap.counts };
+  return snap;
+}
+
+function verifySnapshot(snap: Record<string, unknown> | null): { ok: boolean; errors: string[] } {
   const errors: string[] = [];
-  if (!manifest || manifest.version !== 1) errors.push('manifest version must be 1');
-  if (manifest?.synthetic !== true) errors.push('manifest must be labelled synthetic');
-  if (manifest?.commercialUse !== false) errors.push('manifest must not claim commercial use');
-  if (manifest?.gate0 !== 'open') errors.push('manifest must record Gate 0 open');
-  if (manifest?.officialVerifiedBadgeAllowed !== false) errors.push('synthetic manifest must not allow official-verified badge');
-  const entries = [...(manifest?.entries ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (snap === null) return { ok: false, errors: ['manifest must be an object'] };
+  for (const key of Object.keys(snap)) {
+    if (!MANIFEST_FIELDS.has(key)) errors.push('manifest has unknown fields');
+  }
+  if (snap.version !== 1) errors.push('manifest version must be 1');
+  if (!isExactId(snap.corpusId)) errors.push('manifest corpusId must be a non-empty exact string');
+  if (!isIsoDateTime(snap.frozenAt)) errors.push('manifest frozenAt must be a valid ISO date-time');
+  if (snap.synthetic !== true) errors.push('manifest must be labelled synthetic');
+  if (snap.commercialUse !== false) errors.push('manifest must not claim commercial use');
+  if (snap.gate0 !== 'open') errors.push('manifest must record Gate 0 open');
+  if (snap.officialVerifiedBadgeAllowed !== false) errors.push('synthetic manifest must not allow official-verified badge');
+  if (typeof snap.manifestHash !== 'string' || !SHA256_HEX.test(snap.manifestHash)) {
+    errors.push('manifestHash must be 64-char lower-case hex');
+  }
+  if (!Array.isArray(snap.entries) || snap.entries.length > MAX_RECORDS) {
+    errors.push('manifest entries must be an array within bounds');
+    return { ok: false, errors };
+  }
+  const entries: CorpusManifestEntry[] = [];
+  for (const raw of snap.entries as unknown[]) {
+    if (!isRecord(raw)) { errors.push('manifest entry must be an object'); continue; }
+    for (const key of Object.keys(raw)) {
+      if (!ENTRY_FIELDS.has(key)) errors.push('manifest entry has unknown fields');
+    }
+    if (!isExactId(raw.id)) errors.push('manifest entry id must be a non-empty exact string');
+    if (typeof raw.level !== 'string' || !LEVELS.has(raw.level)) errors.push('manifest entry invalid level');
+    if (typeof raw.sha256 !== 'string' || !SHA256_HEX.test(raw.sha256)) errors.push('manifest entry invalid sha256');
+    if (!Number.isSafeInteger(raw.chunkCount) || (raw.chunkCount as number) < 0
+      || (raw.chunkCount as number) > MAX_CHUNKS_PER_RECORD) {
+      errors.push('manifest entry invalid chunkCount');
+    }
+    if (typeof raw.quarantined !== 'boolean' || raw.quarantined !== (raw.level === 'D')) {
+      errors.push('manifest entry quarantine flag inconsistent with level');
+    }
+    entries.push(raw as unknown as CorpusManifestEntry);
+  }
+  entries.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const ids = new Set(entries.map((e) => e.id));
   if (ids.size !== entries.length) errors.push('duplicate entry ids in manifest');
-  for (const e of entries) {
-    if (!LEVELS.has(e.level)) errors.push(`entry ${e.id} invalid level`);
-    if (!SHA256_HEX.test(e.sha256 ?? '')) errors.push(`entry ${e.id} invalid sha256`);
-    if (e.quarantined !== (e.level === 'D')) errors.push(`entry ${e.id} quarantine flag inconsistent with level`);
+  if (!isRecord(snap.counts)) {
+    errors.push('manifest counts must be an object');
+    return { ok: false, errors };
   }
+  for (const key of Object.keys(snap.counts)) {
+    if (!(COUNT_FIELDS as readonly string[]).includes(key)) errors.push('manifest counts have unknown fields');
+  }
+  for (const field of COUNT_FIELDS) {
+    if (!Number.isSafeInteger(snap.counts[field]) || (snap.counts[field] as number) < 0) {
+      errors.push(`manifest count ${field} must be a non-negative integer`);
+    }
+  }
+  if (errors.length > 0) return { ok: false, errors };
   const counts = countEntries(entries);
-  if (JSON.stringify(counts) !== JSON.stringify(manifest?.counts)) errors.push('counts do not match entries');
-  const expected = manifestHashFor(manifest?.corpusId ?? '', manifest?.frozenAt ?? '', entries, counts);
-  if (expected !== manifest?.manifestHash) errors.push('manifestHash does not match manifest contents');
+  if (COUNT_FIELDS.some((f) => counts[f] !== (snap.counts as Record<string, unknown>)[f])) {
+    errors.push('counts do not match entries');
+  }
+  const expected = manifestHashFor(
+    snap.corpusId as string, snap.frozenAt as string, entries, counts,
+  );
+  if (expected !== snap.manifestHash) errors.push('manifestHash does not match manifest contents');
   return { ok: errors.length === 0, errors };
+}
+
+export function verifyCorpusFreeze(manifest: CorpusFreezeManifest): { ok: boolean; errors: string[] } {
+  try {
+    return verifySnapshot(snapshotManifest(manifest));
+  } catch {
+    return { ok: false, errors: ['manifest could not be read; failing closed'] };
+  }
 }
 
 export interface CorpusReconciliation {
@@ -208,18 +338,20 @@ export function reconcileCorpusFreeze(
   manifest: CorpusFreezeManifest,
   actualRecords: CorpusRecordInput[],
 ): CorpusReconciliation {
-  const verification = verifyCorpusFreeze(manifest);
-  if (!verification.ok) {
+  const snap = snapshotManifest(manifest);
+  const verification = verifySnapshot(snap);
+  if (!verification.ok || snap === null) {
     throw new CorpusFreezeError(`Cannot reconcile against invalid manifest: ${verification.errors.join('; ')}`);
   }
+  const expectedEntries = snap.entries as CorpusManifestEntry[];
   const actual = normalizeAll(actualRecords);
-  const expectedById = new Map(manifest.entries.map((e) => [e.id, e]));
+  const expectedById = new Map(expectedEntries.map((e) => [e.id, e]));
   const actualById = new Map(actual.map((e) => [e.id, e]));
-  const missingIds = manifest.entries.filter((e) => !actualById.has(e.id)).map((e) => e.id);
+  const missingIds = expectedEntries.filter((e) => !actualById.has(e.id)).map((e) => e.id);
   const extraIds = actual.filter((e) => !expectedById.has(e.id)).map((e) => e.id);
   const changedIds: string[] = [];
   const levelChanges: CorpusReconciliation['levelChanges'] = [];
-  for (const e of manifest.entries) {
+  for (const e of expectedEntries) {
     const a = actualById.get(e.id);
     if (!a) continue;
     if (a.level !== e.level) levelChanges.push({ id: e.id, expected: e.level, actual: a.level });
@@ -228,7 +360,7 @@ export function reconcileCorpusFreeze(
   return {
     ok: missingIds.length === 0 && extraIds.length === 0 && changedIds.length === 0,
     missingIds, extraIds, changedIds, levelChanges,
-    expectedCounts: manifest.counts,
+    expectedCounts: { ...(snap.counts as CorpusCounts) },
     actualCounts: countEntries(actual),
   };
 }
@@ -238,10 +370,36 @@ export function checkQuarantineLeak(
   manifest: CorpusFreezeManifest,
   searchableCandidateIds: Iterable<string>,
 ): { ok: boolean; leakIds: string[]; quarantinedIds: string[] } {
-  const quarantinedIds = manifest.entries.filter((e) => e.quarantined).map((e) => e.id);
-  const quarantined = new Set(quarantinedIds);
-  const leakIds = [...new Set(searchableCandidateIds)].filter((id) => quarantined.has(id)).sort();
-  return { ok: leakIds.length === 0, leakIds, quarantinedIds };
+  try {
+    const snap = snapshotManifest(manifest);
+    if (snap === null || !Array.isArray(snap.entries)) {
+      return { ok: false, leakIds: [], quarantinedIds: [] };
+    }
+    // Level D is quarantined by definition, whatever a declared flag says;
+    // a malformed entry fails the check rather than reading as no leak.
+    const quarantinedIds: string[] = [];
+    for (const raw of snap.entries as unknown[]) {
+      if (!isRecord(raw) || !isExactId(raw.id)
+        || typeof raw.level !== 'string' || !LEVELS.has(raw.level)) {
+        return { ok: false, leakIds: [], quarantinedIds: [] };
+      }
+      if (raw.level === 'D' || raw.quarantined === true) quarantinedIds.push(raw.id);
+    }
+    if (typeof searchableCandidateIds === 'string'
+      || !searchableCandidateIds
+      || typeof (searchableCandidateIds as Iterable<string>)[Symbol.iterator] !== 'function') {
+      return { ok: false, leakIds: [], quarantinedIds };
+    }
+    const candidates = [...searchableCandidateIds];
+    if (candidates.some((id) => !isExactId(id))) {
+      return { ok: false, leakIds: [], quarantinedIds };
+    }
+    const quarantined = new Set(quarantinedIds);
+    const leakIds = [...new Set(candidates)].filter((id) => quarantined.has(id)).sort();
+    return { ok: leakIds.length === 0, leakIds, quarantinedIds };
+  } catch {
+    return { ok: false, leakIds: [], quarantinedIds: [] };
+  }
 }
 
 export interface ReadOnlyCorpusView {
@@ -266,7 +424,15 @@ export function createReadOnlyCorpusView(
   manifest: CorpusFreezeManifest,
   records: CorpusRecordInput[],
 ): ReadOnlyCorpusView {
-  const reconciliation = reconcileCorpusFreeze(manifest, records);
+  const snap = snapshotManifest(manifest);
+  const verification = verifySnapshot(snap);
+  if (!verification.ok || snap === null) {
+    throw new CorpusFreezeError(
+      `Read-only corpus view refused: invalid manifest (${verification.errors.join('; ')}).`,
+    );
+  }
+  const frozen = snap as unknown as CorpusFreezeManifest;
+  const reconciliation = reconcileCorpusFreeze(frozen, records);
   if (!reconciliation.ok) {
     throw new CorpusFreezeError(
       `Read-only corpus view refused: reconciliation failed ` +
@@ -276,16 +442,16 @@ export function createReadOnlyCorpusView(
     );
   }
   const searchable = new Map(
-    manifest.entries.filter((e) => !e.quarantined).map((e) => [e.id, Object.freeze({ ...e })]),
+    frozen.entries.filter((e) => !e.quarantined).map((e) => [e.id, Object.freeze({ ...e })]),
   );
-  const leak = checkQuarantineLeak(manifest, searchable.keys());
+  const leak = checkQuarantineLeak(frozen, searchable.keys());
   if (!leak.ok) {
     throw new CorpusFreezeError(`Quarantine leak in read-only view: ${leak.leakIds.join(',')}`);
   }
   return Object.freeze({
-    corpusId: manifest.corpusId,
-    manifestHash: manifest.manifestHash,
-    counts: Object.freeze({ ...manifest.counts }),
+    corpusId: frozen.corpusId,
+    manifestHash: frozen.manifestHash,
+    counts: Object.freeze({ ...frozen.counts }),
     synthetic: true as const,
     commercialUse: false as const,
     gate0: 'open' as const,
