@@ -89,6 +89,7 @@ export function DesktopSidebar() {
               suppressHydrationWarning
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               aria-expanded={!sidebarCollapsed}
+              aria-controls="clpa-desktop-sidebar-nav"
               aria-label={sidebarCollapsed ? strings.chrome.expandSidebar : strings.chrome.collapseSidebar}
               className="inline-flex items-center justify-center w-11 h-11 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
             >
@@ -100,7 +101,7 @@ export function DesktopSidebar() {
             </button>
           </div>
 
-          <nav aria-label={strings.chrome.sidebarNavAria} className="space-y-4">
+          <nav id="clpa-desktop-sidebar-nav" aria-label={strings.chrome.sidebarNavAria} className="space-y-4">
             {groups.map((group, groupIndex) => {
               const headingId = `clpa-sidebar-group-${group.id}`;
               return (
