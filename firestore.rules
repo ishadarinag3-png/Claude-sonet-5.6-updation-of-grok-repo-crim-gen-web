@@ -36,14 +36,15 @@ service cloud.firestore {
 
     function isBootstrappedOwner() {
       return isVerifiedUser() &&
-        request.auth.token.email != null &&
+        request.auth.token.email is string &&
         request.auth.token.email.lower() == 'babbushergill73@gmail.com';
     }
 
     function isAdmin() {
       return isBootstrappedOwner() ||
-        (isVerifiedUser() && request.auth.token.email != null &&
+        (isVerifiedUser() && request.auth.token.email is string &&
           exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email is string &&
           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email.lower() == request.auth.token.email.lower());
     }
 
@@ -1329,7 +1330,14 @@ service cloud.firestore {
     }
 
     function isValidCitationAlertRule(data, ruleId) {
-      return data.id == ruleId &&
+      // User-writable: cap key count and forbid stuffed self-asserted
+      // verified/Level-A/badge/entitlement/role claims (never client-granted).
+      return data.keys().size() <= 16 &&
+        !('verified' in data) && !('officialVerified' in data) &&
+        !('levelA' in data) && !('verificationLevel' in data) &&
+        !('badge' in data) && !('role' in data) &&
+        !('isAdmin' in data) && !('entitlement' in data) &&
+        data.id == ruleId &&
         data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
         data.targetType in ['statute', 'precedent', 'court_update'] &&
         data.watchQuery is string && data.watchQuery.size() >= 2 && data.watchQuery.size() <= 160 &&
@@ -1449,8 +1457,8 @@ service cloud.firestore {
 
     match /plans/{planId} {
       allow get: if isValidId(planId) &&
-        (existing().status == 'published' || isBootstrappedOwner());
-      allow list: if existing().status == 'published' || isBootstrappedOwner();
+        ((existing().status == 'published' && existing().visibility == 'public') || isBootstrappedOwner());
+      allow list: if (existing().status == 'published' && existing().visibility == 'public') || isBootstrappedOwner();
       allow create: if isBootstrappedOwner() && isValidId(planId) &&
         isValidPlan(incoming(), planId) &&
         incoming().updatedByUid == request.auth.uid &&
