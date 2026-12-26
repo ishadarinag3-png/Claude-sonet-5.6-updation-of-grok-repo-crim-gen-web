@@ -281,6 +281,11 @@ export function LessonDetailClient({
           </div>
         ) : (
           <div className="p-6 sm:p-8 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            {language === 'hi' && lesson.hindiDraft && (
+              <p lang="hi" className="text-xs font-semibold mb-3">
+                Hindi draft — legal and language review pending · {lesson.hindiDraft.sourceUnitId}
+              </p>
+            )}
             <div lang={language === 'pa' ? 'pa' : language === 'hi' ? 'hi' : 'en'} className="legal-prose text-sm sm:text-base">
               <Markdown>
                 {language === 'pa'
