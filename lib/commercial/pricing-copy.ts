@@ -35,12 +35,34 @@ export const PRICING_COPY = {
   academyHome: { en: 'Academy Home', pa: 'ਅਕੈਡਮੀ ਮੁੱਖ ਪੰਨਾ', hi: 'अकादमी मुख्य पृष्ठ' },
 } as const;
 
+// Shared chrome copy: deep-frozen so no caller can rewrite the
+// payments-off banner (or any entry) at runtime.
+for (const entry of Object.values(PRICING_COPY)) Object.freeze(entry);
+Object.freeze(PRICING_COPY);
+
 /**
  * Selected-language resolution (Sim order 2026-12-26): en/pa/hi show only
  * that language; bilingual shows EN+PA academy convention. Never stacks
  * all three languages.
  */
 export function pickPricingCopy(copy: PricingCopyEntry, language: LanguageMode): string {
-  if (language === 'bilingual') return `${copy.en} · ${copy.pa}`;
-  return copy[language];
+  // Snapshot each locale once; malformed/throwing/non-string declarations
+  // resolve to empty (or the English entry), never a throw, a prototype
+  // value, or a flipped second read. A bogus language shows English only.
+  const read = (locale: 'en' | 'pa' | 'hi'): string => {
+    try {
+      const value =
+        copy && typeof copy === 'object' ? (copy as unknown as Record<string, unknown>)[locale] : undefined;
+      return typeof value === 'string' ? value : '';
+    } catch {
+      return '';
+    }
+  };
+  if (language === 'bilingual') {
+    const en = read('en');
+    const pa = read('pa');
+    return en && pa ? `${en} · ${pa}` : en || pa;
+  }
+  if (language === 'pa' || language === 'hi') return read(language);
+  return read('en');
 }

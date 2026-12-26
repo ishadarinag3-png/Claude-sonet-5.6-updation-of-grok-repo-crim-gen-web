@@ -29,6 +29,9 @@ export const FEATURE_KEYS = [
   'institution.admin',
 ] as const;
 
+// Shared catalogue: frozen so no caller can mint a feature key at runtime.
+Object.freeze(FEATURE_KEYS);
+
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
 const FEATURE_KEY_SET: ReadonlySet<string> = new Set(FEATURE_KEYS);
@@ -42,14 +45,22 @@ export function isFeatureKey(value: unknown): value is FeatureKey {
  * against the plan's monthly AI-credit allowance via the usage ledger
  * (reserve -> commit/release). Non-AI features cost 0 credits.
  */
-export const AI_FEATURE_CREDIT_COSTS: Readonly<Partial<Record<FeatureKey, number>>> = {
-  'ai.tutor': 1,
-  'ai.semantic_search': 1,
-  'ai.diagram': 3,
-  'ai.analyze_doc': 5,
-  'ai.deep_research': 10,
-};
+export const AI_FEATURE_CREDIT_COSTS: Readonly<Partial<Record<FeatureKey, number>>> =
+  Object.freeze({
+    'ai.tutor': 1,
+    'ai.semantic_search': 1,
+    'ai.diagram': 3,
+    'ai.analyze_doc': 5,
+    'ai.deep_research': 10,
+  });
 
 export function creditCostForFeature(feature: FeatureKey): number {
-  return AI_FEATURE_CREDIT_COSTS[feature] ?? 0;
+  // Unknown/bogus feature declarations fail closed at an unpayable cost:
+  // never 0 (free) and never a prototype-chain value ('constructor').
+  if (!isFeatureKey(feature)) return Number.MAX_SAFE_INTEGER;
+  const cost = Object.hasOwn(AI_FEATURE_CREDIT_COSTS, feature)
+    ? AI_FEATURE_CREDIT_COSTS[feature]
+    : undefined;
+  if (cost === undefined) return 0;
+  return Number.isSafeInteger(cost) && cost >= 0 ? cost : Number.MAX_SAFE_INTEGER;
 }
