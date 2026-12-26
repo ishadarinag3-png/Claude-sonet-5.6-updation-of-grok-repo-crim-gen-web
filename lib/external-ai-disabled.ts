@@ -32,16 +32,22 @@ export function isExpectedExternalAiOffOutcome(
     pathname.length <= '/api/ai/'.length ||
     pathname.length > 512 ||
     !pathname.startsWith('/api/ai/') ||
-    /[\\?#\s\u0000-\u001f\u007f]/.test(pathname) ||
+    /[\\?#;\s\u0000-\u001f\u007f]/.test(pathname) ||
     pathname.includes('//') ||
-    /%(?:2e|2f|5c)/i.test(pathname) ||
+    // Any percent-encoding (incl. double-encoded %252e) is a bogus
+    // declaration for a plain AI pathname: decoding layers downstream
+    // must never reinterpret an exempted path into another route.
+    pathname.includes('%') ||
     pathname.split('/').some((segment) => segment === '.' || segment === '..')
   ) {
     return false;
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   try {
-    const keys = Object.keys(body);
+    // Reflect.ownKeys, not Object.keys: a non-enumerable or
+    // symbol-keyed extra field (e.g. a hidden `code`) defeats the
+    // sole-key shape just as an enumerable one does.
+    const keys = Reflect.ownKeys(body);
     if (keys.length !== 1 || keys[0] !== 'error') return false;
     const error: unknown = (body as { error?: unknown }).error;
     return error === EXTERNAL_AI_DISABLED_MESSAGE;

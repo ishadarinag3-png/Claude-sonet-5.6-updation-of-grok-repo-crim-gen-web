@@ -80,11 +80,24 @@ export function evaluateOpsHealth(
   for (const key of SAFETY_ENV_KEYS) {
     // Omitted key inherits the process value; an explicitly declared
     // undefined is a deliberate absent declaration and does not.
-    if (!(key in declared)) {
+    // Snapshot each declaration exactly once inside a guard: a
+    // throwing/flipping getter or proxy trap is a malformed
+    // declaration reporting not-ready (inheriting the stricter
+    // process value), never a throw out of the health check.
+    let present: boolean;
+    let value: unknown;
+    try {
+      present = key in declared;
+      value = present ? declared[key] : undefined;
+    } catch {
+      reasons.push(`Environment declaration for ${key} is malformed; failing closed.`);
       resolved[key] = process.env[key];
       continue;
     }
-    const value = declared[key];
+    if (!present) {
+      resolved[key] = process.env[key];
+      continue;
+    }
     if (value === undefined) {
       resolved[key] = undefined;
     } else if (typeof value === 'string') {
@@ -92,6 +105,18 @@ export function evaluateOpsHealth(
     } else {
       reasons.push(`Environment declaration for ${key} is malformed; failing closed.`);
     }
+  }
+  // NODE_ENV is allowlisted like every other safety declaration: a
+  // bogus value ('Production', ' prod ', '') must not mask a
+  // requested payments/external-AI gate behind a healthy report.
+  const rawNodeEnv = resolved.NODE_ENV;
+  if (
+    rawNodeEnv !== undefined &&
+    rawNodeEnv !== 'development' &&
+    rawNodeEnv !== 'test' &&
+    rawNodeEnv !== 'production'
+  ) {
+    reasons.push('NODE_ENV declaration is malformed; failing closed.');
   }
   for (const key of BOOLEAN_ENV_KEYS) {
     const raw = resolved[key]?.trim().toLowerCase();
@@ -126,7 +151,13 @@ export function evaluateOpsHealth(
   for (const [name, value] of Object.entries(process.env)) {
     if (name.startsWith('NEXT_PUBLIC_')) publicEnv[name] = value;
   }
-  for (const [name, value] of Object.entries(declared)) {
+  let declaredEntries: Array<[string, unknown]> = [];
+  try {
+    declaredEntries = Object.entries(declared);
+  } catch {
+    reasons.push('Environment declaration is malformed; failing closed.');
+  }
+  for (const [name, value] of declaredEntries) {
     if (!name.startsWith('NEXT_PUBLIC_')) continue;
     if (value === undefined || typeof value === 'string') {
       publicEnv[name] = value;
@@ -138,7 +169,16 @@ export function evaluateOpsHealth(
     reasons.push('Public environment contains secret-shaped configuration; failing closed.');
   }
 
-  const nowValid = now instanceof Date && Number.isFinite(now.getTime());
+  // Snapshot the epoch through the Date prototype exactly once: a
+  // Date subclass overriding getTime/toISOString cannot flip the
+  // validity check or inject an arbitrary checkedAt string.
+  let nowMs = Number.NaN;
+  try {
+    if (now instanceof Date) nowMs = Date.prototype.getTime.call(now);
+  } catch {
+    nowMs = Number.NaN;
+  }
+  const nowValid = Number.isFinite(nowMs);
   if (!nowValid) {
     reasons.push('Health check timestamp declaration is malformed; failing closed.');
   }
@@ -148,7 +188,7 @@ export function evaluateOpsHealth(
     ok: servingReady,
     servingReady,
     commercialReady: false,
-    checkedAt: nowValid ? now.toISOString() : new Date(0).toISOString(),
+    checkedAt: new Date(nowValid ? nowMs : 0).toISOString(),
     gates: {
       payments: commercial.paymentsEnabled ? 'requested-blocked' : 'off',
       externalAi: commercial.externalAiEnabled ? 'requested-blocked' : 'off',
