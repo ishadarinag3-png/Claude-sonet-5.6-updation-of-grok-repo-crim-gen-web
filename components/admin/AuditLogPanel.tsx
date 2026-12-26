@@ -8,6 +8,7 @@ import {
   type AuditAction,
   type AuditEntityType,
   type AuditEventRow,
+  isSafeHttpUrl,
 } from '@/lib/governance';
 import { SOLE_OWNER_EMAIL } from '@/lib/firebase';
 
@@ -107,7 +108,7 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
                   <p className="text-[11px] text-[var(--ink-muted)]">
                     Actor: {ev.actorEmail}
                   </p>
-                  {ev.sourceUrl && (
+                  {ev.sourceUrl && isSafeHttpUrl(ev.sourceUrl) && (
                     <a
                       href={ev.sourceUrl}
                       target="_blank"

@@ -19,6 +19,7 @@ import {
   ALLOWED_REVISION_TRANSITIONS,
   REVISION_STATUSES,
   REVISION_TARGET_TYPES,
+  isSafeHttpUrl,
   sanitizeFirestoreId,
   validateRevisionDraft,
   type ContentRevisionRow,
@@ -408,7 +409,7 @@ export function RevisionGovernancePanel({
                     {rev.changeSummary}
                   </p>
 
-                  {rev.authoritativeSourceUrl && (
+                  {rev.authoritativeSourceUrl && isSafeHttpUrl(rev.authoritativeSourceUrl) && (
                     <a
                       href={rev.authoritativeSourceUrl}
                       target="_blank"

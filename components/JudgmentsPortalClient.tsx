@@ -51,6 +51,7 @@ import {
 import { PrecedentInspectorPanel } from '@/components/PrecedentInspectorPanel';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { PublicCourtStatusDesk } from '@/components/PublicCourtStatusDesk';
+import { isSafeHttpUrl } from '@/lib/governance';
 
 const BASE_COURT_FILTERS = [
   'All Courts',
@@ -1213,7 +1214,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     {j.statutes.join(' · ')}
                   </p>
                   <div className="flex items-center gap-4">
-                    {j.pdfUrl && (
+                    {j.pdfUrl && isSafeHttpUrl(j.pdfUrl) && (
                       <a
                         href={j.pdfUrl}
                         target="_blank"
