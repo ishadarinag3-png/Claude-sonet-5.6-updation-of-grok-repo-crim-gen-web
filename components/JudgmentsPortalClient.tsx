@@ -42,7 +42,6 @@ import {
   type JudgmentVerificationFilter,
 } from '@/lib/judgments-search';
 import {
-  DOCUMENT_CLASS_LABELS,
   OFFICIAL_COURT_ADAPTERS,
   READER_ALERT_TOPIC_OPTIONS,
   filterConfiguredCourtTabs,
@@ -322,6 +321,49 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
   );
 
   const activeFilters = useMemo(() => getActiveFilterDescriptors(filter), [filter]);
+  // Results-list chrome localisation (PA/HI drafts, Sim review pending).
+  // Descriptor keys/values and record fields stay authoritative as entered;
+  // only display labels localise.
+  const results = strings.results;
+  const localisedFilterLabel = (item: ActiveFilterDescriptor): string =>
+    (results.filterLabels as Record<string, string>)[item.key] ?? item.label;
+  const localisedFilterValue = (item: ActiveFilterDescriptor): string => {
+    if (item.key === 'verificationFilter')
+      return item.value === 'Owner-Reviewed Only'
+        ? strings.verificationOwnerReviewed
+        : strings.verificationSample;
+    if (item.key === 'hasPdfOnly') return results.filterValues.pdfOnly;
+    if (item.key === 'docClassFilter')
+      return (
+        (results.documentClasses as Record<string, string>)[item.value] ?? item.value
+      );
+    if (item.key === 'dateRange')
+      return results.filterValues.dateRange
+        .replace('{from}', filter.dateFrom.trim() || results.filterValues.dateAny)
+        .replace('{to}', filter.dateTo.trim() || results.filterValues.datePresent);
+    return item.value;
+  };
+  const matchedFieldLabels: Record<string, string> = {
+    'Case Title': results.matchedFields.caseTitle,
+    Citation: results.matchedFields.citation,
+    'Case Number': results.matchedFields.caseNumber,
+    'Bench / Coram': results.matchedFields.bench,
+    Statutes: results.matchedFields.statutes,
+    'Headnote (EN)': results.matchedFields.headnoteEn,
+    'Headnote (PA)': results.matchedFields.headnotePa,
+    'Headnote (HI)': results.matchedFields.headnoteHi,
+  };
+  const localisedDateRangeError = evaluation.dateRangeError
+    ? ({
+        'Start date must be a valid calendar date (YYYY-MM-DD).':
+          results.dateErrors.startInvalid,
+        'End date must be a valid calendar date (YYYY-MM-DD).':
+          results.dateErrors.endInvalid,
+        'Start date cannot be later than end date. Adjust the decision date range to filter records.':
+          results.dateErrors.startAfterEnd,
+      } as Record<string, string>)[evaluation.dateRangeError] ??
+      evaluation.dateRangeError
+    : null;
   const advancedFilterCount = useMemo(() => countAdvancedFilters(filter), [filter]);
 
   const updateFilter = <K extends keyof JudgmentSearchFilter>(
@@ -831,7 +873,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] min-h-11"
                   >
                     <option value="all">{strings.advanced.fields.allDocumentClasses}</option>
-                    {Object.entries(DOCUMENT_CLASS_LABELS).map(([key, label]) => (
+                    {Object.entries(results.documentClasses).map(([key, label]) => (
                       <option key={key} value={key}>
                         {label}
                       </option>
@@ -952,7 +994,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 >
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{evaluation.dateRangeError}</span>
+                    <span>{localisedDateRangeError}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {canSwapDates && (
@@ -989,15 +1031,22 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           <div className="flex flex-col gap-3 pb-3 border-b border-[var(--border-hairline)]">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
               <p aria-live="polite">
-                Showing{' '}
-                <span className="font-semibold text-[var(--ink-primary)]">
-                  {evaluation.items.length}
-                </span>{' '}
-                of{' '}
-                <span className="font-semibold text-[var(--ink-primary)]">
-                  {evaluation.totalCount}
-                </span>{' '}
-                records
+                {results.showing
+                  .split(/(\{shown\}|\{total\})/)
+                  .map((part, index) =>
+                    part === '{shown}' || part === '{total}' ? (
+                      <span
+                        key={index}
+                        className="font-semibold text-[var(--ink-primary)]"
+                      >
+                        {part === '{shown}'
+                          ? evaluation.items.length
+                          : evaluation.totalCount}
+                      </span>
+                    ) : (
+                      <span key={index}>{part}</span>
+                    ),
+                  )}
                 <span aria-hidden="true"> · </span>
                 <span>{sortLabels[filter.sortBy]}</span>
               </p>
@@ -1007,14 +1056,14 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   onClick={resetAllFilters}
                   className="text-xs font-semibold text-[var(--link-color)] hover:underline"
                 >
-                  Clear all filters
+                  {results.clearAllFilters}
                 </button>
               )}
             </div>
 
             {activeFilters.length > 0 && (
               <div
-                aria-label="Active search filters"
+                aria-label={results.activeFiltersAria}
                 className="flex flex-wrap items-center gap-2"
               >
                 {activeFilters.map((item) => (
@@ -1022,11 +1071,15 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     key={item.key}
                     type="button"
                     onClick={() => clearSingleFilter(item.key)}
-                    aria-label={`Remove ${item.label} filter: ${item.value}`}
+                    aria-label={results.removeFilterAria
+                      .replace('{label}', localisedFilterLabel(item))
+                      .replace('{value}', localisedFilterValue(item))}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors"
                   >
-                    <span className="text-[var(--ink-muted)]">{item.label}:</span>
-                    <span className="font-medium max-w-[200px] truncate">{item.value}</span>
+                    <span className="text-[var(--ink-muted)]">{localisedFilterLabel(item)}:</span>
+                    <span className="font-medium max-w-[200px] truncate">
+                      {localisedFilterValue(item)}
+                    </span>
                     <X className="w-3 h-3 shrink-0" aria-hidden="true" />
                   </button>
                 ))}
@@ -1034,7 +1087,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             )}
           </div>
 
-          {archiveIncomplete && <p role="alert" className="p-3 border border-[var(--accent-burgundy)] text-sm">Complete live archive unavailable. Sample previews only; do not interpret this as an empty court archive.</p>}
+          {archiveIncomplete && <p role="alert" className="p-3 border border-[var(--accent-burgundy)] text-sm">{results.archiveIncomplete}</p>}
           {loading ? (
             <div className="space-y-4">
               {[1, 2, 3].map((n) => (
@@ -1047,10 +1100,10 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           ) : evaluation.dateRangeError ? (
             <div className="p-8 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-center space-y-3">
               <p className="font-display text-xl text-[var(--ink-primary)]">
-                Invalid Decision Date Range
+                {results.invalidRangeHeading}
               </p>
               <p className="text-sm text-[var(--ink-secondary)] max-w-md mx-auto">
-                {evaluation.dateRangeError}
+                {localisedDateRangeError}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 {canSwapDates && (
@@ -1059,7 +1112,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     onClick={swapInvertedDates}
                     className="px-4 py-2 text-xs font-semibold bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)]"
                   >
-                    Swap Start &amp; End Dates
+                    {strings.advanced.swapDates}
                   </button>
                 )}
                 <button
@@ -1067,26 +1120,24 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   onClick={() => clearSingleFilter('dateRange')}
                   className="px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white"
                 >
-                  Clear Date Range
+                  {results.clearDateRange}
                 </button>
               </div>
             </div>
           ) : evaluation.items.length === 0 ? (
             <div className="p-10 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-center space-y-2">
               <p className="font-display text-xl text-[var(--ink-primary)]">
-                No Judgments Match Your Filter
+                {results.emptyHeading}
               </p>
               <p className="text-sm text-[var(--ink-muted)] mt-2 max-w-lg mx-auto">
-                An empty Academy list means no reviewed entries match your active criteria yet —
-                never that the selected court issued zero orders. Adjust your search fields or check
-                official court portals directly.
+                {results.emptyBody}
               </p>
               <button
                 type="button"
                 onClick={resetAllFilters}
                 className="mt-4 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white"
               >
-                Reset Filters
+                {results.resetFilters}
               </button>
             </div>
           ) : (
@@ -1098,13 +1149,20 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
                   {j.documentClass && (
                     <span className="px-2 py-0.5 text-[11px] font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-                      {DOCUMENT_CLASS_LABELS[j.documentClass]}
+                      {(results.documentClasses as Record<string, string>)[j.documentClass] ??
+                        j.documentClass}
                     </span>
                   )}
                   <span>
-                    {j.courtName} · Decided {j.decisionDate} · {j.citation}
-                    {j.isSample ? ' · Sample Preview Record' : isDraftVerificationPending(j) ? ' · Draft — Legal Verification Pending' : ' · Published record — verification status not recorded'}
-                    {j.pdfUrl ? ' · PDF Attached' : ''}
+                    {j.courtName} ·{' '}
+                    {results.decidedOn.replace('{date}', j.decisionDate)} · {j.citation}
+                    {' · '}
+                    {j.isSample
+                      ? results.samplePreview
+                      : isDraftVerificationPending(j)
+                        ? results.draftPending
+                        : results.publishedUnrecorded}
+                    {j.pdfUrl ? ` · ${results.pdfAttached}` : ''}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1.5 leading-snug">
@@ -1116,12 +1174,12 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </Link>
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)] mt-1">
-                  Bench / Authority: {j.bench}
+                  {results.benchAuthority.replace('{bench}', j.bench)}
                   {j.caseNumbers && j.caseNumbers.length > 0
-                    ? ` · Case Nos: ${j.caseNumbers.join(', ')}`
+                    ? ` · ${results.caseNos.replace('{numbers}', j.caseNumbers.join(', '))}`
                     : ''}
                   {j.academyPublicationDate
-                    ? ` · Academy Published: ${j.academyPublicationDate}`
+                    ? ` · ${results.academyPublished.replace('{date}', j.academyPublicationDate)}`
                     : ''}
                 </p>
                 <p className="text-sm text-[var(--ink-secondary)] mt-3 leading-relaxed">
@@ -1139,7 +1197,12 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
 
                 {matchedFields.length > 0 && (
                   <p className="mt-3 text-xs text-[var(--link-color)]">
-                    Matched in: {matchedFields.join(' · ')}
+                    {results.matchedIn.replace(
+                      '{fields}',
+                      matchedFields
+                        .map((field) => matchedFieldLabels[field] ?? field)
+                        .join(' · '),
+                    )}
                   </p>
                 )}
 
@@ -1164,7 +1227,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline whitespace-nowrap"
                     >
                       <Scale className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Open Full Digest &amp; Sources →</span>
+                      <span>{results.openDigest}</span>
                     </Link>
                   </div>
                 </div>

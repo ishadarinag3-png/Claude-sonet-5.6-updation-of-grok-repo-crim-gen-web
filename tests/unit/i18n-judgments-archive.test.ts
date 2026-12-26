@@ -7,9 +7,10 @@ import { getUiStrings } from '@/lib/i18n/ui-strings';
 const GURMUKHI = /[\u0A00-\u0A7F]/;
 const DEVANAGARI = /[\u0900-\u097F]/;
 
-// Judgments archive (/judgments) header, primary toolbar and advanced
-// multi-field/date drawer chrome only. Judgment records/headnotes,
-// results, alerts and owner surfaces stay as they were. PA/HI drafts.
+// Judgments archive (/judgments) header, primary toolbar, advanced
+// multi-field/date drawer and results-list chrome only. Judgment
+// records/headnotes, alerts and owner surfaces stay as they were.
+// PA/HI drafts.
 describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
   const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
   const flatten = (value: unknown, prefix = ''): [string, string][] => {
@@ -96,6 +97,75 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
         swapDates: 'Swap Start & End Dates',
         clearDates: 'Clear Dates',
       },
+      results: {
+        showing: 'Showing {shown} of {total} records',
+        clearAllFilters: 'Clear all filters',
+        activeFiltersAria: 'Active search filters',
+        removeFilterAria: 'Remove {label} filter: {value}',
+        archiveIncomplete:
+          'Complete live archive unavailable. Sample previews only; do not interpret this as an empty court archive.',
+        invalidRangeHeading: 'Invalid Decision Date Range',
+        clearDateRange: 'Clear Date Range',
+        emptyHeading: 'No Judgments Match Your Filter',
+        emptyBody:
+          'An empty Academy list means no reviewed entries match your active criteria yet — never that the selected court issued zero orders. Adjust your search fields or check official court portals directly.',
+        resetFilters: 'Reset Filters',
+        decidedOn: 'Decided {date}',
+        samplePreview: 'Sample Preview Record',
+        draftPending: 'Draft — Legal Verification Pending',
+        publishedUnrecorded: 'Published record — verification status not recorded',
+        pdfAttached: 'PDF Attached',
+        benchAuthority: 'Bench / Authority: {bench}',
+        caseNos: 'Case Nos: {numbers}',
+        academyPublished: 'Academy Published: {date}',
+        matchedIn: 'Matched in: {fields}',
+        openDigest: 'Open Full Digest & Sources →',
+        filterLabels: {
+          courtTab: 'Court Desk',
+          query: 'Keyword',
+          titleQuery: 'Case Title',
+          citationQuery: 'Citation',
+          caseNumberQuery: 'Case Number',
+          benchQuery: 'Bench / Coram',
+          statuteQuery: 'Section Query',
+          headnoteQuery: 'Headnote / Ratio',
+          courtFilter: 'Court',
+          statuteFilter: 'Statute Tag',
+          docClassFilter: 'Doc Class',
+          verificationFilter: 'Verification',
+          dateRange: 'Decision Date',
+          hasPdfOnly: 'PDF',
+        },
+        filterValues: {
+          pdfOnly: 'Attached PDF Only',
+          dateAny: 'Any',
+          datePresent: 'Present',
+          dateRange: '{from} to {to}',
+        },
+        documentClasses: {
+          judgment: 'Judgment',
+          daily_order: 'Daily Order / Zimni',
+          circular: 'Practice Circular',
+          statutory_amendment: 'Statutory Amendment',
+          commencement_notification: 'Commencement Notification',
+        },
+        matchedFields: {
+          caseTitle: 'Case Title',
+          citation: 'Citation',
+          caseNumber: 'Case Number',
+          bench: 'Bench / Coram',
+          statutes: 'Statutes',
+          headnoteEn: 'Headnote (EN)',
+          headnotePa: 'Headnote (PA)',
+          headnoteHi: 'Headnote (HI)',
+        },
+        dateErrors: {
+          startInvalid: 'Start date must be a valid calendar date (YYYY-MM-DD).',
+          endInvalid: 'End date must be a valid calendar date (YYYY-MM-DD).',
+          startAfterEnd:
+            'Start date cannot be later than end date. Adjust the decision date range to filter records.',
+        },
+      },
     });
     assert.equal(
       getUiStrings('en').judgmentsArchive.resetAll.replace('{count}', '3'),
@@ -105,7 +175,7 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
 
   test('keys exist in all 3 languages, PA/HI localised drafts, no English fallback', () => {
     const en = new Map(flatten(getUiStrings('en').judgmentsArchive, 'judgmentsArchive'));
-    assert.equal(en.size, 63);
+    assert.equal(en.size, 117);
     for (const [locale, script] of [['pa', GURMUKHI], ['hi', DEVANAGARI]] as const) {
       const localised = new Map(
         flatten(getUiStrings(locale).judgmentsArchive, 'judgmentsArchive'),
@@ -118,6 +188,13 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
         if (en.get(key)?.includes('{count}')) {
           assert.ok(value.includes('{count}'), `${locale}.${key} lost {count}`);
         }
+        const placeholders = (text: string) =>
+          [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
+        assert.deepEqual(
+          placeholders(value),
+          placeholders(en.get(key) ?? ''),
+          `${locale}.${key} placeholder parity`,
+        );
       }
       // Statutory/honesty anchors retained in every language.
       const adv = getUiStrings(locale).judgmentsArchive.advanced;
@@ -149,6 +226,8 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
     const text = source('lib/i18n/ui-strings.ts');
     assert.match(text, /TODO\(Sim review\): PA judgments-archive/);
     assert.match(text, /TODO\(Sim review\): HI judgments-archive/);
+    assert.match(text, /TODO\(Sim review\): PA judgments results-list/);
+    assert.match(text, /TODO\(Sim review\): HI judgments results-list/);
   });
 
   test('portal renders header/toolbar from ui-strings, no hardcoded residuals', () => {
@@ -191,7 +270,7 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
       'e.g., 2024 INSC, 2025:PHHC, SCC...',
       'Case Number / Appeal No.',
       'e.g., CRM-M, CRA-S, Crl. Appeal...',
-      'Bench / Coram',
+      '>Bench / Coram<',
       "e.g., Hon'ble Justice, Division Bench...",
       'Statute / Section Free-Text',
       'e.g., 52A NDPS, 531 BNSS, Article 22(1)...',
@@ -211,6 +290,27 @@ describe('Judgments archive header/toolbar chrome i18n (2026-12-26)', () => {
       "'Last 30 Days'",
       "'Last 90 Days'",
       "'This Year'",
+      'Showing{',
+      '>Clear all filters<',
+      'aria-label="Active search filters"',
+      'Remove ${item.label} filter',
+      'Complete live archive unavailable',
+      'Invalid Decision Date Range',
+      'Clear Date Range',
+      'No Judgments Match Your Filter',
+      'An empty Academy list means',
+      '>Reset Filters<',
+      'Decided {j.decisionDate}',
+      'Sample Preview Record',
+      'Draft — Legal Verification Pending',
+      'Published record — verification status not recorded',
+      "' · PDF Attached'",
+      'Bench / Authority: {j.bench}',
+      'Case Nos: ${j.caseNumbers',
+      'Academy Published: ${j.academyPublicationDate}',
+      'Matched in: {matchedFields',
+      'Open Full Digest &amp; Sources',
+      'DOCUMENT_CLASS_LABELS',
     ]) {
       assert.ok(!text.includes(hardcoded), `JudgmentsPortalClient still hardcodes: ${hardcoded}`);
     }
