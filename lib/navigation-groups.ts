@@ -47,12 +47,12 @@ export interface NavigationGroup {
   items: NavigationItem[];
 }
 
-export const NAVIGATION_GROUP_IDS: readonly NavigationGroupId[] = [
+export const NAVIGATION_GROUP_IDS: readonly NavigationGroupId[] = Object.freeze([
   'core-academy',
   'research-intelligence',
   'practice-courtroom',
   'governance-readiness',
-] as const;
+] as const);
 
 const GROUP_HEADINGS: Record<
   'en' | 'pa' | 'hi',
@@ -114,9 +114,19 @@ const GROUP_HEADINGS: Record<
   },
 };
 
+for (const byGroup of Object.values(GROUP_HEADINGS)) {
+  for (const heading of Object.values(byGroup)) Object.freeze(heading);
+  Object.freeze(byGroup);
+}
+Object.freeze(GROUP_HEADINGS);
+
 export function getGroupedNavigation(language: LanguageCode = 'en'): NavigationGroup[] {
-  const strings = getUiStrings(language);
-  const headings = language === 'bilingual' ? GROUP_HEADINGS.en : (GROUP_HEADINGS[language] ?? GROUP_HEADINGS.en);
+  // Fail-closed: bogus locales (incl. '__proto__'/'constructor' keys and
+  // non-string values) fall back to English; never widen or throw.
+  const mode: LanguageCode =
+    language === 'pa' || language === 'hi' || language === 'bilingual' ? language : 'en';
+  const strings = getUiStrings(mode);
+  const headings = mode === 'bilingual' ? GROUP_HEADINGS.en : GROUP_HEADINGS[mode];
 
   return [
     {

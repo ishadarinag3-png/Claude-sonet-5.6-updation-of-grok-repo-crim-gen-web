@@ -211,45 +211,140 @@ export const SEO_PRIVATE_PATH_PREFIXES: readonly string[] = [
   '/development-roadmap',
 ];
 
+// Shared constants are deep-frozen: mutation must never flip a route to
+// approved, drop a private prefix, or rewrite copy/hreflang at runtime.
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+deepFreeze(SEO_LOCALES);
+deepFreeze(HREFLANG_TAGS);
+deepFreeze(SEO_SITE_COPY);
+deepFreeze(SEO_CANDIDATE_ROUTES);
+deepFreeze(SEO_PRIVATE_PATH_PREFIXES);
+
+const UNSAFE_PATH_CHARS = /[\s\\\u0000-\u001f\u007f?#;:@]/;
+
+/**
+ * Canonical public path, or null. Rejects traversal (`..`/`.` segments,
+ * raw or percent-encoded), protocol-relative `//`, backslashes, schemes
+ * (`javascript:`), query/fragment injection and control characters, so a
+ * private route can never be smuggled into canonical/hreflang/sitemap
+ * output under an alias that a server or crawler would normalise back.
+ */
+function normalizeSeoPath(path: unknown): string | null {
+  if (typeof path !== 'string' || path.length === 0 || path.length > 2048) return null;
+  if (!path.startsWith('/') || path.startsWith('//')) return null;
+  if (UNSAFE_PATH_CHARS.test(path)) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  if (decoded.includes('%') || decoded.startsWith('//')) return null;
+  if (UNSAFE_PATH_CHARS.test(decoded)) return null;
+  const segments = decoded.split('/');
+  for (let i = 1; i < segments.length; i += 1) {
+    const segment = segments[i];
+    if (segment === '.' || segment === '..') return null;
+    if (segment === '' && i !== segments.length - 1) return null;
+  }
+  return decoded;
+}
+
+/** Invalid/malformed paths are treated as private (fail-closed). */
 export function isPrivateSeoPath(path: string): boolean {
-  const clean = path.startsWith('/') ? path : `/${path}`;
+  const clean = normalizeSeoPath(path);
+  if (clean === null) return true;
+  const lower = clean.toLowerCase();
   return SEO_PRIVATE_PATH_PREFIXES.some(
-    (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
+    (prefix) => lower === prefix || lower.startsWith(`${prefix}/`),
   );
 }
 
 type SeoEnv = Record<string, string | undefined>;
 
 /**
- * Real https origin from APP_URL, or null. Placeholder, http, localhost,
- * credentialed or unparseable values fail closed; path/query are dropped.
+ * Real https origin, or null. Placeholder, http, localhost/local/IP-literal,
+ * credentialed, whitespace/backslash-bearing or unparseable values fail
+ * closed; path/query are dropped.
  */
-export function resolveSiteOrigin(env: SeoEnv): string | null {
-  const raw = env.APP_URL?.trim() ?? '';
-  if (!raw || raw === 'MY_APP_URL') return null;
+function validateHttpsOrigin(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048 || trimmed === 'MY_APP_URL') return null;
+  if (/[\s\\\u0000-\u001f\u007f]/.test(trimmed)) return null;
   let url: URL;
   try {
-    url = new URL(raw);
+    url = new URL(trimmed);
   } catch {
     return null;
   }
   if (url.protocol !== 'https:') return null;
   if (url.username || url.password) return null;
-  const host = url.hostname.toLowerCase();
-  if (host === 'localhost' || host.endsWith('.local') || host === '127.0.0.1' || host === '::1') {
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host.includes('.') || host.includes('_') || host.includes(':')) return null;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === 'example.com' || host.endsWith('.example.com') ||
+    host === 'example.net' || host.endsWith('.example.net') ||
+    host === 'example.org' || host.endsWith('.example.org') ||
+    /\.(test|invalid|example)$/.test(host)
+  ) {
     return null;
   }
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host)) return null;
   return url.origin;
+}
+
+/** Exact origin string (optional single trailing slash), or null. */
+function validateExactOrigin(origin: unknown): string | null {
+  if (typeof origin !== 'string' || origin !== origin.trim()) return null;
+  const stripped = origin.endsWith('/') ? origin.slice(0, -1) : origin;
+  const validated = validateHttpsOrigin(stripped);
+  return validated === stripped ? validated : null;
+}
+
+/**
+ * Snapshot env exactly once: flipping/throwing getters cannot split the
+ * approval decision from the origin actually emitted.
+ */
+function readSeoEnv(env: SeoEnv): { origin: string | null; approved: boolean } {
+  try {
+    if (!env || typeof env !== 'object') return { origin: null, approved: false };
+    const appUrl = env.APP_URL;
+    const flag = env.CLPA_SEO_INDEXING_APPROVED;
+    const origin = validateHttpsOrigin(appUrl);
+    return { origin, approved: flag === 'true' && origin !== null };
+  } catch {
+    return { origin: null, approved: false };
+  }
+}
+
+export function resolveSiteOrigin(env: SeoEnv): string | null {
+  try {
+    if (!env || typeof env !== 'object') return null;
+    return validateHttpsOrigin(env.APP_URL);
+  } catch {
+    return null;
+  }
 }
 
 /** Owner-gated indexing: exact flag value plus a real origin. Default off. */
 export function seoIndexingApproved(env: SeoEnv): boolean {
-  return env.CLPA_SEO_INDEXING_APPROVED === 'true' && resolveSiteOrigin(env) !== null;
+  return readSeoEnv(env).approved;
 }
 
 function localeUrl(origin: string, path: string, locale: SeoLocale): string {
-  const clean = path.startsWith('/') ? path : `/${path}`;
-  return locale === 'en' ? `${origin}${clean}` : `${origin}${clean}?lang=${locale}`;
+  return locale === 'en' ? `${origin}${path}` : `${origin}${path}?lang=${locale}`;
 }
 
 /** Hreflang alternates for a public path, or null without origin / if private. */
@@ -257,39 +352,66 @@ export function buildHreflangAlternates(
   origin: string | null,
   path: string,
 ): Record<string, string> | null {
-  if (!origin || isPrivateSeoPath(path)) return null;
+  const cleanOrigin = validateExactOrigin(origin);
+  const cleanPath = normalizeSeoPath(path);
+  if (!cleanOrigin || cleanPath === null || isPrivateSeoPath(cleanPath)) return null;
   return {
-    [HREFLANG_TAGS.en]: localeUrl(origin, path, 'en'),
-    [HREFLANG_TAGS.pa]: localeUrl(origin, path, 'pa'),
-    [HREFLANG_TAGS.hi]: localeUrl(origin, path, 'hi'),
-    'x-default': localeUrl(origin, path, 'en'),
+    [HREFLANG_TAGS.en]: localeUrl(cleanOrigin, cleanPath, 'en'),
+    [HREFLANG_TAGS.pa]: localeUrl(cleanOrigin, cleanPath, 'pa'),
+    [HREFLANG_TAGS.hi]: localeUrl(cleanOrigin, cleanPath, 'hi'),
+    'x-default': localeUrl(cleanOrigin, cleanPath, 'en'),
   };
 }
 
+const CHANGE_FREQUENCIES = new Set([
+  'always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never',
+]);
+
 /**
  * Sitemap entries: empty unless indexing is owner-approved AND the route is
- * individually approved AND public. No lastModified is invented.
+ * individually approved (strict `true`, never truthy) AND public with a
+ * valid path/priority/frequency. Route fields are snapshotted once;
+ * malformed or duplicate routes are skipped. No lastModified is invented.
  */
 export function buildSitemapEntries(
   env: SeoEnv,
   routes: readonly SeoCandidateRoute[] = SEO_CANDIDATE_ROUTES,
 ): MetadataRoute.Sitemap {
-  const origin = resolveSiteOrigin(env);
-  if (!origin || !seoIndexingApproved(env)) return [];
-  return routes
-    .filter((route) => route.approved && !isPrivateSeoPath(route.path))
-    .map((route) => ({
-      url: localeUrl(origin, route.path, 'en'),
-      changeFrequency: route.changeFrequency,
-      priority: route.priority,
-      alternates: { languages: buildHreflangAlternates(origin, route.path) ?? undefined },
-    }));
+  const { origin, approved } = readSeoEnv(env);
+  if (!origin || !approved) return [];
+  if (!Array.isArray(routes) || routes.length > 1000) return [];
+  const seen = new Set<string>();
+  const entries: MetadataRoute.Sitemap = [];
+  for (const route of routes) {
+    try {
+      if (!route || typeof route !== 'object') continue;
+      const routeApproved = route.approved;
+      const rawPath = route.path;
+      const changeFrequency = route.changeFrequency;
+      const priority = route.priority;
+      if (routeApproved !== true) continue;
+      const path = normalizeSeoPath(rawPath);
+      if (path === null || isPrivateSeoPath(path) || seen.has(path)) continue;
+      if (!CHANGE_FREQUENCIES.has(changeFrequency)) continue;
+      if (typeof priority !== 'number' || !Number.isFinite(priority) || priority < 0 || priority > 1) continue;
+      seen.add(path);
+      entries.push({
+        url: localeUrl(origin, path, 'en'),
+        changeFrequency,
+        priority,
+        alternates: { languages: buildHreflangAlternates(origin, path) ?? undefined },
+      });
+    } catch {
+      continue;
+    }
+  }
+  return entries;
 }
 
 /** Robots: disallow-all until owner-approved; then public allow + private deny. */
 export function buildRobots(env: SeoEnv): MetadataRoute.Robots {
-  const origin = resolveSiteOrigin(env);
-  if (!origin || !seoIndexingApproved(env)) {
+  const { origin, approved } = readSeoEnv(env);
+  if (!origin || !approved) {
     return { rules: { userAgent: '*', disallow: '/' } };
   }
   return {
@@ -309,8 +431,7 @@ export function buildRobots(env: SeoEnv): MetadataRoute.Robots {
  * origin. Indexing follows the owner gate, never the origin alone.
  */
 export function buildRootMetadata(env: SeoEnv): Metadata {
-  const origin = resolveSiteOrigin(env);
-  const indexable = seoIndexingApproved(env);
+  const { origin, approved: indexable } = readSeoEnv(env);
   const en = SEO_SITE_COPY.en;
   return {
     ...(origin ? { metadataBase: new URL(origin) } : {}),
