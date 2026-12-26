@@ -971,3 +971,53 @@ Caveats, unchanged by this run:
   pilot separate and unintegrated), payments/external AI/indexing
   OFF, Bob baseline `1bb231a`, 0 commits. No deployment, commercial
   coverage or launch claim.
+
+## Refresh 2026-12-27 IST at canonical `de60b30`
+
+This section supersedes the stale current-head implication of the
+`6b7a03f` full-verification section above and of the `5fa0c05`
+reports refresh. Canonical `de60b30` (24 commits since `5fa0c05`,
+incl. that reports merge `0df4336`/`f493407`). Slices merged since
+`5fa0c05`: a11y next16 input type/inputMode semantics `56136be`,
+lib/server residual audit `66424d8` (fail-closed clocks, prototype
+keys, bounded canonical/echo), client residual safety `8ad9ec5`
+(guarded data-driven hrefs, noopener, console error leakage),
+a11y next17 `02b11a4` (named generic labelled groups, diagram img,
+single main), ops-scripts residual audit `37a2417` (no argv/secret
+echo, bounded reads, symlink-safe invocation/writes, fail-closed
+pilot tools), config residual audit `6ca0ca2` (no-store api/admin,
+picsum remote dropped, no powered-by/sourcemaps, CI telemetry
+off), firestore/storage rules static residual audit `ed9c7af`
+(static only), lib/client+hooks residual audit `e40dcd8` (bounded
+storage/URL, prototype keys, ReDoS, quota arithmetic) — canonical
+`3380358` after that batch — then deps residual `413a4d1`
+(`check:deps` fail-closed supply-chain guards; pinning/unused-
+dependency decisions still owed), pwa/ci residual `cd7d233`
+(network-first validated service-worker shell, honest offline
+readiness, Java 21 CI assertion), app residual `7b4fa5c`
+(judgments searchParams allowlist with 500 cap, theme-init
+preference allowlists, admin "verified" wording removed while
+Level A is 0).
+
+Manager-verified at `de60b30`: unit **3593/3593 across 367
+files**, security **7/7**, typecheck (`tsc`) exit 0. Build, lint
+and integration are **NOT claimed for `de60b30`** and were not run
+in this reports refresh; earlier results remain tied to their own
+named heads: the worker full verification at `6b7a03f` (unit
+3450/3450, security 7/7, `tsc` exit 0, lint exit 0, build exit 0,
+production integration **116/116, exit 0** via the documented
+harness — see the section above). No green CI claim and no
+emulator/rules proof claim: no recorded green CI run at a named
+head and no local Java/emulator proof; firestore and storage
+rules remain **undeployed**. Verified phases **0/65**, commercial
+launch gates **0/12** (CLPA-LAUNCH-GATES-2026-12-25 v1), Gate 0
+open, Level A 0, content separate (live pilot Level B 10,731 /
+Level D 216, in-app sample/draft 25, pilot separate and
+unintegrated), payments/external AI/indexing OFF, Bob baseline
+`1bb231a`, 0 commits. Infrastructure implemented 85.9/100 and
+subsystem-verified 56.4/100 are **held** internal estimates under
+frozen method v1 (never shorten subsystem-verified to
+"verified"); point-by-point scoring for the 227 commits since
+`b00f094` is still owed. Owner decisions pending (all ten, none
+made). No commercial coverage or launch claim. See
+INFRASTRUCTURE-SCORECARD.md.

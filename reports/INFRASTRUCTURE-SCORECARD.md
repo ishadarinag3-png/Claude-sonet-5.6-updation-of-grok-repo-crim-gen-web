@@ -1,41 +1,52 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-27 early IST · **Canonical:** `5fa0c05` ·
-**Manager-verified at `5fa0c05`:** unit **3461/3461 across 356
+**Refresh:** 2026-12-27 IST · **Canonical:** `de60b30` ·
+**Manager-verified at `de60b30`:** unit **3593/3593 across 367
 files**, security **7/7**, typecheck (`tsc`) exit 0 · **Build, lint
-and integration are NOT claimed for `5fa0c05`** and were not run in
+and integration are NOT claimed for `de60b30`** and were not run in
 this reports refresh; the last full verification was worker-run at
 `6b7a03f` (record `587549c`): unit 3450/3450, security 7/7, `tsc`
 exit 0, lint exit 0, build exit 0, production integration **116/116**
 exit 0 via the documented harness (see TEST-RESULTS.md) ·
-**Slices merged since the `9b6430e` refresh** (8 commits
-`9b6430e..5fa0c05`, incl. the reports merge `6b7a03f`/`517575c`):
-a11y next15 button-type guard `8369509` (all 414 buttons carry an
-explicit `type`; 0 risky/implicit-submit buttons; guard test locks
-it), full-verification record at `6b7a03f` `587549c` (docs only),
-apiroutes5 residual audit `a32d21b` (webhook `safeAlert`
-self-recursion fixed so duplicate/quarantine/capacity ops alerts
-fire again; zod issue echo capped on judgment-search/courtroom/
-search; courtroom schemas strict — smuggled flags refused, not
-stripped; checkout/webhook unknown internal errors now constant
-generic JSON 500s instead of framework rethrow; billing verified
-hard-disabled outside sandbox) ·
+**Slices merged since the `5fa0c05` refresh** (24 commits
+`5fa0c05..de60b30`, incl. that reports merge `0df4336`/`f493407`):
+a11y next16 input type/inputMode semantics `56136be`, lib/server
+residual audit `66424d8` (fail-closed clocks, prototype keys,
+bounded canonical/echo), client residual safety `8ad9ec5`
+(guarded data-driven hrefs, noopener, console error leakage),
+a11y next17 `02b11a4` (named generic labelled groups, diagram
+img, single main), ops-scripts residual audit `37a2417` (no
+argv/secret echo, bounded reads, symlink-safe invocation/writes,
+fail-closed pilot tools), config residual audit `6ca0ca2`
+(no-store api/admin, picsum remote dropped, no
+powered-by/sourcemaps, CI telemetry off), firestore/storage
+rules static residual audit `ed9c7af` (static only; rules remain
+undeployed, no emulator proof), lib/client+hooks residual audit
+`e40dcd8` (bounded storage/URL, prototype keys, ReDoS, quota
+arithmetic) — canonical `3380358` after that batch — then deps
+residual `413a4d1` (`check:deps` fail-closed supply-chain guards;
+pinning/unused-dependency decisions still owed), pwa/ci residual
+`cd7d233` (network-first validated service-worker shell, honest
+offline readiness, Java 21 CI assertion; green CI/emulator proof
+still owed, rules undeployed), app residual `7b4fa5c` (judgments
+searchParams allowlist with 500 cap, theme-init preference
+allowlists, admin "verified" wording removed while Level A is 0) ·
 **Figures held, scoring refresh still owed:** implemented 85.9/100
 and subsystem-verified 56.4/100 below are the internal estimates
 scored at `b00f094`/`a42a3b9`, **held unchanged** again in this
-refresh — no invented movement. 203 commits have landed since
-`b00f094` and have not been credited point-by-point, once each,
-under frozen method v1; the slices since `9b6430e` are an a11y
-guard test, a verification record and API-route residual hardening
-of already-scored subsystems, so no row movement is evidenced
-without that per-slice audit and moving the figures would invent
-percentages. Test-count growth alone (3450 -> 3461) earns no
-movement under method v1 ·
+refresh — do not move without a point-by-point audit; no invented
+movement. 227 commits have landed since `b00f094` and have not
+been credited point-by-point, once each, under frozen method v1;
+the slices since `5fa0c05` are residual hardening, a11y guards
+and docs of already-scored subsystems, so no row movement is
+evidenced without that per-slice audit and moving the figures
+would invent percentages. Test-count growth alone (3461 -> 3593)
+earns no movement under method v1 ·
 **No green CI/emulator proof** at a named head; the storage-rules
 emulator suite `24498a1` has no local emulator proof (no Java on
 this host) and no recorded green CI run; firestore and storage
 rules undeployed ·
-**Branch:** `monkey/infra-reports5` (branch only; not merged, not
+**Branch:** `monkey/infra-reports6` (branch only; not merged, not
 deployed). IBM Bob worktree remains at baseline `1bb231a` with 0
 commits. Verified phases 0/65, launch gates 0/12, Gate 0 open,
 Level A 0, content separate (live pilot Level B 10,731 / Level D
