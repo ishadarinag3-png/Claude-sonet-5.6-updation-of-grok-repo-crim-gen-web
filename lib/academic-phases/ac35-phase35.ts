@@ -204,6 +204,16 @@ Work through: which statement is alleged false; whether the records are proved; 
 Draft the prayer in two lines and list every annexure.`,
     ],
     [
+      'Protecting witnesses: section 398 BNSS',
+      `Section 398 BNSS requires every State Government to prepare and notify a Witness Protection Scheme for the State. Obtain the scheme currently notified for Punjab and read its competent authority, application form, threat assessment and protection measures; this companion does not describe them.
+
+When a witness reports pressure: record the date, time, words, persons and means of the threat; preserve messages and call logs without editing them; report to the police; place the matter before the trial Court; and apply under the notified scheme.
+
+Counsel on either side must not meet a witness in a way that could be read as inducement or pressure. If a witness approaches your client, advise against discussion and record what happened.
+
+The request should be specific: what protection is needed, for whom, for how long and why.`,
+    ],
+    [
       'Arguments for both sides',
       `For action: the statement was deliberate, not a slip; it went to the root of the case; objective material disproves it; it caused real consequence such as arrest or prolonged trial; inaction would encourage abuse.
 
@@ -241,7 +251,7 @@ In every case, deal with the correct complainant and forum first. A strong factu
     ],
     [
       'Verification checklist and research still needed',
-      `Checked against the official Gazette text: BNS sections 227 to 241, 246 to 264, 267 and 269 as cited here; BNSS sections 215 and 379 to 383. Several sections are summarised briefly; read each in full before use.
+      `Checked against the official Gazette text: BNS sections 227 to 241, 246 to 264, 267 and 269 as cited here; BNSS sections 215, 379 to 383 and 398. Several sections are summarised briefly; read each in full before use.
 
 Required before publication: old IPC and CrPC numbers; case law on expediency, preliminary inquiry and the complaint bar; amendments after the Gazette text; legal and native-language review.`,
     ],
