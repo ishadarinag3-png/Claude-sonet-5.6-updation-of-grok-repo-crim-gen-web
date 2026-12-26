@@ -103,3 +103,54 @@ describe('tutor + analyze-doc empty-response wiring', () => {
     assert.ok(!analyzeDoc.includes('Unable to extract analysis from this file.'));
   });
 });
+
+describe('deep-research empty-response wiring', () => {
+  it('grounded-search routes provider text through the shared helper', () => {
+    const source = read('app/api/ai/deep-research/route.ts');
+    assert.ok(source.includes('requireAiProviderText'));
+    assert.ok(source.includes("operation: 'ai-deep-research',"));
+    assert.ok(source.includes("pathname: '/api/ai/deep-research',"));
+    // No HTTP 200 pseudo-report fallback remains; success report is
+    // the byte-identical provider text and grounding-source
+    // sanitisation still runs on the success path.
+    assert.ok(!source.includes('No findings returned.'));
+    assert.ok(!source.includes('response.text ??'));
+    assert.ok(source.includes('report: providerText.text,'));
+    assert.ok(source.includes('extractGroundingSources('));
+    assert.ok(source.includes('groundingSourcesStep(sources.length)'));
+  });
+
+  it('background-start missing interaction id carries the stable code', () => {
+    const source = read('app/api/ai/deep-research/route.ts');
+    assert.ok(
+      source.includes(
+        "{ error: 'Unable to initialize background research session.', code: AI_EMPTY_PROVIDER_RESPONSE_CODE }"
+      )
+    );
+  });
+
+  it('poll completed-with-empty-report is gated, in-progress is not', () => {
+    const source = read('app/api/ai/deep-research/route.ts');
+    assert.ok(source.includes("if (extracted.status === 'completed') {"));
+    assert.ok(source.includes("operation: 'ai-deep-research-poll',"));
+    assert.ok(source.includes('text: extracted.report,'));
+  });
+});
+
+describe('semantic-search empty-embedding wiring', () => {
+  it('empty query embedding is alerted 502 with the stable code, not 500', () => {
+    const source = read('app/api/ai/semantic-search/route.ts');
+    assert.ok(source.includes('AI_EMPTY_PROVIDER_RESPONSE_CODE'));
+    assert.ok(
+      source.includes(
+        "operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: 502,"
+      )
+    );
+    assert.ok(
+      source.includes(
+        "{ error: 'Unable to compute embedding vector for query.', code: AI_EMPTY_PROVIDER_RESPONSE_CODE }"
+      )
+    );
+    assert.ok(!source.includes('{ status: 500 }'));
+  });
+});

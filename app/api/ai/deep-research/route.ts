@@ -6,6 +6,8 @@ import {
   formatGeminiError,
   alertOnAiRouteProviderFailure,
   alertOnAiEmptyProviderResponse,
+  requireAiProviderText,
+  AI_EMPTY_PROVIDER_RESPONSE_CODE,
 } from '@/lib/gemini';
 import {
   acquireAiQuotaLease,
@@ -148,7 +150,7 @@ Mandatory Requirements:
           operation: 'ai-deep-research', method: req.method, pathname: '/api/ai/deep-research', status: 502,
         });
         return jsonNoStore(
-          { error: 'Unable to initialize background research session.' },
+          { error: 'Unable to initialize background research session.', code: AI_EMPTY_PROVIDER_RESPONSE_CODE },
           { status: 502 }
         );
       }
@@ -174,6 +176,23 @@ Mandatory Requirements:
       })
     );
 
+    // Missing/whitespace-only provider text is a 502 provider
+    // failure (alerted), never an HTTP 200 pseudo-report. Usage was
+    // already committed inside runAiWorkWithTimeout and stands.
+    const providerText = await requireAiProviderText({
+      text: response.text,
+      operation: 'ai-deep-research',
+      method: req.method,
+      pathname: '/api/ai/deep-research',
+      error: 'The AI provider returned no research findings. Please try again.',
+    });
+    if (!providerText.ok) {
+      return jsonNoStore(
+        { error: providerText.error, code: providerText.code },
+        { status: providerText.status }
+      );
+    }
+
     const sources = extractGroundingSources(
       response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []
     );
@@ -181,7 +200,7 @@ Mandatory Requirements:
     return jsonNoStore({
       mode: 'grounded-search',
       status: 'completed',
-      report: response.text ?? 'No findings returned.',
+      report: providerText.text,
       sources,
       steps: [
         'Parsed Indian criminal statutory scope & 01 July 2024 transitional boundary',
@@ -226,6 +245,26 @@ async function handleGET(req: NextRequest) {
       (signal) => ai.interactions.get(interactionId, undefined, { signal })
     );
     const extracted = extractInteractionProgress(interaction);
+
+    // A completed interaction with a missing/whitespace-only report
+    // is the same empty-provider pseudo-success: alerted 502, not a
+    // 200 'completed' with no findings. In-progress (report still
+    // empty) and failed (client surfaces the error) pass through.
+    if (extracted.status === 'completed') {
+      const providerText = await requireAiProviderText({
+        text: extracted.report,
+        operation: 'ai-deep-research-poll',
+        method: req.method,
+        pathname: '/api/ai/deep-research',
+        error: 'The AI provider returned no research report. Please try again.',
+      });
+      if (!providerText.ok) {
+        return jsonNoStore(
+          { error: providerText.error, code: providerText.code },
+          { status: providerText.status }
+        );
+      }
+    }
 
     return jsonNoStore(extracted);
   } catch (error: unknown) {

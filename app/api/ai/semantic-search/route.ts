@@ -6,6 +6,7 @@ import {
   formatGeminiError,
   alertOnAiRouteProviderFailure,
   alertOnAiEmptyProviderResponse,
+  AI_EMPTY_PROVIDER_RESPONSE_CODE,
 } from '@/lib/gemini';
 import { SEARCHABLE_KNOWLEDGE_CORPUS } from '@/lib/searchable-knowledge-corpus.server';
 import {
@@ -124,12 +125,15 @@ async function handlePOST(req: NextRequest) {
 
     const queryVector = queryEmbedRes.embeddings?.[0]?.values ?? [];
     if (queryVector.length === 0) {
+      // Empty provider embedding: alerted 502 with the stable
+      // empty-provider code, consistent with the text routes.
+      // Usage was already committed and stands.
       await alertOnAiEmptyProviderResponse({
-        operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: 500,
+        operation: 'ai-semantic-search', method: req.method, pathname: '/api/ai/semantic-search', status: 502,
       });
       return jsonNoStore(
-        { error: 'Unable to compute embedding vector for query.' },
-        { status: 500 }
+        { error: 'Unable to compute embedding vector for query.', code: AI_EMPTY_PROVIDER_RESPONSE_CODE },
+        { status: 502 }
       );
     }
 
