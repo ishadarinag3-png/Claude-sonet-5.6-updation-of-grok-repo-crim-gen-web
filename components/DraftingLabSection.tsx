@@ -16,6 +16,7 @@ export function DraftingLabSection() {
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
   const [savedDraft, setSavedDraft] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
 
   const template =
     DRAFTING_TEMPLATES.find((t) => t.id === selectedId) || DRAFTING_TEMPLATES[0];
@@ -53,10 +54,12 @@ export function DraftingLabSection() {
   };
 
   const handleSaveToNotebook = async () => {
+    if (savingDraft) return;
     if (!user) {
       await signIn();
       return;
     }
+    setSavingDraft(true);
     try {
       await addDoc(collection(db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
@@ -71,6 +74,8 @@ export function DraftingLabSection() {
       setTimeout(() => setSavedDraft(false), 3000);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+    } finally {
+      setSavingDraft(false);
     }
   };
 
@@ -201,6 +206,7 @@ export function DraftingLabSection() {
                 <button
                   type="button"
                   suppressHydrationWarning
+                  disabled={savingDraft}
                   onClick={() => void handleSaveToNotebook()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap"
                 >

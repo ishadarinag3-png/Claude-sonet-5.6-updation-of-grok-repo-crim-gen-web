@@ -61,6 +61,7 @@ export function LessonDetailClient({
   const [saveState,setSaveState]=useState("");
   const [mcqSubmitted, setMcqSubmitted] = useState(false);
   const [savedNote, setSavedNote] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
 
   const existingProgress = progressMap[lesson.id];
 
@@ -108,11 +109,13 @@ export function LessonDetailClient({
   };
 
   const handleSaveNote = async () => {
+    if (savingNote) return;
     if (!user) {
       await signIn();
       return;
     }
     let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
+    setSavingNote(true);
     try {
       firestore = await loadFirestore();
       const { addDoc, collection, db, serverTimestamp } = firestore;
@@ -134,6 +137,8 @@ export function LessonDetailClient({
       if (firestore) {
         firestore.handleFirestoreError(error, firestore.OperationType.CREATE, `users/${user.uid}/notes`);
       }
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -217,6 +222,7 @@ export function LessonDetailClient({
           <button
             type="button"
             suppressHydrationWarning
+            disabled={savingNote}
             onClick={() => void handleSaveNote()}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95"
           >

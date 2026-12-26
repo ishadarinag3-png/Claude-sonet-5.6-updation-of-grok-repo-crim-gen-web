@@ -52,6 +52,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
   );
   const [loading, setLoading] = useState(!judgment);
   const [saved, setSaved] = useState(false);
+  const [savingBookmark, setSavingBookmark] = useState(false);
 
   // Correction Report (M11 / P07.14-P07.15)
   const [showReport, setShowReport] = useState(false);
@@ -110,11 +111,12 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
   }, [slug]);
 
   const handleBookmark = async () => {
-    if (!judgment) return;
+    if (!judgment || savingBookmark) return;
     if (!user) {
       await signIn();
       return;
     }
+    setSavingBookmark(true);
     try {
       await addDoc(collection(db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
@@ -132,6 +134,8 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+    } finally {
+      setSavingBookmark(false);
     }
   };
 
@@ -276,6 +280,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
             type="button"
+            disabled={savingBookmark}
             onClick={() => void handleBookmark()}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap"
           >
