@@ -120,6 +120,48 @@ function configError(message: string): ApiRateLimitError {
   return new ApiRateLimitError(message, 503, 'API_RATE_LIMIT_CONFIG_INVALID');
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const KNOWN_ENV_KEYS = [
+  'NODE_ENV',
+  'CLPA_TRUST_PROXY_HEADERS',
+  'CLPA_TRUSTED_PROXY_HOPS',
+  'CLPA_SHARED_QUOTA_STORE',
+  'CLPA_SHARED_QUOTA_STORE_FILE',
+  'CLPA_ALLOW_FILE_QUOTA_STORE_FOR_INTEGRATION',
+  'CLPA_HOST',
+  'HOSTNAME',
+] as const;
+
+/**
+ * Resolve the effective environment declaration. NODE_ENV falls back to
+ * process.env when the supplied env omits it, so env:{} can never mask
+ * a production process and unlock the in-memory store or the anonymous
+ * identity bucket. A malformed env declaration (non-record, or a known
+ * key with a non-string value) fails closed instead of masking
+ * production or throwing a TypeError downstream.
+ */
+function resolveEnv(options: EnforceApiRateLimitOptions): {
+  env: Record<string, string | undefined>;
+  nodeEnv: string | undefined;
+} {
+  if (
+    options.env !== undefined &&
+    (!isRecord(options.env) ||
+      KNOWN_ENV_KEYS.some(
+        (key) =>
+          options.env?.[key] !== undefined &&
+          typeof options.env[key] !== 'string'
+      ))
+  ) {
+    throw configError('Rate-limit env declaration is malformed; failing closed.');
+  }
+  const nodeEnv = options.env?.NODE_ENV ?? process.env.NODE_ENV;
+  return { env: { ...(options.env ?? process.env), NODE_ENV: nodeEnv }, nodeEnv };
+}
+
 function normalizePathname(req: Request): string {
   let pathname: string;
   try {
@@ -135,6 +177,10 @@ function normalizePathname(req: Request): string {
 }
 
 export function classifyApiRateLimit(req: Request): ApiRateLimitClassification {
+  const rawReq: unknown = req;
+  if (!isRecord(rawReq) || (req.method !== undefined && typeof req.method !== 'string')) {
+    throw configError('Request could not be classified for rate limiting.');
+  }
   const method = (req.method || 'GET').toUpperCase();
   const pathname = normalizePathname(req);
   const lower = pathname.toLowerCase();
@@ -212,6 +258,8 @@ export interface EnforceApiRateLimitOptions {
   store?: SharedQuotaStore;
   /** Ops-alert dispatcher for quota-store failures (provider OFF). */
   alertDispatcher?: AlertDispatcher;
+  /** Environment declaration; NODE_ENV defaults to process.env. An env
+   * object without NODE_ENV never bypasses the production checks. */
   env?: Record<string, string | undefined>;
   nowMs?: number;
   signal?: AbortSignal;
@@ -225,37 +273,57 @@ export interface ApiRateLimitLease {
   deferUntilSettled(work: Promise<unknown>, graceMs?: number): void;
 }
 
+function storeUnavailable(
+  options: EnforceApiRateLimitOptions,
+  message: string
+): ApiRateLimitError {
+  const error = new ApiRateLimitError(
+    message,
+    503,
+    'API_RATE_LIMIT_STORE_UNAVAILABLE'
+  );
+  void alertOnQuotaStoreFailure(
+    { operation: 'shared-quota-resolve', error },
+    options.alertDispatcher
+  );
+  return error;
+}
+
 function resolveStore(
   options: EnforceApiRateLimitOptions,
-  env: Record<string, string | undefined>
+  env: Record<string, string | undefined>,
+  nodeEnv: string | undefined
 ): SharedQuotaStore {
-  if (options.store) {
-    const store = options.store;
-    if (store.durable !== (store.kind === 'durable')) {
-      const error = new ApiRateLimitError(
-        'Shared rate-limit store declaration is inconsistent; refusing it.',
-        503,
-        'API_RATE_LIMIT_STORE_UNAVAILABLE'
+  if (options.store !== undefined) {
+    // An explicitly injected store is never replaced by a fallback:
+    // null/malformed/bogus declarations refuse. durable must be a
+    // boolean consistent with an allowlisted kind (kind may be omitted
+    // only with a boolean durable, preserving existing injected fakes),
+    // and the required methods must be present — a truthy non-boolean
+    // durable on an in-memory store must not pass as durable.
+    const store: unknown = options.store;
+    if (
+      !isRecord(store) ||
+      typeof store.durable !== 'boolean' ||
+      (store.kind !== undefined &&
+        store.kind !== 'durable' &&
+        store.kind !== 'in-memory') ||
+      (store.kind !== undefined && store.durable !== (store.kind === 'durable')) ||
+      typeof store.acquire !== 'function' ||
+      typeof store.release !== 'function'
+    ) {
+      throw storeUnavailable(
+        options,
+        'Shared rate-limit store declaration is inconsistent; refusing it.'
       );
-      void alertOnQuotaStoreFailure(
-        { operation: 'shared-quota-resolve', error },
-        options.alertDispatcher
-      );
-      throw error;
     }
-    if (env.NODE_ENV === 'production' && !store.durable) {
-      const error = new ApiRateLimitError(
-        'Durable shared rate-limit store is not configured; guarded API routes fail closed in production.',
-        503,
-        'API_RATE_LIMIT_STORE_UNAVAILABLE'
+    if (nodeEnv === 'production' && store.durable !== true) {
+      throw storeUnavailable(
+        options,
+        'Durable shared rate-limit store is not configured; guarded API routes fail closed in production.'
       );
-      void alertOnQuotaStoreFailure(
-        { operation: 'shared-quota-resolve', error },
-        options.alertDispatcher
-      );
-      throw error;
     }
-    return store;
+    return options.store;
   }
   try {
     // Resolver failures alert inside resolveSharedQuotaStore.
@@ -282,18 +350,49 @@ export async function enforceApiRateLimit(
 ): Promise<ApiRateLimitLease | null> {
   const classification = classifyApiRateLimit(req);
   if (classification.exempt) return null;
-  const env = options.env ?? process.env;
+  const rawOptions: unknown = options;
+  if (!isRecord(rawOptions)) {
+    throw configError('Rate-limit options are malformed; failing closed.');
+  }
+  const { env, nodeEnv } = resolveEnv(options);
+  if (options.policy !== undefined && !isRecord(options.policy)) {
+    throw configError('Rate-limit policy declaration is malformed; failing closed.');
+  }
   const policy = validatePolicy({ ...classification.policy, ...(options.policy ?? {}) });
 
-  if (options.uid !== undefined && (!options.uid || options.uid.length > 128)) {
+  if (
+    options.uid !== undefined &&
+    (typeof options.uid !== 'string' || !options.uid || options.uid.length > 128)
+  ) {
     throw configError('Verified uid supplied to the rate-limit guard is invalid.');
   }
-  if (options.ip !== undefined && options.ip !== 'unknown' && !net.isIP(options.ip)) {
+  if (
+    options.ip !== undefined &&
+    (typeof options.ip !== 'string' ||
+      (options.ip !== 'unknown' && !net.isIP(options.ip)))
+  ) {
     throw configError('Trusted IP supplied to the rate-limit guard is invalid.');
+  }
+  if (
+    options.nowMs !== undefined &&
+    (typeof options.nowMs !== 'number' ||
+      !Number.isFinite(options.nowMs) ||
+      options.nowMs < 0)
+  ) {
+    throw configError('Rate-limit clock declaration is malformed; failing closed.');
+  }
+  const rawSignal: unknown = options.signal;
+  if (
+    options.signal !== undefined &&
+    (!isRecord(rawSignal) ||
+      (rawSignal.aborted !== undefined &&
+        typeof rawSignal.aborted !== 'boolean'))
+  ) {
+    throw configError('Rate-limit signal declaration is malformed; failing closed.');
   }
   const ip = options.ip ?? extractClientIp(req, env);
   const hasTrustedIp = ip !== 'unknown' && net.isIP(ip) !== 0;
-  if (env.NODE_ENV === 'production' && !options.uid && !hasTrustedIp) {
+  if (nodeEnv === 'production' && !options.uid && !hasTrustedIp) {
     throw new ApiRateLimitError(
       'Rate-limit identity is unavailable: configure a trusted proxy or pass a verified caller uid.',
       503,
@@ -306,7 +405,7 @@ export async function enforceApiRateLimit(
       ? hashedIdentity('ip', ip)
       : 'anon';
 
-  const store = resolveStore(options, env);
+  const store = resolveStore(options, env, nodeEnv);
   let handle: SharedQuotaLeaseHandle;
   try {
     handle = await store.acquire({
@@ -364,6 +463,28 @@ export async function enforceApiRateLimit(
     );
   }
 
+  // A malformed lease handle must not become an unguarded pass or a
+  // TypeError at release time; free the slot best-effort, then refuse.
+  const rawHandle: unknown = handle;
+  if (
+    !isRecord(rawHandle) ||
+    typeof rawHandle.leaseId !== 'string' ||
+    !rawHandle.leaseId ||
+    typeof rawHandle.expiresAtMs !== 'number' ||
+    !Number.isFinite(rawHandle.expiresAtMs) ||
+    rawHandle.expiresAtMs < 0 ||
+    typeof rawHandle.release !== 'function' ||
+    typeof rawHandle.deferUntilSettled !== 'function'
+  ) {
+    if (isRecord(rawHandle) && typeof rawHandle.release === 'function') {
+      await (rawHandle.release as () => Promise<void>)().catch(() => {});
+    }
+    throw storeUnavailable(
+      options,
+      'Shared rate-limit store returned a malformed lease; refusing it.'
+    );
+  }
+
   let released = false;
   return {
     leaseId: handle.leaseId,
@@ -374,7 +495,22 @@ export async function enforceApiRateLimit(
       released = true;
       await handle.release();
     },
-    deferUntilSettled: (work, graceMs) => handle.deferUntilSettled(work, graceMs),
+    deferUntilSettled: (work, graceMs) => {
+      if (
+        !work ||
+        (typeof work !== 'object' && typeof work !== 'function') ||
+        typeof (work as Promise<unknown>).then !== 'function' ||
+        (graceMs !== undefined &&
+          (!Number.isFinite(graceMs) ||
+            graceMs < 0 ||
+            graceMs > API_RATE_LIMIT_HARD_CAPS.concurrencyTtlMs))
+      ) {
+        throw configError(
+          'deferUntilSettled requires promise work and a bounded graceMs.'
+        );
+      }
+      handle.deferUntilSettled(work, graceMs);
+    },
   };
 }
 
@@ -413,6 +549,9 @@ async function runRateLimited(
 ): Promise<Response> {
   let lease: ApiRateLimitLease | null;
   try {
+    if (typeof handler !== 'function') {
+      throw configError('Rate-limited handler declaration is malformed; failing closed.');
+    }
     lease = await enforceApiRateLimit(req, options);
   } catch (error) {
     const response = apiRateLimitErrorResponse(error);
