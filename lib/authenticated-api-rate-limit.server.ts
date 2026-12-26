@@ -90,7 +90,7 @@ function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
     !uid ||
     uid.length > 128 ||
     uid !== uid.trim() ||
-    /[\s\u0000-\u001f\u007f]/.test(uid) ||
+    /[\s\u0000-\u001f\u007f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(uid) ||
     typeof email !== 'string' ||
     !email.trim() ||
     email.length > 320 ||
@@ -115,9 +115,16 @@ function snapshotVerifiedCaller(raw: unknown): VerifiedAiCaller | null {
     return null;
   }
   for (const stamp of [authTimeSeconds, issuedAtSeconds]) {
+    // Whole seconds in a sane epoch range only: 0/negative or a
+    // far-future declaration (year 2286+) is a bogus principal, not
+    // a verified token time. Freshness/expiry stays the verifier's
+    // job; this only refuses impossible declarations.
     if (
       stamp !== undefined &&
-      (typeof stamp !== 'number' || !Number.isInteger(stamp) || stamp < 0)
+      (typeof stamp !== 'number' ||
+        !Number.isInteger(stamp) ||
+        stamp <= 0 ||
+        stamp > 4_102_444_800)
     ) {
       return null;
     }
@@ -204,6 +211,12 @@ export async function withVerifiedUidApiRateLimit<
     if (authorization !== null && authorization !== undefined && typeof authorization !== 'string') {
       return identityUnavailable();
     }
+    // A presented-but-blank Authorization header is a malformed
+    // credential, never an anonymous request: downgrading it would
+    // let a presented token evade verification in optional mode.
+    if (typeof authorization === 'string' && !authorization.trim()) {
+      return identityUnavailable();
+    }
     hasAuthorization = Boolean(authorization?.trim());
   } catch {
     return identityUnavailable();
@@ -230,6 +243,17 @@ export async function withVerifiedUidApiRateLimit<
   let rest: EnforceApiRateLimitOptions;
   try {
     const { uid: _ignoredCallerSuppliedUid, ...snapshot } = options;
+    // Snapshot nested env/policy declarations once too: flipping
+    // getters inside them must not declare NODE_ENV=test / a tight
+    // policy to one limiter read and production / a loose policy to
+    // the next. Store/dispatcher/signal stay by reference (they are
+    // behaviour, not declarations).
+    if (isRecord(snapshot.env)) {
+      snapshot.env = { ...snapshot.env };
+    }
+    if (isRecord(snapshot.policy)) {
+      snapshot.policy = { ...snapshot.policy };
+    }
     rest = snapshot;
   } catch {
     return identityUnavailable();

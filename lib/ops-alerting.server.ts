@@ -260,7 +260,15 @@ function resolveEnvValue(
       return MALFORMED_ENV_VALUE;
     }
     if (declared) {
-      const value = safeField(env, key);
+      // Read directly, not via safeField: a throwing getter is a
+      // malformed declaration, not an explicit undefined that would
+      // mask a requested provider / silencing posture.
+      let value: unknown;
+      try {
+        value = env[key];
+      } catch {
+        return MALFORMED_ENV_VALUE;
+      }
       if (value === undefined || typeof value === 'string') return value;
       return MALFORMED_ENV_VALUE;
     }
@@ -284,9 +292,18 @@ function resolveEnvInteger(
 }
 
 function validDateOrNow(value: unknown): Date {
-  return value instanceof Date && Number.isFinite(value.getTime())
-    ? value
-    : new Date();
+  // Snapshot the epoch through the Date prototype and return a plain
+  // Date: a subclass overriding getTime/toISOString cannot flip the
+  // validity check or inject an arbitrary timestamp string.
+  try {
+    if (value instanceof Date) {
+      const ms = Date.prototype.getTime.call(value);
+      if (Number.isFinite(ms)) return new Date(ms);
+    }
+  } catch {
+    // fall through to wall clock
+  }
+  return new Date();
 }
 
 const MAX_REASON_CODES = 1_000;
@@ -303,7 +320,15 @@ function normalizeReasonCodes(raw: unknown): unknown[] {
   if (typeof raw === 'string') return [raw];
   if (!Array.isArray(raw)) return [raw];
   const out: unknown[] = [];
-  const length = Math.min(raw.length, MAX_REASON_CODES);
+  // Snapshot length once: a flipping length declaration must not
+  // change the bound between the copy loop and the overflow marker.
+  let declaredLength = 0;
+  try {
+    declaredLength = raw.length;
+  } catch {
+    declaredLength = 0;
+  }
+  const length = Math.min(declaredLength, MAX_REASON_CODES);
   for (let i = 0; i < length; i += 1) {
     try {
       out.push(raw[i]);
@@ -311,7 +336,7 @@ function normalizeReasonCodes(raw: unknown): unknown[] {
       out.push(undefined);
     }
   }
-  if (raw.length > MAX_REASON_CODES) out.push('UNCLASSIFIED');
+  if (declaredLength > MAX_REASON_CODES) out.push('UNCLASSIFIED');
   return out;
 }
 
@@ -593,6 +618,9 @@ export function buildQuotaStoreFailureAlert(input: {
   error?: unknown;
 }): AlertInput {
   const operation = sanitizeDedupeKey(safeField(input, 'operation'), 'unknown');
+  // Snapshot the error declaration once: a flipping getter must not
+  // declare undefined to the check and a raw value to the redactor.
+  const declaredError = safeField(input, 'error');
   return {
     signal: 'quota_store_failure',
     severity: 'critical',
@@ -600,10 +628,7 @@ export function buildQuotaStoreFailureAlert(input: {
     dedupeKey: `quota-store:${operation}`,
     context: { operation },
     // Redacted here as well as at dispatch, so a built alert is safe to log.
-    error:
-      safeField(input, 'error') === undefined
-        ? undefined
-        : redactForLogging(safeField(input, 'error')),
+    error: declaredError === undefined ? undefined : redactForLogging(declaredError),
   };
 }
 
@@ -730,7 +755,7 @@ export function createAuthFailureSpikeTracker(options: {
       now: Date = new Date(),
       category?: AuthFailureCategory
     ): AlertInput | null {
-      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      const rawMs = validDateOrNow(now).getTime();
       // A broken clock must not corrupt the window or drop the count:
       // fall back to wall-clock now (fail-closed counting).
       const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
@@ -760,10 +785,10 @@ export interface AuthFailureSpikeConfig {
   windowMs: number;
 }
 
-export const AUTH_FAILURE_SPIKE_DEFAULTS: AuthFailureSpikeConfig = {
+export const AUTH_FAILURE_SPIKE_DEFAULTS: AuthFailureSpikeConfig = Object.freeze({
   threshold: 20,
   windowMs: 60_000,
-};
+});
 
 /**
  * Threshold/window from the environment, clamped to sane bounds. Invalid
@@ -792,30 +817,59 @@ export function resolveAuthFailureSpikeConfig(
 }
 
 export function buildHealthDegradationAlert(health: OpsHealth): AlertInput | null {
-  // Only an exact boolean true is serving-ready: a truthy string such
-  // as "false", or a malformed health object, must still alert.
-  if (safeField(health, 'servingReady') === true) return null;
+  // Snapshot each declaration once. Only an exact boolean true is
+  // serving-ready, and a contradictory declaration (ok:false,
+  // non-empty reasons, or a requested-blocked gate beside
+  // servingReady:true) must still alert: a bogus health shape cannot
+  // silence the degradation alert.
+  const servingReady = safeField(health, 'servingReady');
+  const ok = safeField(health, 'ok');
   const rawReasons = safeField(health, 'reasons');
-  const reasons = Array.isArray(rawReasons)
-    ? normalizeReasonCodes(rawReasons)
-        .filter((reason): reason is string => typeof reason === 'string')
-        .slice(0, 20)
-    : [];
+  const reasonCount = Array.isArray(rawReasons)
+    ? normalizeReasonCodes(rawReasons).filter(
+        (reason): reason is string => typeof reason === 'string' && reason.length > 0
+      ).length
+    : 0;
+  const rawGates = safeField(health, 'gates');
+  // Allowlisted gate snapshot only: arbitrary nested gate objects are
+  // never forwarded by reference into an alert context.
+  const gateValue = (key: string, allowed: readonly string[]): string => {
+    const value = isRecord(rawGates) ? safeField(rawGates, key) : undefined;
+    return typeof value === 'string' && allowed.includes(value) ? value : 'unknown';
+  };
+  const gates = {
+    payments: gateValue('payments', ['off', 'requested-blocked']),
+    externalAi: gateValue('externalAi', ['off', 'requested-blocked']),
+    firestoreRules: gateValue('firestoreRules', ['undeployed']),
+    gate0SourceLegality: gateValue('gate0SourceLegality', ['open']),
+    levelAVerifiedJudgments:
+      isRecord(rawGates) && safeField(rawGates, 'levelAVerifiedJudgments') === 0
+        ? 0
+        : 'unknown',
+  };
+  const requestedBlocked =
+    gates.payments === 'requested-blocked' ||
+    gates.externalAi === 'requested-blocked';
+  if (servingReady === true && ok !== false && reasonCount === 0 && !requestedBlocked) {
+    return null;
+  }
   const checkedAt = safeField(health, 'checkedAt');
   return {
     signal: 'health_degradation',
     severity: 'critical',
-    message:
-      `Ops health degraded: ${reasons.join(' ')}`.trim() ||
-      'Ops health degraded.',
+    // Count only: reason strings are never echoed into the alert.
+    message: `Ops health degraded: ${reasonCount} reason(s).`,
     dedupeKey: 'health-degradation',
     context: {
       servingReady: false,
       commercialReady: false,
-      gates: isRecord(safeField(health, 'gates'))
-        ? safeField(health, 'gates')
-        : {},
-      checkedAt: typeof checkedAt === 'string' ? checkedAt : 'unknown',
+      reasonCount,
+      gates,
+      checkedAt:
+        typeof checkedAt === 'string' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(checkedAt)
+          ? checkedAt
+          : 'unknown',
     },
   };
 }
@@ -849,38 +903,53 @@ export function createLogAlertSink(
   const primary = isUsableLogger(logger) ? logger : createObservabilityLogger();
   return {
     send(record: AlertRecord) {
+      // Snapshot every record field exactly once and allowlist its
+      // shape: flipping getters cannot pass a check with one value
+      // and log another, and bogus routes/fingerprint/dedupe strings
+      // are never echoed raw into the log line.
       const severity = safeField(record, 'severity');
+      const signal = safeField(record, 'signal');
+      const rawRoutes = safeField(record, 'routes');
+      const routes = Array.isArray(rawRoutes)
+        ? normalizeReasonCodes(rawRoutes).filter(
+            (route): route is AlertRoute =>
+              route === 'log_only' || route === 'ops' || route === 'owner'
+          )
+        : routeForSeverity(severity as AlertSeverity);
+      const fingerprint = safeField(record, 'fingerprint');
+      const dedupeKey = safeField(record, 'dedupeKey');
+      const suppressedSinceLast = safeField(record, 'suppressedSinceLast');
       const context: Record<string, unknown> = {
-        signal: SIGNALS.includes(safeField(record, 'signal') as AlertSignalType)
-          ? safeField(record, 'signal')
-          : 'generic',
+        signal: SIGNALS.includes(signal as AlertSignalType) ? signal : 'generic',
         severity: SEVERITIES.includes(severity as AlertSeverity)
           ? severity
           : 'critical',
-        routes: Array.isArray(safeField(record, 'routes'))
-          ? safeField(record, 'routes')
-          : routeForSeverity(severity as AlertSeverity),
+        routes: routes.length > 0 ? routes : routeForSeverity(severity as AlertSeverity),
         fingerprint:
-          typeof safeField(record, 'fingerprint') === 'string'
-            ? safeField(record, 'fingerprint')
+          typeof fingerprint === 'string' && /^[a-f0-9]{16}$/.test(fingerprint)
+            ? fingerprint
             : 'unknown',
         dedupeKey:
-          typeof safeField(record, 'dedupeKey') === 'string'
-            ? safeField(record, 'dedupeKey')
+          typeof dedupeKey === 'string' &&
+          /^[a-z0-9][a-z0-9._:-]{0,119}$/.test(dedupeKey)
+            ? dedupeKey
             : 'unknown',
         suppressedSinceLast:
-          typeof safeField(record, 'suppressedSinceLast') === 'number' &&
-          Number.isFinite(safeField(record, 'suppressedSinceLast') as number)
-            ? safeField(record, 'suppressedSinceLast')
+          typeof suppressedSinceLast === 'number' &&
+          Number.isInteger(suppressedSinceLast) &&
+          suppressedSinceLast >= 0
+            ? suppressedSinceLast
             : 0,
         provider: 'off',
         externalSendingEnabled: false,
       };
-      if (safeField(record, 'context') !== undefined) {
-        context.alertContext = safeField(record, 'context');
+      const alertContext = safeField(record, 'context');
+      if (alertContext !== undefined) {
+        context.alertContext = redactForLogging(alertContext);
       }
-      if (safeField(record, 'error') !== undefined) {
-        context.alertError = safeField(record, 'error');
+      const alertError = safeField(record, 'error');
+      if (alertError !== undefined) {
+        context.alertError = redactForLogging(alertError);
       }
       // A bogus severity escalates to error level, never downgrades.
       const level =
@@ -888,7 +957,7 @@ export function createLogAlertSink(
       const rawMessage = safeField(record, 'message');
       const message =
         typeof rawMessage === 'string' && rawMessage
-          ? rawMessage
+          ? String(redactForLogging(rawMessage.slice(0, 1_000)))
           : 'ops alert (malformed record)';
       try {
         primary[level]('ops.alert', message, { context });
@@ -995,23 +1064,69 @@ export async function dispatchOpsAlert(
     const result: unknown = await (
       dispatch as (input: AlertInput) => unknown
     ).call(dispatcher, input);
+    // Snapshot every result/record field exactly once and return a
+    // plain copy: a flipping declaration cannot validate as one
+    // status/provider posture and be read by the caller as another.
     const status = safeField(result, 'status');
     const record = safeField(result, 'record');
     const suppressedCount = safeField(result, 'suppressedCount');
+    const sinkError = safeField(result, 'sinkError');
+    if (!isRecord(record)) return null;
+    const signal = safeField(record, 'signal');
+    const severity = safeField(record, 'severity');
+    const provider = safeField(record, 'provider');
+    const externalSendingEnabled = safeField(record, 'externalSendingEnabled');
     if (
       !DISPATCH_STATUSES.includes(status as AlertDispatchStatus) ||
-      !isRecord(record) ||
-      !SIGNALS.includes(safeField(record, 'signal') as AlertSignalType) ||
-      !SEVERITIES.includes(safeField(record, 'severity') as AlertSeverity) ||
-      safeField(record, 'provider') !== 'off' ||
-      safeField(record, 'externalSendingEnabled') !== false ||
+      !SIGNALS.includes(signal as AlertSignalType) ||
+      !SEVERITIES.includes(severity as AlertSeverity) ||
+      provider !== 'off' ||
+      externalSendingEnabled !== false ||
       typeof suppressedCount !== 'number' ||
-      !Number.isFinite(suppressedCount) ||
-      suppressedCount < 0
+      !Number.isInteger(suppressedCount) ||
+      suppressedCount < 0 ||
+      (sinkError !== undefined && typeof sinkError !== 'string')
     ) {
       return null;
     }
-    return result as AlertDispatchResult;
+    const rawRoutes = safeField(record, 'routes');
+    const fingerprint = safeField(record, 'fingerprint');
+    const timestamp = safeField(record, 'timestamp');
+    const message = safeField(record, 'message');
+    const dedupeKey = safeField(record, 'dedupeKey');
+    const suppressedSinceLast = safeField(record, 'suppressedSinceLast');
+    const context = safeField(record, 'context');
+    const error = safeField(record, 'error');
+    const snapshotRecord: AlertRecord = {
+      fingerprint: typeof fingerprint === 'string' ? fingerprint : 'unknown',
+      timestamp: typeof timestamp === 'string' ? timestamp : 'unknown',
+      signal: signal as AlertSignalType,
+      severity: severity as AlertSeverity,
+      routes: Array.isArray(rawRoutes)
+        ? normalizeReasonCodes(rawRoutes).filter(
+            (route): route is AlertRoute =>
+              route === 'log_only' || route === 'ops' || route === 'owner'
+          )
+        : routeForSeverity(severity as AlertSeverity),
+      message: typeof message === 'string' ? message : '',
+      dedupeKey: typeof dedupeKey === 'string' ? dedupeKey : 'unknown',
+      provider: 'off',
+      externalSendingEnabled: false,
+      suppressedSinceLast:
+        typeof suppressedSinceLast === 'number' &&
+        Number.isInteger(suppressedSinceLast) &&
+        suppressedSinceLast >= 0
+          ? suppressedSinceLast
+          : 0,
+    };
+    if (context !== undefined) snapshotRecord.context = context;
+    if (error !== undefined) snapshotRecord.error = error;
+    return {
+      status: status as AlertDispatchStatus,
+      record: snapshotRecord,
+      suppressedCount,
+      ...(typeof sinkError === 'string' ? { sinkError } : {}),
+    };
   } catch {
     return null;
   }
@@ -1346,7 +1461,7 @@ export function createWebhookSignatureSpikeTracker(options: {
   let rejections: number[] = [];
   return {
     recordRejection(now: Date = new Date()): AlertInput | null {
-      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      const rawMs = validDateOrNow(now).getTime();
       // A broken clock must not corrupt the window or drop the count.
       const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
       rejections = rejections.filter((atMs) => nowMs - atMs < windowMs);
@@ -1370,10 +1485,10 @@ export interface WebhookSignatureSpikeConfig {
   windowMs: number;
 }
 
-export const WEBHOOK_SIGNATURE_SPIKE_DEFAULTS: WebhookSignatureSpikeConfig = {
+export const WEBHOOK_SIGNATURE_SPIKE_DEFAULTS: WebhookSignatureSpikeConfig = Object.freeze({
   threshold: 10,
   windowMs: 60_000,
-};
+});
 
 /**
  * Threshold/window from the environment, clamped to sane bounds.
@@ -2045,10 +2160,10 @@ export interface RagPolicySpikeConfig {
   windowMs: number;
 }
 
-export const RAG_POLICY_SPIKE_DEFAULTS: RagPolicySpikeConfig = {
+export const RAG_POLICY_SPIKE_DEFAULTS: RagPolicySpikeConfig = Object.freeze({
   threshold: 10,
   windowMs: 60_000,
-};
+});
 
 /**
  * Threshold/window from the environment, clamped to sane bounds.
@@ -2233,7 +2348,7 @@ export function createRagPolicyAbstainSpikeTracker(options: {
           context: { operation, totalRejections: codes.length, reasonCounts },
         };
       }
-      const rawMs = now instanceof Date ? now.getTime() : Number.NaN;
+      const rawMs = validDateOrNow(now).getTime();
       // A broken clock must not corrupt the window or drop the count.
       const nowMs = Number.isFinite(rawMs) ? rawMs : Date.now();
       entries = entries.filter((entry) => nowMs - entry.atMs < windowMs);
