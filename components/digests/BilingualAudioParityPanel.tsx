@@ -251,7 +251,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             </tbody>
           </table>
         </div>
-        <div className="flex flex-wrap gap-1.5" aria-label="Statutory correspondence badges">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Statutory correspondence badges">
           {CORRESPONDENCE_ORDER.map((cat) => (
             <span
               key={cat}
