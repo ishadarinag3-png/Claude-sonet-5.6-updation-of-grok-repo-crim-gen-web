@@ -38,10 +38,13 @@ test('route bundle budgets exist, cover guest routes and gate CI after build', (
   for (const route of ['/page', '/pricing/page', '/judgments/page', '/courses/page', '/judgment-search/page', '/daily-judgments/page']) {
     assert.ok(script.includes(`'${route}'`), route);
   }
-  // Ratchet: budgets must stay near the lazy-Firestore measurements
-  // (judgments 233, courses 168, daily-judgments 178 gzip kB), not the
-  // old static-Firestore ceilings (430/365/375).
-  for (const [route, ceiling] of [['/judgments/page', 250], ['/courses/page', 180], ['/daily-judgments/page', 190]] as const) {
+  // Ratchet: budgets must stay near measured values, not the old
+  // static-Firestore ceilings (430/365/375). Ceilings recalibrated at
+  // 55e0c7a (perf5): ui-strings grew 93,009 -> 235,817 bytes with the
+  // trilingual chrome localisation after the lazy-Firestore baselines
+  // (judgments 233, courses 168, daily-judgments 178 gzip kB), so the
+  // measured values are now 275/202/212 and budgets measured + ~5%.
+  for (const [route, ceiling] of [['/judgments/page', 289], ['/courses/page', 213], ['/daily-judgments/page', 223]] as const) {
     const m = script.match(new RegExp(`'${route}': (\\d+)`));
     assert.ok(m && Number(m[1]) <= ceiling, `${route} budget ${m?.[1]} > ${ceiling}`);
   }

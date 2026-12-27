@@ -11,14 +11,19 @@ import {
   BookOpen,
   AlertTriangle,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useAcademy } from '@/components/AcademyProvider';
-import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
-import { SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/sample-judgments';
-import { findArchiveJudgmentBySlug, isDraftVerificationPending } from '@/lib/judgments-archive';
+import type { JudgmentDocumentClass, JudgmentRecord } from '@/lib/sample-judgments';
+import { isDraftVerificationPending } from '@/lib/judgment-draft-status';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
+
+// perf5: the archive record is resolved by the server page and passed in,
+// so this client no longer statically imports judgments-archive (and,
+// through it, the phase07 precedent corpus), sample-judgments or
+// course-metadata. The report panel only renders on demand.
+const ReportErrorPanel = dynamic(() => import('@/components/phase07/ReportErrorPanel').then((m) => m.ReportErrorPanel), { ssr: false });
 
 async function loadFirestore() {
   const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
@@ -38,13 +43,32 @@ function isSafeHttpsUrl(raw?: string): string | null {
   }
 }
 
-export function JudgmentDetailClient({ slug }: { slug: string }) {
+export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; initialJudgment: JudgmentRecord | null }) {
   const { language, user, signIn } = useAcademy();
   const detail = getUiStrings(language).judgmentDetail;
   const documentClasses = getUiStrings(language).judgmentsArchive.results.documentClasses;
-  const [judgment, setJudgment] = useState<JudgmentRecord | null>(
-    findArchiveJudgmentBySlug(slug)
-  );
+  const [judgment, setJudgment] = useState<JudgmentRecord | null>(initialJudgment);
+  const [lessonLinks, setLessonLinks] = useState<Record<string, { courseSlug: string; lessonSlug: string; title: string }>>({});
+
+  // Connected-lesson links need course metadata; load it only when the
+  // displayed record actually flags affected lessons.
+  const affectedLessonSlugs = judgment?.affectedLessonSlugs;
+  useEffect(() => {
+    if (!affectedLessonSlugs || affectedLessonSlugs.length === 0) return;
+    let cancelled = false;
+    void import('@/lib/course-metadata').then(({ ACADEMY_COURSE_METADATA }) => {
+      if (cancelled) return;
+      const links: Record<string, { courseSlug: string; lessonSlug: string; title: string }> = {};
+      for (const lessonSlug of affectedLessonSlugs) {
+        const found = ACADEMY_COURSE_METADATA.flatMap((c) =>
+          c.lessons.map((l) => ({ courseSlug: c.slug, lesson: l }))
+        ).find((pair) => pair.lesson.slug === lessonSlug);
+        if (found) links[lessonSlug] = { courseSlug: found.courseSlug, lessonSlug: found.lesson.slug, title: found.lesson.title };
+      }
+      setLessonLinks(links);
+    });
+    return () => { cancelled = true; };
+  }, [affectedLessonSlugs]);
   const [loading, setLoading] = useState(!judgment);
   const [saved, setSaved] = useState(false);
   const [savingBookmark, setSavingBookmark] = useState(false);
@@ -375,9 +399,7 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
           </h2>
           <div className="flex flex-wrap gap-2">
             {judgment.affectedLessonSlugs.map((lessonSlug) => {
-              const found = ACADEMY_COURSE_METADATA.flatMap((c) =>
-                c.lessons.map((l) => ({ courseSlug: c.slug, lesson: l }))
-              ).find((pair) => pair.lesson.slug === lessonSlug);
+              const found = lessonLinks[lessonSlug];
               if (!found) {
                 return (
                   <span
@@ -391,11 +413,11 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
               return (
                 <Link
                   key={lessonSlug}
-                  href={`/courses/${found.courseSlug}/${found.lesson.slug}`}
+                  href={`/courses/${found.courseSlug}/${found.lessonSlug}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--link-color)] hover:border-[var(--accent-burgundy)]"
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{found.lesson.title}</span>
+                  <span>{found.title}</span>
                 </Link>
               );
             })}

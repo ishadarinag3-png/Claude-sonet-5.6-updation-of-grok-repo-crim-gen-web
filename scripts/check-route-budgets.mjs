@@ -14,9 +14,22 @@
  * 418, courses 353, daily-judgments 363 (those page components still
  * static-imported Firestore themselves). After lazy Firestore in those
  * components via lib/public-firestore-client (canonical 6e1d12b):
- * judgments 233, courses 168, daily-judgments 178. Budgets below =
- * measured + ~5% headroom. Lower
- * them when routes slim down; raising one needs a named reason.
+ * judgments 233, courses 168, daily-judgments 178.
+ *
+ * Recalibration at 55e0c7a (perf5, 2026-12-27): every pre-perf4 budget
+ * was 13-31 gzip kB over while /special-statutes (budgeted at perf4)
+ * passed. Root cause is stale baselines, not checker accounting: the
+ * manifest lists no duplicate chunks, the gzip sum tracks Next First
+ * Load minus ~4 kB on every route, and a symlinked node_modules does
+ * not change chunk contents. What changed is shared chrome:
+ * lib/i18n/ui-strings.ts was 93,009 bytes at every budget-baseline
+ * commit (c3de13e/6e1d12b/97d63b0/811b6d0) and is 235,817 bytes at
+ * 55e0c7a after the trilingual EN/PA/HI chrome localisation merges; its
+ * chunk alone is ~185 kB raw / 47 gzip kB in every route. Budgets below
+ * = measured at 55e0c7a (after the perf5 splits) + ~5% headroom, route
+ * by route, never a blanket raise. Lower them when routes slim down
+ * (splitting ui-strings by language is the known next lever); raising
+ * one needs a named reason.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -25,30 +38,36 @@ import { fileURLToPath } from 'node:url';
 import { assertNoArgs, redactForLog, resolveWithinRoot } from './script-guards.mjs';
 
 const BUDGETS_GZIP_KB = {
-  '/page': 210,
-  '/pricing/page': 165,
-  '/judgments/page': 245,
-  '/courses/page': 177,
-  '/judgment-search/page': 215,
-  '/daily-judgments/page': 187,
+  '/page': 239,
+  '/pricing/page': 202,
+  '/judgments/page': 289,
+  '/courses/page': 213,
+  '/judgment-search/page': 259,
+  '/daily-judgments/page': 223,
   // Owner-only, but 1.46 MB First Load at 811b6d0 (static legal-data +
   // every tab panel). After code-split panels + course-metadata/
   // roadmap-data: 376 kB First Load, 368 gzip kB; budget = measured + ~5%.
-  '/admin/page': 390,
+  '/admin/page': 424,
   // Lesson/course detail, precedents and practice-lab at 97d63b0:
   // First Load 398/358/383/417 kB (static Firestore via components and
   // ReportErrorPanel). After lazy public-firestore-client: lesson 209,
   // course overview 169, precedents 195, practice-lab 229 kB First Load;
   // gzip 205/165/191/224. Budgets = measured + ~5% headroom.
-  '/courses/[courseSlug]/page': 174,
-  '/courses/[courseSlug]/[lessonSlug]/page': 216,
-  '/precedents/page': 201,
-  '/practice-lab/page': 236,
+  '/courses/[courseSlug]/page': 209,
+  '/courses/[courseSlug]/[lessonSlug]/page': 248,
+  '/precedents/page': 239,
+  '/practice-lab/page': 270,
   // Special statutes at 70b9635: 595 kB First Load (static 18-lesson
   // corpus + react-markdown in the client). After per-statute dynamic
   // lesson chunks + lazy markdown (perf4): 204 kB First Load, 200 gzip
   // kB; budget = measured + ~5% headroom.
   '/special-statutes/page': 210,
+  // Judgment detail + notebook at 55e0c7a: 256/229 kB First Load (static
+  // phase07 precedent-data, directly and via judgments-archive). After
+  // server-resolved archive record + on-demand precedent-data (perf5):
+  // 199/206 kB First Load, 195/201 gzip kB; budgets = measured + ~5%.
+  '/judgments/[slug]/page': 205,
+  '/notebook/page': 212,
 };
 
 try {
