@@ -249,7 +249,7 @@ export function RevisionGovernancePanel({
             <label htmlFor="revision-gov-target-record-id" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Target Record ID <span aria-hidden="true">*</span>
             </label>
-            <input id="revision-gov-target-record-id"
+            <input id="revision-gov-target-record-id" aria-describedby="revision-gov-target-record-id-count"
               type="text"
               required
               maxLength={128}
@@ -258,13 +258,14 @@ export function RevisionGovernancePanel({
               placeholder="e.g., m05-l01 or stage-07"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-target-record-id-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{targetId.length} / 128</p>
           </div>
 
           <div>
             <label htmlFor="revision-gov-version-label" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Version Label <span aria-hidden="true">*</span>
             </label>
-            <input id="revision-gov-version-label"
+            <input id="revision-gov-version-label" aria-describedby="revision-gov-version-label-count"
               type="text"
               required
               maxLength={32}
@@ -273,6 +274,7 @@ export function RevisionGovernancePanel({
               placeholder="v1.1"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-version-label-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{versionLabel.length} / 32</p>
           </div>
 
           <div>
@@ -293,7 +295,7 @@ export function RevisionGovernancePanel({
             <label htmlFor="revision-gov-revision-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Revision Title <span aria-hidden="true">*</span>
             </label>
-            <input id="revision-gov-revision-title"
+            <input id="revision-gov-revision-title" aria-describedby="revision-gov-revision-title-count"
               type="text"
               required
               maxLength={220}
@@ -302,13 +304,14 @@ export function RevisionGovernancePanel({
               placeholder="e.g., Update Section 497 BNSS vehicle bond wording per Punjab notification"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-revision-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{title.length} / 220</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="revision-gov-legal-change-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Legal Change Summary <span aria-hidden="true">*</span>
             </label>
-            <textarea id="revision-gov-legal-change-summary"
+            <textarea id="revision-gov-legal-change-summary" aria-describedby="revision-gov-legal-change-summary-count"
               rows={3}
               required
               maxLength={3000}
@@ -317,32 +320,35 @@ export function RevisionGovernancePanel({
               placeholder="Describe exact statutory, procedural, or translational changes verified against primary sources."
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-legal-change-summary-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{changeSummary.length} / 3000</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="revision-gov-authoritative-source-url-india-code-high-court-gazette" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Authoritative Source URL (India Code / High Court / Gazette)
             </label>
-            <input id="revision-gov-authoritative-source-url-india-code-high-court-gazette"
+            <input id="revision-gov-authoritative-source-url-india-code-high-court-gazette" aria-describedby="revision-gov-authoritative-source-url-india-code-high-court-gazette-count"
               type="url" autoComplete="off" inputMode="url" spellCheck={false}
               maxLength={600}
               value={authoritativeSourceUrl}
               onChange={(e) => setAuthoritativeSourceUrl(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-authoritative-source-url-india-code-high-court-gazette-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{authoritativeSourceUrl.length} / 600</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="revision-gov-editorial-reviewer-notes-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Editorial / Reviewer Notes (Optional)
             </label>
-            <textarea id="revision-gov-editorial-reviewer-notes-optional"
+            <textarea id="revision-gov-editorial-reviewer-notes-optional" aria-describedby="revision-gov-editorial-reviewer-notes-optional-count"
               rows={2}
               maxLength={2000}
               value={reviewNotes}
               onChange={(e) => setReviewNotes(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="revision-gov-editorial-reviewer-notes-optional-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{reviewNotes.length} / 2000</p>
           </div>
         </div>
 
@@ -434,6 +440,7 @@ export function RevisionGovernancePanel({
                     <div className="pt-1 space-y-2">
                       <input
                         aria-label={`Decision / verification note for ${rev.title}`}
+                        aria-describedby={`revision-gov-decision-note-count-${rev.id}`}
                         type="text"
                         maxLength={400}
                         value={decisionNoteById[rev.id] ?? ''}
@@ -446,6 +453,7 @@ export function RevisionGovernancePanel({
                         placeholder="Optional decision / verification note before status change..."
                         className="w-full px-3 py-1.5 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                       />
+                      <p id={`revision-gov-decision-note-count-${rev.id}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{(decisionNoteById[rev.id] ?? '').length} / 400</p>
                       <div className="flex flex-wrap items-center gap-2">
                         {allowedNext.includes('in_review') && (
                           <button

@@ -262,7 +262,7 @@ export function SourceRegistryPanel({
             <label htmlFor="source-reg-issuing-authority-index-name" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Issuing Authority / Index Name <span aria-hidden="true">*</span>
             </label>
-            <input id="source-reg-issuing-authority-index-name"
+            <input id="source-reg-issuing-authority-index-name" aria-describedby="source-reg-issuing-authority-index-name-count"
               type="text"
               required
               maxLength={200}
@@ -271,13 +271,14 @@ export function SourceRegistryPanel({
               placeholder="e.g., High Court of Punjab and Haryana"
               className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="source-reg-issuing-authority-index-name-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{issuer.length} / 200</p>
           </div>
 
           <div>
             <label htmlFor="source-reg-jurisdiction-scope" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Jurisdiction &amp; Scope <span aria-hidden="true">*</span>
             </label>
-            <input id="source-reg-jurisdiction-scope"
+            <input id="source-reg-jurisdiction-scope" aria-describedby="source-reg-jurisdiction-scope-count"
               type="text"
               required
               maxLength={160}
@@ -286,6 +287,7 @@ export function SourceRegistryPanel({
               placeholder="e.g., Punjab, Haryana & U.T. Chandigarh"
               className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="source-reg-jurisdiction-scope-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{jurisdiction.length} / 160</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -323,7 +325,7 @@ export function SourceRegistryPanel({
             <label htmlFor="source-reg-official-url" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Official URL <span aria-hidden="true">*</span>
             </label>
-            <input id="source-reg-official-url"
+            <input id="source-reg-official-url" aria-describedby="source-reg-official-url-count"
               type="url" autoComplete="off" inputMode="url" spellCheck={false}
               required
               maxLength={600}
@@ -331,6 +333,7 @@ export function SourceRegistryPanel({
               onChange={(e) => setOfficialUrl(e.target.value)}
               className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="source-reg-official-url-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{officialUrl.length} / 600</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -368,7 +371,7 @@ export function SourceRegistryPanel({
             <label htmlFor="source-reg-permissions-citation-rule" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Permissions &amp; Citation Rule <span aria-hidden="true">*</span>
             </label>
-            <input id="source-reg-permissions-citation-rule"
+            <input id="source-reg-permissions-citation-rule" aria-describedby="source-reg-permissions-citation-rule-count"
               type="text"
               required
               maxLength={400}
@@ -376,13 +379,14 @@ export function SourceRegistryPanel({
               onChange={(e) => setPermissions(e.target.value)}
               className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="source-reg-permissions-citation-rule-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{permissions.length} / 400</p>
           </div>
 
           <div>
             <label htmlFor="source-reg-replacement-history-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Replacement History (Optional)
             </label>
-            <input id="source-reg-replacement-history-optional"
+            <input id="source-reg-replacement-history-optional" aria-describedby="source-reg-replacement-history-optional-count"
               type="text"
               maxLength={1000}
               value={replacementHistory}
@@ -390,6 +394,7 @@ export function SourceRegistryPanel({
               placeholder="e.g., Migrated from legacy egazette.nic.in"
               className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="source-reg-replacement-history-optional-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{replacementHistory.length} / 1000</p>
           </div>
 
           <button
