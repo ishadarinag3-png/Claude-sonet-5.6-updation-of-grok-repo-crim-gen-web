@@ -724,7 +724,21 @@ function sanitizeBookmark(raw: unknown): ResearchBookmark | null {
   const title = sanitizeLocalized(bm.title);
   const citationOrRef = cleanString(bm.citationOrRef, 1, 300);
   const href = cleanString(bm.href, 1, 300);
-  if (!title || !citationOrRef || !href || !href.startsWith('/')) return null;
+  // Internal routes only, fail closed: a single leading slash with no
+  // authority. Protocol-relative (//host) and backslash (/\host, which
+  // browsers normalise to //host) hrefs are open redirects, and embedded
+  // whitespace/control characters can smuggle a scheme past the prefix
+  // check; mirrors lib/navigation/back.ts safeParentHref.
+  if (
+    !title ||
+    !citationOrRef ||
+    !href ||
+    !href.startsWith('/') ||
+    href.startsWith('//') ||
+    /[\s\\\u0000-\u001f\u007f]/.test(href)
+  ) {
+    return null;
+  }
   return {
     id: bm.id,
     kind: bm.kind,

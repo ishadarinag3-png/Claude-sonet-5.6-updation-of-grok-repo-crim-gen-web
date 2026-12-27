@@ -27,7 +27,13 @@ async function loadFirestore() {
 // Semantic-search matches must stay on internal routes; an API-derived
 // href must never become javascript:/data:/protocol-relative navigation.
 function isSafeInternalHref(href: string): boolean {
-  return href.startsWith('/') && !href.startsWith('//');
+  // Also reject backslash authority (/\host normalises to //host in
+  // browsers) and embedded whitespace/control smuggling.
+  return (
+    href.startsWith('/') &&
+    !href.startsWith('//') &&
+    !/[\s\\\u0000-\u001f\u007f]/.test(href)
+  );
 }
 
 type ChamberTab = 'tutor' | 'research' | 'documents' | 'semantic';

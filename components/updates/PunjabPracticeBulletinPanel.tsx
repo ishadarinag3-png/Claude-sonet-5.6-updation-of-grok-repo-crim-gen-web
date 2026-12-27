@@ -26,6 +26,7 @@ import {
   type CompiledPracticeBulletinBrief,
 } from '@/lib/punjab-practice-bulletin';
 import { EDITORIAL_STAGES, type EditorialStage } from '@/lib/legal-verification';
+import { isSafeHttpUrl } from '@/lib/governance';
 
 interface PunjabPracticeBulletinPanelProps {
   language: LanguageMode;
@@ -277,22 +278,28 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
                       <strong>Punjab Note:</strong> {formatBulletinText(entry.punjabCourtNote, language)}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <Link
-                        href={entry.linkedRoute}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link-color)] underline"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{entry.linkedRouteLabel}</span>
-                      </Link>
-                      <a
-                        href={entry.officialSourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline"
-                      >
-                        <span>Official Portal</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </a>
+                      {entry.linkedRoute.startsWith('/') &&
+                        !entry.linkedRoute.startsWith('//') &&
+                        !/[\s\\]/.test(entry.linkedRoute) && (
+                          <Link
+                            href={entry.linkedRoute}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link-color)] underline"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{entry.linkedRouteLabel}</span>
+                          </Link>
+                        )}
+                      {entry.officialSourceUrl && isSafeHttpUrl(entry.officialSourceUrl) && (
+                        <a
+                          href={entry.officialSourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline"
+                        >
+                          <span>Official Portal</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}
