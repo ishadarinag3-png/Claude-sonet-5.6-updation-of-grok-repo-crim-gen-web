@@ -52,7 +52,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -271,7 +271,7 @@ export function Phase12CustodyBailOfficesPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 12 Subject Module · Custody, Bail &amp; Court Offices (Sunam · Sangrur · P&amp;H HC)
             </p>
             <h3 id="phase12-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -296,7 +296,7 @@ export function Phase12CustodyBailOfficesPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -390,7 +390,7 @@ export function Phase12CustodyBailOfficesPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Custody, Bail &amp; Court-Office Records
               </h5>
@@ -403,7 +403,7 @@ export function Phase12CustodyBailOfficesPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -426,7 +426,7 @@ export function Phase12CustodyBailOfficesPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Advocate Inspection Checklist (memory-only)
               </h5>
               <ul className="space-y-1.5">
@@ -452,7 +452,7 @@ export function Phase12CustodyBailOfficesPanel() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
                 <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
@@ -481,7 +481,7 @@ export function Phase12CustodyBailOfficesPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Calculator className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {pick(
               'Default Bail Timeline Calculator (BNSS s. 187(3) / CrPC s. 167(2))',
               'ਡਿਫਾਲਟ ਜ਼ਮਾਨਤ ਸਮਾਂ-ਰੇਖਾ ਕੈਲਕੁਲੇਟਰ (BNSS ਧਾਰਾ 187(3) / CrPC ਧਾਰਾ 167(2))',
@@ -566,7 +566,7 @@ export function Phase12CustodyBailOfficesPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Building2 className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {pick(
               'Punjab Court-Office Directory — Custody & Bail Touchpoints',
               'ਪੰਜਾਬ ਅਦਾਲਤੀ ਦਫ਼ਤਰ ਡਾਇਰੈਕਟਰੀ — ਹਿਰਾਸਤ ਅਤੇ ਜ਼ਮਾਨਤ',
@@ -627,7 +627,7 @@ export function Phase12CustodyBailOfficesPanel() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <p className="font-semibold text-[var(--accent-burgundy)] uppercase tracking-wider text-[11px]">Bail workflow touchpoints</p>
+                <p className="font-semibold text-[var(--accent-burgundy-ink)] uppercase tracking-wider text-[11px]">Bail workflow touchpoints</p>
                 <ul className="list-disc pl-4 mt-1 space-y-1 text-[var(--ink-secondary)]">
                   {activeOffice.bailWorkflowTouchpointsEn.map((t) => (
                     <li key={t}>{t}</li>
@@ -635,7 +635,7 @@ export function Phase12CustodyBailOfficesPanel() {
                 </ul>
               </div>
               <div>
-                <p className="font-semibold text-[var(--accent-burgundy)] uppercase tracking-wider text-[11px]">Documents handled</p>
+                <p className="font-semibold text-[var(--accent-burgundy-ink)] uppercase tracking-wider text-[11px]">Documents handled</p>
                 <ul className="list-disc pl-4 mt-1 space-y-1 text-[var(--ink-secondary)]">
                   {activeOffice.documentsHandledEn.map((t) => (
                     <li key={t}>{t}</li>
@@ -701,7 +701,7 @@ export function Phase12CustodyBailOfficesPanel() {
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 12 Custody &amp; Bail Assessment (5 Questions)
             </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
@@ -829,7 +829,7 @@ export function Phase12CustodyBailOfficesPanel() {
             {compiledBrief && (
               <div data-testid="phase12-compiled-brief" className="border-2 border-dashed border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] p-4 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy)]">
+                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy-ink)]">
                     FILING-READY: FALSE · NOT FILING-READY
                   </span>
                   <button
@@ -882,14 +882,14 @@ export function Phase12CustodyBailOfficesPanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
               </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 7 HTTP 422 Checks'}
               </button>

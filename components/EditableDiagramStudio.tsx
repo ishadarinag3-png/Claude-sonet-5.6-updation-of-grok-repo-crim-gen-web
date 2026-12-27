@@ -295,7 +295,7 @@ export function EditableDiagramStudio() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
+            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy-ink)] mb-2">
               Editable Procedural Diagrams · Layered SVG Studio
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
@@ -393,7 +393,7 @@ export function EditableDiagramStudio() {
         </form>
 
         {errorMsg && (
-          <div role="alert" className="mb-6 p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-sm text-[var(--accent-burgundy)]">
+          <div role="alert" className="mb-6 p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-sm text-[var(--accent-burgundy-ink)]">
             {errorMsg}
           </div>
         )}
@@ -437,7 +437,7 @@ export function EditableDiagramStudio() {
             {/* Layer Visibility & Z-Order */}
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
               <div className="flex items-center gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)]">
-                <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <Layers className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
                   Vector Layers ({layers.length})
                 </h3>
@@ -479,7 +479,7 @@ export function EditableDiagramStudio() {
                           type="button"
                           aria-label={`Toggle visibility for ${layer.name}`}
                           onClick={() => toggleLayer(idx)}
-                          className="p-1 text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)]"
+                          className="p-1 text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy-ink)]"
                         >
                           {layer.visible ? (
                             <Eye className="w-3.5 h-3.5" aria-hidden="true" />

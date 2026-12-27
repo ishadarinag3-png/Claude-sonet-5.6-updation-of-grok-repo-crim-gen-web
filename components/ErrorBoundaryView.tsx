@@ -33,9 +33,9 @@ const tri = (enText: string, paText: string, hiText: string) => (
 const OPAQUE_REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
 
 const RETRY_CLASS =
-  'inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-offset-2';
 const HOME_CLASS =
-  'inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-offset-2';
 
 export function ErrorBoundaryView({
   digest,
@@ -79,7 +79,7 @@ export function ErrorBoundaryView({
           id={headingId}
           ref={headingRef}
           tabIndex={-1}
-          className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+          className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
         >
           {tri(en.heading, pa.heading, hi.heading)}
         </h1>

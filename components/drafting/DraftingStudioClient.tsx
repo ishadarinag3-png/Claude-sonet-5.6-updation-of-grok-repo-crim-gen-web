@@ -151,7 +151,7 @@ export function DraftingStudioClient() {
         role="alert"
         className="border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] p-4 flex flex-col sm:flex-row sm:items-start gap-3 text-xs"
       >
-        <ShieldAlert className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+        <ShieldAlert className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <p className="font-semibold text-[var(--ink-primary)]">
             DRAFT FOR RESEARCH AND PRACTICE — NOT READY FOR COURT FILING
@@ -189,12 +189,12 @@ export function DraftingStudioClient() {
                 }}
                 className={`text-left p-4 border transition-colors space-y-2 ${
                   active
-                    ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy)]'
+                    ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy-ink)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <FileSignature className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <FileSignature className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   <span className="text-[10px] font-mono-legal uppercase px-1.5 py-0.5 border border-[var(--border-hairline)] text-[var(--ink-muted)]">
                     DRAFT · UNVERIFIED
                   </span>
@@ -203,7 +203,7 @@ export function DraftingStudioClient() {
                   {loc.title}
                 </p>
                 {loc.secondaryTitle && (
-                  <p lang="pa" className="type-punjabi-term text-xs text-[var(--accent-burgundy)]">
+                  <p lang="pa" className="type-punjabi-term text-xs text-[var(--accent-burgundy-ink)]">
                     {loc.secondaryTitle}
                   </p>
                 )}
@@ -380,7 +380,7 @@ export function DraftingStudioClient() {
             </div>
 
             {!compiled.ok ? (
-              <div className="p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-xs text-[var(--accent-burgundy)] space-y-1">
+              <div className="p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-xs text-[var(--accent-burgundy-ink)] space-y-1">
                 <p className="font-semibold">Draft Blocked by Verification / Privacy Guard:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   {compiled.errors.map((err, i) => (
@@ -400,7 +400,7 @@ export function DraftingStudioClient() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   <span>Linked statutory cross-checks (BNS/IPC · BNSS/CrPC)</span>
                 </h3>
                 <Link

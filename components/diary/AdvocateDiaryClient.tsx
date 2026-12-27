@@ -236,7 +236,7 @@ export function AdvocateDiaryClient() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--accent-burgundy)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--accent-burgundy-ink)]">
                   <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
                   Phase 57 · Punjab Practice
                 </span>
@@ -280,9 +280,9 @@ export function AdvocateDiaryClient() {
             aria-label="Synthetic practice and memory-only privacy notice"
             className="rounded-lg border border-amber-700/30 bg-amber-50/80 dark:bg-amber-950/30 p-3.5 flex items-start gap-3 text-xs sm:text-sm text-[var(--ink-primary)]"
           >
-            <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-semibold text-[var(--accent-burgundy)]">
+              <p className="font-semibold text-[var(--accent-burgundy-ink)]">
                 {copy.syntheticBadge}
               </p>
               <p className="text-[var(--ink-secondary)]">{copy.privacyBanner}</p>
@@ -303,13 +303,13 @@ export function AdvocateDiaryClient() {
             onClick={() => setBucketFilter(bucketFilter === 'overdue' ? 'all' : 'overdue')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'overdue'
-                ? 'border-[var(--accent-burgundy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-burgundy)]'
+                ? 'border-[var(--accent-burgundy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-burgundy-ink)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent-navy)]'
             }`}
           >
             <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
               <span>{copy.overdueLabel}</span>
-              <AlertTriangle className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <AlertTriangle className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             </div>
             <p className="mt-1 font-serif text-2xl font-bold">{buckets.overdue.length}</p>
           </button>
@@ -320,13 +320,13 @@ export function AdvocateDiaryClient() {
             onClick={() => setBucketFilter(bucketFilter === 'today' ? 'all' : 'today')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'today'
-                ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy)]'
+                ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy-ink)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent-navy)]'
             }`}
           >
             <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
               <span>{copy.todayLabel}</span>
-              <Clock className="w-4 h-4 text-[var(--accent-navy)]" aria-hidden="true" />
+              <Clock className="w-4 h-4 text-[var(--accent-navy-ink)]" aria-hidden="true" />
             </div>
             <p className="mt-1 font-serif text-2xl font-bold">{buckets.today.length}</p>
           </button>
@@ -337,13 +337,13 @@ export function AdvocateDiaryClient() {
             onClick={() => setBucketFilter(bucketFilter === 'upcoming' ? 'all' : 'upcoming')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'upcoming'
-                ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy)]'
+                ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy-ink)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent-navy)]'
             }`}
           >
             <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
               <span>{copy.upcomingLabel}</span>
-              <CalendarDays className="w-4 h-4 text-[var(--accent-navy)]" aria-hidden="true" />
+              <CalendarDays className="w-4 h-4 text-[var(--accent-navy-ink)]" aria-hidden="true" />
             </div>
             <p className="mt-1 font-serif text-2xl font-bold">{buckets.upcoming.length}</p>
           </button>
@@ -351,7 +351,7 @@ export function AdvocateDiaryClient() {
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
             <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
               <span>Open Practice Tasks</span>
-              <ListTodo className="w-4 h-4 text-[var(--accent-navy)]" aria-hidden="true" />
+              <ListTodo className="w-4 h-4 text-[var(--accent-navy-ink)]" aria-hidden="true" />
             </div>
             <p className="mt-1 font-serif text-2xl font-bold">{openTaskCount}</p>
           </div>
@@ -429,7 +429,7 @@ export function AdvocateDiaryClient() {
               Use fictional aliases only (e.g., Synthetic Applicant E). Real client PII is never stored.
             </p>
             {matterError && (
-              <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy)]">
+              <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy-ink)]">
                 {matterError}
               </p>
             )}
@@ -566,7 +566,7 @@ export function AdvocateDiaryClient() {
                       onClick={() => setSelectedMatterId(matter.id)}
                       className={`w-full text-left rounded-xl border p-4 transition-all space-y-1.5 ${
                         isSelected
-                          ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy)] shadow-sm'
+                          ? 'border-[var(--accent-navy)] bg-[var(--bg-card)] ring-1 ring-[var(--accent-navy-ink)] shadow-sm'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--accent-navy)]/60'
                       }`}
                     >
@@ -605,7 +605,7 @@ export function AdvocateDiaryClient() {
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-burgundy)] border border-[var(--border-subtle)]">
+                    <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)] border border-[var(--border-subtle)]">
                       {copy.syntheticBadge}
                     </span>
                     <h2 className="mt-1.5 font-serif text-xl font-bold text-[var(--ink-primary)]">
@@ -617,7 +617,7 @@ export function AdvocateDiaryClient() {
                   </div>
                   <div className="text-right">
                     <p className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Next Date</p>
-                    <p className="font-serif text-lg font-bold text-[var(--accent-navy)]">
+                    <p className="font-serif text-lg font-bold text-[var(--accent-navy-ink)]">
                       <DateTimeValue value={selectedMatter.nextHearingDate} />
                     </p>
                   </div>
@@ -632,7 +632,7 @@ export function AdvocateDiaryClient() {
                 {selectedMapping && selectedMappingText && (
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-paper)] p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-navy)]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-navy-ink)]">
                         <Scale className="w-3.5 h-3.5" aria-hidden="true" />
                         Linked Phase 41 Statutory Correspondence
                       </span>
@@ -656,12 +656,12 @@ export function AdvocateDiaryClient() {
               {/* Record Adjournment & Chronological Log */}
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
                 <div className="flex items-center gap-2">
-                  <History className="w-4 h-4 text-[var(--accent-navy)]" aria-hidden="true" />
+                  <History className="w-4 h-4 text-[var(--accent-navy-ink)]" aria-hidden="true" />
                   <h3 className="font-serif text-lg font-bold">{copy.adjournmentHeading}</h3>
                 </div>
 
                 {adjError && (
-                  <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy)]">
+                  <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy-ink)]">
                     {adjError}
                   </p>
                 )}
@@ -744,13 +744,13 @@ export function AdvocateDiaryClient() {
               {/* Practice Tasks & Limitation Reminders */}
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
                 <div className="flex items-center gap-2">
-                  <ListTodo className="w-4 h-4 text-[var(--accent-navy)]" aria-hidden="true" />
+                  <ListTodo className="w-4 h-4 text-[var(--accent-navy-ink)]" aria-hidden="true" />
                   <h3 className="font-serif text-lg font-bold">{copy.tasksHeading}</h3>
                 </div>
                 <p className="text-xs text-[var(--ink-muted)]">{PRACTICE_TASK_DISCLAIMER}</p>
 
                 {taskError && (
-                  <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy)]">
+                  <p role="alert" className="text-xs font-medium text-[var(--accent-burgundy-ink)]">
                     {taskError}
                   </p>
                 )}
@@ -805,7 +805,7 @@ export function AdvocateDiaryClient() {
                         onClick={() => handleToggleTask(selectedMatter.id, task.id)}
                         aria-label={`Toggle task: ${task.title}`}
                         aria-pressed={task.completed}
-                        className="mt-0.5 text-[var(--accent-navy)] shrink-0"
+                        className="mt-0.5 text-[var(--accent-navy-ink)] shrink-0"
                       >
                         {task.completed ? (
                           <CheckSquare className="w-4 h-4" aria-hidden="true" />

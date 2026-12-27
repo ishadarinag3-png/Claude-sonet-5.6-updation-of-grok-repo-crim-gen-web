@@ -35,7 +35,7 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
       {/* Governance Posture Banner */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Lock className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+          <Lock className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h2 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
               Immutable Owner Administration Audit Trail (Phase 04 · M09)
@@ -47,7 +47,7 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
         </div>
         <div className="shrink-0 text-xs font-mono-legal text-[var(--ink-muted)] border-l border-[var(--border-hairline)] pl-4 space-y-1">
           <p className="inline-flex items-center gap-1.5 text-[var(--ink-primary)]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <span>Sole Owner: {SOLE_OWNER_EMAIL}</span>
           </p>
           <p>Delegated Admin Grants (/admins): {adminGrantCount}</p>
@@ -102,7 +102,7 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
                 className="py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
-                  <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                  <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                     {ev.action.toUpperCase()} · {ev.entityType} / {ev.entityId}
                   </p>
                   <p className="text-sm text-[var(--ink-primary)]">{ev.summary}</p>

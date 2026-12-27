@@ -92,7 +92,7 @@ export function DraftingLabSection() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
+            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy-ink)] mb-2">
               Legal Drafting Laboratory · Punjab Trial Practice
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
@@ -170,7 +170,7 @@ export function DraftingLabSection() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-2">
                 Filing Desk &amp; Mandatory Annexures
               </p>
               <p className="text-xs text-[var(--ink-muted)] mb-3">

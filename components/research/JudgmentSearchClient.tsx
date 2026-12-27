@@ -135,7 +135,7 @@ export function JudgmentSearchClient() {
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 bg-[var(--bg-elevated)] border border-[var(--border-ornamental)] text-[var(--accent-burgundy)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 bg-[var(--bg-elevated)] border border-[var(--border-ornamental)] text-[var(--accent-burgundy-ink)]">
                 <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 {copy.phaseBadge}
               </span>
@@ -174,7 +174,7 @@ export function JudgmentSearchClient() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
           <div className="flex items-start gap-2.5 p-3 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-            <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold">{copy.disclaimerHeading}</p>
               <p className="text-[var(--ink-muted)] leading-relaxed break-words">{copy.disclaimerBody}</p>
@@ -182,7 +182,7 @@ export function JudgmentSearchClient() {
           </div>
 
           <div className="flex items-start gap-2.5 p-3 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-            <Lock className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+            <Lock className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold">{copy.storageNoticeLabel}</p>
               <p className="text-[var(--ink-muted)] leading-relaxed break-words">
@@ -417,7 +417,7 @@ export function JudgmentSearchClient() {
                 {linkedMappings.length > 0 && (
                   <div className="pt-2 border-t border-[var(--border-hairline)] space-y-1.5">
                     <p className="text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                      <BookOpen className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                       {copy.statutoryCrossLinksLabel}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -483,7 +483,7 @@ export function JudgmentSearchClient() {
                   <div className="flex flex-wrap items-center gap-3">
                     <Link
                       href={'/precedent-intelligence?caseId=' + encodeURIComponent(record.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline"
                     >
                       {copy.precedentChain}
                     </Link>

@@ -318,7 +318,7 @@ export function ChamberWorkspaceClient() {
             <span>{formatChamberText(COMMERCIAL_SAFETY_POLICY.bciRule36Notice, lang)}</span>
           </div>
           <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 flex items-start gap-2.5 text-[var(--ink-primary)]">
-            <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <span>{formatChamberText(COMMERCIAL_SAFETY_POLICY.privacyNotice, lang)}</span>
           </div>
         </div>
@@ -536,7 +536,7 @@ export function ChamberWorkspaceClient() {
                         </div>
                         <Link
                           href={bm.href}
-                          className="text-xs font-semibold underline text-[var(--accent-primary)] shrink-0"
+                          className="text-xs font-semibold underline text-[var(--accent-burgundy-ink)] shrink-0"
                         >
                           Open Source
                         </Link>
@@ -602,7 +602,7 @@ export function ChamberWorkspaceClient() {
                 className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                     {member.permissionLevel.replace('_', ' ')}
                   </span>
                   <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">

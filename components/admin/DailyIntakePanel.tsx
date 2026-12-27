@@ -754,7 +754,7 @@ export function DailyIntakePanel({
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               Phase 08 · Official Court Connectors &amp; Intake Governance
             </p>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1">
@@ -785,7 +785,7 @@ export function DailyIntakePanel({
             role="status"
             className={`p-3.5 border text-xs ${
               feedback.kind === 'err'
-                ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)]'
+                ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy-ink)]'
                 : 'border-[var(--accent-navy)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
             }`}
           >
@@ -797,7 +797,7 @@ export function DailyIntakePanel({
       {/* Section A: SSRF Destination URL Verification */}
       <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Link2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Link2 className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
             Official Destination SSRF Verifier (HTTPS &amp; Domain Allowlist)
           </h3>
@@ -824,7 +824,7 @@ export function DailyIntakePanel({
             className={`p-3 border text-xs ${
               destResult.ok
                 ? 'border-[var(--status-success-fg)] bg-[var(--bg-canvas)] text-[var(--status-success-fg)]'
-                : 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)]'
+                : 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy-ink)]'
             }`}
           >
             {destResult.ok
@@ -860,7 +860,7 @@ export function DailyIntakePanel({
                   <span
                     className={`px-2 py-0.5 text-[11px] font-semibold border ${
                       alert.alertLevel === 'critical'
-                        ? 'border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]'
+                        ? 'border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)]'
                         : alert.alertLevel === 'warning'
                           ? 'border-[var(--status-warning-fg)] text-[var(--status-warning-fg)]'
                           : 'border-[var(--status-success-fg)] text-[var(--status-success-fg)]'
@@ -975,7 +975,7 @@ export function DailyIntakePanel({
                     type="button"
                     disabled={busy || !stateReady}
                     onClick={() => void handleRunDryRun(adapter.adapterId)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--bg-canvas)]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--bg-canvas)]"
                   >
                     <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Run Synthetic Dry-Run</span>
@@ -1257,7 +1257,7 @@ export function DailyIntakePanel({
               {intakeItems.map((item) => (
                 <li key={item.intakeId} className="py-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal">
-                    <span className="text-[var(--accent-burgundy)] font-semibold">
+                    <span className="text-[var(--accent-burgundy-ink)] font-semibold">
                       {item.intakeStatus.toUpperCase()} · REV {item.revisionNumber} ·{' '}
                       {item.documentClass}
                     </span>
@@ -1311,7 +1311,7 @@ export function DailyIntakePanel({
                         type="button"
                         disabled={busy || !stateReady}
                         onClick={() => void handleTransitionIntakeStatus(item, 'withdrawn')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)]"
                       >
                         <ShieldAlert className="w-3 h-3" aria-hidden="true" />
                         <span>Withdraw</span>
@@ -1324,7 +1324,7 @@ export function DailyIntakePanel({
           )}
 
           <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--ink-muted)] flex items-start gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <span>
               Approving an entry atomically writes the published record to{' '}
               <span className="font-mono-legal">/judgments/&#123;slug&#125;</span>, updates the

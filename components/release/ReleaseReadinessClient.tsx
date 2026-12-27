@@ -198,7 +198,7 @@ export function ReleaseReadinessClient() {
 
           {/* Language Switcher */}
           <div className="flex flex-wrap items-center gap-1.5 self-start rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-1.5">
-            <Languages className="ml-1 h-4 w-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Languages className="ml-1 h-4 w-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {LANGUAGE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -360,14 +360,14 @@ export function ReleaseReadinessClient() {
                 className="group flex items-center justify-between gap-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs transition-colors hover:border-[var(--accent-burgundy)]"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-burgundy)]">
+                  <div className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-burgundy-ink)]">
                     {formatReleaseText(route.title, language)}
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
                     {route.groupTitle} · {route.phaseLabel} · {route.href}
                   </div>
                 </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               </Link>
             ))}
           </div>
@@ -376,7 +376,7 @@ export function ReleaseReadinessClient() {
         <section className="space-y-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div>
             <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <Database className="h-4 w-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
                 Firestore Rules (7 Collections)
               </h2>
@@ -416,7 +416,7 @@ export function ReleaseReadinessClient() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <XCircle className="h-5 w-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <XCircle className="h-5 w-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
               Live HTTP 422 Production-Override Rejection Tester
             </h2>
@@ -471,7 +471,7 @@ export function ReleaseReadinessClient() {
 
         <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <FileText className="h-5 w-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
               Printable Pre-Production Staging Dossier
             </h2>

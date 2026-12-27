@@ -669,7 +669,7 @@ export function LessonAuthoringPanel({
               <li key={row.id} className="py-3.5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                    <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                       {row.status.toUpperCase()} · {row.id}
                     </p>
                     <p className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -694,7 +694,7 @@ export function LessonAuthoringPanel({
                       type="button"
                       aria-label={`Delete ${row.title}`}
                       onClick={() => void handleDeleteLesson(row)}
-                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
+                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)]"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>

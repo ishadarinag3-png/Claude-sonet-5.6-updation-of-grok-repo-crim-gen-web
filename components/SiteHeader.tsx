@@ -109,7 +109,7 @@ export function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex items-center min-h-11 px-1 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] ${
+                className={`inline-flex items-center min-h-11 px-1 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] ${
                   active
                     ? 'border-[var(--accent-burgundy)] text-[var(--ink-primary)]'
                     : 'border-transparent hover:text-[var(--ink-primary)] hover:border-[var(--border-ornamental)]'
@@ -129,7 +129,7 @@ export function SiteHeader() {
             onClick={() => setSearchOpen(true)}
             aria-label={`${strings.nav.search} Ctrl K — ${strings.chrome.openGlobalSearch}`}
             aria-keyshortcuts="Control+K Meta+K"
-            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11 min-w-11 justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] transition-colors min-h-11 min-w-11 justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
           >
             <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{strings.nav.search}</span>{' '}

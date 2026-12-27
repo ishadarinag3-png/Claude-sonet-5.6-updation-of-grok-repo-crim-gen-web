@@ -132,7 +132,7 @@ export function CriminalRoadmapSection() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
+            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy-ink)] mb-2">
               Criminal Case Lifecycle · Stages 00 to 17
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
@@ -201,7 +201,7 @@ export function CriminalRoadmapSection() {
                       : 'hover:bg-[var(--bg-canvas)]/70'
                   }`}
                 >
-                  <span className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy)] pt-0.5 shrink-0 w-7">
+                  <span className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy-ink)] pt-0.5 shrink-0 w-7">
                     {stage.stageCode}
                   </span>
                   <span className="block min-w-0">
@@ -227,12 +227,12 @@ export function CriminalRoadmapSection() {
                   {activeStage.title}
                 </h3>
                 {(language === 'pa' || language === 'bilingual') && (
-                  <p className="text-base text-[var(--accent-burgundy)] mt-1">
+                  <p className="text-base text-[var(--accent-burgundy-ink)] mt-1">
                     {activeStage.titlePa}
                   </p>
                 )}
                 {language === 'hi' && (
-                  <p className="text-base text-[var(--accent-burgundy)] mt-1">
+                  <p className="text-base text-[var(--accent-burgundy-ink)] mt-1">
                     {activeStage.titleHi}
                   </p>
                 )}
@@ -247,7 +247,7 @@ export function CriminalRoadmapSection() {
               >
                 {savedStageId === activeStage.id ? (
                   <>
-                    <Check className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                    <Check className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                     <span>Saved to Notebook</span>
                   </>
                 ) : (
@@ -299,7 +299,7 @@ export function CriminalRoadmapSection() {
             </dl>
 
             <div className="mt-5 p-4 bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-1">
                 Punjab Chamber Practice Note
               </p>
               <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">

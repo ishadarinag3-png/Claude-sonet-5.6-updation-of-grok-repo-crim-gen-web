@@ -360,7 +360,7 @@ export function AdvancedLegalTutorPanel({
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               Phase 63 · C4 Punjabi-English Legal Intelligence
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-paper)]">
+            <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-paper)]">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
@@ -519,7 +519,7 @@ export function AdvancedLegalTutorPanel({
           {verifyResult.officialUrlCheck && (
             <div className="p-3 bg-[var(--bg-paper)] border border-[var(--accent-burgundy)]/40 text-xs text-[var(--ink-primary)] flex items-start gap-2">
               <AlertTriangle
-                className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5"
+                className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="space-y-0.5 min-w-0 break-words">
@@ -622,7 +622,7 @@ export function AdvancedLegalTutorPanel({
                 </div>
               ))}
             </div>
-            <p className="text-xs text-[var(--accent-burgundy)] font-medium">
+            <p className="text-xs text-[var(--accent-burgundy-ink)] font-medium">
               {formatAdvancedTutorText(verifyResult.advocateWarning, language)}
             </p>
           </div>
@@ -663,7 +663,7 @@ export function AdvancedLegalTutorPanel({
           {/* Scenario Card */}
           <div className="p-4 bg-[var(--bg-paper)] border border-[var(--border-hairline)] space-y-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--accent-burgundy)]">
+              <span className="text-xs font-semibold text-[var(--accent-burgundy-ink)]">
                 {activeDrill.demoNotice}
               </span>
               <span className="text-xs font-semibold text-[var(--ink-muted)]">
@@ -767,7 +767,7 @@ export function AdvancedLegalTutorPanel({
                   type="button"
                   onClick={() => handleAdvanceStep(socraticEvaluation.nextStepIndex!)}
                   data-testid="phase63-next-socratic-step"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--bg-surface)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[var(--bg-surface)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] min-h-11"
                 >
                   Next Socratic Step ({socraticEvaluation.nextStepIndex + 1}/
                   {activeDrill.steps.length})
@@ -788,7 +788,7 @@ export function AdvancedLegalTutorPanel({
                       ? 'Recommended Advocacy Track'
                       : 'Needs Statutory Refinement'}
                   </strong>
-                  <span className="text-[11px] font-semibold text-[var(--accent-burgundy)]">
+                  <span className="text-[11px] font-semibold text-[var(--accent-burgundy-ink)]">
                     FILING-READY: FALSE
                   </span>
                 </div>
@@ -804,7 +804,7 @@ export function AdvancedLegalTutorPanel({
                         setActiveTab('verifier');
                         void runVerification(sec);
                       }}
-                      className="px-2 py-1 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--accent-burgundy)] font-medium hover:border-[var(--accent-burgundy)]"
+                      className="px-2 py-1 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[var(--accent-burgundy-ink)] font-medium hover:border-[var(--accent-burgundy)]"
                     >
                       Verify {sec}
                     </button>
@@ -937,7 +937,7 @@ export function AdvancedLegalTutorPanel({
         <div role="tabpanel" id="phase63-panel-safety" aria-labelledby="phase63-tab-safety" tabIndex={0} className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0" data-testid="phase63-safety-panel">
           <div className="lg:col-span-6 space-y-3 min-w-0">
             <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Live HTTP 422 Safety &amp; Privacy Lock Self-Test
             </h3>
             <p className="text-xs text-[var(--ink-muted)]">
@@ -1001,7 +1001,7 @@ export function AdvancedLegalTutorPanel({
 
           <div className="lg:col-span-6 space-y-3 min-w-0">
             <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <FileText className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Printable Study Sheet (FILING-READY: FALSE)
             </h3>
             <pre tabIndex={0} role="region" aria-label="Printable study sheet" className="p-3 bg-[var(--bg-paper)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-primary)] whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
@@ -1011,7 +1011,7 @@ export function AdvancedLegalTutorPanel({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] min-h-11"
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                 Print Study Sheet

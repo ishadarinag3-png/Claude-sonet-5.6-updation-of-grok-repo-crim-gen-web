@@ -548,7 +548,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             onClick={() => setShowConnectorDesk((prev) => !prev)}
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
           >
-            <Activity className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Activity className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <span>
               {showConnectorDesk ? strings.hideCourtLinks : strings.showCourtLinks}
             </span>
@@ -772,7 +772,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             {/* Part 1: Multi-Field Legal Criteria */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                   {strings.advanced.heading}
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
@@ -916,8 +916,8 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             <div className="pt-5 border-t border-[var(--border-hairline)] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                  <Calendar className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                     {strings.advanced.dateHeading}
                   </h2>
                 </div>
@@ -1007,7 +1007,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 <div
                   id="filter-date-range-error"
                   role="alert"
-                  className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--accent-burgundy)]"
+                  className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--accent-burgundy-ink)]"
                 >
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1026,7 +1026,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     <button
                       type="button"
                       onClick={() => clearSingleFilter('dateRange')}
-                      className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--bg-canvas)]"
+                      className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--bg-canvas)]"
                     >
                       {strings.advanced.clearDates}
                     </button>
@@ -1092,7 +1092,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     aria-label={results.removeFilterAria
                       .replace('{label}', localisedFilterLabel(item))
                       .replace('{value}', localisedFilterValue(item))}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)] transition-colors"
                   >
                     <span className="text-[var(--ink-muted)]">{localisedFilterLabel(item)}:</span>
                     <span className="font-medium max-w-[200px] truncate">
@@ -1186,7 +1186,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1.5 leading-snug">
                   <Link
                     href={`/judgments/${j.slug}`}
-                    className="hover:text-[var(--accent-burgundy)] transition-colors"
+                    className="hover:text-[var(--accent-burgundy-ink)] transition-colors"
                   >
                     {j.caseTitle}
                   </Link>
@@ -1242,7 +1242,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                         href={j.pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)] whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy-ink)] whitespace-nowrap"
                       >
                         <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>PDF</span>
@@ -1250,7 +1250,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     )}
                     <Link
                       href={`/judgments/${j.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline whitespace-nowrap"
                     >
                       <Scale className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{results.openDigest}</span>
@@ -1266,7 +1266,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
         <aside className="lg:col-span-4 space-y-6" aria-labelledby="official-court-links-heading">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-1">
                 Official court websites
               </p>
               <h3 id="official-court-links-heading" className="font-display text-xl font-semibold text-[var(--ink-primary)]">
@@ -1285,7 +1285,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     href={src.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-burgundy)]"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-burgundy-ink)]"
                   >
                     <span>{src.name}</span>
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1304,11 +1304,11 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
           >
             <div className="flex items-start gap-2.5">
               <Bell
-                className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-1"
+                className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-1"
                 aria-hidden="true"
               />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                   Only with your explicit consent
                 </p>
                 <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
@@ -1331,8 +1331,8 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               <span>Opt in to owner-reviewed judgment &amp; statute alerts</span>
             </label>
 
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ink-secondary)]">Courts</p>
+            <fieldset className="space-y-2 min-w-0">
+              <legend className="text-xs font-medium text-[var(--ink-secondary)]">Courts</legend>
               <div className="grid grid-cols-2 gap-2">
                 {CONFIGURED_COURT_TABS.filter(
                   (t): t is { id: Exclude<CourtDeskTabKey, 'all'>; label: string; shortLabel: string } =>
@@ -1352,10 +1352,10 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ink-secondary)]">Topics</p>
+            <fieldset className="space-y-2 min-w-0">
+              <legend className="text-xs font-medium text-[var(--ink-secondary)]">Topics</legend>
               <div className="space-y-1.5">
                 {READER_ALERT_TOPIC_OPTIONS.map((topic) => (
                   <label
@@ -1372,7 +1372,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             <label className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer">
               <input
@@ -1407,7 +1407,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             </div>
 
             {alertFeedback && (
-              <p role="status" className="text-xs text-[var(--accent-navy)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2.5">
+              <p role="status" className="text-xs text-[var(--accent-navy-ink)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2.5">
                 {alertFeedback}
               </p>
             )}

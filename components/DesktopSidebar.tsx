@@ -91,7 +91,7 @@ export function DesktopSidebar() {
               aria-expanded={!sidebarCollapsed}
               aria-controls="clpa-desktop-sidebar-nav"
               aria-label={sidebarCollapsed ? strings.chrome.expandSidebar : strings.chrome.collapseSidebar}
-              className="inline-flex items-center justify-center w-11 h-11 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+              className="inline-flex items-center justify-center w-11 h-11 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
             >
               {sidebarCollapsed ? (
                 <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -141,7 +141,7 @@ export function DesktopSidebar() {
                         aria-label={sidebarCollapsed ? item.label : undefined}
                         aria-current={isActive ? 'page' : undefined}
                         data-priority-route={PRIORITY_WORKBENCH_PATHS.has(item.href) ? 'true' : undefined}
-                        className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+                        className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-inset ${
                           isActive
                             ? 'bg-[var(--accent-burgundy)] text-white'
                             : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]/65'
@@ -165,7 +165,7 @@ export function DesktopSidebar() {
               title={sidebarCollapsed ? strings.chrome.ownerAdminStudio : undefined}
               aria-label={sidebarCollapsed ? strings.chrome.ownerAdminStudio : undefined}
               aria-current={pathname === '/admin' ? 'page' : undefined}
-              className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset ${
+              className={`flex items-center gap-3 px-2.5 py-2 text-xs font-medium transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-inset ${
                 pathname === '/admin'
                   ? 'bg-[var(--accent-burgundy)] text-white'
                   : 'text-[var(--link-color)] hover:bg-[var(--bg-subtle)]/65'

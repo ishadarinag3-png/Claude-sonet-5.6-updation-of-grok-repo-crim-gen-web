@@ -41,6 +41,16 @@
   --accent-burgundy-active: #4B1924;
   --accent-navy: #17263D;         /* Imperial Navy */
   --accent-navy-hover: #0F1B2D;
+  /* Ink variants for accent-coloured TEXT/icons/focus rings (a11y
+     next32). The base accent tokens double as button backgrounds
+     (white text on them passes), so in dark mode they cannot also
+     pass as text: burgundy #9E3E52 is 2.61:1 and navy #2D466E is
+     1.77:1 on Roman Charcoal. Light/reading ink values equal the
+     base accents (zero light-mode change); dark ink values pass
+     AA on every dark surface (burgundy-ink min 6.38:1, navy-ink
+     min 8.96:1). Borders/backgrounds keep the base tokens. */
+  --accent-burgundy-ink: #782C3C;
+  --accent-navy-ink: #17263D;
   --accent-gold: #D6B477;         /* Antique Gold (Borders / Ornaments only on light!) */
   --accent-gold-ink: #6D4E1D;     /* High-contrast bronze ink on light surfaces (6.3:1) */
   --focus-ring: #17263D;
@@ -121,6 +131,8 @@
   --accent-burgundy-active: #782C3C;
   --accent-navy: #2D466E;
   --accent-navy-hover: #3B598A;
+  --accent-burgundy-ink: #E89CAE;
+  --accent-navy-ink: #BDD3F2;
   --accent-gold: #D6B477;         /* Antique Gold (8.9:1 on Roman Charcoal) */
   --accent-gold-ink: #E5C88F;
   --focus-ring: #D6B477;
@@ -194,6 +206,8 @@
   --accent-burgundy: #782C3C;
   --accent-burgundy-hover: #5E212E;
   --accent-navy: #17263D;
+  --accent-burgundy-ink: #782C3C;
+  --accent-navy-ink: #17263D;
   --accent-gold: #C8B491;
   --accent-gold-ink: #6A4E22;
   --focus-ring: #782C3C;
@@ -229,6 +243,26 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  /* Sticky SiteHeader (min-h-14/16 + py-2) must not obscure anchor
+     targets or sequentially focused elements (WCAG 2.4.11); matches
+     the scroll-mt-24 already used on roadmap anchors, and covers
+     targets without it (course phase anchors, #continue-learning). */
+  scroll-padding-top: 6rem;
+}
+
+/* Fixed mobile bottom navigation (lg:hidden, min-h-16) likewise. */
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+/* Placeholder text is information-bearing here (example formats), so
+   it must meet AA in every theme instead of Tailwind preflight's
+   50%-opacity currentColor. --ink-muted passes on all surfaces. */
+::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
 }
 
 body {

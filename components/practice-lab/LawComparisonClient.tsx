@@ -324,7 +324,7 @@ export function LawComparisonClient() {
                     {loc.title}
                   </h3>
                   {loc.secondaryTitle && (
-                    <p lang="pa" className="type-punjabi-term text-sm text-[var(--accent-burgundy)] mt-0.5">
+                    <p lang="pa" className="type-punjabi-term text-sm text-[var(--accent-burgundy-ink)] mt-0.5">
                       {loc.secondaryTitle}
                     </p>
                   )}

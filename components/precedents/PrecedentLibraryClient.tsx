@@ -431,7 +431,7 @@ export function PrecedentLibraryClient() {
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="max-w-3xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               Phase 07 · Versioned Precedent Governance &amp; Pinpoint Verification
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] leading-tight">
@@ -446,7 +446,7 @@ export function PrecedentLibraryClient() {
               href="/notebook"
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] min-h-11"
             >
-              <BookMarked className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BookMarked className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               <span>Private Research Notebook</span>
             </Link>
             <Link
@@ -588,7 +588,7 @@ export function PrecedentLibraryClient() {
                             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 hover:border-[var(--accent-navy)]'
                         }`}
                       >
-                        <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                        <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                           {COLLECTION_TAG_LABELS[item.collectionTag]} · Rev {item.revisionLabel}
                           {item.isSample ? ' · Sample Fixture' : ''}
                           {item.reviewState === 'withdrawn' ? ' · WITHDRAWN' : ''}
@@ -600,7 +600,7 @@ export function PrecedentLibraryClient() {
                           {item.court} · Decided <DateTimeValue value={item.decisionDate} />
                         </p>
                         {item.redactedOrConfidential && (
-                          <p className="text-[11px] text-[var(--accent-burgundy)] font-medium">
+                          <p className="text-[11px] text-[var(--accent-burgundy-ink)] font-medium">
                             Confidential / Redacted Safeguard Active
                           </p>
                         )}
@@ -616,7 +616,7 @@ export function PrecedentLibraryClient() {
                   <div className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-5">
                     {activePrecedent.isSample && (
                       <div className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] flex items-start gap-2">
-                        <FileWarning className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+                        <FileWarning className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
                         <span>
                           <strong>Sample Training Fixture (isSample: true):</strong> Case numbers and citations are placeholders (<span className="font-mono-legal">[Sample Citation - Replace via Admin]</span>) per Zero-Fabrication governance. Never rely on sample placeholders in court filings.
                         </span>
@@ -624,14 +624,14 @@ export function PrecedentLibraryClient() {
                     )}
 
                     {activePrecedent.reviewState === 'withdrawn' && (
-                      <div className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)]/10 text-xs text-[var(--accent-burgundy)] font-medium">
+                      <div className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)]/10 text-xs text-[var(--accent-burgundy-ink)] font-medium">
                         WITHDRAWN PRECEDENT: {activePrecedent.withdrawalReason || 'This record has been withdrawn by editorial review and is blocked from research card export.'}
                       </div>
                     )}
 
                     {activePrecedent.redactedOrConfidential && (
                       <div className="p-3.5 border border-[var(--accent-navy)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] flex items-start gap-2">
-                        <ShieldAlert className="w-4 h-4 text-[var(--accent-navy)] shrink-0 mt-0.5" aria-hidden="true" />
+                        <ShieldAlert className="w-4 h-4 text-[var(--accent-navy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
                         <span>
                           {activePrecedent.redactionNotice ||
                             'Confidentiality Redaction Active: Sensitive particulars are masked and excluded from verbatim export.'}
@@ -668,7 +668,7 @@ export function PrecedentLibraryClient() {
                         </div>
                         <div>
                           <dt className="text-[var(--ink-muted)]">Reviewed Binding Status</dt>
-                          <dd className="text-[var(--accent-burgundy)] font-medium">
+                          <dd className="text-[var(--accent-burgundy-ink)] font-medium">
                             {REVIEWED_BINDING_LABELS[activePrecedent.reviewedBindingStatus]}
                           </dd>
                         </div>
@@ -719,7 +719,7 @@ export function PrecedentLibraryClient() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="p-4 border border-[var(--accent-navy)] bg-[var(--bg-canvas)]">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-navy)] mb-1">
+                          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-navy-ink)] mb-1">
                             Ratio Decidendi (Binding Principle)
                           </h3>
                           <p className="text-xs sm:text-sm text-[var(--ink-primary)] leading-relaxed">
@@ -774,7 +774,7 @@ export function PrecedentLibraryClient() {
                     className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-5"
                   >
                     <div className="border-b border-[var(--border-hairline)] pb-3">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                         Citation Inspector &amp; Pinpoint Provenance (P07.10–P07.12)
                       </p>
                       <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)] mt-1">
@@ -815,7 +815,7 @@ export function PrecedentLibraryClient() {
                     {/* Inspected Proposition Card */}
                     <div className="p-5 border border-[var(--accent-navy)] bg-[var(--bg-canvas)] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-navy)]">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-navy-ink)]">
                           <Eye className="w-4 h-4" aria-hidden="true" />
                           <span>Pinpoint Provenance Trace</span>
                         </span>
@@ -833,7 +833,7 @@ export function PrecedentLibraryClient() {
                         </div>
                         <div>
                           <dt className="text-[var(--ink-muted)]">Content Classification Label</dt>
-                          <dd className="font-semibold text-[var(--accent-burgundy)]">
+                          <dd className="font-semibold text-[var(--accent-burgundy-ink)]">
                             {inspection.classificationLabel}
                           </dd>
                         </div>
@@ -856,7 +856,7 @@ export function PrecedentLibraryClient() {
                       </p>
 
                       {inspection.warnings.length > 0 && (
-                        <ul className="space-y-1 text-xs text-[var(--accent-burgundy)]">
+                        <ul className="space-y-1 text-xs text-[var(--accent-burgundy-ink)]">
                           {inspection.warnings.map((w, i) => (
                             <li key={i}>• {w}</li>
                           ))}
@@ -904,7 +904,7 @@ export function PrecedentLibraryClient() {
                           </button>
 
                           {savedCardMsg && (
-                            <span role="status" className="text-xs text-[var(--accent-navy)] font-medium">
+                            <span role="status" className="text-xs text-[var(--accent-navy-ink)] font-medium">
                               {savedCardMsg}
                             </span>
                           )}
@@ -971,7 +971,7 @@ export function PrecedentLibraryClient() {
           {comparison && (
             <div className="space-y-4">
               {comparison.warnings.length > 0 && (
-                <div className="p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy)] space-y-1">
+                <div className="p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy-ink)] space-y-1">
                   {comparison.warnings.map((w, i) => (
                     <p key={i}>• {w}</p>
                   ))}
@@ -1112,7 +1112,7 @@ export function PrecedentLibraryClient() {
                       <td className="p-3">
                         <span
                           className={`font-mono-legal font-semibold ${
-                            discoveryOnly ? 'text-[var(--accent-burgundy)]' : 'text-[var(--accent-navy)]'
+                            discoveryOnly ? 'text-[var(--accent-burgundy-ink)]' : 'text-[var(--accent-navy-ink)]'
                           }`}
                         >
                           {discoveryOnly ? 'Discovery Index (Non-Primary)' : 'Primary Official Source'}
@@ -1171,10 +1171,10 @@ export function PrecedentLibraryClient() {
                   className="p-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
-                    <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
+                    <p className="text-xs font-mono-legal text-[var(--accent-burgundy-ink)]">
                       {notice.changeType.replace(/_/g, ' ').toUpperCase()} · {notice.revisionFrom} → {notice.revisionTo}
                     </p>
-                    <span className="text-xs font-mono-legal text-[var(--accent-navy)]">
+                    <span className="text-xs font-mono-legal text-[var(--accent-navy-ink)]">
                       Approved Editorial Notice
                     </span>
                   </div>
@@ -1195,7 +1195,7 @@ export function PrecedentLibraryClient() {
                       )}
                       {notice.afterText && (
                         <div className="p-3 border border-[var(--accent-navy)] bg-[var(--bg-canvas)]">
-                          <p className="font-semibold text-[var(--accent-navy)] mb-1">After (revised)</p>
+                          <p className="font-semibold text-[var(--accent-navy-ink)] mb-1">After (revised)</p>
                           <p>{notice.afterText}</p>
                         </div>
                       )}

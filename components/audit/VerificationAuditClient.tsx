@@ -252,7 +252,7 @@ export function VerificationAuditClient() {
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)] transition-colors"
             >
               {link.label}
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -324,7 +324,7 @@ export function VerificationAuditClient() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2">
-              <Scale className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <Scale className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 53 · 7-Correction Legal-Verification Scorecard
             </h2>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)] mt-0.5">
@@ -395,7 +395,7 @@ export function VerificationAuditClient() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-burgundy)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-burgundy)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors"
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                 Print Summary
@@ -445,7 +445,7 @@ export function VerificationAuditClient() {
         <div className="lg:col-span-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="space-y-2">
             <h2 className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2">
-              <ClipboardCheck className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ClipboardCheck className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 54 · Sole-Owner Editorial Review Queue
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
@@ -506,7 +506,7 @@ export function VerificationAuditClient() {
                   className={
                     'w-full text-left rounded-xl border p-3 transition-colors ' +
                     (isSelected
-                      ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] ring-1 ring-[var(--accent-burgundy)]'
+                      ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] ring-1 ring-[var(--accent-burgundy-ink)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--accent-burgundy)]')
                   }
                 >
@@ -535,7 +535,7 @@ export function VerificationAuditClient() {
         <div className="lg:col-span-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="space-y-1">
             <h2 className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldAlert className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               4-Part Verification Gate (Server HTTP 422 Enforced)
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
@@ -679,7 +679,7 @@ export function VerificationAuditClient() {
                 type="button"
                 disabled={submitting}
                 onClick={() => submitReview({ targetStatus: 'good_law' })}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] px-3.5 py-2.5 text-xs font-semibold hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy-ink)] px-3.5 py-2.5 text-xs font-semibold hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                 Test HTTP 422 (good_law)

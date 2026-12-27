@@ -206,7 +206,7 @@ export function CourtWorkflowsClient() {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
               {COURT_WORKFLOWS_ALERTS_POLICY.demoDataBadge}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-surface)]">
               FILING-READY: FALSE
             </span>
           </div>
@@ -263,7 +263,7 @@ export function CourtWorkflowsClient() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)] transition-colors"
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{item.label}</span>
@@ -305,7 +305,7 @@ export function CourtWorkflowsClient() {
               {card.label}
             </div>
             <div className="text-sm font-semibold text-[var(--ink-primary)] mt-0.5 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+              <ShieldCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
               <span>{card.value}</span>
             </div>
           </div>
@@ -319,7 +319,7 @@ export function CourtWorkflowsClient() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               Phase 62 · Sangrur · Sunam · Punjab &amp; Haryana High Court
             </span>
             <h2
@@ -334,7 +334,7 @@ export function CourtWorkflowsClient() {
               <div className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wider">
                 Checklist Progress
               </div>
-              <div className="text-lg font-bold text-[var(--accent-burgundy)]">
+              <div className="text-lg font-bold text-[var(--accent-burgundy-ink)]">
                 {displayedCompiled.progress.completedCount} / {displayedCompiled.progress.totalSteps}{' '}
                 ({displayedCompiled.progress.percentComplete}%)
               </div>
@@ -394,7 +394,7 @@ export function CourtWorkflowsClient() {
         >
           <div className="lg:col-span-7 space-y-3">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 {formatWorkflowText(activeWorkflow.courtVenue, language)}
               </div>
               <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
@@ -425,7 +425,7 @@ export function CourtWorkflowsClient() {
                     />
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                           {formatWorkflowText(step.stage, language)}
                         </span>
                         {step.mandatory && (
@@ -478,7 +478,7 @@ export function CourtWorkflowsClient() {
             {compileStatusMsg && (
               <p
                 role="status"
-                className="text-xs font-semibold text-[var(--accent-burgundy)] bg-[var(--bg-subtle)] border border-[var(--border-ornamental)] px-3 py-2"
+                className="text-xs font-semibold text-[var(--accent-burgundy-ink)] bg-[var(--bg-subtle)] border border-[var(--border-ornamental)] px-3 py-2"
               >
                 {compileStatusMsg}
               </p>
@@ -490,7 +490,7 @@ export function CourtWorkflowsClient() {
             {displayedCompiled && (
               <div className="border-2 border-[var(--border-ornamental)] bg-[var(--bg-subtle)] p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                     Document-Pack Outline Preview
                   </span>
                   <span className="text-[11px] font-bold uppercase px-2 py-0.5 bg-[var(--accent-burgundy)] text-white">
@@ -524,14 +524,14 @@ export function CourtWorkflowsClient() {
                 ))}
 
                 <div className="border-t border-[var(--border-hairline)] pt-3 space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Mandatory Advocate Verification Gate</span>
                   </div>
                   <ul className="space-y-1 text-xs text-[var(--ink-secondary)]">
                     {displayedCompiled.documentPack.mandatoryAdvocateChecklist.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-burgundy)] mt-0.5 shrink-0" aria-hidden="true" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)] mt-0.5 shrink-0" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -550,14 +550,14 @@ export function CourtWorkflowsClient() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               Phase 44 · Non-Sensitive Watch Rules · Evidence-Backed Matches
             </span>
             <h2
               id="phase44-alerts-heading"
               className="font-display text-xl font-bold text-[var(--ink-primary)] mt-1 flex items-center gap-2"
             >
-              <BellRing className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BellRing className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               <span>Case Citation &amp; Statutory Watch Alerts</span>
             </h2>
           </div>
@@ -585,7 +585,7 @@ export function CourtWorkflowsClient() {
                     courtFilter: preset.courtFilter,
                   })
                 }
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] transition-colors min-h-11"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)] transition-colors min-h-11"
               >
                 {formatWorkflowText(preset.label, language)}
               </button>
@@ -674,7 +674,7 @@ export function CourtWorkflowsClient() {
         {alertError && (
           <div
             role="alert"
-            className="text-xs font-semibold text-[var(--accent-burgundy)] border border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] p-3"
+            className="text-xs font-semibold text-[var(--accent-burgundy-ink)] border border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] p-3"
           >
             {alertError}
           </div>
@@ -688,7 +688,7 @@ export function CourtWorkflowsClient() {
                 <strong>Active Watch:</strong> &ldquo;{alertResult.rule.watchQuery}&rdquo; ({alertResult.rule.targetType}) ·{' '}
                 <strong>{alertResult.totalMatches}</strong> live matches across Phase 41 / 43 / 46
               </div>
-              <span className="font-semibold text-[var(--accent-burgundy)]">
+              <span className="font-semibold text-[var(--accent-burgundy-ink)]">
                 {alertResult.demoLabel} · Non-Sensitive Prefs Only
               </span>
             </div>
@@ -697,7 +697,7 @@ export function CourtWorkflowsClient() {
               {/* Statutory Matches */}
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-2.5">
                 <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <BookOpen className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   <span>Statutory Mappings ({alertResult.statutoryMatches.length})</span>
                 </div>
                 {alertResult.statutoryMatches.length === 0 ? (
@@ -713,7 +713,7 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)]">
                         {formatWorkflowText(m.title, language)}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy-ink)]">
                         Correspondence: {m.correspondence}
                       </div>
                       <div className="text-[11px] text-[var(--ink-muted)]">
@@ -727,7 +727,7 @@ export function CourtWorkflowsClient() {
               {/* Precedent Matches */}
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-2.5">
                 <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <GitBranch className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <GitBranch className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   <span>Precedent Links ({alertResult.precedentMatches.length})</span>
                 </div>
                 {alertResult.precedentMatches.length === 0 ? (
@@ -743,7 +743,7 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)] break-all">
                         {link.citingCaseId} → {link.targetCaseId}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy-ink)]">
                         Treatment: {link.relationshipType}
                       </div>
                       <div className="text-[11px] text-[var(--ink-secondary)]">
@@ -760,7 +760,7 @@ export function CourtWorkflowsClient() {
               {/* Punjab Court Update Matches */}
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 space-y-2.5">
                 <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   <span>Punjab Court Updates ({alertResult.courtUpdateMatches.length})</span>
                 </div>
                 {alertResult.courtUpdateMatches.length === 0 ? (
@@ -776,7 +776,7 @@ export function CourtWorkflowsClient() {
                       <div className="text-xs font-bold text-[var(--ink-primary)]">
                         {formatWorkflowText(upd.headline, language)}
                       </div>
-                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy)]">
+                      <div className="text-[11px] font-semibold uppercase text-[var(--accent-burgundy-ink)]">
                         Treatment: {upd.precedentTreatment} · Stage: {upd.editorialStage}
                       </div>
                       <div className="text-[11px] text-[var(--ink-muted)]">

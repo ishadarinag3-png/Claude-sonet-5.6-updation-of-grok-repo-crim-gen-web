@@ -189,7 +189,7 @@ class AcademyErrorBoundary extends React.Component<
                 this.setState({ hasError: false });
                 if (typeof window !== 'undefined') window.location.reload();
               }}
-              className="inline-flex min-h-11 items-center px-4 py-2 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center px-4 py-2 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-offset-2"
             >
               {boundaryStrings.reloadAcademy}
             </button>

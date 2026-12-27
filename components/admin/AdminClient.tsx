@@ -811,8 +811,8 @@ export function AdminClient() {
   if (!user || !isOwner) {
     return (
       <div className="mx-auto max-w-[760px] px-4 sm:px-6 py-20 text-center">
-        <ShieldCheck className="w-10 h-10 mx-auto text-[var(--accent-burgundy)] mb-3" aria-hidden="true" />
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
+        <ShieldCheck className="w-10 h-10 mx-auto text-[var(--accent-burgundy-ink)] mb-3" aria-hidden="true" />
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-2">
           Sole-Owner Administration Studio (M09 / M21)
         </p>
         <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
@@ -842,7 +842,7 @@ export function AdminClient() {
     <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-12">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-2">
             Sole-Owner Administration Studio · M09 Governance
           </p>
           <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
@@ -1106,7 +1106,7 @@ export function AdminClient() {
                   <li key={j.id} className="py-3 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
+                        <p className="text-xs font-mono-legal text-[var(--accent-burgundy-ink)]">
                           {j.status.toUpperCase()} · <DateTimeValue value={j.decisionDate} /> · {j.citation}
                         </p>
                         <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
@@ -1118,7 +1118,7 @@ export function AdminClient() {
                         type="button"
                         aria-label={`Delete ${j.caseTitle}`}
                         onClick={() => void handleDeleteJudgment(j.id)}
-                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)] shrink-0"
+                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)] shrink-0"
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1184,7 +1184,7 @@ export function AdminClient() {
                 suppressHydrationWarning
                 disabled={submitting}
                 onClick={() => void handleRevertRoadmapStage()}
-                className="px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)]"
+                className="px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)]"
               >
                 Revert to Canonical Default
               </button>
@@ -1533,7 +1533,7 @@ export function AdminClient() {
                   {customCourses.map((c) => (
                     <li key={c.id} className="py-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
+                        <p className="text-xs font-mono-legal text-[var(--accent-burgundy-ink)]">
                           {c.status.toUpperCase()} · MOD {String(c.moduleNumber).padStart(2, '0')} · {c.subjectTag}
                         </p>
                         <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
@@ -1545,7 +1545,7 @@ export function AdminClient() {
                         suppressHydrationWarning
                         aria-label={`Delete ${c.title}`}
                         onClick={() => void handleDeleteCustomCourse(c.id)}
-                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)] shrink-0"
+                        className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)] shrink-0"
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1630,7 +1630,7 @@ export function AdminClient() {
                   className="py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
+                    <p className="text-xs font-mono-legal text-[var(--accent-burgundy-ink)]">
                       {c.status.toUpperCase()} · {c.targetType} / {c.targetId}
                       {c.reportKind ? ` · ${c.reportKind}` : ''}
                       {c.revisionObserved ? ` · Rev ${c.revisionObserved}` : ''}
@@ -1689,7 +1689,7 @@ export function AdminClient() {
                         });
                         setActiveTab('precedents');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)]"
                     >
                       <span>Draft Study Notice</span>
                     </button>
