@@ -598,7 +598,7 @@ export function PracticeTutorClient() {
                   {displayedEvaluation.linkedBilingualTerms.map((term) => (
                     <div key={term.id} className="border-t border-[var(--border-hairline)] pt-1.5 first:border-t-0 first:pt-0">
                       <div className="font-semibold text-[var(--ink-primary)]">
-                        {term.punjabiGurmukhi} ({term.transliteration})
+                        <span lang="pa">{term.punjabiGurmukhi}</span> ({term.transliteration})
                       </div>
                       <div className="text-[var(--ink-muted)]">{term.term.en}</div>
                     </div>

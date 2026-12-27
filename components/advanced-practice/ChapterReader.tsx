@@ -11,7 +11,7 @@ export function ChapterReader({chapter}:{chapter:Chapter}){
  const hasBody=Boolean(chapter.contentEn||chapter.contentPa);
  const hindi=resolveAdvancedHindi(chapter);
  return <div className="space-y-4">
- <label className="block text-sm font-semibold">Reading language <select value={mode} onChange={e=>setMode(e.target.value as ReadingMode)} className="border rounded min-h-11 p-2 bg-[var(--bg-surface)]"><option value="parallel">English + ਪੰਜਾਬੀ</option><option value="en">English</option><option value="pa">ਪੰਜਾਬੀ</option><option value="hi">हिन्दी</option></select></label>
+ <label className="block text-sm font-semibold">Reading language <select value={mode} onChange={e=>setMode(e.target.value as ReadingMode)} className="border rounded min-h-11 p-2 bg-[var(--bg-surface)]"><option value="parallel">English + ਪੰਜਾਬੀ</option><option value="en">English</option><option value="pa" lang="pa">ਪੰਜਾਬੀ</option><option value="hi" lang="hi">हिन्दी</option></select></label>
  <div className="grid gap-3 sm:grid-cols-2">
  {mode!=='pa'&&mode!=='hi'&&<section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 rounded"><h2 className="font-semibold text-lg">Study objective</h2><p className="mt-2">{chapter.learning}</p><h3 className="font-semibold mt-4">Practical task</h3><p className="mt-2">{chapter.task}</p></section>}
  {mode!=='en'&&mode!=='hi'&&<section lang="pa" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 rounded"><h2 className="font-semibold text-lg">ਸਿੱਖਣ ਦਾ ਮਕਸਦ</h2><p className="mt-2">{chapter.learningPa}</p><h3 className="font-semibold mt-4">ਵਿਹਾਰਕ ਅਭਿਆਸ</h3><p className="mt-2">{chapter.taskPa}</p></section>}

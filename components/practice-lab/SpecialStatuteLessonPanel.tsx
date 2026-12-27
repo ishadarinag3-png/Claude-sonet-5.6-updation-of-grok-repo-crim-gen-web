@@ -90,7 +90,7 @@ export function SpecialStatuteLessonPanel({ slug }: { slug: string }) {
           {selectedLesson.supplements && selectedLesson.supplements.length > 0 && (
             <div className="space-y-3" role="group" aria-label="Additional draft study sections">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
-                Additional Draft Study Sections · ਵਾਧੂ ਖਰੜਾ ਅਧਿਐਨ ਭਾਗ
+                Additional Draft Study Sections · <span lang="pa">ਵਾਧੂ ਖਰੜਾ ਅਧਿਐਨ ਭਾਗ</span>
               </h4>
               {selectedLesson.supplements.map((sup) => (
                 <article
@@ -124,7 +124,7 @@ export function SpecialStatuteLessonPanel({ slug }: { slug: string }) {
                 aria-label="Hindi draft for selected special statute"
               >
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
-                  Hindi Draft · हिंदी खरड़ा
+                  Hindi Draft · <span lang="hi">हिंदी खरड़ा</span>
                 </h4>
                 <p className="text-[11px] font-semibold text-[var(--link-color)]">
                   {hindi.label}

@@ -1208,7 +1208,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                     ''
                   )}
                 </p>
-                <p className="text-sm text-[var(--ink-secondary)] mt-3 leading-relaxed">
+                <p lang={language === 'pa' && j.headnotePa ? 'pa' : language === 'hi' && j.headnoteHi ? 'hi' : 'en'} className="text-sm text-[var(--ink-secondary)] mt-3 leading-relaxed">
                   {language === 'pa' && j.headnotePa
                     ? j.headnotePa
                     : language === 'hi' && j.headnoteHi
@@ -1216,7 +1216,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                       : j.headnote}
                 </p>
                 {language === 'bilingual' && j.headnotePa && (
-                  <p className="text-sm text-[var(--ink-secondary)] mt-2 pt-2 border-t border-dashed border-[var(--border-hairline)] leading-relaxed font-gurmukhi">
+                  <p lang="pa" className="text-sm text-[var(--ink-secondary)] mt-2 pt-2 border-t border-dashed border-[var(--border-hairline)] leading-relaxed font-gurmukhi">
                     {j.headnotePa}
                   </p>
                 )}

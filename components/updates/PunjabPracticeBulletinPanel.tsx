@@ -179,7 +179,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--ink-primary)]">
-          <span>Search Bulletin (EN / ਪੰਜਾਬੀ / हिन्दी)</span>
+          <span>Search Bulletin (EN / <span lang="pa">ਪੰਜਾਬੀ</span> / <span lang="hi">हिन्दी</span>)</span>
           <input
             type="search"
             value={searchText}
