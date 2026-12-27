@@ -7,6 +7,7 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { summarizeCanonicalProgress } from '@/lib/learner-progress';
+import { isSafeInternalPath } from '@/lib/navigation/last-visited';
 import { EmptyState } from '@/components/ui/States';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 
@@ -98,8 +99,9 @@ export function ContinueLearningSection() {
             <div className="lg:col-span-3 flex lg:justify-end">
               <Link
                 href={
-                  lastVisited?.href ||
-                  '/courses/module-0-orientation-punjab-criminal-courts/navigating-court-offices-sangrur-sunam'
+                  lastVisited && isSafeInternalPath(lastVisited.href)
+                    ? lastVisited.href
+                    : '/courses/module-0-orientation-punjab-criminal-courts/navigating-court-offices-sangrur-sunam'
                 }
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] transition-colors min-h-[44px] whitespace-nowrap"
               >

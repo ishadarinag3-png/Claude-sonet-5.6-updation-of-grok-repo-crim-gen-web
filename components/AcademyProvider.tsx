@@ -21,7 +21,13 @@ import type {
 import type { LanguageMode, ThemeMode } from '@/lib/legal-data';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { parseLangParam } from '@/lib/lang-param';
+import {
+  parseLastVisitedRecord,
+  type LastVisitedRecord,
+} from '@/lib/navigation/last-visited';
 import type { AcademyFirebaseClient } from '@/lib/academy-firebase-client';
+
+export type { LastVisitedRecord };
 
 /**
  * Firebase Auth + Firestore are loaded lazily, never statically: this
@@ -52,14 +58,6 @@ function getFirebaseClient(): Promise<AcademyFirebaseClient> {
 
 export type ReadingWidthMode = 'narrow' | 'standard' | 'wide';
 export type ReadingFontSizeMode = 'normal' | 'large' | 'xlarge';
-
-export interface LastVisitedRecord {
-  title: string;
-  href: string;
-  directoryTitle: string;
-  directoryHref: string;
-  visitedAt: string;
-}
 
 export interface LessonProgressMap {
   [lessonId: string]: {
@@ -338,12 +336,11 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
         if (savedSidebar === 'true') {
           setSidebarCollapsedState(true);
         }
-        const rawLastVisited = localStorage.getItem('clpa_last_visited');
-        if (rawLastVisited) {
-          const parsed = JSON.parse(rawLastVisited) as LastVisitedRecord;
-          if (parsed && typeof parsed.href === 'string' && typeof parsed.title === 'string') {
-            setLastVisited(parsed);
-          }
+        // Persisted record is untrusted input: fail closed on any
+        // malformed field or non-internal href (see lib/navigation/last-visited).
+        const parsed = parseLastVisitedRecord(localStorage.getItem('clpa_last_visited'));
+        if (parsed) {
+          setLastVisited(parsed);
         }
       } catch {
         // Ignore malformed localStorage
@@ -677,10 +674,13 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const recordVisit = useCallback((visit: Omit<LastVisitedRecord, 'visitedAt'>) => {
-    const entry: LastVisitedRecord = {
+    // Validate at the write boundary too, so a bad caller can never
+    // persist a record the read path would have to reject.
+    const entry = parseLastVisitedRecord({
       ...visit,
       visitedAt: new Date().toISOString(),
-    };
+    });
+    if (!entry) return;
     setLastVisited(entry);
     safeSetLocalStorageItem({ key: 'clpa_last_visited', value: JSON.stringify(entry), dataKind: 'bookmark_metadata' });
   }, []);
