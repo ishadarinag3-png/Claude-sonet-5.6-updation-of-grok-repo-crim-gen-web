@@ -27,9 +27,16 @@ test('image optimizer serves modern formats and lucide imports are optimized', (
 });
 
 test('below-fold grouped search prototype is code-split from judgment-search', () => {
+  // perf8: the split moved from the Server Component page (dynamic
+  // there preloads and still counts in First Load) into the tiny
+  // client wrapper, alongside the main search client.
   const page = read('app/judgment-search/page.tsx');
-  assert.match(page, /next\/dynamic/);
   assert.ok(!/^import \{ GroupedSearchPrototype \}/m.test(page));
+  assert.ok(!page.includes("import('@/components/research/GroupedSearchPrototype')"));
+  const wrapper = read('components/research/JudgmentSearchLazy.tsx');
+  assert.match(wrapper, /next\/dynamic/);
+  assert.ok(wrapper.includes("import('@/components/research/GroupedSearchPrototype')"));
+  assert.ok(!/^import \{ GroupedSearchPrototype \}/m.test(wrapper));
 });
 
 test('route bundle budgets exist, cover guest routes and gate CI after build', () => {

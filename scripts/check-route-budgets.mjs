@@ -40,9 +40,9 @@ import { assertNoArgs, redactForLog, resolveWithinRoot } from './script-guards.m
 const BUDGETS_GZIP_KB = {
   '/page': 239,
   '/pricing/page': 202,
-  '/judgments/page': 289,
+  '/judgments/page': 109, // perf8 ratchet, see below
   '/courses/page': 213,
-  '/judgment-search/page': 259,
+  '/judgment-search/page': 109, // perf8 ratchet, see below
   '/daily-judgments/page': 223,
   // Owner-only, but 1.46 MB First Load at 811b6d0 (static legal-data +
   // every tab panel). After code-split panels + course-metadata/
@@ -56,7 +56,7 @@ const BUDGETS_GZIP_KB = {
   '/courses/[courseSlug]/page': 209,
   '/courses/[courseSlug]/[lessonSlug]/page': 248,
   '/precedents/page': 239,
-  '/practice-lab/page': 270,
+  '/practice-lab/page': 109, // perf8 ratchet, see below
   // Special statutes at 70b9635: 595 kB First Load (static 18-lesson
   // corpus + react-markdown in the client). After per-statute dynamic
   // lesson chunks + lazy markdown (perf4): 204 kB First Load, 200 gzip
@@ -92,6 +92,24 @@ const BUDGETS_GZIP_KB = {
   '/verification-audit/page': 109,
   '/practice-tutor/page': 109,
   '/practice-hub/page': 109,
+  // Court-workflows, judgments, legal-digests, legal-updates,
+  // practice-lab, precedent-intelligence and judgment-search at
+  // c58c228: 287/282/269/269/264/255/253 kB First Load (280/276/263/
+  // 263/259/249/248 gzip kB page-entry) — each page statically
+  // imported its whole client (judgment-search also dynamic-imported
+  // GroupedSearchPrototype from the Server Component, which preloads
+  // and still counts). After lazy clients via tiny client wrappers
+  // (perf8, same pattern/accounting as perf7 above; server-parsed
+  // initialFilter/initialTab forwarded unchanged, SSR on): 106 kB
+  // First Load each, 104 gzip kB page-entry, layout+page union 202
+  // gzip kB with the lazy client chunks preloading at low priority.
+  // Judgments/practice-lab/judgment-search budgets ratcheted down
+  // from 289/270/259; the other four newly budgeted. All budgets =
+  // measured + ~5% headroom.
+  '/court-workflows/page': 109,
+  '/legal-digests/page': 109,
+  '/legal-updates/page': 109,
+  '/precedent-intelligence/page': 109,
 };
 
 try {
