@@ -65,11 +65,19 @@ export function assertValidAllowance(allowance: number | null): void {
 
 const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 // '__proto__'/'constructor' remain ordinary keys (null-prototype map).
-const KEY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._:-]{0,199}$/;
+// Exported so every store adapter enforces the identical key/period/ISO
+// contract at its boundary instead of re-deriving (and drifting from) it.
+export const USAGE_PERIOD_PATTERN = PERIOD_PATTERN;
+export const USAGE_IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._:-]{0,199}$/;
+const KEY_PATTERN = USAGE_IDEMPOTENCY_KEY_PATTERN;
 const RESERVATION_STATUSES: ReadonlySet<string> = new Set([
   'reserved', 'committed', 'released', 'expired',
 ]);
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+/** Strict ISO-8601-with-zone check shared by the store adapters. */
+export function isValidIsoTimestamp(value: unknown): value is string {
+  return validIso(value);
+}
 function validIso(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 64 || !ISO_WITH_ZONE.test(value)) return false;
   const ms = Date.parse(value);

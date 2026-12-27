@@ -6,20 +6,24 @@ import {
   assertStoreUid,
   DurableStoreUnavailableError,
   EntitlementQuotaStoreError,
+  parseSubscriptionRecord,
   type EntitlementQuotaStore,
   type UsageReservationRequest,
   type UsageReservationResult,
 } from './durable-store.server';
-import type { SubscriptionRecord, SubscriptionStatus } from './entitlements';
+import type { SubscriptionRecord } from './entitlements';
 import { FEATURE_KEYS, type FeatureKey } from './features';
 import {
   assertValidAllowance,
   commitCredits,
   createUsageAccount,
+  isValidIsoTimestamp,
+  MAX_ALLOWANCE,
   releaseCredits,
   reserveCredits,
   summarizeUsage,
   UsageLedgerError,
+  USAGE_IDEMPOTENCY_KEY_PATTERN,
   type CreditReservation,
   type ReservationStatus,
   type UsageAccount,
@@ -73,14 +77,6 @@ export interface FirestoreDurableStoreOptions {
 }
 
 const COLLECTION_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
-const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
-  'trialing',
-  'active',
-  'past_due',
-  'cancelled',
-  'expired',
-  'paused',
-];
 const RESERVATION_STATUSES: ReservationStatus[] = [
   'reserved',
   'committed',
@@ -99,48 +95,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseSubscription(data: unknown, uid: string): SubscriptionRecord | null {
-  if (!isRecord(data)) return null;
-  if (
-    data.uid !== uid ||
-    typeof data.planId !== 'string' ||
-    !Number.isInteger(data.planVersion) ||
-    !SUBSCRIPTION_STATUSES.includes(data.status as SubscriptionStatus) ||
-    typeof data.currentPeriodStart !== 'string' ||
-    typeof data.currentPeriodEnd !== 'string'
-  ) {
-    return null;
-  }
-  const record: SubscriptionRecord = {
-    uid,
-    planId: data.planId as SubscriptionRecord['planId'],
-    planVersion: data.planVersion as number,
-    status: data.status as SubscriptionStatus,
-    currentPeriodStart: data.currentPeriodStart,
-    currentPeriodEnd: data.currentPeriodEnd,
-  };
-  if (typeof data.cancelAtPeriodEnd === 'boolean') {
-    record.cancelAtPeriodEnd = data.cancelAtPeriodEnd;
-  }
-  if (typeof data.graceEndsAt === 'string') record.graceEndsAt = data.graceEndsAt;
-  if (typeof data.orgId === 'string') record.orgId = data.orgId;
-  if (Number.isInteger(data.seats)) record.seats = data.seats as number;
-  return record;
-}
-
 function parseReservation(value: unknown): CreditReservation {
   if (!isRecord(value)) throw corrupt('Stored usage reservation is corrupt; failing closed.');
+  // Mirror the usage-ledger clone() validation exactly: anything the
+  // ledger would refuse is corrupt durable state (503 + ops alert), not
+  // a ledger transition error (ai-usage maps those to 409 replay).
   if (
     typeof value.idempotencyKey !== 'string' ||
-    !value.idempotencyKey ||
-    value.idempotencyKey.length > 200 ||
+    !USAGE_IDEMPOTENCY_KEY_PATTERN.test(value.idempotencyKey) ||
     !FEATURE_KEYS.includes(value.feature as FeatureKey) ||
-    !Number.isInteger(value.cost) ||
+    !Number.isSafeInteger(value.cost) ||
     (value.cost as number) < 0 ||
+    (value.cost as number) > MAX_ALLOWANCE ||
     !RESERVATION_STATUSES.includes(value.status as ReservationStatus) ||
-    typeof value.reservedAt !== 'string' ||
-    typeof value.expiresAt !== 'string' ||
-    !(value.settledAt === null || typeof value.settledAt === 'string')
+    !isValidIsoTimestamp(value.reservedAt) ||
+    !isValidIsoTimestamp(value.expiresAt) ||
+    !(value.settledAt === null || isValidIsoTimestamp(value.settledAt)) ||
+    (value.status === 'reserved') !== (value.settledAt === null)
   ) {
     throw corrupt('Stored usage reservation is corrupt; failing closed.');
   }
@@ -164,7 +135,8 @@ function parseUsageAccount(data: unknown, uid: string, period: string): UsageAcc
   } catch {
     throw corrupt('Stored usage allowance is corrupt; failing closed.');
   }
-  if (!Array.isArray(data.reservations)) {
+  if (!Array.isArray(data.reservations) || data.reservations.length > 100_000) {
+    // Same cap the ledger clone() enforces, surfaced as corrupt (503).
     throw corrupt('Stored usage reservations are corrupt; failing closed.');
   }
   const account = createUsageAccount(uid, period, data.allowance as number | null);
@@ -275,7 +247,7 @@ export class FirestoreEntitlementQuotaStore implements EntitlementQuotaStore {
     }
     if (!snapshot.exists) return null;
     // Malformed or mismatched records grant nothing (free fallback upstream).
-    return parseSubscription(snapshot.data(), uid);
+    return parseSubscriptionRecord(snapshot.data(), uid);
   }
 
   async reserveUsage(request: UsageReservationRequest): Promise<UsageReservationResult> {

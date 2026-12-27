@@ -3,14 +3,17 @@ import {
   type AlertDispatcher,
 } from '../ops-alerting.server';
 import type { FeatureKey } from './features';
-import type { SubscriptionRecord } from './entitlements';
+import type { SubscriptionRecord, SubscriptionStatus } from './entitlements';
 import {
   assertValidAllowance,
   commitCredits,
   createUsageAccount,
+  isValidIsoTimestamp,
   releaseCredits,
   reserveCredits,
   summarizeUsage,
+  USAGE_IDEMPOTENCY_KEY_PATTERN,
+  USAGE_PERIOD_PATTERN,
   type CreditReservation,
   type UsageAccount,
   type UsageSummary,
@@ -97,7 +100,10 @@ export class EntitlementQuotaStoreError extends Error {
 }
 
 const UID_MAX_LENGTH = 128;
-const PERIOD_PATTERN = /^\d{4}-\d{2}$/;
+// Identical to the usage-ledger patterns: an impossible month (2026-13)
+// or a malformed key must be refused at the store boundary on BOTH
+// adapters, never silently summarised as zero or leaked as a ledger error.
+const PERIOD_PATTERN = USAGE_PERIOD_PATTERN;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -110,7 +116,14 @@ function malformed(what: string): DurableStoreUnavailableError {
 }
 
 export function assertStoreUid(uid: string): void {
-  if (typeof uid !== 'string' || !uid || uid.length > UID_MAX_LENGTH) {
+  // Whitespace anywhere in a uid would mint a split account/subscription
+  // lookup (' user-1' vs 'user-1') and diverge from the ledger's trim rule.
+  if (
+    typeof uid !== 'string' ||
+    !uid ||
+    uid.length > UID_MAX_LENGTH ||
+    /\s/.test(uid)
+  ) {
     throw new EntitlementQuotaStoreError('A bounded uid is required.');
   }
 }
@@ -124,11 +137,88 @@ export function assertStorePeriod(period: string): void {
 export function assertStoreIdempotencyKey(idempotencyKey: string): void {
   if (
     typeof idempotencyKey !== 'string' ||
-    !idempotencyKey ||
-    idempotencyKey.length > 200
+    !USAGE_IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)
   ) {
     throw new EntitlementQuotaStoreError('A bounded idempotency key is required.');
   }
+}
+
+const SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set([
+  'trialing',
+  'active',
+  'past_due',
+  'cancelled',
+  'expired',
+  'paused',
+]);
+
+function boundedLabel(value: unknown, maxLength: number): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length >= 1 &&
+    value.length <= maxLength &&
+    !/\s/.test(value)
+  );
+}
+
+/**
+ * Shared subscription-record contract for BOTH adapters. A malformed or
+ * mismatched record grants nothing (null -> free fallback upstream);
+ * unknown extra fields are dropped so the in-memory reference adapter
+ * returns exactly what the durable adapter would. Optional fields, when
+ * present, must be well-formed — silently dropping e.g. a non-boolean
+ * cancelAtPeriodEnd would rewrite billing intent.
+ */
+export function parseSubscriptionRecord(
+  data: unknown,
+  uid: string
+): SubscriptionRecord | null {
+  if (!isRecord(data)) return null;
+  const snap = { ...data };
+  if (
+    snap.uid !== uid ||
+    !boundedLabel(snap.planId, 100) ||
+    !Number.isSafeInteger(snap.planVersion) ||
+    (snap.planVersion as number) < 1 ||
+    (snap.planVersion as number) > 1_000_000 ||
+    typeof snap.status !== 'string' ||
+    !SUBSCRIPTION_STATUSES.has(snap.status) ||
+    !isValidIsoTimestamp(snap.currentPeriodStart) ||
+    !isValidIsoTimestamp(snap.currentPeriodEnd)
+  ) {
+    return null;
+  }
+  const record: SubscriptionRecord = {
+    uid,
+    planId: snap.planId as SubscriptionRecord['planId'],
+    planVersion: snap.planVersion as number,
+    status: snap.status as SubscriptionStatus,
+    currentPeriodStart: snap.currentPeriodStart,
+    currentPeriodEnd: snap.currentPeriodEnd,
+  };
+  if (snap.cancelAtPeriodEnd !== undefined) {
+    if (typeof snap.cancelAtPeriodEnd !== 'boolean') return null;
+    record.cancelAtPeriodEnd = snap.cancelAtPeriodEnd;
+  }
+  if (snap.graceEndsAt !== undefined) {
+    if (!isValidIsoTimestamp(snap.graceEndsAt)) return null;
+    record.graceEndsAt = snap.graceEndsAt;
+  }
+  if (snap.orgId !== undefined) {
+    if (!boundedLabel(snap.orgId, 200)) return null;
+    record.orgId = snap.orgId;
+  }
+  if (snap.seats !== undefined) {
+    if (
+      !Number.isSafeInteger(snap.seats) ||
+      (snap.seats as number) < 1 ||
+      (snap.seats as number) > 1_000_000
+    ) {
+      return null;
+    }
+    record.seats = snap.seats as number;
+  }
+  return record;
 }
 
 export function assertStoreNow(now: Date | undefined): void {
@@ -205,13 +295,20 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
       throw new EntitlementQuotaStoreError('A subscription record is required.');
     }
     assertStoreUid(subscription.uid);
-    this.subscriptions.set(subscription.uid, { ...subscription });
+    // Same contract the durable adapter applies to stored records: a
+    // malformed seed must not grant what Firestore would refuse.
+    const record = parseSubscriptionRecord(subscription, subscription.uid);
+    if (!record) {
+      throw new EntitlementQuotaStoreError('A well-formed subscription record is required.');
+    }
+    this.subscriptions.set(record.uid, record);
   }
 
   async getSubscription(uid: string): Promise<SubscriptionRecord | null> {
     assertStoreUid(uid);
     const record = this.subscriptions.get(uid);
-    return record ? { ...record } : null;
+    // Re-validate on read (defence in depth) and return a copy.
+    return record ? parseSubscriptionRecord(record, uid) : null;
   }
 
   private accountKey(uid: string, period: string): string {
@@ -269,7 +366,9 @@ export class InMemoryEntitlementQuotaStore implements EntitlementQuotaStore {
     });
     this.accounts.set(this.accountKey(request.uid, request.period), result.account);
     return {
-      reservation: result.reservation,
+      // Copy, as the durable adapter does: caller mutation of the returned
+      // reservation must never rewrite stored quota state.
+      reservation: { ...result.reservation },
       replayed: result.replayed,
       summary: summarizeUsage(result.account, request.now ?? new Date()),
     };
