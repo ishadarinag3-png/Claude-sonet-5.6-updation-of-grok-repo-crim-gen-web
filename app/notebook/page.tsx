@@ -3,18 +3,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
-  collection,
-  query,
-  where,
-  limit,
-  getDocs,
-  addDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  updateDoc,
-} from 'firebase/firestore';
-import {
   Trash2,
   Plus,
   BookOpen,
@@ -24,7 +12,6 @@ import {
   ExternalLink,
   Scale,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
@@ -40,6 +27,11 @@ import {
   type PrivateResearchCard,
   type StudyChangeNotice,
 } from '@/lib/phase07/precedent-data';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 interface NoteItem {
   id: string;
@@ -81,12 +73,13 @@ export default function NotebookPage() {
   const loading = Boolean(authReady && uid && loadedUid !== uid);
 
   const fetchNotesList = useCallback(async (targetUid: string): Promise<NoteItem[]> => {
-    const q = query(
-      collection(db, 'users', targetUid, 'notes'),
-      where('ownerId', '==', targetUid),
-      limit(50)
+    const fs = await loadFirestore();
+    const q = fs.query(
+      fs.collection(fs.db, 'users', targetUid, 'notes'),
+      fs.where('ownerId', '==', targetUid),
+      fs.limit(50)
     );
-    const snap = await getDocs(q);
+    const snap = await fs.getDocs(q);
     const list: NoteItem[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
@@ -107,12 +100,13 @@ export default function NotebookPage() {
   }, []);
 
   const fetchResearchCardsList = useCallback(async (targetUid: string): Promise<PrivateResearchCard[]> => {
-    const q = query(
-      collection(db, 'users', targetUid, 'researchCards'),
-      where('ownerId', '==', targetUid),
-      limit(50)
+    const fs = await loadFirestore();
+    const q = fs.query(
+      fs.collection(fs.db, 'users', targetUid, 'researchCards'),
+      fs.where('ownerId', '==', targetUid),
+      fs.limit(50)
     );
-    const snap = await getDocs(q);
+    const snap = await fs.getDocs(q);
     const cards: PrivateResearchCard[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
@@ -148,7 +142,9 @@ export default function NotebookPage() {
 
   const loadNotes = useCallback(async () => {
     if (!uid) return;
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
+      fs = await loadFirestore();
       const [list, cards] = await Promise.all([
         fetchNotesList(uid),
         fetchResearchCardsList(uid),
@@ -157,31 +153,40 @@ export default function NotebookPage() {
       setResearchCards(cards);
       setLoadedUid(uid);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `users/${uid}/notes`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.LIST, `users/${uid}/notes`);
     }
   }, [uid, fetchNotesList, fetchResearchCardsList]);
 
   useEffect(() => {
     if (!authReady || !uid) return;
     let cancelled = false;
-    Promise.all([
-      fetchNotesList(uid),
-      fetchResearchCardsList(uid),
-      getDocs(
-        query(
-          collection(db, 'precedents'),
-          where('reviewState', 'in', ['approved', 'withdrawn']),
-          limit(40)
-        )
-      ).catch(() => null),
-      getDocs(
-        query(
-          collection(db, 'studyChangeNotices'),
-          where('editorialStatus', '==', 'approved'),
-          limit(30)
-        )
-      ).catch(() => null),
-    ])
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
+    loadFirestore()
+      .then((loaded) => {
+        fs = loaded;
+        return Promise.all([
+          fetchNotesList(uid),
+          fetchResearchCardsList(uid),
+          loaded
+            .getDocs(
+              loaded.query(
+                loaded.collection(loaded.db, 'precedents'),
+                loaded.where('reviewState', 'in', ['approved', 'withdrawn']),
+                loaded.limit(40)
+              )
+            )
+            .catch(() => null),
+          loaded
+            .getDocs(
+              loaded.query(
+                loaded.collection(loaded.db, 'studyChangeNotices'),
+                loaded.where('editorialStatus', '==', 'approved'),
+                loaded.limit(30)
+              )
+            )
+            .catch(() => null),
+        ]);
+      })
       .then(([list, cards, precSnap, noticeSnap]) => {
         if (cancelled) return;
         setNotes(list);
@@ -246,7 +251,7 @@ export default function NotebookPage() {
       .catch((error) => {
         if (!cancelled) {
           setLoadedUid(uid);
-          handleFirestoreError(error, OperationType.LIST, `users/${uid}/notes`);
+          if (fs) fs.handleFirestoreError(error, fs.OperationType.LIST, `users/${uid}/notes`);
         }
       });
     return () => {
@@ -265,14 +270,16 @@ export default function NotebookPage() {
     setSaving(true);
     setMissingFields(false);
     setFormError(null);
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await addDoc(collection(db, 'users', uid, 'notes'), {
+      fs = await loadFirestore();
+      await fs.addDoc(fs.collection(fs.db, 'users', uid, 'notes'), {
         ownerId: uid,
         title: title.trim().slice(0, 180),
         content: content.trim().slice(0, 8000),
         category,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setTitle('');
       setContent('');
@@ -280,7 +287,7 @@ export default function NotebookPage() {
     } catch (error) {
       setFormError(nb.formErrorSave);
       try {
-        handleFirestoreError(error, OperationType.CREATE, `users/${uid}/notes`);
+        if (fs) fs.handleFirestoreError(error, fs.OperationType.CREATE, `users/${uid}/notes`);
       } catch {
         // Logged
       }
@@ -291,20 +298,24 @@ export default function NotebookPage() {
 
   const handleDeleteNote = async (noteId: string) => {
     if (!uid) return;
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await deleteDoc(doc(db, 'users', uid, 'notes', noteId));
+      fs = await loadFirestore();
+      await fs.deleteDoc(fs.doc(fs.db, 'users', uid, 'notes', noteId));
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `users/${uid}/notes/${noteId}`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.DELETE, `users/${uid}/notes/${noteId}`);
     }
   };
 
   const handleUpdateCardComment = async (card: PrivateResearchCard) => {
     if (!uid) return;
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await updateDoc(doc(db, 'users', uid, 'researchCards', card.id), {
+      fs = await loadFirestore();
+      await fs.updateDoc(fs.doc(fs.db, 'users', uid, 'researchCards', card.id), {
         learnerComment: editingComment.trim().slice(0, 4000),
-        updatedAt: serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setResearchCards((prev) =>
         prev.map((c) => (c.id === card.id ? { ...c, learnerComment: editingComment.trim() } : c))
@@ -312,17 +323,19 @@ export default function NotebookPage() {
       setEditingCardId(null);
       setEditingComment('');
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${uid}/researchCards/${card.id}`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.UPDATE, `users/${uid}/researchCards/${card.id}`);
     }
   };
 
   const handleDeleteCard = async (cardId: string) => {
     if (!uid) return;
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await deleteDoc(doc(db, 'users', uid, 'researchCards', cardId));
+      fs = await loadFirestore();
+      await fs.deleteDoc(fs.doc(fs.db, 'users', uid, 'researchCards', cardId));
       setResearchCards((prev) => prev.filter((c) => c.id !== cardId));
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `users/${uid}/researchCards/${cardId}`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.DELETE, `users/${uid}/researchCards/${cardId}`);
     }
   };
 

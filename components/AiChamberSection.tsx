@@ -15,11 +15,14 @@ import {
   BookmarkPlus,
   Check,
 } from 'lucide-react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { isSafeHttpUrl } from '@/lib/governance';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 // Semantic-search matches must stay on internal routes; an API-derived
 // href must never become javascript:/data:/protocol-relative navigation.
@@ -104,20 +107,22 @@ export function AiChamberSection() {
       return;
     }
     setSavingNote(true);
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await addDoc(collection(db, 'users', user.uid, 'notes'), {
+      fs = await loadFirestore();
+      await fs.addDoc(fs.collection(fs.db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
         title: title.slice(0, 180),
         content: content.slice(0, 8000),
         category: 'note',
         linkedSlug: 'ai-chamber',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.CREATE, `users/${user.uid}/notes`);
     } finally {
       setSavingNote(false);
     }

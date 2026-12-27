@@ -118,3 +118,45 @@ Measured production build (`bun run build` exit 0 before and after):
 | `/practice-lab` | 417 → 229 kB | 224 kB | 236 kB |
 
 No Lighthouse/Core Web Vitals/device claim is made from bundle numbers.
+
+## Residual slice (2026-12-27, base 92e2bb5, branch monkey/infra-perf3)
+
+Audit findings: every `next/image` already declares `sizes`, only
+`LadyJusticeArtwork` uses `priority` (gated, off on design-system), no raw
+`<img>`, list reads are capped (judgments 100, precedents 40/30, courses 30,
+notebook 50/50) so no virtualisation dependency is justified yet, and the
+`motion` dependency has no imports (removal deferred: lockfile change needs
+an install the manager/owner should run). Remaining static Firestore was in
+`JudgmentDetailClient` (guest `/judgments/[slug]`), `app/notebook/page.tsx`
+(reads only after auth) and the home `AiChamberSection` /
+`CriminalRoadmapSection` / `DraftingLabSection` — `next/dynamic` chunks, but
+SSR-on, so their Firestore import was preloaded with the home page although
+every use is a mount effect or a save-to-notebook click. All five now
+dynamic-import `lib/public-firestore-client` (which gained `deleteDoc` for
+notebook) inside those effects/handlers; same queries, limits, fallbacks and
+error feedback, and a failed chunk load lands in the same catch paths.
+
+`CriminalRoadmapSection` also imported the roadmap from `lib/legal-data`;
+it now uses the slim `lib/roadmap-data`. The statute-transition table,
+Punjab court glossary and drafting templates moved verbatim from
+`lib/legal-data.ts` to `lib/home-reference-data.ts` (legal-data re-exports
+them, catalogues stay deep-frozen): legal-data deep-freezes every catalogue
+at module top level, which defeats tree-shaking, so the three home sections
+importing those tables were dragging `ACADEMY_COURSES` plus the
+curriculum-phase03 graph into their chunks.
+
+Guard tests added to `tests/unit/infra-performance-budgets.test.ts`
+(red first: 2 failing, then the home-reference test failing before the
+extraction; image sizes/priority guard passed immediately, locking existing
+behaviour). No production build was run in this slice: the worktree's
+`node_modules` is a symlink to the canonical checkout, so build output would
+not be a valid measurement for this branch. Route budgets for
+`/judgments/[slug]` and `/notebook` and any home-budget ratchet therefore
+remain for the manager to set from a real build after merge — no bundle
+number is claimed here. Residuals: admin page/panels still static-import
+Firestore (owner-only, panels already code-split, `/admin` budgeted);
+`react-markdown` stays in lesson/chapter/AI-chamber/special-statutes where
+markdown is the rendered content; `/special-statutes` still ships its
+1.7 MB lesson data module as page content (per-statute splitting is a
+larger refactor); unused `motion` dependency removal needs a lockfile
+update. No Lighthouse/Core Web Vitals/device claim is made.

@@ -3,20 +3,15 @@
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
 
 import React, { useState, useEffect } from 'react';
-import {
-  collection,
-  query,
-  where,
-  limit,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
 import { BookmarkPlus, Check } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
-import { CRIMINAL_CASE_ROADMAP, type RoadmapStageItem } from '@/lib/legal-data';
+import { CRIMINAL_CASE_ROADMAP, type RoadmapStageItem } from '@/lib/roadmap-data';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 const PHASE_FILTERS = [
   'All Stages (00–17)',
@@ -37,12 +32,16 @@ export function CriminalRoadmapSection() {
 
   // Merge any Owner-published roadmap updates from Firestore
   useEffect(() => {
-    const q = query(
-      collection(db, 'roadmapStages'),
-      where('status', '==', 'published'),
-      limit(30)
-    );
-    getDocs(q)
+    loadFirestore()
+      .then((fs) =>
+        fs.getDocs(
+          fs.query(
+            fs.collection(fs.db, 'roadmapStages'),
+            fs.where('status', '==', 'published'),
+            fs.limit(30)
+          )
+        )
+      )
       .then((snap) => {
         if (snap.empty) return;
         const overrides = new Map<string, Partial<RoadmapStageItem>>();
@@ -86,8 +85,10 @@ export function CriminalRoadmapSection() {
       return;
     }
     setSavingNote(true);
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await addDoc(collection(db, 'users', user.uid, 'notes'), {
+      fs = await loadFirestore();
+      await fs.addDoc(fs.collection(fs.db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
         title: `Stage ${stage.stageCode}: ${stage.title}`.slice(0, 180),
         content: [
@@ -104,13 +105,13 @@ export function CriminalRoadmapSection() {
           .slice(0, 8000),
         category: 'checklist',
         linkedSlug: `roadmap-${stage.stageCode}`,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setSavedStageId(stage.id);
       setTimeout(() => setSavedStageId(null), 3000);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.CREATE, `users/${user.uid}/notes`);
     } finally {
       setSavingNote(false);
     }
