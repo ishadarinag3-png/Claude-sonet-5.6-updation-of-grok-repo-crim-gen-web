@@ -84,7 +84,7 @@ describe('Settings page chrome i18n (2026-12-26)', () => {
   });
 
   test('settings page is wired through ui-strings with no residual chrome literals', () => {
-    const page = source('app/settings/page.tsx');
+    const page = source('components/settings/SettingsClient.tsx');
     assert.ok(page.includes("from '@/lib/i18n/ui-strings'"), 'imports ui-strings');
     assert.ok(page.includes('strings.settings'), 'resolves settings strings');
     const residuals = [

@@ -101,7 +101,7 @@ describe('Reading toolbar i18n (monkey/reading-toolbar-i18n 2026-12-25)', () => 
         "label: 'Wide'",
         'aria-label="Reading font size"',
       ],
-      'app/settings/page.tsx': [
+      'components/settings/SettingsClient.tsx': [
         'aria-label="Reading column width"',
         'aria-label="Reading font size"',
       ],
@@ -113,8 +113,8 @@ describe('Reading toolbar i18n (monkey/reading-toolbar-i18n 2026-12-25)', () => 
       assert.match(text, /useAcademy\(\)/, `${file} does not read language from AcademyProvider`);
     }
     // Settings reuses the same two strings; the rest of the page is untouched here.
-    assert.match(source('app/settings/page.tsx'), /strings\.readingToolbar\.readingColumnWidthAria/);
-    assert.match(source('app/settings/page.tsx'), /strings\.readingToolbar\.readingFontSizeAria/);
+    assert.match(source('components/settings/SettingsClient.tsx'), /strings\.readingToolbar\.readingColumnWidthAria/);
+    assert.match(source('components/settings/SettingsClient.tsx'), /strings\.readingToolbar\.readingFontSizeAria/);
     // A/A+/A++ font-size labels stay as-is.
     for (const s of ["label: 'A'", "label: 'A+'", "label: 'A++'"]) {
       assert.ok(source('components/ui/ReadingToolbar.tsx').includes(s), `missing ${s}`);

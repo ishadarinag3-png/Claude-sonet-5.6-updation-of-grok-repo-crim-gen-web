@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LegalNoticesClient } from '@/components/legal/LegalNoticesClient';
+import { LegalNoticesLazy } from '@/components/legal/LegalNoticesLazy';
 
 export const metadata: Metadata = {
   title: 'Educational Notice, Privacy, Terms & Accessibility',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function LegalNoticesPage() {
-  return <LegalNoticesClient />;
+  return <LegalNoticesLazy />;
 }

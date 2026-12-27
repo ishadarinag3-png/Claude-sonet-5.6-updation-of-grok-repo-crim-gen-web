@@ -4,11 +4,11 @@ import {
   TYPOGRAPHY_ROLES,
 } from '@/lib/design/tokens';
 import { MEDIA_ASSET_REGISTRY } from '@/lib/design/media-registry';
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
-import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import { EmptyState, LoadingState, ErrorState } from '@/components/ui/States';
-import { LadyJusticeArtwork } from '@/components/LadyJusticeArtwork';
+import { BreadcrumbsLazy } from '@/components/ui/BreadcrumbsLazy';
+import { ReadingToolbarLazy } from '@/components/ui/ReadingToolbarLazy';
+import { StatusIndicatorLazy } from '@/components/ui/StatusIndicatorLazy';
+import { EmptyStateLazy, LoadingStateLazy, ErrorStateLazy } from '@/components/ui/StatesLazy';
+import { LadyJusticeArtworkLazy } from '@/components/LadyJusticeArtworkLazy';
 
 export const metadata: Metadata = {
   title: 'Roman Design System & Media Asset Registry',
@@ -20,10 +20,10 @@ export const metadata: Metadata = {
 export default function DesignSystemShowcasePage() {
   return (
     <div>
-      <ReadingToolbar showJurisdiction={false} />
+      <ReadingToolbarLazy showJurisdiction={false} />
 
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-10 space-y-14">
-        <Breadcrumbs
+        <BreadcrumbsLazy
           items={[
             { label: 'Home', href: '/' },
             { label: 'Design System & Media Registry' },
@@ -33,7 +33,7 @@ export default function DesignSystemShowcasePage() {
         />
 
         <header className="pb-8 border-b border-[var(--border-hairline)] space-y-3">
-          <StatusIndicator kind="info" label="Private Design Reference (E02.08 · P02.01–P02.15)" />
+          <StatusIndicatorLazy kind="info" label="Private Design Reference (E02.08 · P02.01–P02.15)" />
           <h1 className="type-chapter-heading text-3xl sm:text-4xl lg:text-5xl">
             Criminal Law Practice Academy — Roman Design System
           </h1>
@@ -157,19 +157,19 @@ export default function DesignSystemShowcasePage() {
                 Every semantic state pairs an explicit icon and plain-language label with contrast-checked tokens (WCAG 2.2 AA).
               </p>
               <div className="flex flex-wrap gap-2">
-                <StatusIndicator kind="verified" />
-                <StatusIndicator kind="unverified" />
-                <StatusIndicator kind="superseded" />
-                <StatusIndicator kind="pending" />
-                <StatusIndicator kind="available" />
-                <StatusIndicator kind="integration-pending" />
-                <StatusIndicator kind="source-available" />
-                <StatusIndicator kind="source-unavailable" />
-                <StatusIndicator kind="proposed" />
-                <StatusIndicator kind="success" />
-                <StatusIndicator kind="warning" />
-                <StatusIndicator kind="error" />
-                <StatusIndicator kind="info" />
+                <StatusIndicatorLazy kind="verified" />
+                <StatusIndicatorLazy kind="unverified" />
+                <StatusIndicatorLazy kind="superseded" />
+                <StatusIndicatorLazy kind="pending" />
+                <StatusIndicatorLazy kind="available" />
+                <StatusIndicatorLazy kind="integration-pending" />
+                <StatusIndicatorLazy kind="source-available" />
+                <StatusIndicatorLazy kind="source-unavailable" />
+                <StatusIndicatorLazy kind="proposed" />
+                <StatusIndicatorLazy kind="success" />
+                <StatusIndicatorLazy kind="warning" />
+                <StatusIndicatorLazy kind="error" />
+                <StatusIndicatorLazy kind="info" />
               </div>
             </div>
           </div>
@@ -181,15 +181,15 @@ export default function DesignSystemShowcasePage() {
             04. Empty, Loading &amp; Error States
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <EmptyState
+            <EmptyStateLazy
               statusKind="pending"
               title="Truthful Empty State"
               description="Displayed whenever verified legal records or student completions do not yet exist."
             />
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-              <LoadingState label="Skeleton loading state preview" rows={2} />
+              <LoadingStateLazy label="Skeleton loading state preview" rows={2} />
             </div>
-            <ErrorState
+            <ErrorStateLazy
               title="Graceful Error State"
               message="Demonstrates accessible alert semantics (role='alert') when a data source is temporarily unreachable."
             />
@@ -202,7 +202,7 @@ export default function DesignSystemShowcasePage() {
             05. Lady Justice Artwork &amp; Accessible Bronze Scales Control
           </h2>
           <div className="max-w-2xl">
-            <LadyJusticeArtwork priority={false} />
+            <LadyJusticeArtworkLazy priority={false} />
           </div>
         </section>
 

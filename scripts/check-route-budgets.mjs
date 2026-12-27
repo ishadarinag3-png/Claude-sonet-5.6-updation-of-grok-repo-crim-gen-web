@@ -135,6 +135,33 @@ const BUDGETS_GZIP_KB = {
   '/law-comparison/page': 109,
   '/drafting-studio/page': 109,
   '/evidence-workbench/page': 109,
+  // Development-roadmap, design-system, settings, legal/notices,
+  // advanced-practice and admin/plans at 61a4194: 210/207/198/197/
+  // 196/192 kB First Load (205/203/194/193/192/188 gzip kB
+  // page-entry) — the heaviest routes neither budgeted nor lazy.
+  // Notices/settings/plans statically imported (or were) their whole
+  // client; roadmap/design-system/advanced-practice are server pages
+  // whose client islands (toolbar, artwork, labs, breadcrumbs,
+  // status, states, directory, progress, study-time) each statically
+  // pulled the shared AcademyProvider/ui-strings shell into the page
+  // entry. After lazy clients/islands via tiny client wrappers
+  // (perf10, same pattern/accounting as perf7-9 above; settings and
+  // plans bodies moved verbatim into client components, props and
+  // artwork priority forwarded unchanged, SSR on): 110/107/106/106/
+  // 110/106 kB First Load, 108/105/104/104/108/104 gzip kB
+  // page-entry. Accounting note: these page entries no longer share
+  // chunks with the root layout, so the layout shell (~201 gzip kB)
+  // is not in the page-entry sum — layout+page union is ~202 gzip
+  // kB and the lazy client chunks preload at low priority. The
+  // budgets still ratchet the regression that matters: a static
+  // client/island import puts the entry back at 188-205 gzip kB.
+  // Budgets = measured + ~5% headroom.
+  '/development-roadmap/page': 113,
+  '/design-system/page': 110,
+  '/settings/page': 110,
+  '/legal/notices/page': 110,
+  '/advanced-practice/page': 113,
+  '/admin/plans/page': 110,
 };
 
 try {

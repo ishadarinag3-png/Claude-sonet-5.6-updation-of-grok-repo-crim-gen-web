@@ -165,7 +165,7 @@ describe('Daily judgments + legal notices i18n (monkey/daily-legal-i18n 2026-12-
     assert.match(source('app/daily-judgments/page.tsx'), /title: 'Daily Judgments Entry Portal'/);
     assert.match(source('app/daily-judgments/page.tsx'), /<DailyJudgmentsClient \/>/);
     assert.match(source('app/legal/notices/page.tsx'), /title: 'Educational Notice, Privacy, Terms & Accessibility'/);
-    assert.match(source('app/legal/notices/page.tsx'), /<LegalNoticesClient \/>/);
+    assert.match(source('app/legal/notices/page.tsx'), /<LegalNoticesLazy \/>/);
   });
 
   test('legal notice body stays English-authoritative with a PA/HI draft notice', () => {
