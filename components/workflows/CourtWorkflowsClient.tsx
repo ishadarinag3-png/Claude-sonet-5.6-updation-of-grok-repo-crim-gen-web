@@ -389,7 +389,7 @@ export function CourtWorkflowsClient() {
         <div
           role="tabpanel"
           id="court-workflow-panel"
-          aria-labelledby={`court-workflow-tab-${activeWorkflow.id}`}
+          aria-labelledby={`court-workflow-tab-${activeWorkflow.id}`} tabIndex={0}
           className="grid grid-cols-1 lg:grid-cols-12 gap-5"
         >
           <div className="lg:col-span-7 space-y-3">

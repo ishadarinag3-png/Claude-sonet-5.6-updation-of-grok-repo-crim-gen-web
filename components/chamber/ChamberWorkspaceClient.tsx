@@ -413,7 +413,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 1: PHASE 45 RESEARCH FOLDERS & PRINTABLE BRIEF BUILDER */}
       {activeTab === 'folders' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" role="tabpanel" id="chamber-panel-folders" aria-labelledby="chamber-tab-folders">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" role="tabpanel" id="chamber-panel-folders" aria-labelledby="chamber-tab-folders" tabIndex={0}>
           <div className="lg:col-span-5 space-y-4">
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
               <h2 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
@@ -594,7 +594,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 2: PHASE 61 SYNTHETIC CHAMBER MANAGEMENT */}
       {activeTab === 'chamber' && (
-        <div className="space-y-6" role="tabpanel" id="chamber-panel-chamber" aria-labelledby="chamber-tab-chamber">
+        <div className="space-y-6" role="tabpanel" id="chamber-panel-chamber" aria-labelledby="chamber-tab-chamber" tabIndex={0}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {SEEDED_CHAMBER_MEMBERS.map((member) => (
               <div
@@ -734,7 +734,7 @@ export function ChamberWorkspaceClient() {
 
       {/* TAB 3: PHASE 64 OWNER-CONFIGURABLE 5-TIER ENTITLEMENTS */}
       {activeTab === 'tiers' && (
-        <div className="space-y-6" role="tabpanel" id="chamber-panel-tiers" aria-labelledby="chamber-tab-tiers">
+        <div className="space-y-6" role="tabpanel" id="chamber-panel-tiers" aria-labelledby="chamber-tab-tiers" tabIndex={0}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {tiers.map((tier) => {
               const isSelected = tier.id === selectedTier.id;

@@ -144,6 +144,7 @@ export function SiteHeader() {
             <div className="relative">
               <button
                 ref={accountButtonRef}
+                id="clpa-account-button"
                 type="button"
                 aria-expanded={accountOpen}
                 aria-haspopup="menu"
@@ -172,7 +173,7 @@ export function SiteHeader() {
                   <p className="text-xs text-[var(--ink-muted)] truncate mb-3">
                     {user.email}
                   </p>
-                  <div role="menu" className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
+                  <div role="menu" aria-labelledby="clpa-account-button" className="border-t border-[var(--border-hairline)] pt-2 flex flex-col gap-1">
                     {isOwner && (
                       <Link
                         href="/admin" role="menuitem" tabIndex={-1}

@@ -182,7 +182,7 @@ export function CriminalRoadmapSection() {
         <div
           role="tabpanel"
           id="roadmap-phase-panel"
-          aria-labelledby={`roadmap-phase-tab-${PHASE_FILTERS.indexOf(selectedPhase)}`}
+          aria-labelledby={`roadmap-phase-tab-${PHASE_FILTERS.indexOf(selectedPhase)}`} tabIndex={0}
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
         >
           <div className="lg:col-span-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] max-h-[560px] overflow-y-auto divide-y divide-[var(--border-hairline)]">

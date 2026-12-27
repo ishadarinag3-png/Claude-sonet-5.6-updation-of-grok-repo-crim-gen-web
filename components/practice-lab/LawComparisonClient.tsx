@@ -476,11 +476,11 @@ export function LawComparisonClient() {
 
         {/* Comparison Cards (Mobile-first, zero horizontal overflow) */}
         {filteredEntries.length === 0 ? (
-          <div role="tabpanel" id="law-comparison-panel" aria-labelledby={`law-comparison-tab-${activeWorkbench}`} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-center text-xs text-[var(--ink-secondary)]">
+          <div role="tabpanel" id="law-comparison-panel" aria-labelledby={`law-comparison-tab-${activeWorkbench}`} tabIndex={0} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-center text-xs text-[var(--ink-secondary)]">
             No comparison entries match the selected relationship filter in this workbench. Reset the filter to view all entries.
           </div>
         ) : (
-          <div role="tabpanel" id="law-comparison-panel" aria-labelledby={`law-comparison-tab-${activeWorkbench}`} className="space-y-3">
+          <div role="tabpanel" id="law-comparison-panel" aria-labelledby={`law-comparison-tab-${activeWorkbench}`} tabIndex={0} className="space-y-3">
             {filteredEntries.map((entry) => (
               <article
                 key={entry.id}

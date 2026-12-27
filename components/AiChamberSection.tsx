@@ -451,7 +451,7 @@ export function AiChamberSection() {
 
         {/* TAB 1: Evidence-Grounded AI Legal Tutor (High Thinking) */}
         {activeTab === 'tutor' && (
-          <div role="tabpanel" id="ai-chamber-panel-tutor" aria-labelledby="ai-chamber-tab-tutor" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div role="tabpanel" id="ai-chamber-panel-tutor" aria-labelledby="ai-chamber-tab-tutor" tabIndex={0} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
               suppressHydrationWarning
               onSubmit={handleTutorSubmit}
@@ -600,7 +600,7 @@ export function AiChamberSection() {
 
         {/* TAB 2: Autonomous Deep Research Lab */}
         {activeTab === 'research' && (
-          <div role="tabpanel" id="ai-chamber-panel-research" aria-labelledby="ai-chamber-tab-research" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div role="tabpanel" id="ai-chamber-panel-research" aria-labelledby="ai-chamber-tab-research" tabIndex={0} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
               suppressHydrationWarning
               onSubmit={handleResearchSubmit}
@@ -779,7 +779,7 @@ export function AiChamberSection() {
 
         {/* TAB 3: Document & File Analyzer */}
         {activeTab === 'documents' && (
-          <div role="tabpanel" id="ai-chamber-panel-documents" aria-labelledby="ai-chamber-tab-documents" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div role="tabpanel" id="ai-chamber-panel-documents" aria-labelledby="ai-chamber-tab-documents" tabIndex={0} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form
               suppressHydrationWarning
               onSubmit={handleDocSubmit}
@@ -921,7 +921,7 @@ export function AiChamberSection() {
 
         {/* TAB 4: Multilingual Semantic Smart Search (gemini-embedding-2) */}
         {activeTab === 'semantic' && (
-          <div role="tabpanel" id="ai-chamber-panel-semantic" aria-labelledby="ai-chamber-tab-semantic" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
+          <div role="tabpanel" id="ai-chamber-panel-semantic" aria-labelledby="ai-chamber-tab-semantic" tabIndex={0} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
             <form
               suppressHydrationWarning
               onSubmit={handleSemanticSearch}

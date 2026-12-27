@@ -446,7 +446,7 @@ export function AdvancedLegalTutorPanel({
 
       {/* TAB (a): Citation & Section Verifier */}
       {activeTab === 'verifier' && (
-        <div role="tabpanel" id="phase63-panel-verifier" aria-labelledby="phase63-tab-verifier" className="space-y-4 min-w-0" data-testid="phase63-verifier-panel">
+        <div role="tabpanel" id="phase63-panel-verifier" aria-labelledby="phase63-tab-verifier" tabIndex={0} className="space-y-4 min-w-0" data-testid="phase63-verifier-panel">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-5 space-y-1">
               <label
@@ -631,7 +631,7 @@ export function AdvancedLegalTutorPanel({
 
       {/* TAB (b): Deterministic Socratic Criminal-Law Tutor */}
       {activeTab === 'socratic' && (
-        <div role="tabpanel" id="phase63-panel-socratic" aria-labelledby="phase63-tab-socratic" className="space-y-4 min-w-0" data-testid="phase63-socratic-panel">
+        <div role="tabpanel" id="phase63-panel-socratic" aria-labelledby="phase63-tab-socratic" tabIndex={0} className="space-y-4 min-w-0" data-testid="phase63-socratic-panel">
           {/* Drill Selector */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
             {ADVANCED_SOCRATIC_DRILLS.map((drill) => {
@@ -818,7 +818,7 @@ export function AdvancedLegalTutorPanel({
 
       {/* TAB (c): EN/PA/HI Legal Terminology & Latin Maxims Lookup */}
       {activeTab === 'terminology' && (
-        <div role="tabpanel" id="phase63-panel-terminology" aria-labelledby="phase63-tab-terminology" className="space-y-4 min-w-0" data-testid="phase63-terminology-panel">
+        <div role="tabpanel" id="phase63-panel-terminology" aria-labelledby="phase63-tab-terminology" tabIndex={0} className="space-y-4 min-w-0" data-testid="phase63-terminology-panel">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-6">
               <label
@@ -934,7 +934,7 @@ export function AdvancedLegalTutorPanel({
 
       {/* TAB (d): Safety & Privacy Lock Self-Test + Printable Study Sheet */}
       {activeTab === 'safety' && (
-        <div role="tabpanel" id="phase63-panel-safety" aria-labelledby="phase63-tab-safety" className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0" data-testid="phase63-safety-panel">
+        <div role="tabpanel" id="phase63-panel-safety" aria-labelledby="phase63-tab-safety" tabIndex={0} className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0" data-testid="phase63-safety-panel">
           <div className="lg:col-span-6 space-y-3 min-w-0">
             <h3 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
