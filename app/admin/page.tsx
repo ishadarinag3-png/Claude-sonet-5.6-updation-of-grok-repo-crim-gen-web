@@ -1219,7 +1219,7 @@ export default function OwnerAdminPage() {
               <label htmlFor="admin-stage-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Stage Title (English) <span aria-hidden="true">*</span>
               </label>
-              <input id="admin-stage-title"
+              <input id="admin-stage-title" aria-describedby="admin-stage-title-count"
                 type="text"
                 required
                 maxLength={200}
@@ -1227,39 +1227,42 @@ export default function OwnerAdminPage() {
                 onChange={(e) => setStageTitle(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageTitle.length} / 200</p>
             </div>
 
             <div>
               <label htmlFor="admin-stage-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Punjabi Gurmukhi Title (<span lang="pa">ਪੰਜਾਬੀ</span>)
               </label>
-              <input id="admin-stage-title-pa" lang="pa"
+              <input id="admin-stage-title-pa" lang="pa" aria-describedby="admin-stage-title-pa-count"
                 type="text"
                 maxLength={220}
                 value={stageTitlePa}
                 onChange={(e) => setStageTitlePa(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-title-pa-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageTitlePa.length} / 220</p>
             </div>
 
             <div>
               <label htmlFor="admin-stage-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Hindi Devanagari Title (<span lang="hi">हिन्दी</span>)
               </label>
-              <input id="admin-stage-title-hi" lang="hi"
+              <input id="admin-stage-title-hi" lang="hi" aria-describedby="admin-stage-title-hi-count"
                 type="text"
                 maxLength={220}
                 value={stageTitleHi}
                 onChange={(e) => setStageTitleHi(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-title-hi-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageTitleHi.length} / 220</p>
             </div>
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-office" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Responsible Punjab Office <span aria-hidden="true">*</span>
               </label>
-              <input id="admin-stage-office"
+              <input id="admin-stage-office" aria-describedby="admin-stage-office-count"
                 type="text"
                 required
                 maxLength={300}
@@ -1267,71 +1270,77 @@ export default function OwnerAdminPage() {
                 onChange={(e) => setStageOffice(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-office-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageOffice.length} / 300</p>
             </div>
 
             <div>
               <label htmlFor="admin-stage-statute-old" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Old Law Reference (Pre-01.07.2024)
               </label>
-              <input id="admin-stage-statute-old"
+              <input id="admin-stage-statute-old" aria-describedby="admin-stage-statute-old-count"
                 type="text"
                 maxLength={300}
                 value={stageStatuteOld}
                 onChange={(e) => setStageStatuteOld(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-statute-old-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageStatuteOld.length} / 300</p>
             </div>
 
             <div>
               <label htmlFor="admin-stage-statute-new" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 New Law Reference (BNS / BNSS / BSA 2023)
               </label>
-              <input id="admin-stage-statute-new"
+              <input id="admin-stage-statute-new" aria-describedby="admin-stage-statute-new-count"
                 type="text"
                 maxLength={300}
                 value={stageStatuteNew}
                 onChange={(e) => setStageStatuteNew(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-statute-new-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageStatuteNew.length} / 300</p>
             </div>
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-required-doc" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Required Document(s)
               </label>
-              <input id="admin-stage-required-doc"
+              <input id="admin-stage-required-doc" aria-describedby="admin-stage-required-doc-count"
                 type="text"
                 maxLength={400}
                 value={stageRequiredDoc}
                 onChange={(e) => setStageRequiredDoc(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-required-doc-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageRequiredDoc.length} / 400</p>
             </div>
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-next-action" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Next Procedural Action
               </label>
-              <input id="admin-stage-next-action"
+              <input id="admin-stage-next-action" aria-describedby="admin-stage-next-action-count"
                 type="text"
                 maxLength={400}
                 value={stageNextAction}
                 onChange={(e) => setStageNextAction(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-next-action-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageNextAction.length} / 400</p>
             </div>
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-tip" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                 Punjab Chamber Practice Tip
               </label>
-              <textarea id="admin-stage-tip"
+              <textarea id="admin-stage-tip" aria-describedby="admin-stage-tip-count"
                 rows={4}
                 maxLength={1000}
                 value={stageTip}
                 onChange={(e) => setStageTip(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
               />
+              <p id="admin-stage-tip-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{stageTip.length} / 1000</p>
             </div>
           </div>
 
@@ -1396,7 +1405,7 @@ export default function OwnerAdminPage() {
                 <label htmlFor="admin-course-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Module Title (English) <span aria-hidden="true">*</span>
                 </label>
-                <input id="admin-course-title"
+                <input id="admin-course-title" aria-describedby="admin-course-title-count"
                   type="text"
                   required
                   maxLength={200}
@@ -1405,39 +1414,42 @@ export default function OwnerAdminPage() {
                   placeholder="e.g., Module 11: Juvenile Justice Board Practice in Punjab"
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseTitle.length} / 200</p>
               </div>
 
               <div>
                 <label htmlFor="admin-course-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Punjabi Gurmukhi Title (Optional)
                 </label>
-                <input id="admin-course-title-pa" lang="pa"
+                <input id="admin-course-title-pa" lang="pa" aria-describedby="admin-course-title-pa-count"
                   type="text"
                   maxLength={240}
                   value={courseTitlePa}
                   onChange={(e) => setCourseTitlePa(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-title-pa-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseTitlePa.length} / 240</p>
               </div>
 
               <div>
                 <label htmlFor="admin-course-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Hindi Devanagari Title (Optional)
                 </label>
-                <input id="admin-course-title-hi" lang="hi"
+                <input id="admin-course-title-hi" lang="hi" aria-describedby="admin-course-title-hi-count"
                   type="text"
                   maxLength={240}
                   value={courseTitleHi}
                   onChange={(e) => setCourseTitleHi(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-title-hi-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseTitleHi.length} / 240</p>
               </div>
 
               <div>
                 <label htmlFor="admin-course-subject-tag" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Subject Tag <span aria-hidden="true">*</span>
                 </label>
-                <input id="admin-course-subject-tag"
+                <input id="admin-course-subject-tag" aria-describedby="admin-course-subject-tag-count"
                   type="text"
                   required
                   maxLength={100}
@@ -1445,26 +1457,28 @@ export default function OwnerAdminPage() {
                   onChange={(e) => setCourseSubjectTag(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-subject-tag-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseSubjectTag.length} / 100</p>
               </div>
 
               <div>
                 <label htmlFor="admin-course-jurisdiction" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Jurisdiction Focus
                 </label>
-                <input id="admin-course-jurisdiction"
+                <input id="admin-course-jurisdiction" aria-describedby="admin-course-jurisdiction-count"
                   type="text"
                   maxLength={160}
                   value={courseJurisdiction}
                   onChange={(e) => setCourseJurisdiction(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-jurisdiction-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseJurisdiction.length} / 160</p>
               </div>
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-course-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Module Summary <span aria-hidden="true">*</span>
                 </label>
-                <textarea id="admin-course-summary"
+                <textarea id="admin-course-summary" aria-describedby="admin-course-summary-count"
                   rows={3}
                   required
                   maxLength={2000}
@@ -1472,6 +1486,7 @@ export default function OwnerAdminPage() {
                   onChange={(e) => setCourseSummary(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id="admin-course-summary-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{courseSummary.length} / 2000</p>
               </div>
             </div>
 

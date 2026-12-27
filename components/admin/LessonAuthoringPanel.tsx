@@ -408,7 +408,7 @@ export function LessonAuthoringPanel({
             <label htmlFor="lesson-authoring-lesson-title-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Lesson Title (English) <span aria-hidden="true">*</span>
             </label>
-            <input id="lesson-authoring-lesson-title-english"
+            <input id="lesson-authoring-lesson-title-english" aria-describedby="lesson-authoring-lesson-title-english-count"
               type="text"
               required
               maxLength={220}
@@ -417,39 +417,42 @@ export function LessonAuthoringPanel({
               placeholder="e.g., Narcotics Chemical Examiner Report & FSL Delay Objections"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-lesson-title-english-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{title.length} / 220</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-punjabi-gurmukhi-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Punjabi Gurmukhi Title (<span lang="pa">ਪੰਜਾਬੀ</span>)
             </label>
-            <input id="lesson-authoring-punjabi-gurmukhi-title" lang="pa"
+            <input id="lesson-authoring-punjabi-gurmukhi-title" lang="pa" aria-describedby="lesson-authoring-punjabi-gurmukhi-title-count"
               type="text"
               maxLength={240}
               value={titlePa}
               onChange={(e) => setTitlePa(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-punjabi-gurmukhi-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{titlePa.length} / 240</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-hindi-devanagari-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Hindi Devanagari Title (<span lang="hi">हिन्दी</span>)
             </label>
-            <input id="lesson-authoring-hindi-devanagari-title" lang="hi"
+            <input id="lesson-authoring-hindi-devanagari-title" lang="hi" aria-describedby="lesson-authoring-hindi-devanagari-title-count"
               type="text"
               maxLength={240}
               value={titleHi}
               onChange={(e) => setTitleHi(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-hindi-devanagari-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{titleHi.length} / 240</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-concise-operational-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Concise Operational Summary <span aria-hidden="true">*</span>
             </label>
-            <textarea id="lesson-authoring-concise-operational-summary"
+            <textarea id="lesson-authoring-concise-operational-summary" aria-describedby="lesson-authoring-concise-operational-summary-count"
               rows={2}
               required
               maxLength={2000}
@@ -457,13 +460,14 @@ export function LessonAuthoringPanel({
               onChange={(e) => setSummary(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-concise-operational-summary-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{summary.length} / 2000</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-full-practical-lesson-content-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Full Practical Lesson Content (English) <span aria-hidden="true">*</span>
             </label>
-            <textarea id="lesson-authoring-full-practical-lesson-content-english"
+            <textarea id="lesson-authoring-full-practical-lesson-content-english" aria-describedby="lesson-authoring-full-practical-lesson-content-english-count"
               rows={4}
               required
               maxLength={20000}
@@ -472,32 +476,35 @@ export function LessonAuthoringPanel({
               placeholder="Explain exact courtroom steps, filing sequence, and statutory safeguards without fabricating case citations."
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-full-practical-lesson-content-english-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{contentEn.length} / 20000</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-punjabi-gurmukhi-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Punjabi Gurmukhi Content (Optional)
             </label>
-            <textarea id="lesson-authoring-punjabi-gurmukhi-content-optional" lang="pa"
+            <textarea id="lesson-authoring-punjabi-gurmukhi-content-optional" lang="pa" aria-describedby="lesson-authoring-punjabi-gurmukhi-content-optional-count"
               rows={3}
               maxLength={20000}
               value={contentPa}
               onChange={(e) => setContentPa(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-punjabi-gurmukhi-content-optional-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{contentPa.length} / 20000</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-hindi-devanagari-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Hindi Devanagari Content (Optional)
             </label>
-            <textarea id="lesson-authoring-hindi-devanagari-content-optional" lang="hi"
+            <textarea id="lesson-authoring-hindi-devanagari-content-optional" lang="hi" aria-describedby="lesson-authoring-hindi-devanagari-content-optional-count"
               rows={3}
               maxLength={20000}
               value={contentHi}
               onChange={(e) => setContentHi(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-hindi-devanagari-content-optional-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{contentHi.length} / 20000</p>
           </div>
 
           {/* 7-Pillar Operational Matrix Fields */}
@@ -511,7 +518,7 @@ export function LessonAuthoringPanel({
             <label htmlFor="lesson-authoring-who-performs" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               1. Who Performs
             </label>
-            <input id="lesson-authoring-who-performs"
+            <input id="lesson-authoring-who-performs" aria-describedby="lesson-authoring-who-performs-count"
               type="text"
               maxLength={400}
               value={whoPerforms}
@@ -519,13 +526,14 @@ export function LessonAuthoringPanel({
               placeholder="Defence Counsel / Ahlmad / MHC"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-who-performs-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{whoPerforms.length} / 400</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-which-office-court" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               2. Which Office / Court
             </label>
-            <input id="lesson-authoring-which-office-court"
+            <input id="lesson-authoring-which-office-court" aria-describedby="lesson-authoring-which-office-court-count"
               type="text"
               maxLength={400}
               value={whichOffice}
@@ -533,26 +541,28 @@ export function LessonAuthoringPanel({
               placeholder="Special Court (NDPS), Sangrur / JMIC Sunam"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-which-office-court-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{whichOffice.length} / 400</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-required-document-s" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               3. Required Document(s)
             </label>
-            <input id="lesson-authoring-required-document-s"
+            <input id="lesson-authoring-required-document-s" aria-describedby="lesson-authoring-required-document-s-count"
               type="text"
               maxLength={400}
               value={requiredDocument}
               onChange={(e) => setRequiredDocument(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-required-document-s-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{requiredDocument.length} / 400</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-governing-statute-old-new" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               4. Governing Statute (Old &amp; New)
             </label>
-            <input id="lesson-authoring-governing-statute-old-new"
+            <input id="lesson-authoring-governing-statute-old-new" aria-describedby="lesson-authoring-governing-statute-old-new-count"
               type="text"
               maxLength={400}
               value={governingStatute}
@@ -560,45 +570,49 @@ export function LessonAuthoringPanel({
               placeholder="e.g., Sec. 187 BNSS / Sec. 167 CrPC"
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-governing-statute-old-new-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{governingStatute.length} / 400</p>
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-next-procedural-step" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               5. Next Procedural Step
             </label>
-            <input id="lesson-authoring-next-procedural-step"
+            <input id="lesson-authoring-next-procedural-step" aria-describedby="lesson-authoring-next-procedural-step-count"
               type="text"
               maxLength={400}
               value={nextStep}
               onChange={(e) => setNextStep(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-next-procedural-step-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{nextStep.length} / 400</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-common-objections" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               6. Common Objections
             </label>
-            <textarea id="lesson-authoring-common-objections"
+            <textarea id="lesson-authoring-common-objections" aria-describedby="lesson-authoring-common-objections-count"
               rows={2}
               maxLength={1000}
               value={commonObjections}
               onChange={(e) => setCommonObjections(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-common-objections-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{commonObjections.length} / 1000</p>
           </div>
 
           <div>
             <label htmlFor="lesson-authoring-practical-remedy-procedure" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               7. Practical Remedy / Procedure
             </label>
-            <textarea id="lesson-authoring-practical-remedy-procedure"
+            <textarea id="lesson-authoring-practical-remedy-procedure" aria-describedby="lesson-authoring-practical-remedy-procedure-count"
               rows={2}
               maxLength={1000}
               value={remedyProcedure}
               onChange={(e) => setRemedyProcedure(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="lesson-authoring-practical-remedy-procedure-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{remedyProcedure.length} / 1000</p>
           </div>
 
           <div>
