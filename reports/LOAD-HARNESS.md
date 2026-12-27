@@ -46,6 +46,16 @@ Ctrl-C / SIGTERM stops scheduling new requests, lets in-flight requests
 settle (bounded by `--timeout-ms`), prints a partial report with
 `"aborted": true` and exits 130. Guard/usage refusals exit 2.
 
+Optional error-rate gate: `--max-error-rate <r>` (plain decimal 0..1,
+e.g. `0`, `0.05`) makes the run exit 1 when the error rate exceeds `r`
+or no request completed; the report carries `maxErrorRate` and
+`errorRateWithinThreshold`. Unset keeps the historical report-only
+behaviour (exit 0 regardless of errors), and malformed values
+(`NaN`, negative, >1, `1e-2`, `5%`) are refused with exit 2 before any
+request — a bad threshold can never silently drop the gate. Which
+value, if any, becomes the standing local/CI gate is an owner posture
+decision; the proposed table below is not yet ratified.
+
 ## Reading the report
 
 One JSON object: `target`, `paths`, `concurrency`, `total`, `errors`,
