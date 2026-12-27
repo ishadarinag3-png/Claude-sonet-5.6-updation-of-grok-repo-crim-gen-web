@@ -68,6 +68,12 @@ const BUDGETS_GZIP_KB = {
   // 199/206 kB First Load, 195/201 gzip kB; budgets = measured + ~5%.
   '/judgments/[slug]/page': 205,
   '/notebook/page': 212,
+  // Advanced-practice chapter at 8aba87a: 495 kB First Load, 483 gzip kB
+  // (ChapterReader static-imported the two draft-status strings from
+  // lesson-bodies, pulling the whole ~1.1 MB lesson corpus, plus static
+  // react-markdown). After slim lesson-status + lazy markdown (perf6):
+  // 196 kB First Load, 192 gzip kB; budget = measured + ~5% headroom.
+  '/advanced-practice/[phase]/[chapter]/page': 201,
 };
 
 try {

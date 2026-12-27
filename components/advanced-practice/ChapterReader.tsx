@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
-import Markdown from 'react-markdown';
+import dynamic from 'next/dynamic';
 import {type ReadingMode,type Chapter} from '@/lib/advanced-practice/catalogue';
 import {SOURCES} from '@/lib/advanced-practice/sources';
-import {ADVANCED_LESSON_STATUS,ADVANCED_LESSON_STATUS_PA} from '@/lib/advanced-practice/lesson-bodies';
+import {ADVANCED_LESSON_STATUS,ADVANCED_LESSON_STATUS_PA} from '@/lib/advanced-practice/lesson-status';
 import {resolveAdvancedHindi} from '@/lib/advanced-practice/hindi-draft';
+const Markdown = dynamic(() => import('react-markdown'), { ssr: false });
 export function ChapterReader({chapter}:{chapter:Chapter}){
  const [mode,setMode]=useState<ReadingMode>('parallel');
  const hasBody=Boolean(chapter.contentEn||chapter.contentPa);
