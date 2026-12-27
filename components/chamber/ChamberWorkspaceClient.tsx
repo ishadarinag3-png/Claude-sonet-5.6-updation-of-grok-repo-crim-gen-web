@@ -296,6 +296,7 @@ export function ChamberWorkspaceClient() {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setLocalLanguage(opt.id)}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
                     active
@@ -425,6 +426,7 @@ export function ChamberWorkspaceClient() {
                     <button
                       key={folder.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => {
                         setSelectedFolderId(folder.id);
                         setCompiledBrief(null);
@@ -768,6 +770,7 @@ export function ChamberWorkspaceClient() {
                   </div>
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectTier(tier)}
                     className={`w-full px-3 py-1.5 rounded-md text-xs font-semibold border ${
                       isSelected

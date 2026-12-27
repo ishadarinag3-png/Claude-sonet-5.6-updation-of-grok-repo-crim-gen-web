@@ -790,6 +790,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                           <button
                             key={st.stepId}
                             type="button"
+                            aria-pressed={isSelected}
                             onClick={() => setSelectedStepId(st.stepId)}
                             className={`w-full text-left p-3 border text-xs transition-colors space-y-1 ${
                               isSelected
@@ -966,6 +967,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                   <button
                     key={tpl.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleSelectTemplate(tpl.id)}
                     className={`text-left p-3 border text-xs space-y-1 transition-colors ${
                       selected

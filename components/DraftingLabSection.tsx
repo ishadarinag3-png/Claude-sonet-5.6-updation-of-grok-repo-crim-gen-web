@@ -108,6 +108,7 @@ export function DraftingLabSection() {
               <button
                 key={t.id}
                 type="button"
+                aria-pressed={selectedId === t.id}
                 suppressHydrationWarning
                 onClick={() => {
                   setSelectedId(t.id);

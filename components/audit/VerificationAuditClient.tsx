@@ -501,6 +501,7 @@ export function VerificationAuditClient() {
                 <button
                   key={item.moduleKey + '-' + item.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => selectQueueItem(item)}
                   className={
                     'w-full text-left rounded-xl border p-3 transition-colors ' +

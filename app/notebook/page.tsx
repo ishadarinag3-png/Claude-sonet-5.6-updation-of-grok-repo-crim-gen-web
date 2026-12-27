@@ -744,6 +744,7 @@ export default function NotebookPage() {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={categoryFilter === cat}
                   onClick={() => setCategoryFilter(cat)}
                   className={`px-2.5 py-1 text-xs font-medium capitalize ${
                     categoryFilter === cat

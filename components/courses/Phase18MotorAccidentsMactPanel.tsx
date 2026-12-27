@@ -453,6 +453,7 @@ export function Phase18MotorAccidentsMactPanel() {
               <button
                 key={track.id}
                 type="button"
+                aria-pressed={track.id === activeTrack.id}
                 onClick={() => setActiveTrackId(track.id)}
                 className={`px-2.5 py-1 text-xs border transition-colors ${
                   track.id === activeTrack.id

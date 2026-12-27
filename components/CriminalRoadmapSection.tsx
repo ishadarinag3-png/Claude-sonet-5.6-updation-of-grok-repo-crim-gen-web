@@ -192,6 +192,7 @@ export function CriminalRoadmapSection() {
                 <button
                   key={stage.id}
                   type="button"
+                  aria-pressed={isSelected}
                   suppressHydrationWarning
                   onClick={() => setActiveId(stage.id)}
                   className={`w-full text-left px-4 py-3.5 transition-colors flex items-start gap-3 ${

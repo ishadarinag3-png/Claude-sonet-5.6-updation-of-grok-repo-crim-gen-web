@@ -292,6 +292,7 @@ export function AcademicPhase01CompanionPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    aria-pressed={effectiveEdition === 'pa'}
                     onClick={() => setEdition('pa')}
                     className={
                       effectiveEdition === 'pa'
@@ -303,6 +304,7 @@ export function AcademicPhase01CompanionPanel({
                   </button>
                   <button
                     type="button"
+                    aria-pressed={effectiveEdition === 'en'}
                     disabled={!hasEnglish}
                     onClick={() => {
                       if (hasEnglish) setEdition('en');
@@ -401,6 +403,7 @@ export function AcademicPhase01CompanionPanel({
                     <button
                       key={sec.code}
                       type="button"
+                      aria-pressed={!!openSections[sec.code]}
                       onClick={() => {
                         setOpenSections((prev) => ({
                           ...prev,

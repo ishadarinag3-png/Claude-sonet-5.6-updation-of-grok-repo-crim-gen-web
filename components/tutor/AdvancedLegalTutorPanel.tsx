@@ -640,6 +640,7 @@ export function AdvancedLegalTutorPanel({
                 <button
                   key={drill.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleDrillSelect(drill.id)}
                   data-testid={`phase63-drill-${drill.id}`}
                   className={`text-left p-3 border transition-colors min-w-0 ${

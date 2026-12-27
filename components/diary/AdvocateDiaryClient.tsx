@@ -298,6 +298,7 @@ export function AdvocateDiaryClient() {
         <section aria-label="Cause list summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
+            aria-pressed={bucketFilter === 'overdue'}
             onClick={() => setBucketFilter(bucketFilter === 'overdue' ? 'all' : 'overdue')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'overdue'
@@ -314,6 +315,7 @@ export function AdvocateDiaryClient() {
 
           <button
             type="button"
+            aria-pressed={bucketFilter === 'today'}
             onClick={() => setBucketFilter(bucketFilter === 'today' ? 'all' : 'today')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'today'
@@ -330,6 +332,7 @@ export function AdvocateDiaryClient() {
 
           <button
             type="button"
+            aria-pressed={bucketFilter === 'upcoming'}
             onClick={() => setBucketFilter(bucketFilter === 'upcoming' ? 'all' : 'upcoming')}
             className={`text-left rounded-xl border p-4 transition-colors ${
               bucketFilter === 'upcoming'
@@ -558,6 +561,7 @@ export function AdvocateDiaryClient() {
                     <button
                       key={matter.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedMatterId(matter.id)}
                       className={`w-full text-left rounded-xl border p-4 transition-all space-y-1.5 ${
                         isSelected

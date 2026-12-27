@@ -464,6 +464,7 @@ export function PrecedentIntelligenceClient() {
                 <button
                   key={c.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedCaseId(c.id)}
                   className={
                     active
