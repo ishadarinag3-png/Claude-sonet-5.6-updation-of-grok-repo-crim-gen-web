@@ -117,3 +117,19 @@ figures **held** at 85.9/100 implemented and 56.4/100 subsystem-
 verified (internal estimates scored at `b00f094`/`a42a3b9`; 252
 commits since, not yet credited point-by-point under method v1 —
 no invented movement). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `92e2bb5` — counts unchanged
+
+Verified phases **0/65 = 0%**; distribution unchanged (implemented-
+unverified 2/65, partial 53/65, placeholder/sample/infrastructure
+6/65, blocked 3/65, not implemented 1/65). This supersedes the
+`98df642` refresh above as the current head. Slices merged since
+`98df642` (13 commits): reports refresh at `98df642` `f17787e` (docs only, figures held), a11y next21 `e0121a8` (breadcrumb trails as ordered lists with aria-current), search/RAG residual `ca3dc56` (grounding, quarantine, PA/HI and weak-evidence guards), a11y next22 `6081ac0` (keyboard-scrollable table regions, named aside landmarks), hooks/lib client residual `58f4676` (legacy matchMedia, private-mode storage, PAN/Indic-digit PII, readPages timeout + dedupe), ops `deaf5fe` (redact Firestore/log PII, jsonNoStore override-proof), ops3 `92e2bb5` (split secret-shape fixtures so secret guard stays green).
+Worker-verified at `92e2bb5`: unit 3687/3687 (382 files), security
+7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
+`92e2bb5`. (last full verification worker-run at
+`35a11c8`, integration 116/116 via harness). Infrastructure
+figures **held** at 85.9/100 implemented and 56.4/100 subsystem-
+verified (internal estimates scored at `b00f094`/`a42a3b9`; 265
+commits since, not yet credited point-by-point under method v1 —
+no invented movement). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.
