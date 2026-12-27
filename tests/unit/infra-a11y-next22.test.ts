@@ -93,7 +93,8 @@ test('next22: every horizontally scrollable region is keyboard-focusable and nam
       }
     }
   }
-  assert.equal(checked, 21, `expected 21 scrollable regions, found ${checked}`);
+  // 22 since next29 wrapped the Regenerated Document Index table.
+  assert.equal(checked, 22, `expected 22 scrollable regions, found ${checked}`);
 });
 
 test('next22: every aside landmark is named or a note', () => {

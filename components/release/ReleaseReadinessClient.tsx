@@ -166,11 +166,11 @@ export function ReleaseReadinessClient() {
           <div className="space-y-2">
             <div className="inline-flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-burgundy)] px-3 py-1 text-xs font-semibold text-white">
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Phase 55 &amp; 65 Capstone
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/40 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
-                <Lock className="h-3.5 w-3.5" />
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 READY FOR PRODUCTION DEPLOY: FALSE
               </span>
             </div>
@@ -198,7 +198,7 @@ export function ReleaseReadinessClient() {
 
           {/* Language Switcher */}
           <div className="flex flex-wrap items-center gap-1.5 self-start rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-1.5">
-            <Languages className="ml-1 h-4 w-4 text-[var(--accent-burgundy)]" />
+            <Languages className="ml-1 h-4 w-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
             {LANGUAGE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -277,9 +277,9 @@ export function ReleaseReadinessClient() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {isHold ? (
-                      <AlertTriangle className="h-5 w-5 shrink-0 text-amber-800" />
+                      <AlertTriangle className="h-5 w-5 shrink-0 text-amber-800" aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
                     )}
                     <h3 className="text-sm font-bold text-[var(--text-primary)]">
                       #{gate.number} {formatReleaseText(gate.title, language)}
@@ -307,7 +307,7 @@ export function ReleaseReadinessClient() {
       {/* Pending Sole-Owner Sign-Off Blockers */}
       <section className="rounded-2xl border border-amber-700/40 bg-amber-50/70 p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-5 w-5 text-amber-900" />
+          <ShieldAlert className="h-5 w-5 text-amber-900" aria-hidden="true" />
           <h2 className="font-serif text-lg font-bold text-amber-950">
             {formatReleaseText(
               {
@@ -367,7 +367,7 @@ export function ReleaseReadinessClient() {
                     {route.groupTitle} · {route.phaseLabel} · {route.href}
                   </div>
                 </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent-burgundy)]" />
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent-burgundy)]" aria-hidden="true" />
               </Link>
             ))}
           </div>
@@ -376,7 +376,7 @@ export function ReleaseReadinessClient() {
         <section className="space-y-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div>
             <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-[var(--accent-burgundy)]" />
+              <Database className="h-4 w-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
               <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
                 Firestore Rules (7 Collections)
               </h2>
@@ -416,7 +416,7 @@ export function ReleaseReadinessClient() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <XCircle className="h-5 w-5 text-[var(--accent-burgundy)]" />
+            <XCircle className="h-5 w-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
             <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
               Live HTTP 422 Production-Override Rejection Tester
             </h2>
@@ -447,7 +447,7 @@ export function ReleaseReadinessClient() {
               disabled={testingOverride}
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-burgundy)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              <ShieldAlert className="h-4 w-4" />
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
               {testingOverride ? 'Testing Server Gate…' : 'Test HTTP 422 Rejection'}
             </button>
 
@@ -471,7 +471,7 @@ export function ReleaseReadinessClient() {
 
         <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-[var(--accent-burgundy)]" />
+            <FileText className="h-5 w-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
             <h2 className="font-serif text-lg font-bold text-[var(--text-primary)]">
               Printable Pre-Production Staging Dossier
             </h2>
@@ -498,7 +498,7 @@ export function ReleaseReadinessClient() {
                 disabled={compilingDossier}
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-burgundy)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                <FileText className="h-4 w-4" />
+                <FileText className="h-4 w-4" aria-hidden="true" />
                 {compilingDossier ? 'Compiling Dossier…' : 'Compile Staging Dossier'}
               </button>
               {dossierError && (
@@ -512,7 +512,7 @@ export function ReleaseReadinessClient() {
                   onClick={() => window.print()}
                   className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-burgundy)]"
                 >
-                  <Printer className="h-4 w-4" />
+                  <Printer className="h-4 w-4" aria-hidden="true" />
                   Print Dossier
                 </button>
               )}

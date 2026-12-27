@@ -441,7 +441,7 @@ export default function NotebookPage() {
                 <p className="text-xs mt-3 inline-flex items-center gap-1.5 text-[var(--accent-burgundy)]">
                   {p?.completed ? (
                     <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
                         {nb.completedMcq
                           .replace('{score}', String(p.mcqScore))
@@ -450,7 +450,7 @@ export default function NotebookPage() {
                     </>
                   ) : (
                     <>
-                      <BookOpen className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                      <BookOpen className="w-3.5 h-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                       <span className="text-[var(--ink-muted)]">{nb.inProgress}</span>
                     </>
                   )}
@@ -740,7 +740,7 @@ export default function NotebookPage() {
             disabled={saving}
             className="w-full py-2.5 px-4 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] inline-flex items-center justify-center gap-1.5"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             <span>{saving ? nb.saving : nb.saveNote}</span>
           </button>
         </form>
@@ -813,7 +813,7 @@ export default function NotebookPage() {
                       onClick={() => void handleDeleteNote(note.id)}
                       className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                   <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-[var(--ink-secondary)] leading-relaxed">

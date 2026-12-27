@@ -87,7 +87,7 @@ export function SiteHeader() {
             aria-hidden="true"
             className="inline-flex items-center justify-center w-8 h-8 bg-[var(--accent-burgundy)] border border-[var(--border-ornamental)] text-[#F8F4EA] shrink-0"
           >
-            <Scale className="w-4 h-4" />
+            <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
           <span className="font-display text-base sm:text-xl font-semibold tracking-tight">
             <span className="sm:hidden">CLPA</span>

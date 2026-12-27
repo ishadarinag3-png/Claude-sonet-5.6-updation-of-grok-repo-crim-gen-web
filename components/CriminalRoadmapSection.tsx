@@ -247,12 +247,12 @@ export function CriminalRoadmapSection() {
               >
                 {savedStageId === activeStage.id ? (
                   <>
-                    <Check className="w-4 h-4 text-[var(--accent-burgundy)]" />
+                    <Check className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                     <span>Saved to Notebook</span>
                   </>
                 ) : (
                   <>
-                    <BookmarkPlus className="w-4 h-4" />
+                    <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
                     <span>{user ? 'Save Stage Checklist' : 'Sign In to Save'}</span>
                   </>
                 )}

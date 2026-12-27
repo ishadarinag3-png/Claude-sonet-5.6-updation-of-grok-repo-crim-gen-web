@@ -136,11 +136,11 @@ export function FirEvidenceAnalysisClient() {
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/40 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-950 dark:bg-amber-950/50 dark:text-amber-200">
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 {formatAnalysisText(dossier.syntheticBadge, lang)}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
-                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 Memory-Only · No Unencrypted localStorage
               </span>
               <span className="inline-flex items-center rounded-full border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
@@ -183,21 +183,21 @@ export function FirEvidenceAnalysisClient() {
             href="/evidence-workbench"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)] transition-colors"
           >
-            <Scale className="w-3.5 h-3.5 shrink-0" />
+            <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             Evidence Workbench (BSA &amp; IEA)
           </Link>
           <Link
             href="/law-comparison"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)] transition-colors"
           >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             BNS/BNSS/BSA Comparison (Phase 41)
           </Link>
           <Link
             href="/drafting-studio"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-ornamental)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)] transition-colors"
           >
-            <FileSignature className="w-3.5 h-3.5 shrink-0" />
+            <FileSignature className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             Drafting Studio (Phase 56)
           </Link>
           <button
@@ -207,9 +207,9 @@ export function FirEvidenceAnalysisClient() {
             aria-controls="fir-evidence-glossary"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] hover:opacity-90 transition-opacity cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5 shrink-0" />
+            <Languages className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             {showGlossary ? 'Hide Punjabi-English Glossary' : 'Punjabi-English Criminal Glossary'}
-            {showGlossary ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {showGlossary ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
           </button>
         </div>
       </section>
@@ -431,7 +431,7 @@ export function FirEvidenceAnalysisClient() {
       <section className="rounded-2xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileSearch className="w-5 h-5 text-[var(--ink-primary)] shrink-0" />
+            <FileSearch className="w-5 h-5 text-[var(--ink-primary)] shrink-0" aria-hidden="true" />
             <h2 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
               3. Deterministic Contradiction &amp; Gap Matrix ({analysis.contradictions.length} of{' '}
               {analysis.totalFindingsBeforeFilter})
@@ -447,7 +447,7 @@ export function FirEvidenceAnalysisClient() {
               }}
               className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-primary)] hover:underline cursor-pointer self-start sm:self-auto"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Filters
             </button>
           )}
@@ -553,7 +553,7 @@ export function FirEvidenceAnalysisClient() {
                       getSeverityBadgeClass(item.severity),
                     ].join(' ')}
                   >
-                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
                     {formatAnalysisText(SEVERITY_LABELS[item.severity], lang)}
                   </span>
                   <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]">
@@ -613,7 +613,7 @@ export function FirEvidenceAnalysisClient() {
                         href="/law-comparison"
                         className="inline-flex items-center gap-1 rounded-md border border-[var(--border-ornamental)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
                       >
-                        <BookOpen className="w-3 h-3 shrink-0" />
+                        <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
                         {mapping.newProvisions.map((p) => p.label).join(', ')} ↔{' '}
                         {mapping.legacyProvisions.map((p) => p.label).join(', ')}
                       </Link>
@@ -643,7 +643,7 @@ export function FirEvidenceAnalysisClient() {
             onClick={handleGenerateBriefPreview}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--ink-primary)] bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-bold text-[var(--bg-canvas)] hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer shrink-0"
           >
-            <ClipboardCheck className="w-4 h-4 shrink-0" />
+            <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             {exportLoading ? 'Compiling Checklist...' : 'Generate Brief Export Preview (Non-Filing)'}
           </button>
         </div>
@@ -661,7 +661,7 @@ export function FirEvidenceAnalysisClient() {
           <div className="rounded-xl border border-amber-700/40 bg-[var(--bg-elevated)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 filingReady: {String(briefPreview.readiness.filingReady)} · Advocate Verification Mandatory
               </span>
               <span className="text-xs text-[var(--ink-muted)]">
@@ -680,7 +680,7 @@ export function FirEvidenceAnalysisClient() {
               <ul className="space-y-1 text-xs text-[var(--ink-primary)]">
                 {briefPreview.readiness.mandatoryChecklist.map((step) => (
                   <li key={step} className="flex items-start gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--ink-secondary)]" />
+                    <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--ink-secondary)]" aria-hidden="true" />
                     <span className="break-words">{step}</span>
                   </li>
                 ))}

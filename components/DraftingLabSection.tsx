@@ -197,7 +197,7 @@ export function DraftingLabSection() {
                   onClick={() => void handleCopy()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                   <span>{copied ? 'Copied' : 'Copy Text'}</span>
                 </button>
                 <button
@@ -206,7 +206,7 @@ export function DraftingLabSection() {
                   onClick={handleDownload}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Download .txt</span>
                 </button>
                 <button
@@ -216,7 +216,7 @@ export function DraftingLabSection() {
                   onClick={() => void handleSaveToNotebook()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap"
                 >
-                  <BookmarkPlus className="w-3.5 h-3.5" />
+                  <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{savedDraft ? 'Saved!' : 'Save to Notebook'}</span>
                 </button>
               </div>

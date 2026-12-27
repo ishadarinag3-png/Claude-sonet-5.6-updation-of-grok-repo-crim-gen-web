@@ -1196,6 +1196,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 <h3 id="regenerated-document-index-heading" className="font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                   Regenerated Document Index
                 </h3>
+                <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="regenerated-document-index-heading" tabIndex={0}>
                 <table className="w-full text-left border-collapse" aria-labelledby="regenerated-document-index-heading">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
@@ -1224,6 +1225,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Submitted Revision History & Diff (T06-01: rev-1 keeps defect, rev-2 resolves it) */}
