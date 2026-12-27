@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   Newspaper,
@@ -439,7 +440,7 @@ export function PunjabLegalUpdatesClient() {
                       {formatLegalUpdateText(COURT_LABELS[item.court as LegalUpdateCourt], language)}
                     </span>
                     <span>·</span>
-                    <span>Prepared: {item.draftPreparedDate}</span>
+                    <span>Prepared: <DateTimeValue value={item.draftPreparedDate} /></span>
                     <span>·</span>
                     <a
                       href={item.officialPortalUrl}

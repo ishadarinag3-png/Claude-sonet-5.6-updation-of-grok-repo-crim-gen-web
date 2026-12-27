@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   FileSignature,
@@ -422,7 +423,7 @@ export function DraftingStudioClient() {
                           {loc.correspondenceLabel}
                         </span>
                         <span className="font-mono-legal text-[10px] text-[var(--ink-muted)]">
-                          {m.verificationStatus.toUpperCase()} · w.e.f. {m.commencementDate}
+                          {m.verificationStatus.toUpperCase()} · w.e.f. <DateTimeValue value={m.commencementDate} />
                         </span>
                       </div>
                       <p className="font-semibold text-[var(--ink-primary)]">{loc.title}</p>

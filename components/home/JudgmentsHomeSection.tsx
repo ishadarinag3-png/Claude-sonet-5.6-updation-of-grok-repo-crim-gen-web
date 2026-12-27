@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, Scale } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
@@ -67,7 +68,7 @@ export function JudgmentsHomeSection() {
                       <StatusIndicator kind="unverified" label="Sample preview record" />
                       <span>{j.courtName}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono-legal">{j.decisionDate}</span>
+                      <DateTimeValue value={j.decisionDate} className="font-mono-legal" />
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-legal">{j.citation}</span>
                     </div>

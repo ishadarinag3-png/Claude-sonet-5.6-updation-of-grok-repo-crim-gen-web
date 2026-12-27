@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -1458,7 +1459,7 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
               <div>
                 <p className="font-mono-legal text-xs text-[var(--link-color)]">
                   Educational Preparation Sheet · {CANONICAL_FICTIONAL_MATTER.matterId} ·{' '}
-                  {CANONICAL_FICTIONAL_MATTER.matterRevision} · Generated {generatedDateLabel} ·
+                  {CANONICAL_FICTIONAL_MATTER.matterRevision} · Generated <DateTimeValue value={generatedDateLabel} /> ·
                   Theme: {theme}
                 </p>
                 <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)] mt-1">
@@ -1530,9 +1531,11 @@ export function PunjabPracticeLabClient({ initialTab }: { initialTab?: PracticeT
                 </h3>
                 <p className="text-[var(--ink-primary)] font-medium">
                   Next Hearing Date:{' '}
-                  {activeBranch.latestOrder?.nextHearingDate
-                    ? activeBranch.latestOrder.nextHearingDate
-                    : 'Not supplied — verify independently from official Zimni / eCourts cause list (never fabricated).'}
+                  {activeBranch.latestOrder?.nextHearingDate ? (
+                    <DateTimeValue value={activeBranch.latestOrder.nextHearingDate} />
+                  ) : (
+                    'Not supplied — verify independently from official Zimni / eCourts cause list (never fabricated).'
+                  )}
                 </p>
                 <p className="text-[var(--ink-secondary)]">
                   <strong>Unresolved Defects:</strong>{' '}

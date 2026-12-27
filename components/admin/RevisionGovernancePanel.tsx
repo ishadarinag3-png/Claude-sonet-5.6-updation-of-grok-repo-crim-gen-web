@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import {
   doc,
   serverTimestamp,
@@ -402,7 +403,7 @@ export function RevisionGovernancePanel({
                       </h3>
                     </div>
                     <span className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
-                      {rev.updatedAtLabel}
+                      <DateTimeValue value={rev.updatedAtLabel} />
                     </span>
                   </div>
 

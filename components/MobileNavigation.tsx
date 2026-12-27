@@ -204,6 +204,7 @@ export function MobileNavigation() {
             suppressHydrationWarning
             onClick={() => setSearchOpen(true)}
             aria-label={`${strings.nav.search} — ${strings.chrome.openGlobalSearch}`}
+            aria-keyshortcuts="Control+K Meta+K"
             className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium border-t-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-inset"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />

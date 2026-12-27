@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   Scale,
@@ -596,7 +597,7 @@ export function PrecedentLibraryClient() {
                           {item.title}
                         </h2>
                         <p className="text-xs text-[var(--ink-secondary)]">
-                          {item.court} · Decided {item.decisionDate}
+                          {item.court} · Decided <DateTimeValue value={item.decisionDate} />
                         </p>
                         {item.redactedOrConfidential && (
                           <p className="text-[11px] text-[var(--accent-burgundy)] font-medium">
@@ -649,7 +650,7 @@ export function PrecedentLibraryClient() {
                         <div>
                           <dt className="text-[var(--ink-muted)]">Decision Date &amp; Coram</dt>
                           <dd className="text-[var(--ink-primary)] font-medium">
-                            {activePrecedent.decisionDate} · {activePrecedent.coram}
+                            <DateTimeValue value={activePrecedent.decisionDate} /> · {activePrecedent.coram}
                           </dd>
                         </div>
                         <div>
@@ -1008,8 +1009,8 @@ export function PrecedentLibraryClient() {
                   <tbody className="divide-y divide-[var(--border-hairline)]">
                     <tr>
                       <td className="p-3.5 font-medium text-[var(--ink-muted)]">Court &amp; Date</td>
-                      <td className="p-3.5">{comparison.left.court} · {comparison.left.decisionDate}</td>
-                      <td className="p-3.5">{comparison.right.court} · {comparison.right.decisionDate}</td>
+                      <td className="p-3.5">{comparison.left.court} · <DateTimeValue value={comparison.left.decisionDate} /></td>
+                      <td className="p-3.5">{comparison.right.court} · <DateTimeValue value={comparison.right.decisionDate} /></td>
                     </tr>
                     <tr>
                       <td className="p-3.5 font-medium text-[var(--ink-muted)]">Applicable Law</td>
@@ -1118,7 +1119,7 @@ export function PrecedentLibraryClient() {
                       <td className="p-3 space-y-1 max-w-xs">
                         <p className="text-[var(--ink-secondary)]">{src.permissions}</p>
                         <p className="text-[11px] font-mono-legal text-[var(--ink-muted)]">
-                          Verified: {src.verificationDate}
+                          Verified: <DateTimeValue value={src.verificationDate} />
                         </p>
                       </td>
                       <td className="p-3 font-mono-legal">

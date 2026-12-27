@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { TemplatedDateTime } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   Trash2,
@@ -539,10 +540,12 @@ export default function NotebookPage() {
                     <div className="space-y-1">
                       <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
                         {CONTENT_CLASSIFICATION_LABELS[card.contentClassification]} ·{' '}
-                        {nb.locatorLine
-                          .replace('{locator}', card.passageLocator)
-                          .replace('{version}', card.sourceVersion)
-                          .replace('{date}', card.accessDate)}
+                        <TemplatedDateTime
+                          template={nb.locatorLine
+                            .replace('{locator}', card.passageLocator)
+                            .replace('{version}', card.sourceVersion)}
+                          value={card.accessDate}
+                        />
                       </p>
                       <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
                         {card.precedentTitle}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import { ExternalLink, Lock, ShieldCheck } from 'lucide-react';
 import {
   AUDIT_ACTIONS,
@@ -121,7 +122,7 @@ export function AuditLogPanel({ events, adminGrantCount }: AuditLogPanelProps) {
                   )}
                 </div>
                 <span className="text-[11px] font-mono-legal text-[var(--ink-muted)] shrink-0">
-                  {ev.createdAtLabel}
+                  <DateTimeValue value={ev.createdAtLabel} />
                 </span>
               </div>
             ))}

@@ -1,5 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -1106,7 +1107,7 @@ export default function OwnerAdminPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
-                          {j.status.toUpperCase()} · {j.decisionDate} · {j.citation}
+                          {j.status.toUpperCase()} · <DateTimeValue value={j.decisionDate} /> · {j.citation}
                         </p>
                         <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                           {j.caseTitle}

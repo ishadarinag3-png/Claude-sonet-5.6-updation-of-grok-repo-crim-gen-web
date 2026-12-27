@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   Search,
@@ -393,7 +394,7 @@ export function JudgmentSearchClient() {
                       <Gavel className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       {record.benchLabel}
                     </span>
-                    <span>{copy.decisionDate} {record.decisionDate}</span>
+                    <span>{copy.decisionDate} <DateTimeValue value={record.decisionDate} /></span>
                     <span className="font-mono break-all">{record.citation}</span>
                   </div>
                 </div>

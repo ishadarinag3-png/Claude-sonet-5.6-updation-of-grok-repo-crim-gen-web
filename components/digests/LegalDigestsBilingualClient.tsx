@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -446,7 +447,7 @@ export function LegalDigestsBilingualClient() {
                       {item.editorialStage}
                     </span>
                     <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)]">
-                      {item.draftPreparedDate}
+                      <DateTimeValue value={item.draftPreparedDate} />
                     </span>
                   </div>
                   <h4 className="font-display text-base font-bold text-[var(--ink-primary)] break-words">

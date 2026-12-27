@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import type { GroupedSearchResponse, GroupedSearchResult } from '@/lib/judgment-search-contract';
 import { LEVEL_DEFINITIONS, formatPassageLocator } from '@/lib/judgment-search-contract';
 import { isValidHighlightRange } from '@/lib/chunk-offsets';
@@ -71,7 +72,7 @@ export function GroupedSearchPrototype() {
         <ul>
           {data.results.map((r) => (
             <li key={r.judgmentId}>
-              <strong>{r.title}</strong> — {r.court}, {r.decisionDate}
+              <strong>{r.title}</strong> — {r.court}, <DateTimeValue value={r.decisionDate} />
               <div>{strings.levelLabel} {r.authenticationLevel}: {r.levelDefinition}</div>
               <div>{r.citation ?? r.cnr ?? ''} · {r.matchType} · {r.sourceLabel}</div>
               <div>{strings.sampleRecord} · {formatPassageLocator(r.locator)}</div>

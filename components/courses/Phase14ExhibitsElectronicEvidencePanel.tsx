@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   BookOpenCheck,
@@ -517,7 +518,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
               <ol className="space-y-1">
                 {chain.events.map((ev, i) => (
                   <li key={i} className="px-2.5 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
-                    <span className="font-mono-legal">{ev.date}</span> — {ev.eventEn} · {ev.custodianEn ?? 'custodian not recorded'}
+                    <DateTimeValue value={ev.date} className="font-mono-legal" /> — {ev.eventEn} · {ev.custodianEn ?? 'custodian not recorded'}
                     {ev.sealImpression ? ' · seal ' + ev.sealImpression : ''}
                   </li>
                 ))}
@@ -526,7 +527,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
                 <ul className="space-y-1">
                   {chain.gaps.map((g, i) => (
                     <li key={i} className="px-2.5 py-1.5 border border-[var(--status-warning-fg)]/40 bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]">
-                      <strong>{g.code}</strong> ({g.date}): {pick(g.descriptionEn, g.descriptionPa, g.descriptionHi)}
+                      <strong>{g.code}</strong> (<DateTimeValue value={g.date} />):  {pick(g.descriptionEn, g.descriptionPa, g.descriptionHi)}
                     </li>
                   ))}
                 </ul>

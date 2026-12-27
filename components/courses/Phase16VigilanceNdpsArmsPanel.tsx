@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+import { handleRadioGroupKeyDown } from '@/components/ui/radiogroup-keyboard';
 import { ReadAloudButton } from '@/components/accessibility/ReadAloudButton';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import type { NarrationSegment } from '@/lib/bilingual-audio-parity';
@@ -481,13 +482,14 @@ export function Phase16VigilanceNdpsArmsPanel() {
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             NDPS Quantity Band (described in words)
           </h4>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="NDPS quantity band">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="NDPS quantity band" onKeyDown={handleRadioGroupKeyDown}>
             {QUANTITY_BANDS.map((b) => (
               <button
                 key={b.id}
                 type="button"
                 role="radio"
                 aria-checked={quantityBand === b.id}
+                tabIndex={quantityBand === b.id ? 0 : -1}
                 onClick={() => setQuantityBand(b.id)}
                 className={`px-3 py-2 text-xs border min-h-11 ${
                   quantityBand === b.id
