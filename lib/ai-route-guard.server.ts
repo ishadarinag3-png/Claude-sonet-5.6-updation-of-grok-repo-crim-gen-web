@@ -63,12 +63,25 @@ export interface RouteQuotaConfig {
   windowMs: number;
   maxConcurrentPerUser: number;
   timeoutMs: number;
+  /**
+   * Scoped daily-cap exemption (audit P1, 2026-12-27). Only for routes
+   * that are not AI generation and carry their own daily bucket:
+   * judgment search (plan quota via SEARCH_DAILY_QUOTA_ROUTE_KEY) and
+   * the deep-research status poll (the start request already counted).
+   * Without this, search/poll traffic cross-exhausted the AI tools'
+   * daily cap and vice versa. AI generation routes must not set it.
+   */
   exemptFromDailyCap?: boolean;
 }
 
-/** Repo3 fix (ada12f0): per-user daily cap across AI tools. Held in process
- * memory: each server instance counts separately and a restart resets it. */
+/** Per-user daily cap across AI generation tools only (see
+ * exemptFromDailyCap scoping above). The synchronous lease path holds
+ * it in process memory: each server instance counts separately and a
+ * restart resets it. The shared/durable path
+ * (acquireAiQuotaLeaseShared) enforces the same cap through the shared
+ * quota store under AI_DAILY_QUOTA_ROUTE_KEY. */
 export const AI_DAILY_REQUEST_CAP = 50;
+export const AI_DAILY_QUOTA_ROUTE_KEY = 'ai-daily-cap';
 const AI_DAY_MS = 24 * 60 * 60 * 1000;
 
 export class AiGuardError extends Error {
@@ -636,7 +649,7 @@ let nextLeaseId = 1;
  */
 function assertQuotaDeclaration(
   caller: { uid: string; ip: string },
-  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>
+  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser' | 'exemptFromDailyCap'>
 ): void {
   if (
     !isRecord(caller) ||
@@ -654,7 +667,9 @@ function assertQuotaDeclaration(
     config.routeKey.length > 128 ||
     !isBoundedInteger(config.maxRequestsPerWindow, 1, 100_000) ||
     !isBoundedInteger(config.windowMs, 1, 86_400_000) ||
-    !isBoundedInteger(config.maxConcurrentPerUser, 1, 10_000)
+    !isBoundedInteger(config.maxConcurrentPerUser, 1, 10_000) ||
+    // A truthy non-boolean exemption would silently lift the daily cap.
+    (config.exemptFromDailyCap !== undefined && typeof config.exemptFromDailyCap !== 'boolean')
   ) {
     malformedDeclaration('AI quota configuration');
   }
@@ -755,10 +770,18 @@ export function acquireAiQuotaLease(
  * durable shared adapter is injected. Routes migrate to this variant when
  * that adapter lands; the returned handle satisfies the same QuotaLease
  * contract, so runAiWorkWithTimeout abort/defer semantics are unchanged.
+ *
+ * Daily cap: unless exemptFromDailyCap (scoped exemption, see
+ * RouteQuotaConfig), the same per-user AI daily cap as the synchronous
+ * path is enforced through the store under AI_DAILY_QUOTA_ROUTE_KEY —
+ * the durable path previously had no daily cap at all (audit P1,
+ * 2026-12-27). The route lease is acquired first so a daily-cap
+ * rejection leaks at most a short per-route window count, never a
+ * 24-hour daily count; its concurrency slot is released on rejection.
  */
 export async function acquireAiQuotaLeaseShared(
   caller: { uid: string; ip: string },
-  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
+  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser' | 'exemptFromDailyCap'>,
   options: { nowMs?: number; signal?: AbortSignal; store?: SharedQuotaStore } = {}
 ): Promise<QuotaLease> {
   assertQuotaDeclaration(caller, config);
@@ -814,11 +837,42 @@ export async function acquireAiQuotaLeaseShared(
   ) {
     malformedDeclaration('AI shared quota lease handle');
   }
+  let dailyHandle: Awaited<ReturnType<SharedQuotaStore['acquire']>> | null = null;
+  if (!config.exemptFromDailyCap) {
+    try {
+      dailyHandle = await store.acquire({
+        routeKey: AI_DAILY_QUOTA_ROUTE_KEY,
+        uid: caller.uid,
+        // Per-user cap only: no IP bucket (matches the synchronous path).
+        ip: 'unknown',
+        maxRequestsPerWindow: AI_DAILY_REQUEST_CAP,
+        windowMs: AI_DAY_MS,
+        // The window count is the cap; concurrency must never block here.
+        maxConcurrentPerUser: 10_000,
+        nowMs: options.nowMs,
+        signal: options.signal,
+      });
+    } catch (error) {
+      void handle.release().catch(() => {});
+      throw error;
+    }
+    if (
+      !isRecord(dailyHandle) ||
+      typeof dailyHandle.release !== 'function' ||
+      typeof dailyHandle.deferUntilSettled !== 'function'
+    ) {
+      void handle.release().catch(() => {});
+      malformedDeclaration('AI shared quota lease handle');
+    }
+  }
+  const handles = dailyHandle ? [handle, dailyHandle] : [handle];
   return {
     // Fire-and-forget with the failure swallowed: release is idempotent
     // and identity-scoped, and the lease TTL bounds any lost release.
-    release: () => { void handle.release().catch(() => {}); },
-    deferUntilSettled: (work, graceMs) => handle.deferUntilSettled(work, graceMs),
+    release: () => { for (const h of handles) void h.release().catch(() => {}); },
+    deferUntilSettled: (work, graceMs) => {
+      for (const h of handles) h.deferUntilSettled(work, graceMs);
+    },
   };
 }
 

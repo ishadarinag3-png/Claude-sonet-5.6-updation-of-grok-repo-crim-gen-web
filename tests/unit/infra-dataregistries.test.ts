@@ -110,7 +110,17 @@ describe('infra-dataregistries: identities are unique and unpolluted', () => {
 
   it('registry identities (academic, media, precedent, sources, notices)', () => {
     assertUnique('academic phases', ACADEMIC_STUDY_PHASES.map((p) => p.academicPhase));
-    assertUnique('academic clpav phases', ACADEMIC_STUDY_PHASES.map((p) => p.clpavPhase));
+    // CLPAV4 phase numbers are unique among AC companions; OPS34–OPS40
+    // operational supplements deliberately share phase numbers 34–40
+    // with AC34–AC40 under distinct companion ids (re-homed 2026-12-27).
+    assertUnique(
+      'academic clpav phases',
+      ACADEMIC_STUDY_PHASES.filter((p) => p.academicPhase.startsWith('AC')).map((p) => p.clpavPhase),
+    );
+    assert.deepEqual(
+      ACADEMIC_STUDY_PHASES.filter((p) => p.academicPhase.startsWith('OPS')).map((p) => p.clpavPhase),
+      [34, 35, 36, 37, 38, 39, 40],
+    );
     assertUnique(
       'academic chapter ids',
       ACADEMIC_STUDY_PHASES.map((p) => p.proposedChapterId),

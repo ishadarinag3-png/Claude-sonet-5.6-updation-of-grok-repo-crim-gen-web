@@ -39,7 +39,7 @@ import {
   makeIndependentStudyPhase,
 } from '../../lib/academic-phases/independent-draft';
 import {
-  AC34_STUDY_PHASE,
+  OPS34_STUDY_PHASE,
   OPERATIONAL_STUDY_PHASES,
 } from '../../lib/academic-phases/operational-supplements';
 
@@ -93,7 +93,7 @@ describe('infra-designi18n2: shared constants are immutable', () => {
     ]) assertDeepFrozen(list);
     assertDeepFrozen(DRAFT_SOURCES);
     assertDeepFrozen(LESSONS);
-    assertDeepFrozen(AC34_STUDY_PHASE);
+    assertDeepFrozen(OPS34_STUDY_PHASE);
     const slugs = [...PRACTICE_DIRECTORIES, ...EVIDENCE_SPOTLIGHT_TOPICS, ...PRACTICE_TOOLS].map((e) => e.slug);
     assert.equal(new Set(slugs).size, slugs.length, 'lookup slugs unique across namespaces');
     for (const e of [...PRACTICAL_QUESTIONS, ...PRACTICE_DIRECTORIES, ...EVIDENCE_SPOTLIGHT_TOPICS, ...PRACTICE_TOOLS]) {
@@ -110,7 +110,7 @@ describe('infra-designi18n2: shared constants are immutable', () => {
     assert.ok(Object.isFrozen(getAcademicStudyPhases()));
     const ids = ACADEMIC_STUDY_PHASES.map((p) => p.academicPhase);
     assert.equal(new Set(ids).size, ids.length);
-    for (const id of ids) assert.match(id, /^AC\d{2}$/);
+    for (const id of ids) assert.match(id, /^(AC|OPS)\d{2}$/);
   });
 });
 

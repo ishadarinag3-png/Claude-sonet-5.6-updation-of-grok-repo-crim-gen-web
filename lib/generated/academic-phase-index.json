@@ -979,10 +979,10 @@
   {
    "academicPhase": "AC34",
    "clpavPhase": 34,
-   "titleEn": "AC34 (CLPAV4 Phase 34): Abetment, Criminal Conspiracy, Attempt and Joint Liability",
-   "titlePa": "AC34: ਉਕਸਾਉਣਾ, ਅਪਰਾਧਿਕ ਸਾਜ਼ਿਸ਼, ਕੋਸ਼ਿਸ਼ ਅਤੇ ਸਾਂਝੀ ਜ਼ਿੰਮੇਵਾਰੀ",
+   "titleEn": "Abetment, Criminal Conspiracy, Attempt and Joint Liability",
+   "titlePa": "ਉਕਸਾਉਣਾ, ਅਪਰਾਧਿਕ ਸਾਜ਼ਿਸ਼, ਕੋਸ਼ਿਸ਼ ਅਤੇ ਸਾਂਝੀ ਜ਼ਿੰਮੇਵਾਰੀ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -996,10 +996,10 @@
   {
    "academicPhase": "AC35",
    "clpavPhase": 35,
-   "titleEn": "AC35 (CLPAV4 Phase 35): False Evidence and Offences against Public Justice",
-   "titlePa": "AC35: ਝੂਠੀ ਗਵਾਹੀ ਅਤੇ ਜਨਤਕ ਨਿਆਂ ਵਿਰੁੱਧ ਜੁਰਮ",
+   "titleEn": "False Evidence and Offences against Public Justice",
+   "titlePa": "ਝੂਠੀ ਗਵਾਹੀ ਅਤੇ ਜਨਤਕ ਨਿਆਂ ਵਿਰੁੱਧ ਜੁਰਮ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1013,10 +1013,10 @@
   {
    "academicPhase": "AC36",
    "clpavPhase": 36,
-   "titleEn": "AC36 (CLPAV4 Phase 36): Summons Cases, Summary Trials, Plea Bargaining and Compounding",
-   "titlePa": "AC36: ਸੰਮਨ ਕੇਸ, ਸੰਖੇਪ ਸੁਣਵਾਈ, ਪਲੀ ਬਾਰਗੇਨਿੰਗ ਅਤੇ ਰਾਜ਼ੀਨਾਮਾ",
+   "titleEn": "Summons Cases, Summary Trials, Plea Bargaining and Compounding",
+   "titlePa": "ਸੰਮਨ ਕੇਸ, ਸੰਖੇਪ ਸੁਣਵਾਈ, ਪਲੀ ਬਾਰਗੇਨਿੰਗ ਅਤੇ ਰਾਜ਼ੀਨਾਮਾ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1030,10 +1030,10 @@
   {
    "academicPhase": "AC37",
    "clpavPhase": 37,
-   "titleEn": "AC37 (CLPAV4 Phase 37): Defamation, Criminal Intimidation, Insult and Public Statements",
-   "titlePa": "AC37: ਮਾਣਹਾਨੀ, ਅਪਰਾਧਿਕ ਧਮਕੀ, ਬੇਇੱਜ਼ਤੀ ਅਤੇ ਜਨਤਕ ਬਿਆਨ",
+   "titleEn": "Defamation, Criminal Intimidation, Insult and Public Statements",
+   "titlePa": "ਮਾਣਹਾਨੀ, ਅਪਰਾਧਿਕ ਧਮਕੀ, ਬੇਇੱਜ਼ਤੀ ਅਤੇ ਜਨਤਕ ਬਿਆਨ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1047,10 +1047,10 @@
   {
    "academicPhase": "AC38",
    "clpavPhase": 38,
-   "titleEn": "AC38 (CLPAV4 Phase 38): Punishments, Sentence Calculation, Execution and Victim Relief",
-   "titlePa": "AC38: ਸਜ਼ਾਵਾਂ, ਸਜ਼ਾ ਦੀ ਗਿਣਤੀ, ਅਮਲ ਅਤੇ ਪੀੜਤ ਨੂੰ ਰਾਹਤ",
+   "titleEn": "Punishments, Sentence Calculation, Execution and Victim Relief",
+   "titlePa": "ਸਜ਼ਾਵਾਂ, ਸਜ਼ਾ ਦੀ ਗਿਣਤੀ, ਅਮਲ ਅਤੇ ਪੀੜਤ ਨੂੰ ਰਾਹਤ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1064,10 +1064,10 @@
   {
    "academicPhase": "AC39",
    "clpavPhase": 39,
-   "titleEn": "AC39 (CLPAV4 Phase 39): Production, Search, Seizure and Attachment: A File Audit",
-   "titlePa": "AC39: ਪੇਸ਼ਕਾਰੀ, ਤਲਾਸ਼ੀ, ਜ਼ਬਤੀ ਅਤੇ ਕੁਰਕੀ: ਮਿਸਲ ਦੀ ਪੜਤਾਲ",
+   "titleEn": "Production, Search, Seizure and Attachment: A File Audit",
+   "titlePa": "ਪੇਸ਼ਕਾਰੀ, ਤਲਾਸ਼ੀ, ਜ਼ਬਤੀ ਅਤੇ ਕੁਰਕੀ: ਮਿਸਲ ਦੀ ਪੜਤਾਲ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1081,10 +1081,10 @@
   {
    "academicPhase": "AC40",
    "clpavPhase": 40,
-   "titleEn": "AC40 (CLPAV4 Phase 40): Capstone: One Criminal File from Information to Appeal",
-   "titlePa": "AC40: ਅੰਤਿਮ ਅਭਿਆਸ: ਸੂਚਨਾ ਤੋਂ ਅਪੀਲ ਤੱਕ ਇੱਕ ਪੂਰੀ ਫ਼ੌਜਦਾਰੀ ਮਿਸਲ",
+   "titleEn": "Capstone: One Criminal File from Information to Appeal",
+   "titlePa": "ਅੰਤਿਮ ਅਭਿਆਸ: ਸੂਚਨਾ ਤੋਂ ਅਪੀਲ ਤੱਕ ਇੱਕ ਪੂਰੀ ਫ਼ੌਜਦਾਰੀ ਮਿਸਲ",
    "statusBadge": "Draft — Legal Verification Pending",
-   "verificationBanner": "AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.",
+   "verificationBanner": "AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.",
    "sourceModel": "OpenHands AI agent",
    "lessonLinks": [
     {
@@ -1094,6 +1094,133 @@
    ],
    "sectionCount": 25,
    "wordCount": 2396
+  },
+  {
+   "academicPhase": "OPS34",
+   "clpavPhase": 34,
+   "titleEn": "Operational study: reproducible releases, incident handling and recovery",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਦੁਹਰਾਉਣਯੋਗ ਬਿਲਡ, ਘਟਨਾ ਪ੍ਰਬੰਧ ਅਤੇ ਬਹਾਲੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-4-evidence-forensics-cross-examination",
+     "lessonSlug": "electronic-evidence-section-63-bsa-and-cross-exam"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 444
+  },
+  {
+   "academicPhase": "OPS35",
+   "clpavPhase": 35,
+   "titleEn": "Operational study: independent acceptance and owner decision",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੁਤੰਤਰ ਮਨਜ਼ੂਰੀ ਜਾਂਚ ਅਤੇ ਮਾਲਕ ਦਾ ਫ਼ੈਸਲਾ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 399
+  },
+  {
+   "academicPhase": "OPS36",
+   "clpavPhase": 36,
+   "titleEn": "Operational study: commissioning reliable Punjab criminal practice lessons",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਭਰੋਸੇਯੋਗ ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਭਿਆਸ ਪਾਠ ਤਿਆਰ ਕਰਨਾ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-6-criminal-trial-charge-to-arguments",
+     "lessonSlug": "discharge-and-framing-of-charge-bnss-trial"
+    },
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 402
+  },
+  {
+   "academicPhase": "OPS37",
+   "clpavPhase": 37,
+   "titleEn": "Operational study: fair courtroom simulation and assessment",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਨਿਰਪੱਖ ਅਦਾਲਤੀ ਅਭਿਆਸ ਅਤੇ ਮੁਲਾਂਕਣ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-1-fir-investigation-remand-bnss",
+     "lessonSlug": "opposing-police-remand-section-187-bnss"
+    },
+    {
+     "courseSlug": "module-8-cross-examination-witness-impeachment",
+     "lessonSlug": "prior-statement-contradiction-148-bsa-and-impeachment"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 416
+  },
+  {
+   "academicPhase": "OPS38",
+   "clpavPhase": 38,
+   "titleEn": "Operational study: learner support, meaningful metrics and privacy",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਵਿਦਿਆਰਥੀ ਸਹਾਇਤਾ, ਅਰਥਪੂਰਨ ਅੰਕੜੇ ਅਤੇ ਗੋਪਨੀਯਤਾ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-2-bail-jurisprudence-punjab-practice",
+     "lessonSlug": "bail-drafting-and-surety-robkar-workflow"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 424
+  },
+  {
+   "academicPhase": "OPS39",
+   "clpavPhase": 39,
+   "titleEn": "Operational study: bounded maintenance and correction governance",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੀਮਿਤ ਰੱਖ-ਰਖਾਅ ਅਤੇ ਸੋਧ ਨਿਗਰਾਨੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-7-criminal-evidence-bsa-courtroom-proof",
+     "lessonSlug": "documentary-proof-exhibits-marks-and-objections"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 389
+  },
+  {
+   "academicPhase": "OPS40",
+   "clpavPhase": 40,
+   "titleEn": "Operational study: handover, launch decision and continuing responsibility",
+   "titlePa": "ਸੰਚਾਲਨ ਅਧਿਐਨ: ਹੋਰਾਂ ਨੂੰ ਕੰਮ ਸੌਂਪਣਾ, ਲਾਂਚ ਫ਼ੈਸਲਾ ਅਤੇ ਲਗਾਤਾਰ ਜ਼ਿੰਮੇਵਾਰੀ",
+   "statusBadge": "Draft — Legal Verification Pending",
+   "verificationBanner": "Original independent educational draft; not an imported monograph, legal approval, publication authorization or operational acceptance. LOCAL PRACTICE—VERIFY. All examples are fictional educational exercises, FILING-READY: FALSE.",
+   "sourceModel": "ChatGPT — independently authored supplement",
+   "lessonLinks": [
+    {
+     "courseSlug": "module-9-criminal-appeals-revisions-hc-quashing",
+     "lessonSlug": "appeals-suspension-of-sentence-and-528-bnss-quashing"
+    }
+   ],
+   "sectionCount": 4,
+   "wordCount": 414
   }
  ]
 }

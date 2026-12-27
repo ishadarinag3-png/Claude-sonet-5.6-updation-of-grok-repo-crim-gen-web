@@ -622,6 +622,10 @@ export async function handleSearchRequest(
         maxRequestsPerWindow: 60,
         windowMs: 60_000,
         maxConcurrentPerUser: 4,
+        // Judgment search is not AI generation and has its own plan
+        // daily bucket below (SEARCH_DAILY_QUOTA_ROUTE_KEY); it must
+        // not consume or be blocked by the AI tools' daily cap.
+        exemptFromDailyCap: true,
       }));
     const quotaUid = principal.kind === 'authenticated' ? principal.uid : `guest:${ip}`;
     const rawLease: unknown = acquire({ uid: quotaUid, ip });

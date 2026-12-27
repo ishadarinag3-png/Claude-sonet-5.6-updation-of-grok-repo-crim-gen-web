@@ -1,8 +1,13 @@
 import { LESSONS, makeIndependentStudyPhase } from './independent-draft';
 
 /** Roadmap-aligned operational education. These are not legal monographs, evidence of
- * implemented engineering, or substitutes for independent acceptance. */
-export const AC34_STUDY_PHASE = makeIndependentStudyPhase(34, 'Operational study: reproducible releases, incident handling and recovery', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਦੁਹਰਾਉਣਯੋਗ ਬਿਲਡ, ਘਟਨਾ ਪ੍ਰਬੰਧ ਅਤੇ ਬਹਾਲੀ', [LESSONS.evidence], [
+ * implemented engineering, or substitutes for independent acceptance.
+ *
+ * Re-homed 2026-12-27 (audit P1) under OPS34–OPS40: AC34–AC40 are the
+ * repo3 legal companions in the registry, and these supplements were
+ * unreachable while they shared those ids. CLPAV4 phase numbers stay
+ * 34–40; only the companion ids changed. */
+export const OPS34_STUDY_PHASE = makeIndependentStudyPhase(34, 'Operational study: reproducible releases, incident handling and recovery', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਦੁਹਰਾਉਣਯੋਗ ਬਿਲਡ, ਘਟਨਾ ਪ੍ਰਬੰਧ ਅਤੇ ਬਹਾਲੀ', [LESSONS.evidence], [
   ['Environment boundaries (X34.01–03)', 'ਵਾਤਾਵਰਨ ਦੀਆਂ ਹੱਦਾਂ',
     'Use separate local, test, staging and production identities. For a candidate, record the repository branch, exact commit, dependency lock, configuration schema and artifact fingerprint. Use placeholders rather than live credentials. A clean build with synthetic records is not evidence of production readiness. Exercise: write a manifest for a fictional local build and identify two missing reproducibility inputs.',
     'ਸਥਾਨਕ, ਜਾਂਚ, ਸਟੇਜਿੰਗ ਅਤੇ ਅਸਲ ਸੇਵਾ ਦੀਆਂ ਪਛਾਣਾਂ ਵੱਖ ਰੱਖੋ. ਉਮੀਦਵਾਰ ਬਿਲਡ ਲਈ ਬ੍ਰਾਂਚ, ਸਹੀ ਕਮਿਟ, ਨਿਰਭਰਤਾ ਲਾਕ, ਸੈਟਿੰਗਾਂ ਦਾ ਢਾਂਚਾ ਅਤੇ ਫਾਈਲ ਪਛਾਣ ਦਰਜ ਕਰੋ. ਅਸਲ ਗੁਪਤ ਕੁੰਜੀਆਂ ਦੀ ਥਾਂ ਨਮੂਨਾ ਵਰਤੋ. ਕਾਲਪਨਿਕ ਰਿਕਾਰਡਾਂ ਨਾਲ ਸਫ਼ਲ ਬਿਲਡ ਅਸਲ ਸੇਵਾ ਦੀ ਤਿਆਰੀ ਸਾਬਤ ਨਹੀਂ ਕਰਦਾ. ਅਭਿਆਸ: ਬਿਲਡ ਦੀ ਸੂਚੀ ਅਤੇ ਦੋ ਗੁੰਮ ਲੋੜਾਂ ਲਿਖੋ.'],
@@ -15,9 +20,9 @@ export const AC34_STUDY_PHASE = makeIndependentStudyPhase(34, 'Operational study
   ['Answer key and acceptance boundary', 'ਜਵਾਬ ਅਤੇ ਜਾਂਚ ਦੀ ਸੀਮਾ',
     'Scenario: successful local build, no staging restore, and one redaction test failed. Correct recommendation: hold release, investigate redaction, arrange authorised staging evidence, and retain the successful local record with its exact scope. Do not certify XA34 checks merely because this supplement exists.',
     'ਸਥਿਤੀ: ਸਥਾਨਕ ਬਿਲਡ ਸਫ਼ਲ, ਸਟੇਜਿੰਗ ਬਹਾਲੀ ਨਹੀਂ ਹੋਈ ਅਤੇ ਗੋਪਨੀਯ ਜਾਣਕਾਰੀ ਲੁਕਾਉਣ ਦੀ ਇੱਕ ਜਾਂਚ ਫੇਲ੍ਹ. ਸਹੀ ਸਿਫ਼ਾਰਸ਼: ਰਿਲੀਜ਼ ਰੋਕੋ, ਗਲਤੀ ਜਾਂਚੋ, ਮਨਜ਼ੂਰ ਸਟੇਜਿੰਗ ਸਬੂਤ ਲਵੋ ਅਤੇ ਸਥਾਨਕ ਸਫ਼ਲਤਾ ਉਸ ਦੀ ਸੀਮਾ ਸਮੇਤ ਰੱਖੋ. ਸਿਰਫ਼ ਇਸ ਪਾਠ ਦੀ ਮੌਜੂਦਗੀ ਨਾਲ ਜਾਂਚਾਂ ਪਾਸ ਨਹੀਂ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC35_STUDY_PHASE = makeIndependentStudyPhase(35, 'Operational study: independent acceptance and owner decision', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੁਤੰਤਰ ਮਨਜ਼ੂਰੀ ਜਾਂਚ ਅਤੇ ਮਾਲਕ ਦਾ ਫ਼ੈਸਲਾ', [LESSONS.appeal], [
+export const OPS35_STUDY_PHASE = makeIndependentStudyPhase(35, 'Operational study: independent acceptance and owner decision', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੁਤੰਤਰ ਮਨਜ਼ੂਰੀ ਜਾਂਚ ਅਤੇ ਮਾਲਕ ਦਾ ਫ਼ੈਸਲਾ', [LESSONS.appeal], [
   ['Traceability (X35.01)', 'ਲੋੜ ਤੋਂ ਸਬੂਤ ਤੱਕ',
     'A reviewer maps each mandatory requirement ID to the actual artifact, exact commit, test command, observed output and reviewer status. A screenshot demonstrates only what it captures; a unit test does not establish live court, security or legal acceptance. Exercise: map a requirement for bilingual mobile reading to a real-device record or mark the evidence missing.',
     'ਜਾਂਚਕਰਤਾ ਹਰ ਲਾਜ਼ਮੀ ਲੋੜ ਨੂੰ ਅਸਲ ਫਾਈਲ, ਸਹੀ ਕਮਿਟ, ਜਾਂਚ ਕਮਾਂਡ, ਨਤੀਜੇ ਅਤੇ ਸਮੀਖਿਆ ਸਥਿਤੀ ਨਾਲ ਜੋੜੇ. ਤਸਵੀਰ ਸਿਰਫ਼ ਆਪਣਾ ਦ੍ਰਿਸ਼ ਦਿਖਾਉਂਦੀ ਹੈ; ਯੂਨਿਟ ਜਾਂਚ ਨਾਲ ਲਾਈਵ ਅਦਾਲਤੀ, ਸੁਰੱਖਿਆ ਜਾਂ ਕਾਨੂੰਨੀ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਮਿਲਦੀ. ਅਭਿਆਸ: ਦੋਭਾਸ਼ੀ ਮੋਬਾਈਲ ਪਾਠ ਨੂੰ ਅਸਲ ਯੰਤਰ ਸਬੂਤ ਨਾਲ ਜੋੜੋ ਜਾਂ ਗੁੰਮ ਲਿਖੋ.'],
@@ -30,9 +35,9 @@ export const AC35_STUDY_PHASE = makeIndependentStudyPhase(35, 'Operational study
   ['Decision drill (X35.05)', 'ਫ਼ੈਸਲੇ ਦਾ ਅਭਿਆਸ',
     'A fictional candidate passes lint and tests but has a missing mandatory local court verification. Record NO-GO or pending acceptance for the affected release, even if the owner approves a private demonstration. Explain the difference between permission to review, approval of the exact content revision and permission to deploy.',
     'ਕਾਲਪਨਿਕ ਬਿਲਡ ਕੋਡ ਅਤੇ ਜਾਂਚ ਪਾਸ ਹੈ ਪਰ ਲਾਜ਼ਮੀ ਸਥਾਨਕ ਅਦਾਲਤੀ ਤਸਦੀਕ ਨਹੀਂ. ਭਾਵੇਂ ਮਾਲਕ ਨਿੱਜੀ ਪ੍ਰਦਰਸ਼ਨ ਮਨਜ਼ੂਰ ਕਰੇ, ਪ੍ਰਭਾਵਿਤ ਰਿਲੀਜ਼ ਰੁਕੀ ਜਾਂ ਉਡੀਕ ਵਿੱਚ ਲਿਖੋ. ਸਮੀਖਿਆ ਦੀ ਇਜਾਜ਼ਤ, ਸਹੀ ਪਾਠ ਸੰਸਕਰਣ ਦੀ ਮਨਜ਼ੂਰੀ ਅਤੇ ਤੈਨਾਤੀ ਦੀ ਮਨਜ਼ੂਰੀ ਦਾ ਫ਼ਰਕ ਦੱਸੋ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC36_STUDY_PHASE = makeIndependentStudyPhase(36, 'Operational study: commissioning reliable Punjab criminal practice lessons', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਭਰੋਸੇਯੋਗ ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਭਿਆਸ ਪਾਠ ਤਿਆਰ ਕਰਨਾ', [LESSONS.charges, LESSONS.proof], [
+export const OPS36_STUDY_PHASE = makeIndependentStudyPhase(36, 'Operational study: commissioning reliable Punjab criminal practice lessons', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਭਰੋਸੇਯੋਗ ਪੰਜਾਬ ਫ਼ੌਜਦਾਰੀ ਅਭਿਆਸ ਪਾਠ ਤਿਆਰ ਕਰਨਾ', [LESSONS.charges, LESSONS.proof], [
   ['Coverage mapping (X36.01–03)', 'ਪਾਠਕ੍ਰਮ ਦੀ ਕਵਰੇਜ',
     'Create a stable row for each learning need: requirement ID, procedural stage, linked existing lesson, missing artifact, proposed study task and intended review. Before writing a new lesson on document supply, look for the existing electronic evidence and trial-workflow lessons; link existing content rather than replace it.',
     'ਹਰ ਸਿੱਖਣ ਲੋੜ ਲਈ ਸਥਿਰ ਕਤਾਰ ਬਣਾਓ: ਲੋੜ ਨੰਬਰ, ਕਾਰਵਾਈ ਪੜਾਅ, ਮੌਜੂਦਾ ਪਾਠ, ਗੁੰਮ ਸਮੱਗਰੀ, ਸੁਝਾਇਆ ਅਭਿਆਸ ਅਤੇ ਸਮੀਖਿਆ. ਦਸਤਾਵੇਜ਼ ਸਪਲਾਈ ਦਾ ਨਵਾਂ ਪਾਠ ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ ਮੌਜੂਦਾ ਇਲੈਕਟ੍ਰਾਨਿਕ ਸਬੂਤ ਅਤੇ ਮੁਕੱਦਮਾ ਪਾਠ ਵੇਖੋ; ਬਦਲਣ ਦੀ ਥਾਂ ਜੋੜੋ.'],
@@ -45,9 +50,9 @@ export const AC36_STUDY_PHASE = makeIndependentStudyPhase(36, 'Operational study
   ['Version and correction drill (X36.06)', 'ਸੰਸਕਰਣ ਅਤੇ ਸੋਧ ਅਭਿਆਸ',
     'Fictional lesson A references an out-of-date rule. Identify the affected revision and linked lessons, stage the correction with a reason and mark unresolved assertions for review. Preserve the original revision and stable learner progress ID. Model answer: a correction trail and new review are required; do not globally publish without approval.',
     'ਕਾਲਪਨਿਕ ਪਾਠ ਏ ਪੁਰਾਣਾ ਨਿਯਮ ਵਰਤਦਾ ਹੈ. ਪ੍ਰਭਾਵਿਤ ਸੰਸਕਰਣ ਅਤੇ ਜੁੜੇ ਪਾਠ ਪਛਾਣੋ, ਕਾਰਨ ਸਮੇਤ ਸੋਧ ਦਾ ਖਰੜਾ ਬਣਾਓ ਅਤੇ ਅਣਸੁਲਝੀਆਂ ਗੱਲਾਂ ਜਾਂਚ ਲਈ ਦਰਜ ਕਰੋ. ਅਸਲ ਸੰਸਕਰਣ ਅਤੇ ਸਿੱਖਣ ਪਛਾਣ ਬਚਾਓ. ਨਮੂਨਾ ਜਵਾਬ: ਸੋਧ ਦਾ ਰਿਕਾਰਡ ਅਤੇ ਨਵੀਂ ਜਾਂਚ ਲੋੜੀਂਦੀ ਹੈ; ਮਨਜ਼ੂਰੀ ਬਿਨਾਂ ਪ੍ਰਕਾਸ਼ਤ ਨਾ ਕਰੋ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC37_STUDY_PHASE = makeIndependentStudyPhase(37, 'Operational study: fair courtroom simulation and assessment', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਨਿਰਪੱਖ ਅਦਾਲਤੀ ਅਭਿਆਸ ਅਤੇ ਮੁਲਾਂਕਣ', [LESSONS.remand, LESSONS.cross], [
+export const OPS37_STUDY_PHASE = makeIndependentStudyPhase(37, 'Operational study: fair courtroom simulation and assessment', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਨਿਰਪੱਖ ਅਦਾਲਤੀ ਅਭਿਆਸ ਅਤੇ ਮੁਲਾਂਕਣ', [LESSONS.remand, LESSONS.cross], [
   ['Stable fictional file (X37.01–02)', 'ਸਥਿਰ ਕਾਲਪਨਿਕ ਮਿਸਲ',
     'Training file SIM-37 contains a complaint, a police report index and a missing exhibit page. Freeze these facts and their versions before role selection. Both defence and prosecution learners use the same fact record; they may disagree over inference but not add events. Keep the translation tied to the same case ID.',
     'ਅਭਿਆਸ ਮਿਸਲ 37 ਵਿੱਚ ਸ਼ਿਕਾਇਤ, ਪੁਲਿਸ ਰਿਪੋਰਟ ਦੀ ਸੂਚੀ ਅਤੇ ਗੁੰਮ ਸਬੂਤ ਸਫ਼ਾ ਹੈ. ਭੂਮਿਕਾ ਚੁਣਨ ਤੋਂ ਪਹਿਲਾਂ ਤੱਥ ਅਤੇ ਸੰਸਕਰਣ ਸਥਿਰ ਕਰੋ. ਬਚਾਅ ਅਤੇ ਸਰਕਾਰੀ ਪੱਖ ਇੱਕੋ ਤੱਥ ਵਰਤਣ; ਅਨੁਮਾਨ ਵੱਖ ਹੋ ਸਕਦੇ ਹਨ ਪਰ ਘਟਨਾ ਨਾ ਜੋੜੋ. ਅਨੁਵਾਦ ਨੂੰ ਇੱਕੋ ਮਿਸਲ ਪਛਾਣ ਨਾਲ ਜੋੜੋ.'],
@@ -60,9 +65,9 @@ export const AC37_STUDY_PHASE = makeIndependentStudyPhase(37, 'Operational study
   ['Assess transfer rather than recall', 'ਯਾਦ ਦੀ ਥਾਂ ਨਵੀਂ ਮਿਸਲ ਵਿੱਚ ਤਰਕ',
     'Repeat the framework with a different fictional missing record and reverse role. Compare the same four criteria, keep the attempts separate, and do not report success from one memorised answer. A model answer identifies the gap and uses alternative evidence carefully without assuming what the missing document says.',
     'ਇਸੇ ਢਾਂਚੇ ਨੂੰ ਵੱਖ ਕਾਲਪਨਿਕ ਗੁੰਮ ਰਿਕਾਰਡ ਅਤੇ ਉਲਟੀ ਭੂਮਿਕਾ ਨਾਲ ਦੁਹਰਾਓ. ਚਾਰ ਮਾਪਦੰਡ ਮਿਲਾਓ, ਕੋਸ਼ਿਸ਼ਾਂ ਵੱਖ ਰੱਖੋ ਅਤੇ ਇੱਕ ਯਾਦ ਕੀਤਾ ਜਵਾਬ ਸਫ਼ਲਤਾ ਨਾ ਮੰਨੋ. ਨਮੂਨਾ ਜਵਾਬ ਗੁੰਮ ਰਿਕਾਰਡ ਪਛਾਣਦਾ ਹੈ ਅਤੇ ਉਸ ਦੀ ਲਿਖਤ ਮੰਨੇ ਬਿਨਾਂ ਹੋਰ ਸਬੂਤ ਸਾਵਧਾਨੀ ਨਾਲ ਵਰਤਦਾ ਹੈ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC38_STUDY_PHASE = makeIndependentStudyPhase(38, 'Operational study: learner support, meaningful metrics and privacy', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਵਿਦਿਆਰਥੀ ਸਹਾਇਤਾ, ਅਰਥਪੂਰਨ ਅੰਕੜੇ ਅਤੇ ਗੋਪਨੀਯਤਾ', [LESSONS.bail], [
+export const OPS38_STUDY_PHASE = makeIndependentStudyPhase(38, 'Operational study: learner support, meaningful metrics and privacy', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਵਿਦਿਆਰਥੀ ਸਹਾਇਤਾ, ਅਰਥਪੂਰਨ ਅੰਕੜੇ ਅਤੇ ਗੋਪਨੀਯਤਾ', [LESSONS.bail], [
   ['Define the denominator (X38.01, 03)', 'ਅੰਕੜੇ ਦੀ ਕੁੱਲ ਗਿਣਤੀ',
     'Fictional example: 12 eligible learners begin a task, 9 submit, 6 meet the rubric. Submission rate is 9/12, and completion benchmark is 6/12 across starters or 6/9 across submissions, depending on the stated denominator. Neither is a verified real academy metric. Track independent attempts rather than time spent alone.',
     'ਕਾਲਪਨਿਕ ਉਦਾਹਰਨ: 12 ਯੋਗ ਵਿਦਿਆਰਥੀ ਕੰਮ ਸ਼ੁਰੂ ਕਰਦੇ ਹਨ, 9 ਭੇਜਦੇ ਹਨ, 6 ਮਾਪਦੰਡ ਪੂਰੇ ਕਰਦੇ ਹਨ. ਜਵਾਬ ਭੇਜਣ ਦੀ ਦਰ 9/12 ਹੈ; ਮਾਪਦੰਡ ਦੀ ਦਰ ਸ਼ੁਰੂ ਕਰਨ ਵਾਲਿਆਂ ਵਿੱਚ 6/12 ਜਾਂ ਜਵਾਬ ਭੇਜਣ ਵਾਲਿਆਂ ਵਿੱਚ 6/9 ਹੈ. ਕੁੱਲ ਗਿਣਤੀ ਸਪਸ਼ਟ ਲਿਖੋ. ਇਹ ਅਸਲ ਅਕੈਡਮੀ ਦੇ ਅੰਕੜੇ ਨਹੀਂ. ਸਿਰਫ਼ ਸਮੇਂ ਦੀ ਥਾਂ ਸੁਤੰਤਰ ਕੋਸ਼ਿਸ਼ ਵੇਖੋ.'],
@@ -75,9 +80,9 @@ export const AC38_STUDY_PHASE = makeIndependentStudyPhase(38, 'Operational study
   ['Interpretation exercise (X38.06)', 'ਅੰਕੜਿਆਂ ਦਾ ਅਰਥ',
     'A pilot shows better scores after a second attempt with the identical questions. What is established? Only observed improvement on that repeated task. Transfer to a new case, user retention and causal effect remain untested. Model answer: use an unfamiliar matched task and report sample size, selection and uncertainty; keep synthetic data visibly separate.',
     'ਪਾਇਲਟ ਵਿੱਚ ਉਹੀ ਸਵਾਲ ਦੂਜੀ ਵਾਰ ਕਰਨ ਤੇ ਅੰਕ ਵਧੇ. ਕੀ ਸਾਬਤ ਹੈ? ਕੇਵਲ ਦੁਹਰਾਏ ਕੰਮ ਵਿੱਚ ਦੇਖੀ ਸੁਧਾਰ. ਨਵੀਂ ਮਿਸਲ ਵਿੱਚ ਤਰਕ, ਵਿਦਿਆਰਥੀ ਟਿਕਾਅ ਅਤੇ ਕਾਰਨ ਦਾ ਪ੍ਰਭਾਵ ਅਜੇ ਅਣਜਾਂਚੇ ਹਨ. ਨਮੂਨਾ ਜਵਾਬ: ਅਣਜਾਣ ਪਰ ਸਮਾਨ ਕੰਮ ਵਰਤੋ ਅਤੇ ਨਮੂਨਾ ਗਿਣਤੀ, ਚੋਣ ਤੇ ਅਣਪੱਕਾਪਣ ਲਿਖੋ; ਕਾਲਪਨਿਕ ਡਾਟਾ ਵੱਖ ਦਿਖਾਓ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC39_STUDY_PHASE = makeIndependentStudyPhase(39, 'Operational study: bounded maintenance and correction governance', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੀਮਿਤ ਰੱਖ-ਰਖਾਅ ਅਤੇ ਸੋਧ ਨਿਗਰਾਨੀ', [LESSONS.proof], [
+export const OPS39_STUDY_PHASE = makeIndependentStudyPhase(39, 'Operational study: bounded maintenance and correction governance', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਸੀਮਿਤ ਰੱਖ-ਰਖਾਅ ਅਤੇ ਸੋਧ ਨਿਗਰਾਨੀ', [LESSONS.proof], [
   ['Bounded maintenance task (X39.01–02)', 'ਸੀਮਿਤ ਸੋਧ ਕੰਮ',
     'Before changing a candidate branch, specify the allowed files, one testable defect, time or cost boundary, baseline commit and expected check. Use one coordinated writer for an overlapping file. Exercise: define a narrow repair to an inaccessible label without changing lesson meaning, authority or user progress.',
     'ਉਮੀਦਵਾਰ ਬ੍ਰਾਂਚ ਬਦਲਣ ਤੋਂ ਪਹਿਲਾਂ ਮਨਜ਼ੂਰ ਫਾਈਲਾਂ, ਇੱਕ ਜਾਂਚਯੋਗ ਨੁਕਸ, ਸਮੇਂ ਜਾਂ ਖਰਚ ਦੀ ਹੱਦ, ਮੂਲ ਕਮਿਟ ਅਤੇ ਜਾਂਚ ਲਿਖੋ. ਇੱਕੋ ਫਾਈਲ ਲਈ ਇਕਸਾਰ ਜ਼ਿੰਮੇਵਾਰ ਲੇਖਕ ਰੱਖੋ. ਅਭਿਆਸ: ਪਾਠ ਦਾ ਅਰਥ, ਸਰੋਤ ਜਾਂ ਤਰੱਕੀ ਬਦਲੇ ਬਿਨਾਂ ਨਾ ਪਹੁੰਚਣ ਵਾਲਾ ਲੇਬਲ ਠੀਕ ਕਰਨ ਦੀ ਸੀਮਾ ਲਿਖੋ.'],
@@ -90,9 +95,9 @@ export const AC39_STUDY_PHASE = makeIndependentStudyPhase(39, 'Operational study
   ['Correction scenario', 'ਸੋਧ ਦੀ ਸਥਿਤੀ',
     'Two fictional jobs attempt the same lesson correction, and one fails its test. Correct action: retain both proposals as separate review artifacts, prevent conflicting writes, compare the source and verified tests, and seek owner approval of one exact revision. Do not mark an untested version approved or silently overwrite the earlier content.',
     'ਦੋ ਕਾਲਪਨਿਕ ਕੰਮ ਇੱਕੋ ਪਾਠ ਸੋਧਣ ਲੱਗਦੇ ਹਨ ਅਤੇ ਇੱਕ ਦੀ ਜਾਂਚ ਫੇਲ੍ਹ. ਸਹੀ ਕਦਮ: ਦੋਵੇਂ ਸੁਝਾਅ ਵੱਖ ਸਮੀਖਿਆ ਰਿਕਾਰਡ ਵਜੋਂ ਬਚਾਓ, ਟਕਰਾਉਂਦੀਆਂ ਲਿਖਤਾਂ ਰੋਕੋ, ਸਰੋਤ ਅਤੇ ਜਾਂਚ ਮਿਲਾਓ ਅਤੇ ਇੱਕ ਸਹੀ ਸੰਸਕਰਣ ਲਈ ਮਾਲਕ ਦੀ ਮਨਜ਼ੂਰੀ ਲਵੋ. ਅਣਜਾਂਚੇ ਸੰਸਕਰਣ ਨੂੰ ਮਨਜ਼ੂਰ ਨਾ ਲਿਖੋ ਜਾਂ ਪੁਰਾਣਾ ਪਾਠ ਚੁੱਪਚਾਪ ਨਾ ਮਿਟਾਓ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const AC40_STUDY_PHASE = makeIndependentStudyPhase(40, 'Operational study: handover, launch decision and continuing responsibility', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਹੋਰਾਂ ਨੂੰ ਕੰਮ ਸੌਂਪਣਾ, ਲਾਂਚ ਫ਼ੈਸਲਾ ਅਤੇ ਲਗਾਤਾਰ ਜ਼ਿੰਮੇਵਾਰੀ', [LESSONS.appeal], [
+export const OPS40_STUDY_PHASE = makeIndependentStudyPhase(40, 'Operational study: handover, launch decision and continuing responsibility', 'ਸੰਚਾਲਨ ਅਧਿਐਨ: ਹੋਰਾਂ ਨੂੰ ਕੰਮ ਸੌਂਪਣਾ, ਲਾਂਚ ਫ਼ੈਸਲਾ ਅਤੇ ਲਗਾਤਾਰ ਜ਼ਿੰਮੇਵਾਰੀ', [LESSONS.appeal], [
   ['Handover inventory (X40.01–02)', 'ਹਵਾਲਗੀ ਦੀ ਸੂਚੀ',
     'Create a release-candidate inventory: exact code and revision, environment configuration requirements without secrets, feature gates, content review status, test records, owner roles and recovery documentation. For each phase list evidence or explicit blockers. A source ZIP is not an authenticated environment restore.',
     'ਰਿਲੀਜ਼ ਉਮੀਦਵਾਰ ਦੀ ਸੂਚੀ ਬਣਾਓ: ਸਹੀ ਕੋਡ ਅਤੇ ਸੰਸਕਰਣ, ਗੁਪਤ ਕੁੰਜੀਆਂ ਤੋਂ ਬਿਨਾਂ ਸੈਟਿੰਗਾਂ ਦੀਆਂ ਲੋੜਾਂ, ਫੀਚਰ ਰੋਕਾਂ, ਪਾਠ ਸਮੀਖਿਆ, ਜਾਂਚ ਰਿਕਾਰਡ, ਮਾਲਕ ਦੀਆਂ ਭੂਮਿਕਾਵਾਂ ਅਤੇ ਬਹਾਲੀ ਦਸਤਾਵੇਜ਼. ਹਰ ਫੇਜ਼ ਦਾ ਸਬੂਤ ਜਾਂ ਰੁਕਾਵਟ ਲਿਖੋ. ਕੋਡ ਦੀ ਜ਼ਿਪ ਅਸਲ ਵਾਤਾਵਰਨ ਦੀ ਪੁਸ਼ਟੀਸ਼ੁਦਾ ਬਹਾਲੀ ਨਹੀਂ.'],
@@ -105,6 +110,6 @@ export const AC40_STUDY_PHASE = makeIndependentStudyPhase(40, 'Operational study
   ['Final fictional release exercise', 'ਅੰਤਿਮ ਕਾਲਪਨਿਕ ਰਿਲੀਜ਼ ਅਭਿਆਸ',
     'A private candidate has tests passing for its mock payment functions, but qualified legal sign-off and real-device tests are missing. Model decision: maintain NO-GO for production, preserve the exact audit package, obtain the missing checks and seek an explicit owner decision against the exact candidate. Phase 40 is a handover boundary, not automatic authority to progress.',
     'ਨਿੱਜੀ ਬਿਲਡ ਵਿੱਚ ਨਕਲੀ ਭੁਗਤਾਨ ਜਾਂਚ ਪਾਸ ਹੈ ਪਰ ਯੋਗ ਕਾਨੂੰਨੀ ਮਨਜ਼ੂਰੀ ਅਤੇ ਅਸਲ ਯੰਤਰ ਜਾਂਚ ਨਹੀਂ. ਨਮੂਨਾ ਫ਼ੈਸਲਾ: ਅਸਲ ਸੇਵਾ ਰੋਕੋ, ਸਹੀ ਜਾਂਚ ਪੈਕੇਜ ਬਚਾਓ, ਗੁੰਮ ਜਾਂਚਾਂ ਲਵੋ ਅਤੇ ਉਸੇ ਉਮੀਦਵਾਰ ਲਈ ਮਾਲਕ ਦਾ ਸਪਸ਼ਟ ਫ਼ੈਸਲਾ ਲਵੋ. ਫੇਜ਼ 40 ਹਵਾਲਗੀ ਦੀ ਹੱਦ ਹੈ, ਆਪਣੇ ਆਪ ਅੱਗੇ ਵਧਣ ਦਾ ਹੱਕ ਨਹੀਂ.'],
-], 'operational');
+], 'operational', 'OPS');
 
-export const OPERATIONAL_STUDY_PHASES = Object.freeze([AC34_STUDY_PHASE, AC35_STUDY_PHASE, AC36_STUDY_PHASE, AC37_STUDY_PHASE, AC38_STUDY_PHASE, AC39_STUDY_PHASE, AC40_STUDY_PHASE]);
+export const OPERATIONAL_STUDY_PHASES = Object.freeze([OPS34_STUDY_PHASE, OPS35_STUDY_PHASE, OPS36_STUDY_PHASE, OPS37_STUDY_PHASE, OPS38_STUDY_PHASE, OPS39_STUDY_PHASE, OPS40_STUDY_PHASE]);

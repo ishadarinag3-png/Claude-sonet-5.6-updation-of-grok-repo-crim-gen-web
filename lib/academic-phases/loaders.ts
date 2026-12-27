@@ -41,4 +41,11 @@ export const ACADEMIC_PHASE_LOADERS: Record<string, () => Promise<AcademicStudyP
   AC38: () => import('./ac38-phase38').then((m) => m.AC38_STUDY_PHASE),
   AC39: () => import('./ac39-phase39').then((m) => m.AC39_STUDY_PHASE),
   AC40: () => import('./ac40-phase40').then((m) => m.AC40_STUDY_PHASE),
+  OPS34: () => import('./operational-supplements').then((m) => m.OPS34_STUDY_PHASE),
+  OPS35: () => import('./operational-supplements').then((m) => m.OPS35_STUDY_PHASE),
+  OPS36: () => import('./operational-supplements').then((m) => m.OPS36_STUDY_PHASE),
+  OPS37: () => import('./operational-supplements').then((m) => m.OPS37_STUDY_PHASE),
+  OPS38: () => import('./operational-supplements').then((m) => m.OPS38_STUDY_PHASE),
+  OPS39: () => import('./operational-supplements').then((m) => m.OPS39_STUDY_PHASE),
+  OPS40: () => import('./operational-supplements').then((m) => m.OPS40_STUDY_PHASE),
 };

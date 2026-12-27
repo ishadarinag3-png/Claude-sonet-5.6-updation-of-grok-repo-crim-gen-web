@@ -7,11 +7,15 @@ import { OPERATIONAL_STUDY_PHASES } from '../../lib/academic-phases/operational-
 
 describe('Independent supplemental academic drafts', () => {
   it('adds AC32 and AC34–40 while preserving registry sequence and all canonical lesson links', () => {
-    assert.equal(ACADEMIC_STUDY_PHASES.length, 39);
-    assert.deepEqual(ACADEMIC_STUDY_PHASES.map((phase) => phase.academicPhase), Array.from({length: 39}, (_, i) => 'AC' + String(i + 2).padStart(2, '0')));
-    // AC34-AC40 in the registry are repo3 legal companions; Monkey operational
-    // supplements (same ids) are preserved separately, not registered.
-    for (const phase of [AC32_STUDY_PHASE]) {
+    assert.equal(ACADEMIC_STUDY_PHASES.length, 46);
+    assert.deepEqual(ACADEMIC_STUDY_PHASES.map((phase) => phase.academicPhase), [
+      ...Array.from({length: 39}, (_, i) => 'AC' + String(i + 2).padStart(2, '0')),
+      // Monkey operational supplements re-homed under OPS34–OPS40
+      // (AC34–AC40 are the repo3 legal companions); CLPAV4 phase
+      // numbers 34–40 are preserved on the OPS records.
+      ...Array.from({length: 7}, (_, i) => 'OPS' + String(i + 34)),
+    ]);
+    for (const phase of [AC32_STUDY_PHASE, ...OPERATIONAL_STUDY_PHASES]) {
       assert.equal(getAcademicStudyPhase(phase.academicPhase), phase);
       for (const link of phase.lessonLinks) {
         assert.ok(ACADEMY_COURSES.some((course) => course.slug === link.courseSlug && course.lessons.some((lesson) => lesson.slug === link.lessonSlug)));

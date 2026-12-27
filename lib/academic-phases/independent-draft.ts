@@ -69,10 +69,15 @@ function snapshotArray(value: unknown, max: number, allowEmpty = false): unknown
 
 export function makeIndependentStudyPhase(
   number: number, titleEn: string, titlePa: string, lessonLinks: AcademicPhaseLessonLink[],
-  drafts: readonly DraftSection[], kind: 'legal-access' | 'operational'
+  drafts: readonly DraftSection[], kind: 'legal-access' | 'operational',
+  // Companion id prefix. 'OPS' re-homes the operational supplements
+  // (OPS34–OPS40) under non-duplicate ids while keeping their CLPAV4
+  // phase numbers, since AC34–AC40 are the repo3 legal companions.
+  idPrefix: 'AC' | 'OPS' = 'AC'
 ): AcademicStudyPhase {
   if (!Number.isInteger(number) || number < 1 || number > 99) invalid();
   if (kind !== 'legal-access' && kind !== 'operational') invalid();
+  if (idPrefix !== 'AC' && idPrefix !== 'OPS') invalid();
   const safeTitleEn = boundedText(titleEn, MAX_TITLE_LENGTH);
   const safeTitlePa = boundedText(titlePa, MAX_TITLE_LENGTH, GURMUKHI);
 
@@ -129,7 +134,7 @@ export function makeIndependentStudyPhase(
       };
     });
 
-  const academicPhase = 'AC' + String(number).padStart(2, '0');
+  const academicPhase = idPrefix + String(number).padStart(2, '0');
   return deepFreeze({
     academicPhase, clpavPhase: number, proposedChapterId: 'CLPAV4-' + academicPhase + '-PH' + number + '-INDEPENDENT-SUPPLEMENT',
     titleEn: safeTitleEn, titlePa: safeTitlePa,
@@ -140,7 +145,7 @@ export function makeIndependentStudyPhase(
     studyKind: kind,
     stageCodes: sections.map((s) => s.code + ' — ' + s.title),
     sourceGaps: [
-      'No original Gemini source monograph for this AC ID in the supplied snapshot; proposed supplemental study scope follows the existing master roadmap, not a reconstructed source.',
+      'No original Gemini source monograph for this companion ID in the supplied snapshot; proposed supplemental study scope follows the existing master roadmap, not a reconstructed source.',
       'Qualified legal and Punjabi language review, locality confirmation and owner approval remain outstanding.',
       'Full monograph commissioning, device/live tests and engineering phase acceptance are outside this draft.',
     ],

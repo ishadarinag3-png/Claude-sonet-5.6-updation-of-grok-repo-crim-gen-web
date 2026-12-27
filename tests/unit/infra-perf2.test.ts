@@ -4,9 +4,14 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
-test('root loading boundary gives instant language-aware fallback on navigation', () => {
-  assert.ok(existsSync(new URL('../../app/loading.tsx', import.meta.url)), 'app/loading.tsx missing');
-  const loading = read('app/loading.tsx');
+test('no root loading boundary (soft-404 guard); leaf boundary gives instant language-aware fallback', () => {
+  // A root loading.tsx streams a 200 shell before descendant pages
+  // resolve, turning dynamic notFound() routes into soft-404s
+  // (audit P1, 2026-12-27). It must not return; leaf segments
+  // without notFound() descendants carry the boundary instead.
+  assert.ok(!existsSync(new URL('../../app/loading.tsx', import.meta.url)), 'app/loading.tsx must not exist (soft-404)');
+  assert.ok(existsSync(new URL('../../app/practice-lab/loading.tsx', import.meta.url)), 'app/practice-lab/loading.tsx missing');
+  const loading = read('app/practice-lab/loading.tsx');
   // Reuse the existing Roman LoadingState (aria-busy/live, EN/PA/HI strings
   // via AcademyProvider in the root layout) instead of new chrome/copy.
   assert.match(loading, /LoadingState/);

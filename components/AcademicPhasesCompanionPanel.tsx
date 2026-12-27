@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
@@ -13,7 +13,10 @@ import {
   countAcademicPhaseWords,
   type AcademicStudyPhase,
 } from '@/lib/academic-phases/registry';
-import { resolveHindiAcademicSection } from '@/lib/academic-phases/section-language';
+import {
+  resolveHindiAcademicSection,
+  resolvePunjabiAcademicSection,
+} from '@/lib/academic-phases/section-language';
 import { useAcademy } from '@/components/AcademyProvider';
 
 /**
@@ -78,6 +81,32 @@ function AcademicStudyPhaseBlock({
   const phaseNo = String(phase.clpavPhase).padStart(2, '0');
   const sectionRange = phase.sections.length ? phase.sections[0].code + '–' + phase.sections[phase.sections.length - 1].code : 'No sections';
   const anchorId = 'academic-phase-' + phase.academicPhase.toLowerCase() + '-companion';
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  // Deep-link (audit P2, 2026-12-27): on fresh load the lazy /courses
+  // shell mounts this panel after the browser's native anchor jump has
+  // already missed the not-yet-rendered target, so shared links landed
+  // at the page top with the panel collapsed. When the hash names this
+  // companion, open it and scroll to it once mounted (and again after
+  // a short settle for sibling lazy panels shifting layout).
+  useEffect(() => {
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    const openFromHash = () => {
+      if (window.location.hash.replace('#', '') !== anchorId) return;
+      setPanelOpen(true);
+      const scroll = () => sectionRef.current?.scrollIntoView({ block: 'start' });
+      frame = window.requestAnimationFrame(scroll);
+      settleTimer = setTimeout(scroll, 250);
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => {
+      window.removeEventListener('hashchange', openFromHash);
+      window.cancelAnimationFrame(frame);
+      if (settleTimer) clearTimeout(settleTimer);
+    };
+  }, [anchorId]);
 
   const toggleSection = (code: string) => {
     setOpenSections((prev) => ({ ...prev, [code]: !prev[code] }));
@@ -95,6 +124,7 @@ function AcademicStudyPhaseBlock({
 
   return (
     <section
+      ref={sectionRef}
       id={anchorId}
       aria-label={'Academic Content Phase ' + phase.academicPhase + ' Deep Study Companion'}
       className="pt-8 border-t border-[var(--border-hairline)] space-y-5"
@@ -104,7 +134,7 @@ function AcademicStudyPhaseBlock({
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-canvas)]">
-                {phase.academicPhase} · CLPAV4 Phase {phaseNo} · Deep Study Companion
+                {phase.academicPhase} · CLPAV4 Phase {phaseNo} · {phase.studyKind === 'operational' ? 'Operational Study Supplement' : 'Deep Study Companion'}
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
                 {phase.statusBadge}
@@ -122,7 +152,9 @@ function AcademicStudyPhaseBlock({
                   : 'font-display text-2xl font-semibold text-[var(--ink-primary)]'
               }
             >
-              Academic Content Phase {phase.academicPhase.slice(2)} ({phase.academicPhase}) — {phase.titleEn}
+              {phase.studyKind === 'operational'
+                ? 'Operational Study Supplement ' + phase.academicPhase + ' — ' + phase.titleEn
+                : 'Academic Content Phase ' + phase.academicPhase.slice(2) + ' (' + phase.academicPhase + ') — ' + phase.titleEn}
             </TitleHeading>
             <p lang="pa" className="font-gurmukhi text-sm text-[var(--link-color)]">
               {phase.titlePa}
@@ -247,6 +279,15 @@ function AcademicStudyPhaseBlock({
                 const isOpen = Boolean(openSections[sec.code]);
                 const hindi =
                   language === 'hi' ? resolveHindiAcademicSection(sec) : null;
+                // Punjabi mode: label sections whose body has no
+                // Punjabi text (e.g. English-only AC34–AC40 drafts)
+                // instead of presenting English as Punjabi. Sections
+                // with a Punjabi body need no fallback label; the
+                // phase draft badge already covers review status.
+                const punjabi =
+                  language === 'pa' ? resolvePunjabiAcademicSection(sec) : null;
+                const punjabiFallbackLabel =
+                  punjabi && !punjabi.usesPunjabiContent ? punjabi.label : null;
                 const references =
                   sec.references && sec.references.length > 0 ? (
                     <div className="mt-4 space-y-2 text-xs">
@@ -290,7 +331,7 @@ function AcademicStudyPhaseBlock({
                             </span>
                           </span>
                         ) : (
-                          <span className="text-sm font-medium text-[var(--ink-primary)]">{sec.title}{sec.titlePa && <span lang="pa" className="block font-gurmukhi text-[var(--ink-secondary)]">{sec.titlePa}</span>}</span>
+                          <span className="text-sm font-medium text-[var(--ink-primary)]">{sec.title}{sec.titlePa && <span lang="pa" className="block font-gurmukhi text-[var(--ink-secondary)]">{sec.titlePa}</span>}{punjabiFallbackLabel && <span className="block text-[11px] font-normal text-[var(--ink-secondary)]">{punjabiFallbackLabel}</span>}</span>
                         )}
                       </div>
                       {isOpen ? (
@@ -316,6 +357,11 @@ function AcademicStudyPhaseBlock({
                           <>
                             <p lang="en">{sec.contentEn}</p>
                             <p lang="pa" className="font-gurmukhi mt-4">{sec.contentPa}</p>
+                            {references}
+                          </>
+                        ) : punjabiFallbackLabel ? (
+                          <>
+                            <p lang="en">{sec.content}</p>
                             {references}
                           </>
                         ) : sec.content}

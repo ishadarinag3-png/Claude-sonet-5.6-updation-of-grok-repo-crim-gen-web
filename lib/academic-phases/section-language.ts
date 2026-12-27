@@ -28,8 +28,35 @@ export interface HindiAcademicSectionDisplay {
   label: string;
 }
 
+/**
+ * Punjabi rendering honesty for academic education sections (audit P1,
+ * 2026-12-27). AC34–AC40 are English drafts with one Punjabi-summary
+ * section each; in Punjabi mode their English bodies previously
+ * rendered with no fallback label (Hindi mode already labelled).
+ * Punjabi is claimed only for bounded text actually containing
+ * Gurmukhi, whether in the dedicated titlePa/contentPa fields or
+ * embedded in the bilingual title/content body. Even when Punjabi
+ * text is present it remains a draft until legal and language review
+ * is recorded elsewhere.
+ */
+export const PUNJABI_DRAFT_LABEL =
+  'Punjabi draft — legal and language review pending';
+export const PUNJABI_FALLBACK_LABEL =
+  'Punjabi draft not yet available — showing English fallback (draft; legal and language review pending)';
+export const PUNJABI_PARTIAL_FALLBACK_LABEL =
+  'Punjabi draft incomplete — showing English fallback for the missing part (draft; legal and language review pending)';
+
+export interface PunjabiAcademicSectionDisplay {
+  usesPunjabiTitle: boolean;
+  usesPunjabiContent: boolean;
+  /** True when either the title or the body has no Punjabi text. */
+  isFallback: boolean;
+  label: string;
+}
+
 const MAX_SECTION_FIELD_LENGTH = 200_000;
 const DEVANAGARI = /[\u0900-\u097F]/;
+const GURMUKHI = /[\u0A00-\u0A7F]/;
 
 function present(value: unknown): value is string {
   return (
@@ -86,5 +113,32 @@ export function resolveHindiAcademicSection(
         : usesHindiTitle || usesHindiContent
           ? HINDI_PARTIAL_FALLBACK_LABEL
           : HINDI_FALLBACK_LABEL,
+  };
+}
+
+/** Punjabi is claimed only for bounded text actually containing Gurmukhi. */
+function punjabi(value: unknown): boolean {
+  return present(value) && GURMUKHI.test(value);
+}
+
+export function resolvePunjabiAcademicSection(
+  section: AcademicPhaseSection,
+): PunjabiAcademicSectionDisplay {
+  // Snapshot every field exactly once, as in the Hindi resolver.
+  const usesPunjabiTitle = punjabi(snapshot(section, 'titlePa')) || punjabi(snapshot(section, 'title'));
+  const usesPunjabiContent =
+    punjabi(snapshot(section, 'contentPa')) || punjabi(snapshot(section, 'content'));
+  const isFallback = !usesPunjabiTitle || !usesPunjabiContent;
+
+  return {
+    usesPunjabiTitle,
+    usesPunjabiContent,
+    isFallback,
+    label:
+      usesPunjabiTitle && usesPunjabiContent
+        ? PUNJABI_DRAFT_LABEL
+        : usesPunjabiTitle || usesPunjabiContent
+          ? PUNJABI_PARTIAL_FALLBACK_LABEL
+          : PUNJABI_FALLBACK_LABEL,
   };
 }

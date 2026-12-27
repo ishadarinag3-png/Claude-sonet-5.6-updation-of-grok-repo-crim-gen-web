@@ -42,6 +42,9 @@ const DEEP_RESEARCH_POLL_QUOTA = {
   windowMs: 60_000,
   maxConcurrentPerUser: 2,
   timeoutMs: 20_000,
+  // Status poll only: the start request already counted against the
+  // AI daily cap, so polling must not cross-exhaust it.
+  exemptFromDailyCap: true,
 };
 
 const startResearchSchema = z.object({

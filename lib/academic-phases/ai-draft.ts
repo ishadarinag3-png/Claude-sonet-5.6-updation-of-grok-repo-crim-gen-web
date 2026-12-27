@@ -21,11 +21,17 @@ export function buildAiDraftPhase(draft: {
     academicPhase,
     clpavPhase: draft.clpavPhase,
     proposedChapterId: `CLPAV4-${academicPhase}-PH${draft.clpavPhase}-${draft.slug}`,
-    titleEn: title,
-    titlePa: `${academicPhase}: ${draft.titlePa}`,
+    // Panel heading already prefixes the phase id; keep titleEn bare so
+    // it is not duplicated there or in the generated index.
+    titleEn: draft.titleEn,
+    titlePa: draft.titlePa,
     statusBadge: 'Draft — Legal Verification Pending',
+    // Honest provenance (audit P1, 2026-12-27): the drafting agent's
+    // Gazette check is reported in the closing section but has not
+    // been independently verified in this repository, so the banner
+    // must not present it as established fact.
     verificationBanner:
-      'AI-written draft, not reviewed by a lawyer. Statute sections were checked against official BNS, BNSS and BSA Gazette texts; old IPC/CrPC/IEA numbers were not. No case law is cited. Practice files are fictional.',
+      'AI-written draft, not reviewed by a lawyer. The drafting agent reported checking statute sections against official BNS, BNSS and BSA Gazette texts; that check has not been independently verified, and old IPC/CrPC/IEA numbers were not checked. No case law is cited. Practice files are fictional. Sections are English except one Punjabi summary section; there is no Hindi edition, and English fallback is labelled in Punjabi/Hindi modes.',
     sourceModel: 'OpenHands AI agent',
     sourceWordCount: sections.reduce((sum, s) => sum + s.content.split(/\s+/).filter(Boolean).length, 0),
     stageCodes: sections.map((s) => `${s.code} — ${s.title}`),

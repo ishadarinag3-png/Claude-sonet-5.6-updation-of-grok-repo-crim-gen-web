@@ -22,7 +22,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC21",
     "AC23",
     "AC29",
-    "AC30"
+    "AC30",
+    "OPS37"
   ],
   "module-2-bail-jurisprudence-punjab-practice/bail-drafting-and-surety-robkar-workflow": [
     "AC02",
@@ -42,7 +43,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC28",
     "AC30",
     "AC31",
-    "AC33"
+    "AC33",
+    "OPS38"
   ],
   "module-5-superdari-seized-property-practice/vehicle-seized-property-release-supurdari-bnss": [
     "AC02",
@@ -71,7 +73,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC21",
     "AC24",
     "AC25",
-    "AC32"
+    "AC32",
+    "OPS34"
   ],
   "module-8-cross-examination-witness-impeachment/cross-examining-io-recovery-and-medical-witnesses": [
     "AC03",
@@ -97,7 +100,9 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC25",
     "AC27",
     "AC29",
-    "AC32"
+    "AC32",
+    "OPS36",
+    "OPS39"
   ],
   "module-6-criminal-trial-charge-to-arguments/discharge-and-framing-of-charge-bnss-trial": [
     "AC05",
@@ -111,7 +116,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC31",
     "AC33",
     "AC34",
-    "AC40"
+    "AC40",
+    "OPS36"
   ],
   "module-6-criminal-trial-charge-to-arguments/statement-of-accused-351-bnss-defence-and-arguments": [
     "AC05",
@@ -126,7 +132,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC14",
     "AC25",
     "AC28",
-    "AC35"
+    "AC35",
+    "OPS37"
   ],
   "module-3-ndps-special-statutes-punjab/ndps-mandatory-safeguards-42-50-52a": [
     "AC06",
@@ -154,7 +161,9 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC31",
     "AC32",
     "AC33",
-    "AC38"
+    "AC38",
+    "OPS35",
+    "OPS40"
   ],
   "module-10-private-complaints-ni-act-po-remedies/private-complaints-223-bnss-ni-act-and-po-quashing": [
     "AC09",
