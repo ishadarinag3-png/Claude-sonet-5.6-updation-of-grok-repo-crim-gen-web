@@ -49,7 +49,7 @@ test('draft-status predicate lives in a slim module, re-exported by archive', as
 });
 
 test('notebook does not statically import precedent-data', () => {
-  const page = read('app/notebook/page.tsx');
+  const page = read('components/notebook/NotebookClient.tsx');
   assert.ok(
     !/^import \{[^}]*\} from '@\/lib\/phase07\/precedent-data'/m.test(page),
     'static precedent-data value import pulls 121 kB source into /notebook First Load',

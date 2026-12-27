@@ -219,7 +219,7 @@ describe('Audit Remediation Regression Suite (Findings #1–#14)', () => {
 
   it('Findings #5 & #12: all admin write panels commit domain mutations atomically with auditEvents via commitAtomicAdminWrite', () => {
     const adminFiles = [
-      'app/admin/page.tsx',
+      'components/admin/AdminClient.tsx',
       'components/admin/LessonAuthoringPanel.tsx',
       'components/admin/RevisionGovernancePanel.tsx',
       'components/admin/LocalityGovernancePanel.tsx',

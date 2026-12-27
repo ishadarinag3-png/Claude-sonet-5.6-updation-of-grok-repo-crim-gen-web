@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
 test('admin page does not statically import 1MB legal-data or tab panels', () => {
-  const page = read('app/admin/page.tsx');
+  const page = read('components/admin/AdminClient.tsx');
   assert.ok(!/from '@\/lib\/legal-data'/.test(page), 'static legal-data import pulls full lesson corpus');
   assert.match(page, /ACADEMY_COURSE_METADATA/);
   assert.match(page, /from '@\/lib\/course-metadata'/);

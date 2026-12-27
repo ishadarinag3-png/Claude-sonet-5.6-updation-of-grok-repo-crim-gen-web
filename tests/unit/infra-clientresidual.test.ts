@@ -116,7 +116,7 @@ describe('infra client residual safety', () => {
   it('Firestore/data-driven external hrefs are guarded by isSafeHttpUrl', () => {
     const guarded: Array<[string, string]> = [
       [join('components', 'JudgmentsPortalClient.tsx'), 'j.pdfUrl'],
-      [join('app', 'notebook', 'page.tsx'), 'card.officialSourceUrl'],
+      [join('components', 'notebook', 'NotebookClient.tsx'), 'card.officialSourceUrl'],
       [join('components', 'admin', 'AuditLogPanel.tsx'), 'ev.sourceUrl'],
       [join('components', 'admin', 'RevisionGovernancePanel.tsx'), 'rev.authoritativeSourceUrl'],
       [join('components', 'research', 'JudgmentSearchClient.tsx'), 'record.officialSourceUrl'],

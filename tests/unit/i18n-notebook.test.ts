@@ -131,7 +131,7 @@ describe('Notebook page chrome i18n (2026-12-26)', () => {
   });
 
   test('notebook page is wired through ui-strings with no residual chrome literals', () => {
-    const page = source('app/notebook/page.tsx');
+    const page = source('components/notebook/NotebookClient.tsx');
     assert.ok(page.includes("from '@/lib/i18n/ui-strings'"), 'imports ui-strings');
     assert.ok(page.includes('strings.notebook'), 'resolves notebook strings');
     const residuals = [

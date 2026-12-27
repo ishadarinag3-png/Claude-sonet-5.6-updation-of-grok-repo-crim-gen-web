@@ -6,7 +6,7 @@ import { join } from 'node:path';
 // next28: extend the next27 digits-only maxLength counters to the
 // remaining 42 admin authoring fields. Verified at c58c228: 54
 // maxLength fields total, 12 already counted (next27), remaining
-// app/admin/page.tsx 15, LessonAuthoringPanel 14,
+// components/admin/AdminClient.tsx 15, LessonAuthoringPanel 14,
 // RevisionGovernancePanel 7, SourceRegistryPanel 5,
 // FinalPhaseLabs 1. None of the five files had an existing
 // aria-describedby (error or otherwise), so each counter id is the
@@ -46,7 +46,7 @@ function count(haystack: string, needle: string): number {
 }
 
 const FILES: Array<[string, number]> = [
-  ['app/admin/page.tsx', 15],
+  ['components/admin/AdminClient.tsx', 15],
   ['components/admin/LessonAuthoringPanel.tsx', 14],
   ['components/admin/RevisionGovernancePanel.tsx', 7],
   ['components/admin/SourceRegistryPanel.tsx', 5],
@@ -55,21 +55,21 @@ const FILES: Array<[string, number]> = [
 
 // [file, counter id expression, digits-only counter expression]
 const COUNTERS: Array<[string, string, string]> = [
-  ['app/admin/page.tsx', 'id="admin-stage-title-count"', '{stageTitle.length} / 200'],
-  ['app/admin/page.tsx', 'id="admin-stage-title-pa-count"', '{stageTitlePa.length} / 220'],
-  ['app/admin/page.tsx', 'id="admin-stage-title-hi-count"', '{stageTitleHi.length} / 220'],
-  ['app/admin/page.tsx', 'id="admin-stage-office-count"', '{stageOffice.length} / 300'],
-  ['app/admin/page.tsx', 'id="admin-stage-statute-old-count"', '{stageStatuteOld.length} / 300'],
-  ['app/admin/page.tsx', 'id="admin-stage-statute-new-count"', '{stageStatuteNew.length} / 300'],
-  ['app/admin/page.tsx', 'id="admin-stage-required-doc-count"', '{stageRequiredDoc.length} / 400'],
-  ['app/admin/page.tsx', 'id="admin-stage-next-action-count"', '{stageNextAction.length} / 400'],
-  ['app/admin/page.tsx', 'id="admin-stage-tip-count"', '{stageTip.length} / 1000'],
-  ['app/admin/page.tsx', 'id="admin-course-title-count"', '{courseTitle.length} / 200'],
-  ['app/admin/page.tsx', 'id="admin-course-title-pa-count"', '{courseTitlePa.length} / 240'],
-  ['app/admin/page.tsx', 'id="admin-course-title-hi-count"', '{courseTitleHi.length} / 240'],
-  ['app/admin/page.tsx', 'id="admin-course-subject-tag-count"', '{courseSubjectTag.length} / 100'],
-  ['app/admin/page.tsx', 'id="admin-course-jurisdiction-count"', '{courseJurisdiction.length} / 160'],
-  ['app/admin/page.tsx', 'id="admin-course-summary-count"', '{courseSummary.length} / 2000'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-title-count"', '{stageTitle.length} / 200'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-title-pa-count"', '{stageTitlePa.length} / 220'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-title-hi-count"', '{stageTitleHi.length} / 220'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-office-count"', '{stageOffice.length} / 300'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-statute-old-count"', '{stageStatuteOld.length} / 300'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-statute-new-count"', '{stageStatuteNew.length} / 300'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-required-doc-count"', '{stageRequiredDoc.length} / 400'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-next-action-count"', '{stageNextAction.length} / 400'],
+  ['components/admin/AdminClient.tsx', 'id="admin-stage-tip-count"', '{stageTip.length} / 1000'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-title-count"', '{courseTitle.length} / 200'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-title-pa-count"', '{courseTitlePa.length} / 240'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-title-hi-count"', '{courseTitleHi.length} / 240'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-subject-tag-count"', '{courseSubjectTag.length} / 100'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-jurisdiction-count"', '{courseJurisdiction.length} / 160'],
+  ['components/admin/AdminClient.tsx', 'id="admin-course-summary-count"', '{courseSummary.length} / 2000'],
   ['components/admin/LessonAuthoringPanel.tsx', 'id="lesson-authoring-lesson-title-english-count"', '{title.length} / 220'],
   ['components/admin/LessonAuthoringPanel.tsx', 'id="lesson-authoring-punjabi-gurmukhi-title-count"', '{titlePa.length} / 240'],
   ['components/admin/LessonAuthoringPanel.tsx', 'id="lesson-authoring-hindi-devanagari-title-count"', '{titleHi.length} / 240'],

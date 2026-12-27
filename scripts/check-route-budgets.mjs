@@ -47,7 +47,7 @@ const BUDGETS_GZIP_KB = {
   // Owner-only, but 1.46 MB First Load at 811b6d0 (static legal-data +
   // every tab panel). After code-split panels + course-metadata/
   // roadmap-data: 376 kB First Load, 368 gzip kB; budget = measured + ~5%.
-  '/admin/page': 424,
+  '/admin/page': 109, // perf13 ratchet, see below
   // Lesson/course detail, precedents and practice-lab at 97d63b0:
   // First Load 398/358/383/417 kB (static Firestore via components and
   // ReportErrorPanel). After lazy public-firestore-client: lesson 209,
@@ -67,7 +67,7 @@ const BUDGETS_GZIP_KB = {
   // server-resolved archive record + on-demand precedent-data (perf5):
   // 199/206 kB First Load, 195/201 gzip kB; budgets = measured + ~5%.
   '/judgments/[slug]/page': 109, // perf12 ratchet, see below
-  '/notebook/page': 212,
+  '/notebook/page': 109, // perf13 ratchet, see below
   // Advanced-practice chapter at 8aba87a: 495 kB First Load, 483 gzip kB
   // (ChapterReader static-imported the two draft-status strings from
   // lesson-bodies, pulling the whole ~1.1 MB lesson corpus, plus static
@@ -177,10 +177,20 @@ const BUDGETS_GZIP_KB = {
   // layout+page union is ~202-206 gzip kB and the lazy chunks preload
   // at low priority. The budgets still ratchet the regression that
   // matters: a static client/island import puts the entry back at
-  // 190-237 gzip kB. Budgets = measured + ~5% headroom. Remaining
-  // heavy routes are /admin (406/424, owner-only) and /notebook
-  // (203/212); both are whole-page client bodies whose split churns
-  // a dozen source-reading test files, deferred to a dedicated slice.
+  // 190-237 gzip kB. Budgets = measured + ~5% headroom.
+  // Admin and notebook at c8b1e0b: 414/208 kB First Load (406/203
+  // gzip kB page-entry, budgets 424/212) — the last two whole-page
+  // client bodies, deferred by perf12. Every other budgeted route
+  // measured 104-108 gzip kB. After moving both bodies verbatim to
+  // AdminClient/NotebookClient behind tiny lazy wrappers (perf13,
+  // same pattern/accounting as perf7-12 above; owner gate, tab-panel
+  // splits and on-demand precedent-data/Firestore loads unchanged,
+  // SSR on): 107 kB First Load each, 104 gzip kB page-entry,
+  // layout+page union ~202 gzip kB with the lazy client chunks
+  // preloading at low priority. Budgets = measured + ~5% headroom.
+  // No budgeted route now exceeds 108 gzip kB measured; the next
+  // lever is the shared layout shell itself (~98 gzip kB, incl.
+  // trilingual ui-strings), not any single route.
   // Home, precedents, daily-judgments, courses, special-statutes
   // and pricing at c365818: the heaviest remaining guest routes,
   // each statically importing its whole client (route budgets
