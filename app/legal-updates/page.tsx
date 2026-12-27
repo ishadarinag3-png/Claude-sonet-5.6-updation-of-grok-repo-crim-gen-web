@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { PunjabLegalUpdatesClient } from '@/components/updates/PunjabLegalUpdatesClient';
+import { PunjabLegalUpdatesLazy } from '@/components/updates/PunjabLegalUpdatesLazy';
 
 export const metadata: Metadata = {
   title: 'Punjab Legal News & Judgment Intelligence Centre · Criminal Law Practice Academy',
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function PunjabLegalUpdatesPage() {
   return (
     <Suspense fallback={<div className="max-w-6xl mx-auto px-4 py-10 text-sm">Loading Punjab Legal Updates…</div>}>
-      <PunjabLegalUpdatesClient />
+      <PunjabLegalUpdatesLazy />
     </Suspense>
   );
 }

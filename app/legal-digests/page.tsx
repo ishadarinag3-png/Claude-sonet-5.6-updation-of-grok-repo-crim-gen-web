@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LegalDigestsBilingualClient } from '@/components/digests/LegalDigestsBilingualClient';
+import { LegalDigestsLazy } from '@/components/digests/LegalDigestsLazy';
 
 export const metadata: Metadata = {
   title: 'Personalised Legal Digests & Bilingual Punjabi-English Hub (Demo) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function LegalDigestsPage() {
-  return <LegalDigestsBilingualClient />;
+  return <LegalDigestsLazy />;
 }

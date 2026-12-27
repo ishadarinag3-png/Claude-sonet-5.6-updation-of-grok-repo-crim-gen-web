@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { JudgmentsPortalClient } from '@/components/JudgmentsPortalClient';
+import { JudgmentsPortalLazy } from '@/components/JudgmentsPortalLazy';
 import { parseJudgmentFilterFromSearchParams } from '@/lib/judgments-search';
 
 export const metadata: Metadata = {
@@ -30,5 +30,5 @@ export default async function JudgmentsPage({ searchParams }: JudgmentsPageProps
     }
   }
   const initialFilter = parseJudgmentFilterFromSearchParams(params);
-  return <JudgmentsPortalClient initialFilter={initialFilter} />;
+  return <JudgmentsPortalLazy initialFilter={initialFilter} />;
 }

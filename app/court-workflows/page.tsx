@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CourtWorkflowsClient } from '@/components/workflows/CourtWorkflowsClient';
+import { CourtWorkflowsLazy } from '@/components/workflows/CourtWorkflowsLazy';
 
 export const metadata: Metadata = {
   title: 'Citation Alerts & Court Workflows (Phase 44 & 62) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function CourtWorkflowsPage() {
-  return <CourtWorkflowsClient />;
+  return <CourtWorkflowsLazy />;
 }

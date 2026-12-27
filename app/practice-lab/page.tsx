@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PunjabPracticeLabClient } from '@/components/practice-lab/PunjabPracticeLabClient';
+import { PunjabPracticeLabLazy } from '@/components/practice-lab/PunjabPracticeLabLazy';
 
 export const metadata: Metadata = {
   title: 'Punjab Practice Lab — Judicial File Movement Tracker, Drafting & Virtual Courtroom',
@@ -27,5 +27,5 @@ export default async function PracticeLabPage({
       ? (tab as 'tracker' | 'drafting' | 'courtroom' | 'hearing-desk' | 'localities')
       : 'tracker';
 
-  return <PunjabPracticeLabClient initialTab={initialTab} />;
+  return <PunjabPracticeLabLazy initialTab={initialTab} />;
 }

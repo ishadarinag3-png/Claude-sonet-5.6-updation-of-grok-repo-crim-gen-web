@@ -1,13 +1,5 @@
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
-import { JudgmentSearchClient } from '@/components/research/JudgmentSearchClient';
-
-// Below-the-fold prototype panel: code-split so its JS is not in the
-// judgment-search First Load bundle (SSR stays on, content unchanged).
-const GroupedSearchPrototype = dynamic(
-  () => import('@/components/research/GroupedSearchPrototype').then((m) => m.GroupedSearchPrototype),
-  { loading: () => <div aria-hidden="true" className="min-h-[240px]" /> },
-);
+import { JudgmentSearchLazy } from '@/components/research/JudgmentSearchLazy';
 
 export const metadata: Metadata = {
   title: 'Advanced Judgment & Citation Search · Criminal Law Practice Academy',
@@ -17,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function JudgmentSearchPage() {
-  return (<><JudgmentSearchClient /><GroupedSearchPrototype /></>);
+  return <JudgmentSearchLazy />;
 }
