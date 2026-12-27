@@ -62,11 +62,11 @@ describe('advanced Hindi schema (Phases 20-30, QP-ADV)', () => {
   it('ChapterReader wires Hindi mode with honest label, EN/PA modes unchanged', () => {
     const src = readFileSync('components/advanced-practice/ChapterReader.tsx', 'utf8');
     assert.match(src, /resolveAdvancedHindi/);
-    assert.match(src, /<option value="hi">हिन्दी<\/option>/);
+    assert.match(src, /<option value="hi" lang="hi">हिन्दी<\/option>/);
     assert.match(src, /Verified Hindi: 0/);
     assert.match(src, /font-devanagari/);
     assert.match(src, /<option value="parallel">English \+ ਪੰਜਾਬੀ<\/option>/);
     assert.match(src, /<option value="en">English<\/option>/);
-    assert.match(src, /<option value="pa">ਪੰਜਾਬੀ<\/option>/);
+    assert.match(src, /<option value="pa" lang="pa">ਪੰਜਾਬੀ<\/option>/);
   });
 });
