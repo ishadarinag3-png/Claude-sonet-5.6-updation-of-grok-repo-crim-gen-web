@@ -9,7 +9,10 @@
  * vulnerability-free or up to date; that needs an online advisory scan
  * (Trivy/OSV) in CI, tracked in reports/DEPENDENCY-AUDIT-2026-12-25.md.
  *
- * Fail-closed on: missing integrity hash, non-registry/unbounded dependency
+ * Fail-closed on: missing/malformed integrity hash, non-concrete locked
+ * version (latest/wildcard/range in the lockfile), empty packages map,
+ * malformed (non-object) dependencies/devDependencies/scripts/workspaces
+ * sections, non-registry/unbounded dependency
  * spec, locked version outside its declared range, non-private package,
  * deploy/publish/spend scripts, unreviewed overrides/trustedDependencies,
  * non-registry dependency spec
@@ -95,6 +98,12 @@ function satisfiesDeclaredRange(range, version) {
   return cmp(locked, base) === 0;
 }
 const BOUNDED_RANGE = /^(\^|~)?\d+(\.\d+){0,2}$/;
+/** A lockfile entry must pin one concrete version; a range/tag/wildcard
+ *  there is not a reproducible resolution, however it got written. */
+const CONCRETE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+/** sha512 integrity as bun writes it: 64 bytes, base64 with == padding.
+ *  A bare 'sha512-' prefix proves nothing. */
+const SHA512_INTEGRITY = /^sha512-[A-Za-z0-9+/]{86}==$/;
 const DANGEROUS_SCRIPT = /\b(deploy|publish|vercel|netlify|wrangler|gcloud|aws|az)\b/;
 const ESCAPE_HATCHES = ['overrides', 'resolutions', 'trustedDependencies', 'patchedDependencies'];
 
@@ -151,16 +160,25 @@ function checkLockfile(relPath, pkgRelPath) {
     const match = spec.match(/^(@[^/]+\/[^@]+|[^@]+)@(.+)$/);
     if (!match) { fail(`${relPath}: unparseable spec ${redactForLog(spec)}`); continue; }
     const [, name, version] = match;
+    if (!CONCRETE_VERSION.test(version)) {
+      fail(`${relPath}: non-concrete locked version ${redactForLog(spec)} (lockfile must pin x.y.z)`);
+    }
     if (!versionsByName.has(name)) versionsByName.set(name, new Set());
     versionsByName.get(name).add(version);
     const integrity = value[value.length - 1];
-    if (typeof integrity !== 'string' || !integrity.startsWith('sha512-')) {
-      fail(`${relPath}: ${redactForLog(spec)} missing sha512- integrity hash`);
+    if (typeof integrity !== 'string' || !SHA512_INTEGRITY.test(integrity)) {
+      fail(`${relPath}: ${redactForLog(spec)} missing well-formed sha512 integrity hash`);
     }
-    const registry = typeof value[1] === 'string' ? value[1] : '';
+    // value[1] is the registry slot: bun writes '' for the default
+    // registry. Anything else (a URL, or a non-string that a typeof
+    // fallback would launder into '') is a non-registry resolution.
+    const registry = value[1];
     if (registry !== '' || /^(git\+|github:|file:|link:|workspace:)/.test(spec) || spec.includes('://')) {
-      fail(`${relPath}: non-registry spec ${redactForLog(spec)} ${redactForLog(registry)}`);
+      fail(`${relPath}: non-registry spec ${redactForLog(spec)} ${redactForLog(registry ?? '')}`);
     }
+  }
+  if (entries === 0) {
+    fail(`${relPath}: packages map is empty (an empty lockfile proves nothing)`);
   }
   const multi = [...versionsByName.values()].filter((v) => v.size > 1).length;
   console.log(
@@ -184,12 +202,34 @@ function checkLockfile(relPath, pkgRelPath) {
   for (const key of ESCAPE_HATCHES) {
     if (key in pkg) fail(`${pkgRelPath} ${key} present: supply-chain escape hatch needs explicit owner review`);
   }
+  // Malformed sections must fail, not be treated as empty: a string
+  // `dependencies` or array `scripts` would otherwise check nothing
+  // and still print "in sync".
+  for (const section of ['dependencies', 'devDependencies', 'scripts']) {
+    if (section in pkg && !isPlainObject(pkg[section])) {
+      fail(`${pkgRelPath} ${section} must be an object`);
+    }
+  }
   for (const [name, cmd] of Object.entries(isPlainObject(pkg.scripts) ? pkg.scripts : {})) {
-    if (typeof cmd === 'string' && DANGEROUS_SCRIPT.test(cmd)) {
+    if (typeof cmd !== 'string') {
+      fail(`${pkgRelPath} script ${redactForLog(name)} must be a string`);
+    } else if (DANGEROUS_SCRIPT.test(cmd)) {
       fail(`${pkgRelPath} script ${redactForLog(name)} could deploy/publish/spend: ${redactForLog(cmd)}`);
     }
   }
-  const ws = isPlainObject(lock.workspaces?.['']) ? lock.workspaces[''] : {};
+  if ('workspaces' in lock && !isPlainObject(lock.workspaces)) {
+    fail(`${relPath}: workspaces must be an object`);
+  }
+  const wsRaw = isPlainObject(lock.workspaces) ? lock.workspaces[''] : undefined;
+  if (wsRaw !== undefined && !isPlainObject(wsRaw)) {
+    fail(`${relPath}: workspaces[""] must be an object`);
+  }
+  const ws = isPlainObject(wsRaw) ? wsRaw : {};
+  for (const section of ['dependencies', 'devDependencies']) {
+    if (section in ws && !isPlainObject(ws[section])) {
+      fail(`${relPath}: workspaces[""].${section} must be an object`);
+    }
+  }
   for (const section of ['dependencies', 'devDependencies']) {
     const declared = isPlainObject(pkg[section]) ? pkg[section] : {};
     const locked = isPlainObject(ws[section]) ? ws[section] : {};
@@ -224,12 +264,15 @@ const main = checkLockfile('bun.lock', 'package.json');
 checkLockfile('tests/firestore-rules/bun.lock', 'tests/firestore-rules/package.json');
 
 if (main) {
-  const declared = { ...main.pkg.dependencies, ...main.pkg.devDependencies };
+  const declared = {
+    ...(isPlainObject(main.pkg.dependencies) ? main.pkg.dependencies : {}),
+    ...(isPlainObject(main.pkg.devDependencies) ? main.pkg.devDependencies : {}),
+  };
   for (const name of UNUSED_CANDIDATES) {
     if (name in declared) warn(`unused candidate still declared: ${name} (remove only with build/test proof)`);
   }
   for (const name of MISCLASSIFIED) {
-    if (name in (main.pkg.dependencies ?? {})) warn(`build/type tooling in runtime dependencies: ${name}`);
+    if (isPlainObject(main.pkg.dependencies) && name in main.pkg.dependencies) warn(`build/type tooling in runtime dependencies: ${name}`);
   }
   const caretCount = Object.values(declared).filter((r) => typeof r === 'string' && r.startsWith('^')).length;
   console.log(`INFO caret ranges: ${caretCount} of ${Object.keys(declared).length} direct dependencies (frozen lockfile pins actual versions; pinning policy is an owner decision)`);

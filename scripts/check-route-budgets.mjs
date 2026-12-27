@@ -154,6 +154,11 @@ for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
       failed = true;
       continue;
     }
+    if (!statSync(chunkPath).isFile()) {
+      console.error(`Route budgets: ${route} chunk is not a file: ${redactForLog(file)}`);
+      failed = true;
+      continue;
+    }
     if (statSync(chunkPath).size > 64 * 1024 * 1024) {
       console.error(`Route budgets: ${route} chunk over the 64 MiB read cap: ${redactForLog(file)}`);
       failed = true;
@@ -161,9 +166,12 @@ for (const [route, budgetKb] of Object.entries(BUDGETS_GZIP_KB)) {
     }
     gzipBytes += gzipSync(readFileSync(chunkPath)).length;
   }
+  // Compare bytes, not rounded kB: rounding first let a route up to
+  // ~0.5 kB over budget pass as "within budget".
   const gzipKb = Math.round(gzipBytes / 1024);
-  const status = gzipKb <= budgetKb ? 'OK  ' : 'OVER';
-  if (gzipKb > budgetKb) failed = true;
+  const over = gzipBytes > budgetKb * 1024;
+  const status = over ? 'OVER' : 'OK  ';
+  if (over) failed = true;
   console.log(`${status} ${route} gzip ${gzipKb} kB / budget ${budgetKb} kB (${files.length} chunks)`);
 }
 

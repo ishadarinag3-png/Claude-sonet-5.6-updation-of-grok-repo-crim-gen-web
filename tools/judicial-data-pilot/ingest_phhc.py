@@ -37,6 +37,11 @@ def fetch(row):
         raise ValueError('cached PDF over size cap')
     return row,url,dest
 con=duckdb.connect(); _manifest=str(OUT/'phhc-2025-relevant-manifest.parquet').replace("'","''"); rows=con.execute(f"select * from read_parquet('{_manifest}')").fetchdf().to_dict('records')
+if not rows:
+    # Fail closed: an empty manifest must not rewrite the registry,
+    # delete existing PHHC pilot rows and exit 0.
+    print('ingest_phhc: manifest is empty; registry/DB left untouched',file=sys.stderr)
+    sys.exit(1)
 stats={'manifest':len(rows),'fetched':0,'extracted':0,'quarantined':0,'privacy_flagged':0,'duplicates':0,'chunks':0,'chars':0,'bytes':0,'errors':0}
 seen=set(); records=[]
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
@@ -66,6 +71,13 @@ if stats['errors']:
     # or exit 0 as if the manifest was fully ingested.
     print(json.dumps(stats,indent=2),file=sys.stderr)
     print(f"ingest_phhc: {stats['errors']} fetch error(s); registry/DB left untouched",file=sys.stderr)
+    sys.exit(1)
+publishable=sum(r['authentication_level']=='B' for r in records)
+if publishable==0:
+    # Fail closed: every record quarantined (or none fetched) must not
+    # replace the registry / delete PHHC search rows and exit 0.
+    print(json.dumps(stats,indent=2),file=sys.stderr)
+    print('ingest_phhc: zero publishable records; registry/DB left untouched',file=sys.stderr)
     sys.exit(1)
 with open(OUT/'phhc-2025-registry.jsonl','w') as f:
     for r in records: f.write(json.dumps({k:v for k,v in r.items() if k!='chunks'},ensure_ascii=False)+'\n')

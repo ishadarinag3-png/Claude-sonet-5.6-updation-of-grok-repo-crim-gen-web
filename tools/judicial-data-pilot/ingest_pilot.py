@@ -46,7 +46,12 @@ with tarfile.open(RAW/'sc-2025-english.tar') as tar:
             continue
         extracted=tar.extractfile(m)
         if extracted is None:
-            stats['quarantined']+=1; continue
+            # Quarantine with a registry record, like the oversized
+            # member above: a silently dropped PDF would make the
+            # registry disagree with the quarantined count.
+            stats['quarantined']+=1
+            records.append({'judgment_id':f"SC-{m.name.removesuffix('_EN.pdf')}",'court':'Supreme Court of India','title':None,'citation':None,'cnr':None,'case_id':None,'decision_date':None,'judge':None,'author_judge':None,'disposal_nature':None,'source_dataset':'vanga/indian-supreme-court-judgments','source_url':None,'official_source_url':None,'authentication_level':'D','quarantine_reasons':['unreadable_tar_member'],'sha256':None,'pdf_bytes':m.size,'pages':0,'text_chars':0,'chunks':[],'attribution':'Source: eCourts/eSCR via Dattam Labs AWS Open Data (CC-BY-4.0 compilation); not court-certified.'})
+            continue
         data=extracted.read(64*1024*1024+1); digest=sha(data)
         key=m.name.removesuffix('_EN.pdf'); meta=by_path.get(key)
         if meta: stats['matched_metadata']+=1
@@ -81,6 +86,15 @@ with tarfile.open(RAW/'sc-2025-english.tar') as tar:
             'sha256':digest,'pdf_bytes':len(data),'pages':pages,'text_chars':len(text),'chunks':cs,
             'attribution':'Source: eCourts/eSCR via Dattam Labs AWS Open Data (CC-BY-4.0 compilation); not court-certified.'})
 
+publishable=sum(r['authentication_level']=='B' for r in records)
+if stats['pdfs']==0 or not sc or publishable==0:
+    # Fail closed: an empty tar/metadata set, or a run where every
+    # record quarantined, must not overwrite the registry/search DB
+    # with an empty index and exit 0 as if ingestion succeeded.
+    print(json.dumps(stats,indent=2),file=sys.stderr)
+    print(f"ingest_pilot: pdfs={stats['pdfs']} metadata_rows={len(sc)} publishable={publishable}; registry/DB left untouched",file=sys.stderr)
+    sys.exit(1)
+
 # PHHC relevant metadata manifest (metadata-first; PDFs not yet fetched)
 phhc_parquet=str(RAW/'phhc-2025-metadata.parquet').replace("'","''")
 phhc_total=con.execute(f"select count(*) from read_parquet('{phhc_parquet}')").fetchone()[0]
@@ -89,6 +103,9 @@ select title,description,judge,pdf_link,cnr,decision_date,disposal_nature
 from read_parquet('{phhc_parquet}')
 where lower(coalesce(title,'')||' '||coalesce(description,'')) similar to '%(bail|quash|ndps|cheque|injunction|specific performance|execution|revision|superdari|proclamation)%'
 order by decision_date desc limit 1000""").fetchdf()
+if phhc_total==0:
+    print('ingest_pilot: PHHC metadata parquet is empty; manifest/registry/DB left untouched',file=sys.stderr)
+    sys.exit(1)
 ph.to_parquet(OUT/'phhc-2025-relevant-manifest.parquet',index=False)
 
 with open(OUT/'sc-2025-registry.jsonl','w') as f:
