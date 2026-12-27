@@ -25,6 +25,12 @@ export interface BranchStoreMap {
   branches: Record<string, MatterBranchState>;
 }
 
+// Bound the raw persisted string before JSON.parse (as the sibling
+// learner-progress / last-visited / advanced-progress parsers do): storage
+// is caller-controlled, and a value beyond browser localStorage quota
+// could never have been written by the app, so it is corrupt/hostile and
+// must fail closed instead of forcing an unbounded parse/scan.
+const MAX_RAW_CHARS = 8_000_000;
 const MAX_BRANCHES = 50;
 const MAX_STRING = 10_000;
 const MAX_DRAFT_BODY = 200_000;
@@ -380,6 +386,7 @@ function parseBranch(value: unknown): MatterBranchState | null {
 export function parseBranchStore(raw: unknown): BranchStoreMap | null {
   let value: unknown = raw;
   if (typeof raw === 'string') {
+    if (!raw || raw.length > MAX_RAW_CHARS) return null;
     try {
       value = JSON.parse(raw);
     } catch {
