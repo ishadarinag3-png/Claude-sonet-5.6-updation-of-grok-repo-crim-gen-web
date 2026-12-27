@@ -26,6 +26,12 @@ import {
   type LastVisitedRecord,
 } from '@/lib/navigation/last-visited';
 import type { AcademyFirebaseClient } from '@/lib/academy-firebase-client';
+import {
+  isSafeLessonProgressId,
+  normalizeLessonProgressEntry,
+  parsePersistedGuestProgress,
+  type LessonProgressMap,
+} from '@/lib/learner-progress';
 
 export type { LastVisitedRecord };
 
@@ -59,14 +65,7 @@ function getFirebaseClient(): Promise<AcademyFirebaseClient> {
 export type ReadingWidthMode = 'narrow' | 'standard' | 'wide';
 export type ReadingFontSizeMode = 'normal' | 'large' | 'xlarge';
 
-export interface LessonProgressMap {
-  [lessonId: string]: {
-    completed: boolean;
-    mcqScore: number;
-    mcqTotal: number;
-    courseSlug: string;
-  };
-}
+export type { LessonProgressMap };
 
 interface AcademyContextValue {
   user: User | null;
@@ -117,26 +116,11 @@ const PROGRESS_MAX_PAGES = 20;
 function readGuestProgressFromStorage(): LessonProgressMap {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(GUEST_PROGRESS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const clean: LessonProgressMap = {};
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!value || typeof value !== 'object') continue;
-      const entry = value as Record<string, unknown>;
-      const safeId = key.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
-      if (!safeId) continue;
-      const mcqTotal = Math.max(0, Math.min(Number(entry.mcqTotal || 0), 100));
-      const mcqScore = Math.max(0, Math.min(Number(entry.mcqScore || 0), mcqTotal));
-      clean[safeId] = {
-        completed: Boolean(entry.completed),
-        mcqScore,
-        mcqTotal,
-        courseSlug: typeof entry.courseSlug === 'string' ? entry.courseSlug.slice(0, 120) : '',
-      };
-    }
-    return clean;
+    // Persisted state is untrusted input: fail closed on any malformed
+    // entry (see lib/learner-progress parsePersistedGuestProgress).
+    return parsePersistedGuestProgress(
+      window.localStorage.getItem(GUEST_PROGRESS_STORAGE_KEY),
+    );
   } catch {
     return {};
   }
@@ -510,13 +494,11 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
           if (!isCurrentGeneration()) return;
 
           progSnap.forEach((docSnap) => {
-            const d = docSnap.data();
-            nextMap[docSnap.id] = {
-              completed: Boolean(d.completed),
-              mcqScore: Number(d.mcqScore || 0),
-              mcqTotal: Number(d.mcqTotal || 0),
-              courseSlug: String(d.courseSlug || ''),
-            };
+            // Firestore documents are runtime data, never cast/coerced
+            // into progress: malformed entries are discarded whole.
+            if (!isSafeLessonProgressId(docSnap.id)) return;
+            const entry = normalizeLessonProgressEntry(docSnap.data());
+            if (entry) nextMap[docSnap.id] = entry;
           });
 
           pagesFetched += 1;
@@ -714,14 +696,15 @@ export function AcademyProvider({ children }: { children: React.ReactNode }) {
       const safeLessonId = lessonId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
       if (!safeLessonId) return;
 
-      const normalizedTotal = Math.max(0, Math.min(mcqTotal, 100));
-      const normalizedScore = Math.max(0, Math.min(mcqScore, normalizedTotal));
-      const nextEntry = {
+      // Same fail-closed shape as the read paths: a NaN score/total from
+      // a caller must never be persisted or rendered.
+      const nextEntry = normalizeLessonProgressEntry({
         completed,
-        mcqScore: normalizedScore,
-        mcqTotal: normalizedTotal,
-        courseSlug: courseSlug.slice(0, 120),
-      };
+        mcqScore,
+        mcqTotal,
+        courseSlug,
+      });
+      if (!nextEntry) return;
 
       if (!user || !user.emailVerified) {
         const guest = { ...readGuestProgressFromStorage(), [safeLessonId]: nextEntry };

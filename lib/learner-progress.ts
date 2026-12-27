@@ -204,3 +204,106 @@ export function summarizeCanonicalProgress(
     retiredCompletedIds,
   };
 }
+
+// --- Persisted / runtime lesson-progress parsing (sec-next4) ---
+// The guest progress map in localStorage and progress documents read back
+// from Firestore are untrusted runtime input: a shared device, extension,
+// future writer or earlier script injection could plant entries whose
+// fields are rendered (score/total) and, on sign-in, merged into the
+// account's Firestore progress. Coercion is not validation —
+// Boolean("false") is true and Number("abc") is NaN — so entries are
+// accepted only in the exact shape the writer produces, keys must already
+// be writer-safe ids (never mangled into collisions, never prototype
+// keys), and raw size / entry count are bounded before parsing. Anything
+// malformed is discarded, never partially trusted.
+export interface LessonProgressEntry {
+  completed: boolean;
+  mcqScore: number;
+  mcqTotal: number;
+  courseSlug: string;
+}
+
+export type LessonProgressMap = Record<string, LessonProgressEntry>;
+
+// Matches the signed-in read cap (20 pages x 50) in AcademyProvider.
+const MAX_PROGRESS_ENTRIES = 1000;
+const MAX_PROGRESS_RAW_CHARS = 262_144;
+const PROGRESS_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const COURSE_SLUG_RE = /^[A-Za-z0-9_-]{1,120}$/;
+const RESERVED_PROGRESS_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function isSafeLessonProgressId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    PROGRESS_ID_RE.test(value) &&
+    !RESERVED_PROGRESS_IDS.has(value)
+  );
+}
+
+function clampProgressCount(value: number, max: number): number {
+  // Infinity (e.g. a JSON 1e999 literal) clamps to the cap; NaN never
+  // reaches here because callers require a non-NaN number first.
+  return Math.max(0, Math.min(value, max));
+}
+
+/**
+ * Validate one progress entry from persisted JSON or a Firestore document.
+ * Returns a fresh entry with only the known fields, or null when the
+ * shape is not exactly writer-shaped.
+ */
+export function normalizeLessonProgressEntry(
+  value: unknown,
+): LessonProgressEntry | null {
+  const entry = ownSnapshot(value, [
+    'completed',
+    'mcqScore',
+    'mcqTotal',
+    'courseSlug',
+  ]);
+  if (!entry) return null;
+  if (typeof entry.completed !== 'boolean') return null;
+  if (
+    typeof entry.mcqScore !== 'number' ||
+    Number.isNaN(entry.mcqScore) ||
+    typeof entry.mcqTotal !== 'number' ||
+    Number.isNaN(entry.mcqTotal)
+  ) {
+    return null;
+  }
+  const mcqTotal = clampProgressCount(entry.mcqTotal, 100);
+  return {
+    completed: entry.completed,
+    mcqScore: clampProgressCount(entry.mcqScore, mcqTotal),
+    mcqTotal,
+    courseSlug:
+      typeof entry.courseSlug === 'string' &&
+      COURSE_SLUG_RE.test(entry.courseSlug)
+        ? entry.courseSlug
+        : '',
+  };
+}
+
+/** Parse the persisted guest-progress JSON string, failing closed to {}. */
+export function parsePersistedGuestProgress(raw: unknown): LessonProgressMap {
+  if (typeof raw !== 'string' || !raw || raw.length > MAX_PROGRESS_RAW_CHARS) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {};
+  }
+  const entries = Object.entries(parsed as Record<string, unknown>);
+  if (entries.length > MAX_PROGRESS_ENTRIES) return {};
+  const clean: LessonProgressMap = {};
+  for (const [lessonId, value] of entries) {
+    if (!isSafeLessonProgressId(lessonId)) continue;
+    const entry = normalizeLessonProgressEntry(value);
+    if (entry) clean[lessonId] = entry;
+  }
+  return clean;
+}
