@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DraftingStudioClient } from '@/components/drafting/DraftingStudioClient';
+import { DraftingStudioLazy } from '@/components/drafting/DraftingStudioLazy';
 
 export const metadata: Metadata = {
   title: 'Intelligent Legal Drafting Studio · Criminal Law Practice Academy',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function DraftingStudioPage() {
-  return <DraftingStudioClient />;
+  return <DraftingStudioLazy />;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AdvocateDiaryClient } from '@/components/diary/AdvocateDiaryClient';
+import { AdvocateDiaryLazy } from '@/components/diary/AdvocateDiaryLazy';
 
 export const metadata: Metadata = {
   title: 'Digital Advocate Diary · Criminal Law Practice Academy',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdvocateDiaryPage() {
-  return <AdvocateDiaryClient />;
+  return <AdvocateDiaryLazy />;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LawComparisonClient } from '@/components/practice-lab/LawComparisonClient';
+import { LawComparisonLazy } from '@/components/practice-lab/LawComparisonLazy';
 
 export const metadata: Metadata = {
   title: 'IPC/BNS, CrPC/BNSS & IEA/BSA Comparison Workbench',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function LawComparisonPage() {
-  return <LawComparisonClient />;
+  return <LawComparisonLazy />;
 }

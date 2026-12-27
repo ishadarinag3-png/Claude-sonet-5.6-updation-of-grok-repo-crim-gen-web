@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { EvidenceWorkbenchClient } from '@/components/practice-lab/EvidenceWorkbenchClient';
+import { EvidenceWorkbenchLazy } from '@/components/practice-lab/EvidenceWorkbenchLazy';
 
 export const metadata: Metadata = {
   title: 'Criminal Evidence Workbench (BSA 2023 & IEA 1872)',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function EvidenceWorkbenchPage() {
-  return <EvidenceWorkbenchClient />;
+  return <EvidenceWorkbenchLazy />;
 }

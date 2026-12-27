@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ChamberWorkspaceClient } from '@/components/chamber/ChamberWorkspaceClient';
+import { ChamberWorkspaceLazy } from '@/components/chamber/ChamberWorkspaceLazy';
 
 export const metadata: Metadata = {
   title: 'Research Folders, Chamber & Commercial Tiers (Demo) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function ChamberWorkspacePage() {
-  return <ChamberWorkspaceClient />;
+  return <ChamberWorkspaceLazy />;
 }

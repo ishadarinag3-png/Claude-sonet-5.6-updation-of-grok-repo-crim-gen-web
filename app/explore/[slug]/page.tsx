@@ -7,7 +7,7 @@ import { ACADEMY_COURSES } from '@/lib/legal-data';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { EmptyState } from '@/components/ui/States';
-import { PunjabCriminalLawsClient } from '@/components/PunjabCriminalLawsClient';
+import { PunjabCriminalLawsLazy } from '@/components/PunjabCriminalLawsLazy';
 
 export async function generateMetadata({
   params,
@@ -80,7 +80,7 @@ export default async function ExploreTopicPage({
 
       <section className="py-8 space-y-6">
         {isPunjabLawsDirectory ? (
-          <PunjabCriminalLawsClient />
+          <PunjabCriminalLawsLazy />
         ) : topic.status === 'available' && linkedCourse ? (
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">

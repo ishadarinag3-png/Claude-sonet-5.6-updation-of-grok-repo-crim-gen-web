@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CourtroomSimulatorClient } from '@/components/courtroom/CourtroomSimulatorClient';
+import { CourtroomSimulatorLazy } from '@/components/courtroom/CourtroomSimulatorLazy';
 
 export const metadata: Metadata = {
   title: 'Virtual Courtroom Simulator · Criminal Law Practice Academy',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function CourtroomSimulatorPage() {
-  return <CourtroomSimulatorClient />;
+  return <CourtroomSimulatorLazy />;
 }

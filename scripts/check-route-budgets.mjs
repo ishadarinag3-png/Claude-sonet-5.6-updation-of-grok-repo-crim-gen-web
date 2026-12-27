@@ -110,6 +110,31 @@ const BUDGETS_GZIP_KB = {
   '/legal-digests/page': 109,
   '/legal-updates/page': 109,
   '/precedent-intelligence/page': 109,
+  // Chamber-workspace, FIR-evidence, advanced-practice phase,
+  // courtroom-simulator, advocate-diary, explore, law-comparison,
+  // drafting-studio and evidence-workbench at 098c983: 262/237/235/
+  // 228/222/218/218/214/208 kB First Load (257/232/230/223/217/213/
+  // 214/210/204 gzip kB page-entry) — the heaviest routes neither
+  // budgeted nor lazy; each page statically imported its whole client
+  // (the phase page its Studio panel, explore its Punjab-laws
+  // directory client). After lazy clients via tiny client wrappers
+  // (perf9, same pattern/accounting as perf7/8 above; Studio phase
+  // prop forwarded unchanged, SSR on): the seven full-client routes
+  // are 106 kB First Load, 104 gzip kB page-entry, layout+page union
+  // 202 gzip kB with the lazy client chunks preloading at low
+  // priority. The phase/explore pages keep other client islands, so
+  // their entries still share chunks with the root layout shell:
+  // 195/198 kB First Load, 190/194 gzip kB page-entry (shell included,
+  // no accounting caveat). All budgets = measured + ~5% headroom.
+  '/chamber-workspace/page': 109,
+  '/fir-evidence-analysis/page': 109,
+  '/advanced-practice/[phase]/page': 200,
+  '/courtroom-simulator/page': 109,
+  '/advocate-diary/page': 109,
+  '/explore/[slug]/page': 204,
+  '/law-comparison/page': 109,
+  '/drafting-studio/page': 109,
+  '/evidence-workbench/page': 109,
 };
 
 try {
