@@ -235,6 +235,7 @@ export function LessonDetailClient({
             {savedNote ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{savedNote ? 'Saved to Notebook' : 'Save Operational Brief to Notebook'}</span>
           </button>
+          <span className="sr-only" role="status">{savedNote ? 'Saved to Notebook' : ''}</span>
 
           {existingProgress?.completed && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)]">

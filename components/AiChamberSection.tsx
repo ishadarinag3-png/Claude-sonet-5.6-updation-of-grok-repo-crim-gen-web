@@ -573,6 +573,7 @@ export function AiChamberSection() {
                     <span>{savedNotice ? 'Saved to Notebook' : 'Save to Notebook'}</span>
                   </button>
                 )}
+                <span className="sr-only" role="status">{savedNotice ? 'Saved to Notebook' : ''}</span>
               </div>
 
               {tutorError && (

@@ -857,6 +857,7 @@ export function ChamberWorkspaceClient() {
 
             {tierValidationMsg && (
               <p
+                role={tierValidationMsg.kind === 'err' ? 'alert' : 'status'}
                 className={`text-xs rounded-md p-3 border ${
                   tierValidationMsg.kind === 'ok'
                     ? 'border-emerald-700/30 bg-emerald-50 text-emerald-900'

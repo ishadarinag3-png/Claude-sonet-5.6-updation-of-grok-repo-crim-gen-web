@@ -1023,6 +1023,7 @@ export function AdvancedLegalTutorPanel({
               >
                 {copiedSummary ? 'Copied Summary' : 'Copy Summary Text'}
               </button>
+              <span className="sr-only" role="status">{copiedSummary ? 'Copied Summary' : ''}</span>
             </div>
           </div>
         </div>

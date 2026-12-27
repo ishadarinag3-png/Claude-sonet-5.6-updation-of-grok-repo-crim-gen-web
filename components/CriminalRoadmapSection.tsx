@@ -257,6 +257,7 @@ export function CriminalRoadmapSection() {
                   </>
                 )}
               </button>
+              <span className="sr-only" role="status">{savedStageId === activeStage.id ? 'Saved to Notebook' : ''}</span>
             </div>
 
             <dl className="mt-5 divide-y divide-[var(--border-hairline)] text-sm">

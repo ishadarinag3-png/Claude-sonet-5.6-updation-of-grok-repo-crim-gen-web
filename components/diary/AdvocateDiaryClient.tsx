@@ -416,7 +416,7 @@ export function AdvocateDiaryClient() {
         </section>
 
         {matterNotice && (
-          <div className="rounded-lg border border-emerald-700/30 bg-emerald-50/80 dark:bg-emerald-950/30 px-4 py-2.5 text-xs sm:text-sm text-[var(--ink-primary)]">
+          <div role="status" className="rounded-lg border border-emerald-700/30 bg-emerald-50/80 dark:bg-emerald-950/30 px-4 py-2.5 text-xs sm:text-sm text-[var(--ink-primary)]">
             {matterNotice}
           </div>
         )}

@@ -904,7 +904,7 @@ export function PrecedentLibraryClient() {
                           </button>
 
                           {savedCardMsg && (
-                            <span className="text-xs text-[var(--accent-navy)] font-medium">
+                            <span role="status" className="text-xs text-[var(--accent-navy)] font-medium">
                               {savedCardMsg}
                             </span>
                           )}

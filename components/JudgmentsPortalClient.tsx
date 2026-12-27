@@ -1407,7 +1407,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
             </div>
 
             {alertFeedback && (
-              <p className="text-xs text-[var(--accent-navy)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2.5">
+              <p role="status" className="text-xs text-[var(--accent-navy)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2.5">
                 {alertFeedback}
               </p>
             )}
