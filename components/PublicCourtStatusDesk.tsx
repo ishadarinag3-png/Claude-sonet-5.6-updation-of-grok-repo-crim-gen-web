@@ -11,6 +11,7 @@ import {
 } from '@/lib/phase08/court-adapter-constants';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
+import { isSafeHttpsUrl } from '@/lib/governance';
 
 const DEFAULT_PUBLIC_STATUSES: PublicCourtStatusRecord[] = OFFICIAL_COURT_ADAPTERS.map((adapter) =>
   derivePublicAdapterStatus(adapter, { reviewedPublishedCount: 0, pendingReviewCount: 0 })
@@ -38,8 +39,20 @@ async function fetchPublicCourtStatuses(): Promise<PublicCourtStatusRecord[] | n
           : fallback.tabKey,
       courtName: String(d.courtName || fallback.courtName),
       jurisdiction: String(d.jurisdiction || fallback.jurisdiction),
-      portalUrl: String(d.portalUrl || fallback.portalUrl),
-      directSearchUrl: String(d.directSearchUrl || fallback.directSearchUrl),
+      // Firestore is runtime data, never trusted as an href: only
+      // credential-free https URLs (mirroring the firestore.rules
+      // constraint, which is undeployed) may replace the static
+      // adapter baseline; anything else fails closed to the fallback.
+      portalUrl:
+        typeof d.portalUrl === 'string' && d.portalUrl && isSafeHttpsUrl(d.portalUrl)
+          ? d.portalUrl
+          : fallback.portalUrl,
+      directSearchUrl:
+        typeof d.directSearchUrl === 'string' &&
+        d.directSearchUrl &&
+        isSafeHttpsUrl(d.directSearchUrl)
+          ? d.directSearchUrl
+          : fallback.directSearchUrl,
       directSearchLabel: String(d.directSearchLabel || fallback.directSearchLabel),
       mode:
         d.mode === 'official_feed' || d.mode === 'manual_manifest'

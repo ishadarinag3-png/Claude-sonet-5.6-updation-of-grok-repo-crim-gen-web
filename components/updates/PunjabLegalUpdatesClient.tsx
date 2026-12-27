@@ -24,6 +24,7 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { PunjabPracticeBulletinPanel } from '@/components/updates/PunjabPracticeBulletinPanel';
 import { TREATMENT_BADGE_LABELS } from '@/lib/judgment-search';
+import { isSafeHttpUrl } from '@/lib/governance';
 import {
   COURT_LABELS,
   LEGAL_UPDATES_DISCLAIMER,
@@ -441,16 +442,20 @@ export function PunjabLegalUpdatesClient() {
                     </span>
                     <span>·</span>
                     <span>Prepared: <DateTimeValue value={item.draftPreparedDate} /></span>
-                    <span>·</span>
-                    <a
-                      href={item.officialPortalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--link-color)] underline underline-offset-2"
-                    >
-                      <span>Official Portal</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
+                    {item.officialPortalUrl && isSafeHttpUrl(item.officialPortalUrl) && (
+                      <>
+                        <span>·</span>
+                        <a
+                          href={item.officialPortalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[var(--link-color)] underline underline-offset-2"
+                        >
+                          <span>Official Portal</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      </>
+                    )}
                   </div>
                   <h2 className="font-serif text-lg sm:text-xl font-bold text-[var(--ink-primary)] break-words">
                     {formatLegalUpdateText(item.headline, language)}
