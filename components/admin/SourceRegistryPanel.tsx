@@ -324,7 +324,7 @@ export function SourceRegistryPanel({
               Official URL <span aria-hidden="true">*</span>
             </label>
             <input id="source-reg-official-url"
-              type="url"
+              type="url" autoComplete="off" inputMode="url" spellCheck={false}
               required
               maxLength={600}
               value={officialUrl}

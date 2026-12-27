@@ -286,7 +286,7 @@ export function PunjabLegalUpdatesClient() {
                 aria-hidden="true"
               />
               <input
-                type="search"
+                type="search" autoComplete="off" enterKeyHint="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.searchPlaceholder, language)}

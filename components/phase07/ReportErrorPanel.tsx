@@ -229,6 +229,7 @@ export function ReportErrorPanel({
                   </label>
                   <input
                     id={`report-rev-${targetId}`}
+                    aria-describedby={`report-rev-count-${targetId}`}
                     type="text"
                     maxLength={64}
                     value={revisionObserved}
@@ -236,6 +237,7 @@ export function ReportErrorPanel({
                     placeholder="e.g., v1.1"
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
+                  <p id={`report-rev-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{revisionObserved.length} / 64</p>
                 </div>
               </div>
 
@@ -250,7 +252,7 @@ export function ReportErrorPanel({
                   id={`report-summary-${targetId}`}
                   aria-required="true"
                   aria-invalid={errorField === 'summary' || undefined}
-                  aria-describedby={errorField === 'summary' ? `report-error-${targetId}` : undefined}
+                  aria-describedby={errorField === 'summary' ? `report-error-${targetId} report-summary-count-${targetId}` : `report-summary-count-${targetId}`}
                   rows={3}
                   maxLength={2000}
                   value={issueSummary}
@@ -261,6 +263,7 @@ export function ReportErrorPanel({
                   placeholder="Describe the pinpoint mismatch, local Sangrur/Sunam counter variation, statutory amendment, or translation issue..."
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
+                <p id={`report-summary-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{issueSummary.length} / 2000</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -273,6 +276,7 @@ export function ReportErrorPanel({
                   </label>
                   <textarea
                     id={`report-before-${targetId}`}
+                    aria-describedby={`report-before-count-${targetId}`}
                     rows={2}
                     maxLength={2000}
                     value={beforeText}
@@ -280,6 +284,7 @@ export function ReportErrorPanel({
                     placeholder="Quote existing passage or paragraph number..."
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                   />
+                  <p id={`report-before-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{beforeText.length} / 2000</p>
                 </div>
                 <div>
                   <label
@@ -290,6 +295,7 @@ export function ReportErrorPanel({
                   </label>
                   <textarea
                     id={`report-after-${targetId}`}
+                    aria-describedby={`report-after-count-${targetId}`}
                     rows={2}
                     maxLength={2000}
                     value={afterText}
@@ -297,6 +303,7 @@ export function ReportErrorPanel({
                     placeholder="State verified text, corrected paragraph number, or local practice note..."
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                   />
+                  <p id={`report-after-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{afterText.length} / 2000</p>
                 </div>
               </div>
 
@@ -310,6 +317,7 @@ export function ReportErrorPanel({
                   </label>
                   <input
                     id={`report-affected-${targetId}`}
+                    aria-describedby={`report-affected-count-${targetId}`}
                     type="text"
                     maxLength={400}
                     value={affectedNoteOrLesson}
@@ -317,6 +325,7 @@ export function ReportErrorPanel({
                     placeholder="e.g., Module 02 Surety Workflow · Punjabi glossary"
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
+                  <p id={`report-affected-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{affectedNoteOrLesson.length} / 400</p>
                 </div>
                 <div>
                   <label
@@ -327,9 +336,9 @@ export function ReportErrorPanel({
                   </label>
                   <input
                     id={`report-url-${targetId}`}
-                    type="url"
+                    type="url" autoComplete="off" inputMode="url" spellCheck={false}
                     aria-invalid={errorField === 'url' || undefined}
-                    aria-describedby={errorField === 'url' ? `report-error-${targetId}` : undefined}
+                    aria-describedby={errorField === 'url' ? `report-error-${targetId} report-url-count-${targetId}` : `report-url-count-${targetId}`}
                     maxLength={600}
                     value={sourceUrl}
                     onChange={(e) => {
@@ -339,6 +348,7 @@ export function ReportErrorPanel({
                     placeholder="https://www.sci.gov.in/... or https://highcourtchd.gov.in/..."
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
+                  <p id={`report-url-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{sourceUrl.length} / 600</p>
                 </div>
               </div>
 
@@ -351,6 +361,7 @@ export function ReportErrorPanel({
                 </label>
                 <input
                   id={`report-suggestion-${targetId}`}
+                  aria-describedby={`report-suggestion-count-${targetId}`}
                   type="text"
                   maxLength={2000}
                   value={suggestedChange}
@@ -358,6 +369,7 @@ export function ReportErrorPanel({
                   placeholder="Case number, Gazette notification number, or Punjab Police Rule reference..."
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                 />
+                <p id={`report-suggestion-count-${targetId}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{suggestedChange.length} / 2000</p>
               </div>
 
               {errorMsg && (

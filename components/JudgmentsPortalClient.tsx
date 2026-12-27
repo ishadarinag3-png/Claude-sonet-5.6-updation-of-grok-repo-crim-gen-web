@@ -633,7 +633,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                 aria-hidden="true"
               />
               <input
-                type="search"
+                type="search" autoComplete="off" enterKeyHint="search"
                 aria-label={strings.keywordAria}
                 value={filter.query}
                 onChange={(e) => updateFilter('query', e.target.value)}
@@ -790,7 +790,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-case-title"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.titleQuery}
                     onChange={(e) => updateFilter('titleQuery', e.target.value)}
                     placeholder={strings.advanced.fields.caseTitlePlaceholder}
@@ -807,7 +807,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-citation"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.citationQuery}
                     onChange={(e) => updateFilter('citationQuery', e.target.value)}
                     placeholder={strings.advanced.fields.citationPlaceholder}
@@ -824,7 +824,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-case-number"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.caseNumberQuery}
                     onChange={(e) => updateFilter('caseNumberQuery', e.target.value)}
                     placeholder={strings.advanced.fields.caseNumberPlaceholder}
@@ -841,7 +841,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-bench"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.benchQuery}
                     onChange={(e) => updateFilter('benchQuery', e.target.value)}
                     placeholder={strings.advanced.fields.benchPlaceholder}
@@ -858,7 +858,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-statute-query"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.statuteQuery}
                     onChange={(e) => updateFilter('statuteQuery', e.target.value)}
                     placeholder={strings.advanced.fields.statutePlaceholder}
@@ -902,7 +902,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   </label>
                   <input
                     id="filter-headnote"
-                    type="search"
+                    type="search" autoComplete="off" enterKeyHint="search"
                     value={filter.headnoteQuery}
                     onChange={(e) => updateFilter('headnoteQuery', e.target.value)}
                     placeholder={strings.advanced.fields.headnotePlaceholder}

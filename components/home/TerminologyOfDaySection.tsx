@@ -114,7 +114,7 @@ export function TerminologyOfDaySection() {
                 aria-hidden="true"
               />
               <input
-                type="search"
+                type="search" autoComplete="off" enterKeyHint="search"
                 suppressHydrationWarning
                 aria-label={strings.homeAria.filterTerminologyGlossary}
                 value={glossaryFilter}

@@ -229,7 +229,7 @@ export function LawComparisonClient() {
             </label>
             <input
               id="phase41-query"
-              type="search"
+              type="search" autoComplete="off" enterKeyHint="search"
               value={engineQuery}
               onChange={(e) => setEngineQuery(e.target.value)}
               placeholder="e.g. 420 IPC, 318 BNS, 438, 63 BSA"

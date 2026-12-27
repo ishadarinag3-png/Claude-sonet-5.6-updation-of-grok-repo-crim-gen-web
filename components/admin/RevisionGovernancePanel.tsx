@@ -324,7 +324,7 @@ export function RevisionGovernancePanel({
               Authoritative Source URL (India Code / High Court / Gazette)
             </label>
             <input id="revision-gov-authoritative-source-url-india-code-high-court-gazette"
-              type="url"
+              type="url" autoComplete="off" inputMode="url" spellCheck={false}
               maxLength={600}
               value={authoritativeSourceUrl}
               onChange={(e) => setAuthoritativeSourceUrl(e.target.value)}

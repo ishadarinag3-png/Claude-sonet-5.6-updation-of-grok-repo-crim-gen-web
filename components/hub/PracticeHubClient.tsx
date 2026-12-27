@@ -243,7 +243,7 @@ export function PracticeHubClient() {
             />
             <input
               id="cross-academy-search-input"
-              type="search"
+              type="search" autoComplete="off" enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={strings.practiceHub.searchPlaceholder}
