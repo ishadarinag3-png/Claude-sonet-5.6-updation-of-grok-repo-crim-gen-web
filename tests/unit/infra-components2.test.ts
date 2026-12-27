@@ -37,7 +37,7 @@ describe('infra components2 residual safety', () => {
       /isSafeInternalHref\(m\.href\)/,
       'semantic match href must be internal-path guarded',
     );
-    assert.match(text, /startsWith\('\/'\) && !\w+\.startsWith\('\/\/'\)/);
+    assert.match(text, /href\.startsWith\('\/'\) &&\s+!href\.startsWith\('\/\/'\) &&\s+!\/\[\\s\\\\/);  // sec-next strengthened guard
   });
 
   it('notebook save handlers cannot double-submit duplicate notes', () => {
