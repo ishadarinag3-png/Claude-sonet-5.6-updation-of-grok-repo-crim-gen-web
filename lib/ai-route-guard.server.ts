@@ -102,13 +102,17 @@ export function jsonNoStore(
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(init.headers ?? {})) {
     if (typeof value !== 'string') malformedDeclaration('JSON response headers');
+    // no-store is this helper's guarantee for sensitive API responses:
+    // a caller-supplied Cache-Control (any case) must never replace it
+    // with a shared-cacheable policy.
+    if (name.toLowerCase() === 'cache-control') continue;
     headers[name] = value;
   }
   return NextResponse.json(body, {
     status,
     headers: {
-      'Cache-Control': 'no-store',
       ...headers,
+      'Cache-Control': 'no-store',
     },
   });
 }

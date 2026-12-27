@@ -161,10 +161,21 @@ function redactString(value: string): string {
   out = out.replace(/(\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)\?[^\s"'<>]*/g, '$1?[redacted]');
   out = out.replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, REDACTED);
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`);
-  out = out.replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}\b/g, REDACTED);
+  out = out.replace(/\bBasic\s+[A-Za-z0-9+/=_-]{8,}/gi, `Basic ${REDACTED}`);
+  // Provider secrets use underscores as often as hyphens (Stripe
+  // sk_live_/rk_test_/whsec_, Razorpay rzp_live_); Google API keys and
+  // AWS access-key IDs have fixed prefixes with no separator at all.
+  out = out.replace(/\b(?:sk|rk|pk|whsec)[-_][A-Za-z0-9_-]{8,}\b/g, REDACTED);
+  out = out.replace(/\brzp_(?:live|test)_[A-Za-z0-9_-]{8,}\b/g, REDACTED);
+  out = out.replace(/\bAIza[0-9A-Za-z_-]{10,}\b/g, REDACTED);
+  out = out.replace(/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, REDACTED);
   out = out.replace(/\b(?:ghp|gho|github_pat)_[A-Za-z0-9_]{8,}\b/g, REDACTED);
   out = out.replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/g, REDACTED);
   out = out.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, REDACTED);
+  // UPI handles (name@bank, no dot/TLD) are payment identifiers.
+  out = out.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]{1,}\b/g, REDACTED);
+  // Indian PAN: five letters, four digits, one letter.
+  out = out.replace(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/g, REDACTED);
   out = out.replace(
     /\b(?:token|secret|password|api[-_]?key|authorization|cookie)\s*[:=]\s*[^\s,;]+/gi,
     (match) => `${match.split(/[:=]/)[0]}=${REDACTED}`
