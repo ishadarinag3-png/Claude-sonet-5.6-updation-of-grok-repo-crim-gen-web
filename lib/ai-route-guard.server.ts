@@ -1059,7 +1059,10 @@ export function verifyResearchPollToken(
 ): { interactionId: string; uid: string } {
   // A NaN clock would make the expiry comparison false and revive an
   // expired token; non-string declarations fail closed.
-  if (typeof token !== 'string' || !token) {
+  // A legitimate token (uid <= 128, interactionId <= 200, exp, HMAC) is
+  // under ~600 chars; bound caller input before HMAC/decode work, as the
+  // JWT verifier above caps its token at 16,384.
+  if (typeof token !== 'string' || !token || token.length > 2048) {
     throw new AiGuardError('Invalid or missing research polling token.', 400);
   }
   if (typeof expectedUid !== 'string' || !expectedUid) {
