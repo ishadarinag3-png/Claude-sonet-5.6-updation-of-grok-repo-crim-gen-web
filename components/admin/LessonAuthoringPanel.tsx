@@ -383,9 +383,10 @@ export function LessonAuthoringPanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-parent-curriculum-module" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Parent Curriculum Module *
+              Parent Curriculum Module <span aria-hidden="true">*</span>
             </label>
             <select id="lesson-authoring-parent-curriculum-module"
+              required
               suppressHydrationWarning
               disabled={Boolean(editingLessonId)}
               value={selectedCourseId}
@@ -405,7 +406,7 @@ export function LessonAuthoringPanel({
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-lesson-title-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Lesson Title (English) *
+              Lesson Title (English) <span aria-hidden="true">*</span>
             </label>
             <input id="lesson-authoring-lesson-title-english"
               type="text"
@@ -446,7 +447,7 @@ export function LessonAuthoringPanel({
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-concise-operational-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Concise Operational Summary *
+              Concise Operational Summary <span aria-hidden="true">*</span>
             </label>
             <textarea id="lesson-authoring-concise-operational-summary"
               rows={2}
@@ -460,7 +461,7 @@ export function LessonAuthoringPanel({
 
           <div className="sm:col-span-2">
             <label htmlFor="lesson-authoring-full-practical-lesson-content-english" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Full Practical Lesson Content (English) *
+              Full Practical Lesson Content (English) <span aria-hidden="true">*</span>
             </label>
             <textarea id="lesson-authoring-full-practical-lesson-content-english"
               rows={4}

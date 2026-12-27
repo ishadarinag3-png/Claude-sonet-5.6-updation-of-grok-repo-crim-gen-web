@@ -68,6 +68,7 @@ export function ReportErrorPanel({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<'summary' | 'url' | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +77,7 @@ export function ReportErrorPanel({
       return;
     }
     if (issueSummary.trim().length < 10) {
+      setErrorField('summary');
       setErrorMsg('Please describe the discrepancy or local variation in at least 10 characters.');
       return;
     }
@@ -83,10 +85,12 @@ export function ReportErrorPanel({
       try {
         const parsed = new URL(sourceUrl.trim());
         if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          setErrorField('url');
           setErrorMsg('Authoritative source URL must start with https:// or http://.');
           return;
         }
       } catch {
+        setErrorField('url');
         setErrorMsg('Please enter a valid URL starting with https:// or leave the URL field blank.');
         return;
       }
@@ -94,6 +98,7 @@ export function ReportErrorPanel({
 
     setSubmitting(true);
     setErrorMsg(null);
+    setErrorField(null);
     let firestore: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
       firestore = await loadFirestore();
@@ -135,6 +140,7 @@ export function ReportErrorPanel({
       setAfterText('');
       setSourceUrl('');
     } catch (error) {
+      setErrorField(null);
       setErrorMsg('Could not submit report. Verify your Google account email is verified.');
       try {
         if (firestore) firestore.handleFirestoreError(error, firestore.OperationType.CREATE, 'corrections');
@@ -238,14 +244,20 @@ export function ReportErrorPanel({
                   htmlFor={`report-summary-${targetId}`}
                   className="block text-xs font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Exact Discrepancy or Local Court Variation *
+                  Exact Discrepancy or Local Court Variation <span aria-hidden="true">*</span>
                 </label>
                 <textarea
                   id={`report-summary-${targetId}`}
+                  aria-required="true"
+                  aria-invalid={errorField === 'summary' || undefined}
+                  aria-describedby={errorField === 'summary' ? `report-error-${targetId}` : undefined}
                   rows={3}
                   maxLength={2000}
                   value={issueSummary}
-                  onChange={(e) => setIssueSummary(e.target.value)}
+                  onChange={(e) => {
+                    setIssueSummary(e.target.value);
+                    if (errorField === 'summary') { setErrorMsg(null); setErrorField(null); }
+                  }}
                   placeholder="Describe the pinpoint mismatch, local Sangrur/Sunam counter variation, statutory amendment, or translation issue..."
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
                 />
@@ -316,9 +328,14 @@ export function ReportErrorPanel({
                   <input
                     id={`report-url-${targetId}`}
                     type="url"
+                    aria-invalid={errorField === 'url' || undefined}
+                    aria-describedby={errorField === 'url' ? `report-error-${targetId}` : undefined}
                     maxLength={600}
                     value={sourceUrl}
-                    onChange={(e) => setSourceUrl(e.target.value)}
+                    onChange={(e) => {
+                      setSourceUrl(e.target.value);
+                      if (errorField === 'url') { setErrorMsg(null); setErrorField(null); }
+                    }}
                     placeholder="https://www.sci.gov.in/... or https://highcourtchd.gov.in/..."
                     className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] min-h-11"
                   />
@@ -344,7 +361,7 @@ export function ReportErrorPanel({
               </div>
 
               {errorMsg && (
-                <p className="text-xs text-[var(--accent-burgundy)] flex items-center gap-1.5">
+                <p id={`report-error-${targetId}`} role="alert" className="text-xs text-[var(--accent-burgundy)] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{errorMsg}</span>
                 </p>

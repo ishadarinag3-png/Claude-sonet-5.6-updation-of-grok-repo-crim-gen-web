@@ -936,6 +936,8 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   <input
                     id="filter-date-from"
                     type="date"
+                    aria-invalid={evaluation.dateRangeError ? true : undefined}
+                    aria-describedby={evaluation.dateRangeError ? 'filter-date-range-error' : undefined}
                     value={filter.dateFrom}
                     onChange={(e) => handleDateInputChange('dateFrom', e.target.value)}
                     className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
@@ -952,6 +954,8 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   <input
                     id="filter-date-to"
                     type="date"
+                    aria-invalid={evaluation.dateRangeError ? true : undefined}
+                    aria-describedby={evaluation.dateRangeError ? 'filter-date-range-error' : undefined}
                     value={filter.dateTo}
                     onChange={(e) => handleDateInputChange('dateTo', e.target.value)}
                     className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-burgundy)] min-h-11"
@@ -1000,6 +1004,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
               {/* Inline Date Range Validation Alert */}
               {evaluation.dateRangeError && (
                 <div
+                  id="filter-date-range-error"
                   role="alert"
                   className="p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--accent-burgundy)]"
                 >

@@ -998,8 +998,9 @@ export function DailyIntakePanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label htmlFor="daily-intake-source-connector" className="block text-[var(--ink-muted)] mb-1">Source Connector *</label>
+              <label htmlFor="daily-intake-source-connector" className="block text-[var(--ink-muted)] mb-1">Source Connector <span aria-hidden="true">*</span></label>
               <select id="daily-intake-source-connector"
+                required
                 value={stageAdapterId}
                 onChange={(e) => {
                   const id = e.target.value;
@@ -1018,8 +1019,9 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label htmlFor="daily-intake-document-class" className="block text-[var(--ink-muted)] mb-1">Document Class *</label>
+              <label htmlFor="daily-intake-document-class" className="block text-[var(--ink-muted)] mb-1">Document Class <span aria-hidden="true">*</span></label>
               <select id="daily-intake-document-class"
+                required
                 value={stageDocClass}
                 onChange={(e) => setStageDocClass(e.target.value as JudgmentDocumentClass)}
                 className="w-full px-3 py-2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -1033,7 +1035,7 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="daily-intake-case-title-notice-title" className="block text-[var(--ink-muted)] mb-1">Case Title / Notice Title *</label>
+              <label htmlFor="daily-intake-case-title-notice-title" className="block text-[var(--ink-muted)] mb-1">Case Title / Notice Title <span aria-hidden="true">*</span></label>
               <input id="daily-intake-case-title-notice-title"
                 type="text"
                 required
@@ -1045,7 +1047,7 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label htmlFor="daily-intake-neutral-gazette-ref" className="block text-[var(--ink-muted)] mb-1">Neutral / Gazette Ref *</label>
+              <label htmlFor="daily-intake-neutral-gazette-ref" className="block text-[var(--ink-muted)] mb-1">Neutral / Gazette Ref <span aria-hidden="true">*</span></label>
               <input id="daily-intake-neutral-gazette-ref"
                 type="text"
                 required
@@ -1068,7 +1070,7 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label htmlFor="daily-intake-bench-issuing-authority" className="block text-[var(--ink-muted)] mb-1">Bench / Issuing Authority *</label>
+              <label htmlFor="daily-intake-bench-issuing-authority" className="block text-[var(--ink-muted)] mb-1">Bench / Issuing Authority <span aria-hidden="true">*</span></label>
               <input id="daily-intake-bench-issuing-authority"
                 type="text"
                 required
@@ -1080,7 +1082,7 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label htmlFor="daily-intake-decision-date-yyyy-mm-dd" className="block text-[var(--ink-muted)] mb-1">Decision Date (YYYY-MM-DD) *</label>
+              <label htmlFor="daily-intake-decision-date-yyyy-mm-dd" className="block text-[var(--ink-muted)] mb-1">Decision Date (YYYY-MM-DD) <span aria-hidden="true">*</span></label>
               <input id="daily-intake-decision-date-yyyy-mm-dd"
                 type="date"
                 required
@@ -1132,7 +1134,7 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="daily-intake-statutes-sections" className="block text-[var(--ink-muted)] mb-1">Statutes &amp; Sections *</label>
+              <label htmlFor="daily-intake-statutes-sections" className="block text-[var(--ink-muted)] mb-1">Statutes &amp; Sections <span aria-hidden="true">*</span></label>
               <input id="daily-intake-statutes-sections"
                 type="text"
                 required
@@ -1143,7 +1145,7 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="daily-intake-headnote-ratio-english" className="block text-[var(--ink-muted)] mb-1">Headnote / Ratio (English) *</label>
+              <label htmlFor="daily-intake-headnote-ratio-english" className="block text-[var(--ink-muted)] mb-1">Headnote / Ratio (English) <span aria-hidden="true">*</span></label>
               <textarea id="daily-intake-headnote-ratio-english"
                 rows={2}
                 required
@@ -1164,7 +1166,7 @@ export function DailyIntakePanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="daily-intake-full-summary" className="block text-[var(--ink-muted)] mb-1">Full Summary *</label>
+              <label htmlFor="daily-intake-full-summary" className="block text-[var(--ink-muted)] mb-1">Full Summary <span aria-hidden="true">*</span></label>
               <textarea id="daily-intake-full-summary"
                 rows={3}
                 required
@@ -1175,7 +1177,7 @@ export function DailyIntakePanel({
             </div>
 
             <div>
-              <label htmlFor="daily-intake-official-source-url-allowlisted-https" className="block text-[var(--ink-muted)] mb-1">Official Source URL (Allowlisted HTTPS) *</label>
+              <label htmlFor="daily-intake-official-source-url-allowlisted-https" className="block text-[var(--ink-muted)] mb-1">Official Source URL (Allowlisted HTTPS) <span aria-hidden="true">*</span></label>
               <input id="daily-intake-official-source-url-allowlisted-https"
                 type="url"
                 required

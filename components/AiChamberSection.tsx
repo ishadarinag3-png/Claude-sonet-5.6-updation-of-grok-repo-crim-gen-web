@@ -565,7 +565,7 @@ export function AiChamberSection() {
               </div>
 
               {tutorError && (
-                <p className="text-sm text-[var(--accent-burgundy)] mb-4">{tutorError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{tutorError}</p>
               )}
 
               {tutorAnswer ? (
@@ -716,7 +716,7 @@ export function AiChamberSection() {
               </div>
 
               {researchError && (
-                <p className="text-sm text-[var(--accent-burgundy)] mb-4">{researchError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{researchError}</p>
               )}
 
               {researchReport ? (
@@ -886,7 +886,7 @@ export function AiChamberSection() {
               </div>
 
               {docError && (
-                <p className="text-sm text-[var(--accent-burgundy)] mb-4">{docError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{docError}</p>
               )}
 
               {docResult ? (
@@ -955,7 +955,7 @@ export function AiChamberSection() {
             </div>
 
             {semanticError && (
-              <p className="text-sm text-[var(--accent-burgundy)] mb-4">{semanticError}</p>
+              <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{semanticError}</p>
             )}
 
             {semanticMatches.length > 0 ? (

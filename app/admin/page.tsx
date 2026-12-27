@@ -891,7 +891,7 @@ export default function OwnerAdminPage() {
       </div>
 
       {feedback && (
-        <div className="mt-6 p-4 border border-[var(--accent-navy)] bg-[var(--bg-surface)] text-sm text-[var(--ink-primary)]">
+        <div role="status" className="mt-6 p-4 border border-[var(--accent-navy)] bg-[var(--bg-surface)] text-sm text-[var(--ink-primary)]">
           {feedback}
         </div>
       )}
@@ -911,7 +911,7 @@ export default function OwnerAdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
                 <label htmlFor="admin-case-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Case Title *
+                  Case Title <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-case-title"
                   type="text"
@@ -925,7 +925,7 @@ export default function OwnerAdminPage() {
 
               <div>
                 <label htmlFor="admin-citation" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Neutral / Reporter Citation *
+                  Neutral / Reporter Citation <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-citation"
                   type="text"
@@ -939,7 +939,7 @@ export default function OwnerAdminPage() {
 
               <div>
                 <label htmlFor="admin-decision-date" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Date of Decision (YYYY-MM-DD) *
+                  Date of Decision (YYYY-MM-DD) <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-decision-date"
                   type="date"
@@ -952,7 +952,7 @@ export default function OwnerAdminPage() {
 
               <div>
                 <label htmlFor="admin-court-name" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Court Name *
+                  Court Name <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-court-name"
                   type="text"
@@ -965,7 +965,7 @@ export default function OwnerAdminPage() {
 
               <div>
                 <label htmlFor="admin-bench" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Bench / Coram *
+                  Bench / Coram <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-bench"
                   type="text"
@@ -979,7 +979,7 @@ export default function OwnerAdminPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-statutes-text" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Key Statutes &amp; Sections (comma-separated, max 10) *
+                  Key Statutes &amp; Sections (comma-separated, max 10) <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-statutes-text"
                   type="text"
@@ -992,7 +992,7 @@ export default function OwnerAdminPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-headnote" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Concise Ratio Decidendi / Headnote (English) *
+                  Concise Ratio Decidendi / Headnote (English) <span aria-hidden="true">*</span>
                 </label>
                 <textarea id="admin-headnote"
                   rows={3}
@@ -1029,7 +1029,7 @@ export default function OwnerAdminPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-full-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Full Case Summary &amp; Practical Trial Impact *
+                  Full Case Summary &amp; Practical Trial Impact <span aria-hidden="true">*</span>
                 </label>
                 <textarea id="admin-full-summary"
                   rows={4}
@@ -1215,7 +1215,7 @@ export default function OwnerAdminPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Stage Title (English) *
+                Stage Title (English) <span aria-hidden="true">*</span>
               </label>
               <input id="admin-stage-title"
                 type="text"
@@ -1255,7 +1255,7 @@ export default function OwnerAdminPage() {
 
             <div className="sm:col-span-2">
               <label htmlFor="admin-stage-office" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Responsible Punjab Office *
+                Responsible Punjab Office <span aria-hidden="true">*</span>
               </label>
               <input id="admin-stage-office"
                 type="text"
@@ -1362,7 +1362,7 @@ export default function OwnerAdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="admin-course-module-num" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Module Number (0–20) *
+                  Module Number (0–20) <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-course-module-num"
                   type="number"
@@ -1392,7 +1392,7 @@ export default function OwnerAdminPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-course-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Module Title (English) *
+                  Module Title (English) <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-course-title"
                   type="text"
@@ -1433,7 +1433,7 @@ export default function OwnerAdminPage() {
 
               <div>
                 <label htmlFor="admin-course-subject-tag" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Subject Tag *
+                  Subject Tag <span aria-hidden="true">*</span>
                 </label>
                 <input id="admin-course-subject-tag"
                   type="text"
@@ -1460,7 +1460,7 @@ export default function OwnerAdminPage() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="admin-course-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                  Module Summary *
+                  Module Summary <span aria-hidden="true">*</span>
                 </label>
                 <textarea id="admin-course-summary"
                   rows={3}

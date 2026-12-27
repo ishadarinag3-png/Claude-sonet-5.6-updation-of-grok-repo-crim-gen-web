@@ -393,7 +393,7 @@ export function EditableDiagramStudio() {
         </form>
 
         {errorMsg && (
-          <div className="mb-6 p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-sm text-[var(--accent-burgundy)]">
+          <div role="alert" className="mb-6 p-4 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-sm text-[var(--accent-burgundy)]">
             {errorMsg}
           </div>
         )}
