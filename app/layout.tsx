@@ -19,12 +19,24 @@ const cinzel = Cinzel({
   display: 'swap',
 });
 
+// Split normal/italic (perf14): one combined call preloaded both faces
+// (~49 + ~50 kB woff2 on every route). Italic serif is never the LCP
+// text, so it loads on demand via its @font-face (display: swap, same
+// family/weights/variable); only the normal face stays preloaded.
 const sourceSerif = Source_Serif_4({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
   variable: '--font-serif',
   display: 'swap',
+});
+
+const sourceSerifItalic = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['italic'],
+  variable: '--font-serif',
+  display: 'swap',
+  preload: false,
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -42,11 +54,17 @@ const ibmMono = IBM_Plex_Mono({
   preload: false,
 });
 
+// No preload (perf14, mirroring Devanagari/mono below): the default
+// language is English, so forcing the ~32 kB Gurmukhi face ahead of
+// LCP content on every route wasted first-paint bandwidth. The face
+// still loads on demand (unicode-range + display: swap) wherever
+// Punjabi text renders; family/weights/variable unchanged.
 const notoGurmukhi = Noto_Sans_Gurmukhi({
   subsets: ['gurmukhi'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-gurmukhi',
   display: 'swap',
+  preload: false,
 });
 
 const notoDevanagari = Noto_Sans_Devanagari({
@@ -82,7 +100,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${sourceSerif.variable} ${jakarta.variable} ${ibmMono.variable} ${notoGurmukhi.variable} ${notoDevanagari.variable}`}
+      className={`${cinzel.variable} ${sourceSerif.variable} ${sourceSerifItalic.variable} ${jakarta.variable} ${ibmMono.variable} ${notoGurmukhi.variable} ${notoDevanagari.variable}`}
       suppressHydrationWarning
     >
       <body suppressHydrationWarning className="min-h-screen">

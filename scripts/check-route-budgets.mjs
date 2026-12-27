@@ -191,6 +191,12 @@ const BUDGETS_GZIP_KB = {
   // No budgeted route now exceeds 108 gzip kB measured; the next
   // lever is the shared layout shell itself (~98 gzip kB, incl.
   // trilingual ui-strings), not any single route.
+  // perf14 (at 8bda902, all 38 routes budgeted, 104-108 measured):
+  // asset audit instead of a route split — images already AVIF/WebP
+  // + sizes + priority-only-above-fold, CSS ~17 gzip kB. Font
+  // preloads cut 185 -> 101 kB woff2 per route (Source Serif italic
+  // and Noto Sans Gurmukhi load on demand, display: swap; families/
+  // weights/variables verbatim). JS unchanged, budgets unchanged.
   // Home, precedents, daily-judgments, courses, special-statutes
   // and pricing at c365818: the heaviest remaining guest routes,
   // each statically importing its whole client (route budgets
