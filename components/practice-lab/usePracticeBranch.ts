@@ -9,15 +9,11 @@ import {
   type MatterBranchState,
 } from '@/lib/practice-lab/matter-workflow';
 import type { LocalityFactOverride } from '@/lib/practice-lab/localities';
+import { parseBranchStore, type BranchStoreMap } from '@/lib/practice-lab/branch-store';
 
 async function loadFirestore() {
   const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
   return publicFirestoreClient;
-}
-
-interface BranchStoreMap {
-  activeBranchId: string;
-  branches: Record<string, MatterBranchState>;
 }
 
 function getStorageKey(uid: string | null): string {
@@ -54,8 +50,8 @@ export function usePracticeBranch() {
       try {
         const raw = localStorage.getItem(storageKey);
         if (raw) {
-          const parsed = JSON.parse(raw) as BranchStoreMap;
-          if (parsed && parsed.branches && parsed.activeBranchId && parsed.branches[parsed.activeBranchId]) {
+          const parsed = parseBranchStore(raw);
+          if (parsed) {
             setStore(parsed);
           } else {
             setStore(createDefaultStore());
@@ -79,8 +75,9 @@ export function usePracticeBranch() {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== storageKey || !event.newValue) return;
       try {
-        const incoming = JSON.parse(event.newValue) as BranchStoreMap;
-        const incomingActive = incoming.branches?.[store.activeBranchId];
+        const incoming = parseBranchStore(event.newValue);
+        if (!incoming) return;
+        const incomingActive = incoming.branches[store.activeBranchId];
         const currentActive = store.branches?.[store.activeBranchId];
         if (
           incomingActive &&
@@ -250,8 +247,8 @@ export function usePracticeBranch() {
       try {
         const raw = localStorage.getItem(storageKey);
         if (raw) {
-          const diskStore = JSON.parse(raw) as BranchStoreMap;
-          const diskBranch = diskStore.branches?.[activeBranch.branchId];
+          const diskStore = parseBranchStore(raw);
+          const diskBranch = diskStore?.branches[activeBranch.branchId];
           if (diskBranch && diskBranch.branchVersion > activeBranch.branchVersion) {
             latestPersisted = diskBranch;
           }
@@ -287,8 +284,8 @@ export function usePracticeBranch() {
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
-        const parsed = JSON.parse(raw) as BranchStoreMap;
-        if (parsed?.branches?.[parsed.activeBranchId]) {
+        const parsed = parseBranchStore(raw);
+        if (parsed) {
           setStore(parsed);
           setSaveNotice({ kind: 'saved', message: 'Reconciled with latest saved branch state.' });
         }

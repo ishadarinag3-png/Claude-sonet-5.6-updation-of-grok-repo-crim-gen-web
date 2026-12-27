@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
+import { decodeHashTargetId } from '@/lib/navigation/hash-target';
 
 /**
  * Mobile length control for below-the-fold homepage sections (Manager 34).
@@ -35,9 +36,9 @@ export function CollapsibleHomeSection({
 
   useEffect(() => {
     const hashTargetInside = () => {
-      const hash = window.location.hash.slice(1);
-      if (!hash) return false;
-      const target = document.getElementById(decodeURIComponent(hash));
+      const hashId = decodeHashTargetId(window.location.hash);
+      if (!hashId) return false;
+      const target = document.getElementById(hashId);
       return Boolean(target && rootRef.current?.contains(target));
     };
 
