@@ -118,6 +118,17 @@ export function validateBindHost(value) {
   if (!ok) {
     throw new Error('invalid bind host (value not echoed): expected a hostname or IP address');
   }
+  // An all-numeric value is an IPv4 attempt, not a hostname: 999.1.1.1,
+  // 127.1 and 1.2.3.4.5 are malformed addresses, and accepting them as
+  // "hostnames" defers the failure to a cryptic listen/DNS error.
+  if (labels.every((label) => /^\d+$/.test(label))) {
+    const ipv4 =
+      labels.length === 4 &&
+      labels.every((label) => label.length <= 3 && Number(label) <= 255);
+    if (!ipv4) {
+      throw new Error('invalid bind host (value not echoed): expected a hostname or IP address');
+    }
+  }
   return value;
 }
 

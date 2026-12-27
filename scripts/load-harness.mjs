@@ -146,16 +146,35 @@ function validateMaxErrorRate(value) {
 
 /** Validate + normalise run options. Throws on any cap/guard violation. */
 export function validateOptions(options = {}) {
+  return validateOptionsInternal(options, false);
+}
+
+function validateOptionsInternal(options, allowNullMaxErrorRate) {
+  if (!options || typeof options !== 'object') {
+    throw new Error('options must be an object (value not echoed)');
+  }
   if (!options.url) throw new Error('--url is required (localhost target, e.g. http://127.0.0.1:3000)');
   const target = assertLocalTarget(options.url);
+  // Only `undefined` means unset: an explicit null must refuse like a
+  // null --max-error-rate does, not silently fall back to the default
+  // the operator did not ask for.
+  const orDefault = (value, fallback) => (value === undefined ? fallback : value);
   return {
     url: target.origin,
-    concurrency: requireBoundedInt('concurrency', options.concurrency ?? DEFAULTS.concurrency, CAPS.maxConcurrency),
-    durationMs: requireBoundedInt('durationMs', options.durationMs ?? DEFAULTS.durationMs, CAPS.maxDurationMs),
-    requests: requireBoundedInt('requests', options.requests ?? DEFAULTS.requests, CAPS.maxRequests),
-    timeoutMs: requireBoundedInt('timeoutMs', options.timeoutMs ?? DEFAULTS.timeoutMs, CAPS.maxTimeoutMs),
-    paths: validatePaths(options.paths ?? [...DEFAULTS.paths]),
-    maxErrorRate: validateMaxErrorRate(options.maxErrorRate),
+    concurrency: requireBoundedInt('concurrency', orDefault(options.concurrency, DEFAULTS.concurrency), CAPS.maxConcurrency),
+    durationMs: requireBoundedInt('durationMs', orDefault(options.durationMs, DEFAULTS.durationMs), CAPS.maxDurationMs),
+    requests: requireBoundedInt('requests', orDefault(options.requests, DEFAULTS.requests), CAPS.maxRequests),
+    timeoutMs: requireBoundedInt('timeoutMs', orDefault(options.timeoutMs, DEFAULTS.timeoutMs), CAPS.maxTimeoutMs),
+    paths: validatePaths(orDefault(options.paths, [...DEFAULTS.paths])),
+    // Normalized options carry maxErrorRate: null for "no gate" (the
+    // report representation). runLoad re-validates its input, so it
+    // must accept that form; the public validator stays strict so an
+    // explicit null from a caller still refuses (ops4). CLI parsing
+    // never produces null, so no operator-set gate can be dropped.
+    maxErrorRate:
+      allowNullMaxErrorRate && options.maxErrorRate === null
+        ? null
+        : validateMaxErrorRate(options.maxErrorRate),
   };
 }
 
@@ -229,10 +248,16 @@ export function summarize(results, { durationMs = 0 } = {}) {
   let bytes = 0;
   const latencies = [];
   for (const r of results) {
-    const key = r.status === null || r.status === undefined ? 'network_error' : String(r.status);
+    // A malformed (NaN/non-finite/non-number) status is no evidence of
+    // success: count it as a network error, never as a passing bucket
+    // (NaN >= 500 is false, so it used to dodge the error rate).
+    const key =
+      typeof r.status === 'number' && Number.isFinite(r.status)
+        ? String(r.status)
+        : 'network_error';
     statusHistogram[key] = (statusHistogram[key] ?? 0) + 1;
     if (key === 'network_error' || r.status >= 500) errors += 1;
-    bytes += r.bytes ?? 0;
+    bytes += Number.isFinite(r.bytes) && r.bytes > 0 ? r.bytes : 0;
     if (Number.isFinite(r.latencyMs)) latencies.push(r.latencyMs);
   }
   latencies.sort((a, b) => a - b);
@@ -266,6 +291,11 @@ export function summarize(results, { durationMs = 0 } = {}) {
  */
 export function evaluateErrorThreshold(summary, maxErrorRate) {
   if (maxErrorRate === null || maxErrorRate === undefined) return null;
+  // A malformed threshold (NaN, >1, a string that would coerce) fails
+  // the gate; it must never widen or silently drop it.
+  if (typeof maxErrorRate !== 'number' || !Number.isFinite(maxErrorRate) || maxErrorRate < 0 || maxErrorRate > 1) {
+    return false;
+  }
   const total = summary?.total;
   const errorRate = summary?.errorRate;
   if (!Number.isInteger(total) || total < 1) return false;
@@ -279,7 +309,13 @@ export function evaluateErrorThreshold(summary, maxErrorRate) {
 export function exitCodeForReport(report) {
   if (report?.aborted) return 130;
   if (report?.errorRateWithinThreshold === false) return 1;
-  return 0;
+  // Only an explicit verdict passes: true (gate met) or null (the
+  // documented report-only mode, no gate set). A missing/malformed
+  // verdict is a harness bug and must not exit 0.
+  if (report?.errorRateWithinThreshold === true || report?.errorRateWithinThreshold === null) {
+    return 0;
+  }
+  return 1;
 }
 
 /**
@@ -327,7 +363,7 @@ async function readBodyCapped(res) {
  * `deps.fetchImpl` is injectable for tests; defaults to global fetch.
  */
 export async function runLoad(options, deps = {}) {
-  const opts = validateOptions(options); // guard + caps before any request
+  const opts = validateOptionsInternal(options ?? {}, true); // guard + caps before any request
   const fetchImpl = deps.fetchImpl ?? fetch;
   const signal = deps.signal;
   const results = [];

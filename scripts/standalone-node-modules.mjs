@@ -23,7 +23,7 @@
  * NOT proof of standalone tracing completeness. Tracing completeness can
  * only be evidenced from a build in a checkout with a real node_modules.
  */
-import { existsSync, lstatSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
+import { lstatSync, readlinkSync, realpathSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 /**
@@ -38,7 +38,15 @@ export const STANDALONE_PROBES = Object.freeze([
 
 /** @param {string} nodeModulesDir @returns {string[]} probe paths that do not resolve */
 function missingProbes(nodeModulesDir) {
-  return STANDALONE_PROBES.filter((probe) => !existsSync(join(nodeModulesDir, probe)));
+  // A probe must be a regular file: existsSync alone would pass a
+  // directory (or FIFO/device) named like the probe module.
+  return STANDALONE_PROBES.filter((probe) => {
+    try {
+      return !statSync(join(nodeModulesDir, probe)).isFile();
+    } catch {
+      return true;
+    }
+  });
 }
 
 /**

@@ -13,7 +13,7 @@
 import { cpSync, existsSync, lstatSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isInvokedDirectly, validateBindHost, validatePort } from './script-guards.mjs';
+import { assertNoArgs, isInvokedDirectly, validateBindHost, validatePort } from './script-guards.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const standaloneDir = join(repoRoot, '.next', 'standalone');
@@ -39,6 +39,9 @@ function copyIntoStandalone(src, dest) {
 }
 
 async function main() {
+  // Unknown arguments refuse: a typo'd flag must not silently start
+  // the server on defaults (this script takes no arguments).
+  assertNoArgs(process.argv.slice(2), 'node scripts/start.mjs');
   // Set-but-empty CLPA_HOST is malformed, not a request for the default.
   const host = validateBindHost(process.env.CLPA_HOST ?? '127.0.0.1');
   if (process.env.PORT !== undefined) validatePort(process.env.PORT);

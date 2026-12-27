@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Pilot search smoke check. Fail-closed: unknown arguments refuse, the
 pilot DB is opened read-only (a missing DB is an error, never silently
-created empty), and any query failure exits non-zero without writing a
-smoke report that could be mistaken for evidence."""
+created empty), any query failure exits non-zero, and so does a run
+where an expected query finds nothing (or the no-evidence query finds
+something): a smoke check over an empty/broken index must not exit 0
+or write a report that could be mistaken for evidence."""
 import json, sqlite3, sys
 from pathlib import Path
 if len(sys.argv) > 1:
@@ -26,5 +28,12 @@ for name, q in queries.items():
         print(f'search smoke query {name} failed: {type(e).__name__}: {e}', file=sys.stderr)
         sys.exit(1)
     out[name] = {'query': q, 'hits': len(rows), 'abstain': len(rows) == 0, 'top': rows}
+failed = [name for name, r in out.items()
+          if (r['hits'] == 0) != (name == 'no_evidence')]
+if failed:
+    print(f"search smoke failed: unexpected hit counts for {', '.join(sorted(failed))} "
+          f"(expected queries must hit, no_evidence must abstain); no report written",
+          file=sys.stderr)
+    sys.exit(1)
 print(json.dumps(out, indent=2, ensure_ascii=False))
 (ROOT / 'data/processed/search-smoke.json').write_text(json.dumps(out, indent=2, ensure_ascii=False))

@@ -26,7 +26,7 @@
  * temp file + rename. Importing this module has no side effects; the CLI
  * runs only when invoked directly.
  */
-import { existsSync, lstatSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -382,7 +382,19 @@ function main(): void {
   );
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Symlink-safe entry check: comparing argv[1] lexically would silently
+// exit 0 (stale generated output) when invoked through a symlink on a
+// runtime that does not realpath argv[1] (cf. script-guards.mjs).
+function isInvokedDirectly(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isInvokedDirectly()) {
   // Unknown arguments refuse: a typo must not silently regenerate.
   if (process.argv.slice(2).length > 0) {
     console.error('unknown argument (value not echoed; this generator takes no arguments)');
