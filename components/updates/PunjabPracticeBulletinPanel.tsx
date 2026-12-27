@@ -181,7 +181,7 @@ export function PunjabPracticeBulletinPanel({ language }: PunjabPracticeBulletin
         <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--ink-primary)]">
           <span>Search Bulletin (EN / <span lang="pa">ਪੰਜਾਬੀ</span> / <span lang="hi">हिन्दी</span>)</span>
           <input
-            type="search"
+            type="search" autoComplete="off" enterKeyHint="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="e.g. BNSS 482, ਜ਼ਮਾਨਤ, BSA 63"

@@ -203,7 +203,7 @@ export function JudgmentSearchClient() {
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="search" autoComplete="off" enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.searchPlaceholder}

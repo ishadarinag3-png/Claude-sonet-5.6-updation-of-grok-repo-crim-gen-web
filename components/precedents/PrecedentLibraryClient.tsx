@@ -507,7 +507,7 @@ export function PrecedentLibraryClient() {
                   aria-hidden="true"
                 />
                 <input
-                  type="search"
+                  type="search" autoComplete="off" enterKeyHint="search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   aria-label="Search precedents by title, citation, court, or statutory section"
@@ -873,6 +873,7 @@ export function PrecedentLibraryClient() {
                         </label>
                         <textarea
                           id="learner-card-comment"
+                          aria-describedby="learner-card-comment-count"
                           rows={2}
                           maxLength={4000}
                           value={learnerComment}
@@ -880,6 +881,7 @@ export function PrecedentLibraryClient() {
                           placeholder="Add your own chamber briefing note, Sangrur filing check, or cross-examination follow-up..."
                           className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
                         />
+                        <p id="learner-card-comment-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{learnerComment.length} / 4000</p>
                         <div className="flex flex-wrap items-center gap-3">
                           <button
                             type="button"

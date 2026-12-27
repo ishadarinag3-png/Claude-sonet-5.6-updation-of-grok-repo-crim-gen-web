@@ -144,10 +144,10 @@ test('next23: field-specific validation errors are associated via aria-invalid/a
   const summary = openingTags(report, 'textarea').find((t) => t.includes('report-summary-'));
   assert.ok(summary?.includes('aria-required="true"'), 'ReportError summary must be aria-required');
   assert.match(summary ?? '', /aria-invalid=\{errorField === 'summary' \|\| undefined\}/);
-  assert.match(summary ?? '', /aria-describedby=\{errorField === 'summary' \? `report-error-\$\{targetId\}` : undefined\}/);
+  assert.match(summary ?? '', /aria-describedby=\{errorField === 'summary' \? `report-error-\$\{targetId\} report-summary-count-\$\{targetId\}` : `report-summary-count-\$\{targetId\}`\}/);
   const url = openingTags(report, 'input').find((t) => t.includes('report-url-'));
   assert.match(url ?? '', /aria-invalid=\{errorField === 'url' \|\| undefined\}/);
-  assert.match(url ?? '', /aria-describedby=\{errorField === 'url' \? `report-error-\$\{targetId\}` : undefined\}/);
+  assert.match(url ?? '', /aria-describedby=\{errorField === 'url' \? `report-error-\$\{targetId\} report-url-count-\$\{targetId\}` : `report-url-count-\$\{targetId\}`\}/);
 
   const portal = read('components/JudgmentsPortalClient.tsx');
   assert.match(portal, /id="filter-date-range-error"\s+role="alert"/, 'date-range alert must have an id');
@@ -163,7 +163,7 @@ test('next23: field-specific validation errors are associated via aria-invalid/a
     const field = openingTags(notebook, name).find((t) => t.includes(`id="${id}"`));
     assert.ok(field?.includes('aria-required="true"'), `${id} must be aria-required`);
     assert.match(field ?? '', /aria-invalid=\{missingFields && !\w+\.trim\(\) \|\| undefined\}/, `${id} aria-invalid`);
-    assert.match(field ?? '', /aria-describedby=\{missingFields && !\w+\.trim\(\) \? 'note-form-error' : undefined\}/, `${id} aria-describedby`);
+    assert.match(field ?? '', /aria-describedby=\{missingFields && !\w+\.trim\(\) \? 'note-form-error note-(?:title|content)-count' : 'note-(?:title|content)-count'\}/, `${id} aria-describedby`);
   }
 });
 

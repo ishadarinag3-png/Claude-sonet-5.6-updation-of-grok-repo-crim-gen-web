@@ -1047,7 +1047,7 @@ export default function OwnerAdminPage() {
                   Official Court Portal URL
                 </label>
                 <input id="admin-official-source-url"
-                  type="url"
+                  type="url" autoComplete="off" inputMode="url" spellCheck={false}
                   value={officialSourceUrl}
                   onChange={(e) => setOfficialSourceUrl(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -1059,7 +1059,7 @@ export default function OwnerAdminPage() {
                   Judgment PDF URL (Optional)
                 </label>
                 <input id="admin-pdf-url"
-                  type="url"
+                  type="url" autoComplete="off" inputMode="url" spellCheck={false}
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
                   placeholder="https://..."

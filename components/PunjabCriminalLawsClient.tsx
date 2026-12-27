@@ -88,7 +88,7 @@ export function PunjabCriminalLawsClient() {
               aria-hidden="true"
             />
             <input
-              type="search"
+              type="search" autoComplete="off" enterKeyHint="search"
               suppressHydrationWarning
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}

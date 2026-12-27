@@ -410,7 +410,7 @@ export function GlobalSearchDialog({
           />
           <input
             ref={inputRef}
-            type="search"
+            type="search" autoComplete="off" enterKeyHint="search"
             suppressHydrationWarning
             value={query}
             onChange={(e) => setQuery(e.target.value)}

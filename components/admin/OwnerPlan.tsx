@@ -21,7 +21,7 @@ export function OwnerPlan({user}:{user:User}) {
     <span role="status">{status}</span>
     {data && <>
       <a className="block underline my-3" download="CLPA-Master-Development-Plan.docx" href={'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'+data.original}>Original Word document with tables and formatting</a>
-      <label>Search {data.lines.length} paragraphs <input type="search" className="border p-2" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label>Search {data.lines.length} paragraphs <input type="search" autoComplete="off" enterKeyHint="search" className="border p-2" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div tabIndex={0} role="region" aria-label="Owner instructions" className="max-h-96 overflow-auto whitespace-pre-wrap py-3">
         {data.lines.map((line,i)=>line.toLowerCase().includes(query.trim().toLowerCase()) && <p key={i} className={/^Phase \d/.test(line)?'font-bold my-4':'mb-2'}>{line||'\u00a0'}</p>)}
       </div>

@@ -615,12 +615,14 @@ export default function NotebookPage() {
                       <div className="space-y-2">
                         <textarea
                           aria-label={nb.learnerCommentHeading}
+                          aria-describedby={`note-comment-count-${card.id}`}
                           rows={2}
                           maxLength={4000}
                           value={editingComment}
                           onChange={(e) => setEditingComment(e.target.value)}
                           className="w-full px-3 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
                         />
+                        <p id={`note-comment-count-${card.id}`} className="mt-1 text-right text-xs text-[var(--ink-muted)]">{editingComment.length} / 4000</p>
                         <div className="flex gap-2">
                           <button
                             type="button"
@@ -683,13 +685,14 @@ export default function NotebookPage() {
               type="text"
               aria-required="true"
               aria-invalid={missingFields && !title.trim() || undefined}
-              aria-describedby={missingFields && !title.trim() ? 'note-form-error' : undefined}
+              aria-describedby={missingFields && !title.trim() ? 'note-form-error note-title-count' : 'note-title-count'}
               maxLength={180}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={nb.titlePlaceholder}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="note-title-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{title.length} / 180</p>
           </div>
 
           <div>
@@ -719,7 +722,7 @@ export default function NotebookPage() {
               id="note-content"
               aria-required="true"
               aria-invalid={missingFields && !content.trim() || undefined}
-              aria-describedby={missingFields && !content.trim() ? 'note-form-error' : undefined}
+              aria-describedby={missingFields && !content.trim() ? 'note-form-error note-content-count' : 'note-content-count'}
               rows={5}
               maxLength={8000}
               value={content}
@@ -727,6 +730,7 @@ export default function NotebookPage() {
               placeholder={nb.detailsPlaceholder}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
             />
+            <p id="note-content-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{content.length} / 8000</p>
           </div>
 
           {formError && <p id="note-form-error" role="alert" className="text-xs text-[var(--accent-burgundy)]">{formError}</p>}

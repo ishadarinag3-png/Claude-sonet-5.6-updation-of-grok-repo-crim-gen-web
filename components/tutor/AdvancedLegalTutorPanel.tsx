@@ -457,7 +457,7 @@ export function AdvancedLegalTutorPanel({
               </label>
               <input
                 id="phase63-section-query"
-                type="search"
+                type="search" autoComplete="off" enterKeyHint="search"
                 value={verifyQuery}
                 onChange={(e) => setVerifyQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -476,7 +476,7 @@ export function AdvancedLegalTutorPanel({
               </label>
               <input
                 id="phase63-official-url"
-                type="url"
+                type="url" autoComplete="off" inputMode="url" spellCheck={false}
                 value={officialUrl}
                 onChange={(e) => setOfficialUrl(e.target.value)}
                 placeholder="https://www.indiacode.nic.in/..."
@@ -829,7 +829,7 @@ export function AdvancedLegalTutorPanel({
               </label>
               <input
                 id="phase63-term-search"
-                type="search"
+                type="search" autoComplete="off" enterKeyHint="search"
                 value={termQuery}
                 onChange={(e) => setTermQuery(e.target.value)}
                 placeholder="Search bail, BSA 63, Mens Rea, Audi alteram, ਜ਼ਮਾਨਤ..."

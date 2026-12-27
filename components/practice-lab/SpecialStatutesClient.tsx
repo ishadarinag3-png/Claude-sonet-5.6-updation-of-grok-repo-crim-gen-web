@@ -130,7 +130,7 @@ export function SpecialStatutesClient() {
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="search" autoComplete="off" enterKeyHint="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Filter special criminal statutes"

@@ -71,16 +71,20 @@ export function PrecedentInspectorPanel() {
       {/* Neutral Citation Structural Parser */}
       <div className="space-y-3">
         <form onSubmit={handleInspect} className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1">
           <input
             type="text"
+            aria-describedby="precedent-citation-count"
             suppressHydrationWarning
             maxLength={180}
             value={citationInput}
             onChange={handleCitationChange}
             aria-label={strings.inputAria}
             placeholder={strings.inputPlaceholder}
-            className="flex-1 px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+            className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
           />
+          <p id="precedent-citation-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{citationInput.length} / 180</p>
+          </div>
           <button
             type="submit"
             suppressHydrationWarning

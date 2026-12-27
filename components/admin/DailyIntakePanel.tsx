@@ -804,7 +804,7 @@ export function DailyIntakePanel({
         </div>
         <form onSubmit={(e) => void handleCheckDestination(e)} className="flex flex-wrap gap-3">
           <input
-            type="url"
+            type="url" autoComplete="off" inputMode="url" spellCheck={false}
             aria-label="Official destination URL to test"
             value={destUrl}
             onChange={(e) => setDestUrl(e.target.value)}
@@ -1180,7 +1180,7 @@ export function DailyIntakePanel({
             <div>
               <label htmlFor="daily-intake-official-source-url-allowlisted-https" className="block text-[var(--ink-muted)] mb-1">Official Source URL (Allowlisted HTTPS) <span aria-hidden="true">*</span></label>
               <input id="daily-intake-official-source-url-allowlisted-https"
-                type="url"
+                type="url" autoComplete="off" inputMode="url" spellCheck={false}
                 required
                 value={stageOfficialUrl}
                 onChange={(e) => setStageOfficialUrl(e.target.value)}
@@ -1191,7 +1191,7 @@ export function DailyIntakePanel({
             <div>
               <label htmlFor="daily-intake-official-pdf-url-optional" className="block text-[var(--ink-muted)] mb-1">Official PDF URL (Optional)</label>
               <input id="daily-intake-official-pdf-url-optional"
-                type="url"
+                type="url" autoComplete="off" inputMode="url" spellCheck={false}
                 value={stagePdfUrl}
                 onChange={(e) => setStagePdfUrl(e.target.value)}
                 className="w-full px-3 py-2 text-sm font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"

@@ -531,7 +531,7 @@ export function LegalDigestsBilingualClient() {
             />
             <input
               id="bilingual-lexicon-search"
-              type="search"
+              type="search" autoComplete="off" enterKeyHint="search"
               value={lexiconQuery}
               onChange={(e) => setLexiconQuery(e.target.value)}
               placeholder="Search e.g. ਅਗਾਊਂ ਜ਼ਮਾਨਤ, Jirah, Rapat, Challan, BSA 63, Quashing, Remand..."

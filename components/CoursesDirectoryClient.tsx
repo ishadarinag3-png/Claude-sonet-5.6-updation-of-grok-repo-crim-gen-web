@@ -302,7 +302,7 @@ export function CoursesDirectoryClient() {
             aria-hidden="true"
           />
           <input
-            type="search"
+            type="search" autoComplete="off" enterKeyHint="search"
             suppressHydrationWarning
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
