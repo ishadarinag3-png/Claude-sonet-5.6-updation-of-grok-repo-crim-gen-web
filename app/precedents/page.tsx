@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PrecedentLibraryClient } from '@/components/precedents/PrecedentLibraryClient';
+import { PrecedentLibraryLazy } from '@/components/precedents/PrecedentLibraryLazy';
 
 export const metadata: Metadata = {
   title: 'Precedent Library & Citation Inspector',
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PrecedentsPage() {
-  return <PrecedentLibraryClient />;
+  return <PrecedentLibraryLazy />;
 }

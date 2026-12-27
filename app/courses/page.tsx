@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CoursesDirectoryClient } from '@/components/CoursesDirectoryClient';
+import { CoursesDirectoryLazy } from '@/components/CoursesDirectoryLazy';
 
 export const metadata: Metadata = {
   title: 'Directory-First Criminal Practice Curriculum (Modules 00–10)',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function CoursesDirectoryPage() {
-  return <CoursesDirectoryClient />;
+  return <CoursesDirectoryLazy />;
 }

@@ -1,6 +1,6 @@
 import React from 'react';
-import { HomeWorkbenchClient } from '@/components/HomeWorkbenchClient';
+import { HomeWorkbenchLazy } from '@/components/HomeWorkbenchLazy';
 
 export default function HomePage() {
-  return <HomeWorkbenchClient />;
+  return <HomeWorkbenchLazy />;
 }

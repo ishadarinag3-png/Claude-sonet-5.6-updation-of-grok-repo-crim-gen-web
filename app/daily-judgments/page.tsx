@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DailyJudgmentsClient } from '@/components/daily-judgments/DailyJudgmentsClient';
+import { DailyJudgmentsLazy } from '@/components/daily-judgments/DailyJudgmentsLazy';
 
 export const metadata: Metadata = {
   title: 'Daily Judgments Entry Portal',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function DailyJudgmentsEntryPage() {
-  return <DailyJudgmentsClient />;
+  return <DailyJudgmentsLazy />;
 }

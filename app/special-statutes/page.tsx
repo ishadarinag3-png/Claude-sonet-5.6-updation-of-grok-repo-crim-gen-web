@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SpecialStatutesClient } from '@/components/practice-lab/SpecialStatutesClient';
+import { SpecialStatutesLazy } from '@/components/practice-lab/SpecialStatutesLazy';
 
 export const metadata: Metadata = {
   title: 'Special Criminal Statutes Workspaces (18 Subjects)',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function SpecialStatutesPage() {
-  return <SpecialStatutesClient />;
+  return <SpecialStatutesLazy />;
 }

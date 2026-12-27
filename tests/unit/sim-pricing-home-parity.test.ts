@@ -25,7 +25,7 @@ describe('Sim order: pricing selected-language, then home parity', () => {
 
   test('pricing page delegates to a client component reading global language', () => {
     const page = read('app/pricing/page.tsx');
-    assert.ok(page.includes('PricingPreviewClient'), 'page renders client component');
+    assert.ok(page.includes('PricingPreviewLazy'), 'page renders lazy client wrapper (perf11)');
     assert.ok(!page.includes('· <span lang='), 'no trilingual stacking in page');
     const client = read('components/pricing/PricingPreviewClient.tsx');
     assert.ok(client.includes('useAcademy'), 'client reads global language');

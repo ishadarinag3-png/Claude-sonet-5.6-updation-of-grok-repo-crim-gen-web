@@ -38,12 +38,12 @@ import { fileURLToPath } from 'node:url';
 import { assertNoArgs, redactForLog, resolveWithinRoot } from './script-guards.mjs';
 
 const BUDGETS_GZIP_KB = {
-  '/page': 239,
-  '/pricing/page': 202,
+  '/page': 109, // perf11 ratchet, see below
+  '/pricing/page': 109, // perf11 ratchet, see below
   '/judgments/page': 109, // perf8 ratchet, see below
-  '/courses/page': 213,
+  '/courses/page': 109, // perf11 ratchet, see below
   '/judgment-search/page': 109, // perf8 ratchet, see below
-  '/daily-judgments/page': 223,
+  '/daily-judgments/page': 109, // perf11 ratchet, see below
   // Owner-only, but 1.46 MB First Load at 811b6d0 (static legal-data +
   // every tab panel). After code-split panels + course-metadata/
   // roadmap-data: 376 kB First Load, 368 gzip kB; budget = measured + ~5%.
@@ -55,13 +55,13 @@ const BUDGETS_GZIP_KB = {
   // gzip 205/165/191/224. Budgets = measured + ~5% headroom.
   '/courses/[courseSlug]/page': 209,
   '/courses/[courseSlug]/[lessonSlug]/page': 248,
-  '/precedents/page': 239,
+  '/precedents/page': 109, // perf11 ratchet, see below
   '/practice-lab/page': 109, // perf8 ratchet, see below
   // Special statutes at 70b9635: 595 kB First Load (static 18-lesson
   // corpus + react-markdown in the client). After per-statute dynamic
   // lesson chunks + lazy markdown (perf4): 204 kB First Load, 200 gzip
   // kB; budget = measured + ~5% headroom.
-  '/special-statutes/page': 210,
+  '/special-statutes/page': 109, // perf11 ratchet, see below
   // Judgment detail + notebook at 55e0c7a: 256/229 kB First Load (static
   // phase07 precedent-data, directly and via judgments-archive). After
   // server-resolved archive record + on-demand precedent-data (perf5):
@@ -162,6 +162,15 @@ const BUDGETS_GZIP_KB = {
   '/legal/notices/page': 110,
   '/advanced-practice/page': 113,
   '/admin/plans/page': 110,
+  // Home, precedents, daily-judgments, courses, special-statutes
+  // and pricing at c365818: the heaviest remaining guest routes,
+  // each statically importing its whole client (route budgets
+  // 239/239/223/213/210/202 gzip kB). After lazy clients via tiny
+  // client wrappers (perf11, same pattern/accounting as perf7-10
+  // above; pricing plans/paymentsEnabled forwarded unchanged, SSR
+  // on): 106 kB First Load each, 104 gzip kB page-entry, layout+page
+  // union ~202 gzip kB with the lazy client chunks preloading at
+  // low priority. Budgets = measured + ~5% headroom.
 };
 
 try {
