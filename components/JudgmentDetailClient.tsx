@@ -3,15 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  collection,
-  query,
-  where,
-  limit,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import {
   ExternalLink,
   BookmarkPlus,
   Flag,
@@ -20,7 +11,6 @@ import {
   BookOpen,
   AlertTriangle,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { SAMPLE_JUDGMENTS, type JudgmentDocumentClass, type JudgmentRecord } from '@/lib/sample-judgments';
@@ -29,6 +19,11 @@ import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { StatusIndicator } from '@/components/ui/StatusIndicator';
 import { ReportErrorPanel } from '@/components/phase07/ReportErrorPanel';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 function isSafeHttpsUrl(raw?: string): string | null {
   if (!raw) return null;
@@ -60,13 +55,14 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
   useEffect(() => {
     const fetchJudgment = async () => {
       try {
-        const q = query(
-          collection(db, 'judgments'),
-          where('slug', '==', slug),
-          where('status', '==', 'published'),
-          limit(1)
+        const fs = await loadFirestore();
+        const q = fs.query(
+          fs.collection(fs.db, 'judgments'),
+          fs.where('slug', '==', slug),
+          fs.where('status', '==', 'published'),
+          fs.limit(1)
         );
-        const snap = await getDocs(q);
+        const snap = await fs.getDocs(q);
         if (!snap.empty) {
           const docSnap = snap.docs[0];
           const d = docSnap.data();
@@ -117,8 +113,10 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
       return;
     }
     setSavingBookmark(true);
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await addDoc(collection(db, 'users', user.uid, 'notes'), {
+      fs = await loadFirestore();
+      await fs.addDoc(fs.collection(fs.db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
         title: `Judgment: ${judgment.caseTitle}`.slice(0, 180),
         content: `Citation: ${judgment.citation}\nCourt: ${judgment.courtName}\nDate: ${judgment.decisionDate}\nStatutes: ${judgment.statutes.join(', ')}\n\nRatio / Headnote:\n${judgment.headnote}`.slice(
@@ -127,13 +125,13 @@ export function JudgmentDetailClient({ slug }: { slug: string }) {
         ),
         category: 'bookmark',
         linkedSlug: judgment.slug.slice(0, 160),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.CREATE, `users/${user.uid}/notes`);
     } finally {
       setSavingBookmark(false);
     }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
@@ -87,4 +87,73 @@ test('lesson/precedents/practice-lab components lazy-load Firestore and routes a
   for (const route of ['/courses/[courseSlug]/page', '/courses/[courseSlug]/[lessonSlug]/page', '/precedents/page', '/practice-lab/page']) {
     assert.ok(script.includes(`'${route}'`), route);
   }
+});
+
+test('judgment detail, notebook and home workbench sections lazy-load Firestore', () => {
+  // Residual static Firestore after perf slices 1-2: /judgments/[slug] is a
+  // guest route whose bundled archive renders first; /notebook reads only
+  // after auth; the three home sections are next/dynamic chunks but SSR-on,
+  // so their static Firestore import was preloaded with the home page even
+  // though every use is a mount effect or a save-to-notebook click.
+  for (const file of [
+    'components/JudgmentDetailClient.tsx',
+    'app/notebook/page.tsx',
+    'components/AiChamberSection.tsx',
+    'components/CriminalRoadmapSection.tsx',
+    'components/DraftingLabSection.tsx',
+  ]) {
+    const src = read(file);
+    assert.ok(!/^import \{[^}]*\} from 'firebase\//m.test(src), `${file} static firebase value import`);
+    assert.ok(!/^import \{[^}]*\} from '@\/lib\/firebase'/m.test(src), `${file} static lib/firebase import`);
+    assert.match(src, /import\('@\/lib\/public-firestore-client'\)/, `${file} lazy public firestore client`);
+  }
+  // Notebook deletes notes/cards, so the shared lazy client must expose it.
+  const client = read('lib/public-firestore-client.ts');
+  assert.match(client, /\bdeleteDoc\b/);
+});
+
+test('criminal roadmap imports the slim roadmap-data module, not legal-data', () => {
+  const src = read('components/CriminalRoadmapSection.tsx');
+  assert.match(src, /from '@\/lib\/roadmap-data'/);
+  assert.ok(!/from '@\/lib\/legal-data'/.test(src), 'legal-data graph in home roadmap chunk');
+});
+
+test('every next/image declares sizes and only LadyJustice may use priority', () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(new URL('../../' + dir, import.meta.url), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.tsx') ? [`${dir}/${e.name}`] : [],
+    );
+  for (const file of [...walk('components'), ...walk('app')]) {
+    const src = read(file);
+    for (const tag of src.match(/<Image\b[\s\S]*?\/>/g) ?? []) {
+      assert.match(tag, /\bsizes=/, `${file} Image without sizes: ${tag.slice(0, 80)}`);
+      if (file !== 'components/LadyJusticeArtwork.tsx') {
+        assert.ok(!/\bpriority\b/.test(tag), `${file} non-hero Image with priority`);
+      }
+    }
+  }
+});
+
+test('home reference sections import slim home-reference-data, not legal-data', () => {
+  // lib/legal-data deep-freezes every catalogue at module top level, which
+  // defeats tree-shaking: a named import there drags ACADEMY_COURSES and the
+  // curriculum-phase03 graph into the importing chunk. The statute table,
+  // glossary and drafting templates therefore live in a slim module (the
+  // roadmap-data pattern); legal-data re-exports them for existing importers.
+  for (const file of [
+    'components/home/TerminologyOfDaySection.tsx',
+    'components/home/StatuteTransitionSection.tsx',
+    'components/DraftingLabSection.tsx',
+  ]) {
+    const src = read(file);
+    assert.match(src, /from '@\/lib\/home-reference-data'/, file);
+    assert.ok(!/from '@\/lib\/legal-data'/.test(src), `${file} legal-data graph in home chunk`);
+  }
+  const slim = read('lib/home-reference-data.ts');
+  for (const name of ['STATUTE_TRANSITION_TABLE', 'PUNJAB_COURT_GLOSSARY', 'DRAFTING_TEMPLATES']) {
+    assert.match(slim, new RegExp(`export const ${name}`), name);
+    assert.match(slim, new RegExp(`deepFreezeCatalogue\\(${name}\\)`), `${name} stays deep-frozen`);
+  }
+  assert.ok(!/ACADEMY_COURSES|curriculum-phase03/.test(slim), 'slim module must not pull the course corpus');
+  assert.match(read('lib/legal-data.ts'), /from '\.\/home-reference-data'/);
 });

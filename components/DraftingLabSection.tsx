@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Copy, Check, Download, BookmarkPlus } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
-import { DRAFTING_TEMPLATES } from '@/lib/legal-data';
+import { DRAFTING_TEMPLATES } from '@/lib/home-reference-data';
 import { buildNonFilingReadyExportText } from '@/lib/storage-privacy-guard';
+
+async function loadFirestore() {
+  const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
+  return publicFirestoreClient;
+}
 
 export function DraftingLabSection() {
   const { user, signIn, language } = useAcademy();
@@ -60,20 +63,22 @@ export function DraftingLabSection() {
       return;
     }
     setSavingDraft(true);
+    let fs: Awaited<ReturnType<typeof loadFirestore>> | null = null;
     try {
-      await addDoc(collection(db, 'users', user.uid, 'notes'), {
+      fs = await loadFirestore();
+      await fs.addDoc(fs.collection(fs.db, 'users', user.uid, 'notes'), {
         ownerId: user.uid,
         title: `Draft: ${template.title}`.slice(0, 180),
         content: compiledDraft.slice(0, 8000),
         category: 'draft',
         linkedSlug: template.id,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
       setSavedDraft(true);
       setTimeout(() => setSavedDraft(false), 3000);
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${user.uid}/notes`);
+      if (fs) fs.handleFirestoreError(error, fs.OperationType.CREATE, `users/${user.uid}/notes`);
     } finally {
       setSavingDraft(false);
     }

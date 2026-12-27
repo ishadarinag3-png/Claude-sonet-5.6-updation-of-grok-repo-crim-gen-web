@@ -4,7 +4,8 @@
  * Single lazy entry point for the Firestore reads/writes used by the
  * public guest routes (/judgments, /courses, /daily-judgments via
  * PublicCourtStatusDesk, lesson/course detail, /precedents,
- * /practice-lab). Those components dynamic-import this module
+ * /practice-lab, /judgments/[slug], /notebook and the home
+ * AiChamber/roadmap/drafting workbench sections). Those components dynamic-import this module
  * inside their mount effects / save handler, so Firestore (~200 kB gzip
  * with Auth via lib/firebase) stays out of their First Load JS; the
  * server-rendered shell and bundled fallback content paint first and
@@ -16,6 +17,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -35,6 +37,7 @@ import { readPages } from './read-pages';
 export const publicFirestoreClient = Object.freeze({
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
