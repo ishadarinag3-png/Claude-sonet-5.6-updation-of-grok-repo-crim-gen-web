@@ -28,8 +28,7 @@ export interface AdvancedLessonBody {
   editorialStage: 'draft';
 }
 
-export const ADVANCED_LESSON_STATUS = 'Draft — Legal Verification Pending';
-export const ADVANCED_LESSON_STATUS_PA = 'ਖਰੜਾ — ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਬਾਕੀ';
+export { ADVANCED_LESSON_STATUS, ADVANCED_LESSON_STATUS_PA } from './lesson-status';
 
 export const ADVANCED_LESSON_BODIES: Record<string, AdvancedLessonBody> = {
   'ADV21.01': {
