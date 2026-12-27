@@ -989,7 +989,7 @@ export function PrecedentLibraryClient() {
                 </ul>
               </div>
 
-              <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)] focus-visible:outline" role="region" aria-label="Side-by-side precedent comparison" tabIndex={0}>
                 <table className="w-full text-left border-collapse text-xs sm:text-sm" aria-label="Side-by-side precedent comparison">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
@@ -1076,7 +1076,7 @@ export function PrecedentLibraryClient() {
             ))}
           </div>
 
-          <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-surface)] focus-visible:outline" role="region" aria-label="Official Legal Source Registry" tabIndex={0}>
             <table className="w-full text-left border-collapse text-xs" aria-label="Official Legal Source Registry">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">

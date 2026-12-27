@@ -545,7 +545,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
           </h4>
           <span className="text-xs font-mono-legal text-[var(--ink-muted)]">equivalent · partial_correspondence · newly_introduced · repealed</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="phase14-crosswalk-heading" tabIndex={0}>
           <table className="w-full text-left text-xs border-collapse" aria-labelledby="phase14-crosswalk-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">

@@ -221,9 +221,9 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             </p>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="phase52-parity-caption" tabIndex={0}>
           <table className="w-full text-xs border border-[var(--border-hairline)]">
-            <caption className="sr-only">Phase 52 script parity by academy module</caption>
+            <caption id="phase52-parity-caption" className="sr-only">Phase 52 script parity by academy module</caption>
             <thead className="bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
               <tr>
                 <th scope="col" className="text-left p-2 border-b border-[var(--border-hairline)]">Module</th>

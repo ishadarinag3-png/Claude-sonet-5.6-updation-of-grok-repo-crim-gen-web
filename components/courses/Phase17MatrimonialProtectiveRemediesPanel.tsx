@@ -531,7 +531,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             equivalent · partial_correspondence · newly_introduced · repealed
           </span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="phase17-crosswalk-heading" tabIndex={0}>
           <table className="w-full text-left text-xs border-collapse" data-testid="phase17-crosswalk" aria-labelledby="phase17-crosswalk-heading">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
