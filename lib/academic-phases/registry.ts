@@ -38,8 +38,14 @@ import { AC29_STUDY_PHASE } from './ac29-phase10';
 import { AC30_STUDY_PHASE } from './ac30-phase11';
 import { AC31_STUDY_PHASE } from './ac31-phase31';
 import { AC32_STUDY_PHASE } from './ac32-phase32';
-import { OPERATIONAL_STUDY_PHASES } from './operational-supplements';
 import { AC33_STUDY_PHASE } from './ac33-phase33';
+import { AC34_STUDY_PHASE } from './ac34-phase34';
+import { AC35_STUDY_PHASE } from './ac35-phase35';
+import { AC36_STUDY_PHASE } from './ac36-phase36';
+import { AC37_STUDY_PHASE } from './ac37-phase37';
+import { AC38_STUDY_PHASE } from './ac38-phase38';
+import { AC39_STUDY_PHASE } from './ac39-phase39';
+import { AC40_STUDY_PHASE } from './ac40-phase40';
 
 export type { AcademicPhaseLessonLink, AcademicPhaseSection, AcademicStudyPhase } from './types';
 
@@ -52,6 +58,9 @@ function deepFreeze<T>(value: T): T {
 }
 
 
+/** AC34-AC40 are repo3 legal companions (merged 2026-12-27). Monkey operational
+ * supplements with the same ids are preserved in ./operational-supplements
+ * but not registered, to avoid duplicate academicPhase ids. */
 export const ACADEMIC_STUDY_PHASES: AcademicStudyPhase[] = deepFreeze([
   AC02_STUDY_PHASE,
   AC03_STUDY_PHASE,
@@ -85,7 +94,13 @@ export const ACADEMIC_STUDY_PHASES: AcademicStudyPhase[] = deepFreeze([
   AC31_STUDY_PHASE,
   AC32_STUDY_PHASE,
   AC33_STUDY_PHASE,
-  ...OPERATIONAL_STUDY_PHASES,
+  AC34_STUDY_PHASE,
+  AC35_STUDY_PHASE,
+  AC36_STUDY_PHASE,
+  AC37_STUDY_PHASE,
+  AC38_STUDY_PHASE,
+  AC39_STUDY_PHASE,
+  AC40_STUDY_PHASE,
 ]);
 
 export function getAcademicStudyPhases(): AcademicStudyPhase[] {

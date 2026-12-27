@@ -22,8 +22,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC21",
     "AC23",
     "AC29",
-    "AC30",
-    "AC37"
+    "AC30"
   ],
   "module-2-bail-jurisprudence-punjab-practice/bail-drafting-and-surety-robkar-workflow": [
     "AC02",
@@ -43,8 +42,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC28",
     "AC30",
     "AC31",
-    "AC33",
-    "AC38"
+    "AC33"
   ],
   "module-5-superdari-seized-property-practice/vehicle-seized-property-release-supurdari-bnss": [
     "AC02",
@@ -52,7 +50,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC12",
     "AC17",
     "AC20",
-    "AC33"
+    "AC33",
+    "AC39"
   ],
   "module-5-superdari-seized-property-practice/malkhana-verification-ndps-excise-confiscation-objections": [
     "AC02",
@@ -72,8 +71,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC21",
     "AC24",
     "AC25",
-    "AC32",
-    "AC34"
+    "AC32"
   ],
   "module-8-cross-examination-witness-impeachment/cross-examining-io-recovery-and-medical-witnesses": [
     "AC03",
@@ -99,9 +97,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC25",
     "AC27",
     "AC29",
-    "AC32",
-    "AC36",
-    "AC39"
+    "AC32"
   ],
   "module-6-criminal-trial-charge-to-arguments/discharge-and-framing-of-charge-bnss-trial": [
     "AC05",
@@ -114,7 +110,8 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC29",
     "AC31",
     "AC33",
-    "AC36"
+    "AC34",
+    "AC40"
   ],
   "module-6-criminal-trial-charge-to-arguments/statement-of-accused-351-bnss-defence-and-arguments": [
     "AC05",
@@ -129,7 +126,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC14",
     "AC25",
     "AC28",
-    "AC37"
+    "AC35"
   ],
   "module-3-ndps-special-statutes-punjab/ndps-mandatory-safeguards-42-50-52a": [
     "AC06",
@@ -157,8 +154,7 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC31",
     "AC32",
     "AC33",
-    "AC35",
-    "AC40"
+    "AC38"
   ],
   "module-10-private-complaints-ni-act-po-remedies/private-complaints-223-bnss-ni-act-and-po-quashing": [
     "AC09",
@@ -173,7 +169,9 @@ export const ACADEMIC_PHASE_IDS_BY_LESSON: Record<string, string[]> = {
     "AC21",
     "AC22",
     "AC27",
-    "AC31"
+    "AC31",
+    "AC36",
+    "AC37"
   ]
 };
 

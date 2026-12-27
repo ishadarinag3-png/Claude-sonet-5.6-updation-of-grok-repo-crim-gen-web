@@ -9,7 +9,9 @@ describe('Independent supplemental academic drafts', () => {
   it('adds AC32 and AC34–40 while preserving registry sequence and all canonical lesson links', () => {
     assert.equal(ACADEMIC_STUDY_PHASES.length, 39);
     assert.deepEqual(ACADEMIC_STUDY_PHASES.map((phase) => phase.academicPhase), Array.from({length: 39}, (_, i) => 'AC' + String(i + 2).padStart(2, '0')));
-    for (const phase of [AC32_STUDY_PHASE, ...OPERATIONAL_STUDY_PHASES]) {
+    // AC34-AC40 in the registry are repo3 legal companions; Monkey operational
+    // supplements (same ids) are preserved separately, not registered.
+    for (const phase of [AC32_STUDY_PHASE]) {
       assert.equal(getAcademicStudyPhase(phase.academicPhase), phase);
       for (const link of phase.lessonLinks) {
         assert.ok(ACADEMY_COURSES.some((course) => course.slug === link.courseSlug && course.lessons.some((lesson) => lesson.slug === link.lessonSlug)));

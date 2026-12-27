@@ -63,7 +63,13 @@ export interface RouteQuotaConfig {
   windowMs: number;
   maxConcurrentPerUser: number;
   timeoutMs: number;
+  exemptFromDailyCap?: boolean;
 }
+
+/** Repo3 fix (ada12f0): per-user daily cap across AI tools. Held in process
+ * memory: each server instance counts separately and a restart resets it. */
+export const AI_DAILY_REQUEST_CAP = 50;
+const AI_DAY_MS = 24 * 60 * 60 * 1000;
 
 export class AiGuardError extends Error {
   readonly status: number;
@@ -565,6 +571,7 @@ export const AI_CONCURRENCY_STORE_MAX_KEYS = 10_000;
 const CONCURRENCY_TTL_MS = 10 * 60_000;
 
 const quotaStore = new Map<string, QuotaBucket>();
+const dailyQuotaStore = new Map<string, QuotaBucket>();
 const concurrencyStore = new Map<string, ConcurrencyEntry>();
 
 function sweepExpired<V extends { expiresAt: number }>(store: Map<string, V>, nowMs: number): void {
@@ -586,11 +593,11 @@ function ensureCapacity<V extends { expiresAt: number }>(
   }
 }
 
-function checkBucket(key: string, max: number, windowMs: number, nowMs: number) {
-  const bucket = quotaStore.get(key);
+function checkBucket(key: string, max: number, windowMs: number, nowMs: number, store: Map<string, QuotaBucket> = quotaStore) {
+  const bucket = store.get(key);
   if (!bucket) return { allowed: true, retryAfterSeconds: 0 };
   bucket.timestamps = bucket.timestamps.filter((ts) => ts > nowMs - windowMs);
-  if (bucket.timestamps.length === 0) { quotaStore.delete(key); return { allowed: true, retryAfterSeconds: 0 }; }
+  if (bucket.timestamps.length === 0) { store.delete(key); return { allowed: true, retryAfterSeconds: 0 }; }
   if (bucket.timestamps.length >= max) {
     const retryMs = Math.max(1000, (bucket.timestamps[0] ?? nowMs) + windowMs - nowMs);
     return { allowed: false, retryAfterSeconds: Math.ceil(retryMs / 1000) };
@@ -598,13 +605,13 @@ function checkBucket(key: string, max: number, windowMs: number, nowMs: number) 
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
-function commitBucket(key: string, windowMs: number, nowMs: number): void {
-  let bucket = quotaStore.get(key);
-  if (bucket) quotaStore.delete(key); // refresh LRU position
-  else { ensureCapacity(quotaStore, AI_QUOTA_STORE_MAX_KEYS, nowMs); bucket = { timestamps: [], expiresAt: 0 }; }
+function commitBucket(key: string, windowMs: number, nowMs: number, store: Map<string, QuotaBucket> = quotaStore): void {
+  let bucket = store.get(key);
+  if (bucket) store.delete(key); // refresh LRU position
+  else { ensureCapacity(store, store === dailyQuotaStore ? AI_QUOTA_STORE_MAX_KEYS * 2 : AI_QUOTA_STORE_MAX_KEYS, nowMs); bucket = { timestamps: [], expiresAt: 0 }; }
   bucket.timestamps.push(nowMs);
   bucket.expiresAt = nowMs + windowMs;
-  quotaStore.set(key, bucket);
+  store.set(key, bucket);
 }
 
 export interface QuotaLease {
@@ -655,7 +662,7 @@ function assertQuotaDeclaration(
 
 export function acquireAiQuotaLease(
   caller: { uid: string; ip: string },
-  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser'>,
+  config: Pick<RouteQuotaConfig, 'routeKey' | 'maxRequestsPerWindow' | 'windowMs' | 'maxConcurrentPerUser' | 'exemptFromDailyCap'>,
   nowMs = Date.now()
 ): QuotaLease {
   assertQuotaDeclaration(caller, config);
@@ -681,11 +688,18 @@ export function acquireAiQuotaLease(
     if (!ipCheck.allowed) throw new AiGuardError(`Network rate limit reached for this AI tool. Please wait ${ipCheck.retryAfterSeconds}s.`, 429, ipCheck.retryAfterSeconds);
   }
 
+  const dailyKey = config.exemptFromDailyCap ? null : `daily:uid:${caller.uid}`;
+  if (dailyKey) {
+    const dailyCheck = checkBucket(dailyKey, AI_DAILY_REQUEST_CAP, AI_DAY_MS, nowMs, dailyQuotaStore);
+    if (!dailyCheck.allowed) throw new AiGuardError(`Daily limit of ${AI_DAILY_REQUEST_CAP} AI requests reached. Please try again later.`, 429, dailyCheck.retryAfterSeconds);
+  }
+
   const newQuotaKeys = (quotaStore.has(uidKey) ? 0 : 1) + (ipKey && !quotaStore.has(ipKey) ? 1 : 0);
   ensureCapacity(quotaStore, AI_QUOTA_STORE_MAX_KEYS, nowMs, newQuotaKeys);
   if (!current) ensureCapacity(concurrencyStore, AI_CONCURRENCY_STORE_MAX_KEYS, nowMs);
   commitBucket(uidKey, config.windowMs, nowMs);
   if (ipKey) commitBucket(ipKey, config.windowMs, nowMs);
+  if (dailyKey) commitBucket(dailyKey, AI_DAY_MS, nowMs, dailyQuotaStore);
 
   const leaseId = nextLeaseId++;
   if (current) {
@@ -808,7 +822,7 @@ export async function acquireAiQuotaLeaseShared(
   };
 }
 
-export function resetAiQuotaStoresForTests(): void { quotaStore.clear(); concurrencyStore.clear(); }
+export function resetAiQuotaStoresForTests(): void { quotaStore.clear(); dailyQuotaStore.clear(); concurrencyStore.clear(); }
 export function aiQuotaStoreSizesForTests(): { quota: number; concurrency: number } {
   return { quota: quotaStore.size, concurrency: concurrencyStore.size };
 }
