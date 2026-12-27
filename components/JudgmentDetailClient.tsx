@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { DateTimeValue, TemplatedDateTime } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   ExternalLink,
@@ -216,7 +217,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
             </span>
           )}
           <p className="text-xs font-mono-legal text-[var(--link-color)]">
-            {judgment.courtName} · {judgment.citation} · {detail.decidedOn.replace('{date}', judgment.decisionDate)}
+            {judgment.courtName} · {judgment.citation} · <TemplatedDateTime template={detail.decidedOn} value={judgment.decisionDate} />
           </p>
         </div>
         <h1 className="type-chapter-heading text-3xl sm:text-4xl mt-2 leading-tight">
@@ -245,36 +246,36 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
           <dl className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs">
             <div>
               <dt className="text-[var(--ink-muted)]">{detail.dates.decision}</dt>
-              <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.decisionDate}</dd>
+              <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.decisionDate} /></dd>
             </div>
             {judgment.sourcePostingDate && (
               <div>
                 <dt className="text-[var(--ink-muted)]">{detail.dates.sourcePosting}</dt>
-                <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.sourcePostingDate}</dd>
+                <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.sourcePostingDate} /></dd>
               </div>
             )}
             {judgment.academyPublicationDate && (
               <div>
                 <dt className="text-[var(--ink-muted)]">{detail.dates.academyPublished}</dt>
-                <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.academyPublicationDate}</dd>
+                <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.academyPublicationDate} /></dd>
               </div>
             )}
             {judgment.gazettePublicationDate && (
               <div>
                 <dt className="text-[var(--ink-muted)]">{detail.dates.gazette}</dt>
-                <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.gazettePublicationDate}</dd>
+                <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.gazettePublicationDate} /></dd>
               </div>
             )}
             {judgment.commencementDate && (
               <div>
                 <dt className="text-[var(--ink-muted)]">{detail.dates.commencement}</dt>
-                <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.commencementDate}</dd>
+                <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.commencementDate} /></dd>
               </div>
             )}
             {judgment.effectiveDate && (
               <div>
                 <dt className="text-[var(--ink-muted)]">{detail.dates.effective}</dt>
-                <dd className="font-mono-legal text-[var(--ink-primary)]">{judgment.effectiveDate}</dd>
+                <dd className="font-mono-legal text-[var(--ink-primary)]"><DateTimeValue value={judgment.effectiveDate} /></dd>
               </div>
             )}
             {judgment.revisionNumber && (

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -582,7 +583,7 @@ export function AdvocateDiaryClient() {
                                 : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
                           }`}
                         >
-                          {matter.nextHearingDate}
+                          <DateTimeValue value={matter.nextHearingDate} />
                         </span>
                       </div>
                       <p className="font-serif font-semibold text-sm text-[var(--ink-primary)]">
@@ -617,7 +618,7 @@ export function AdvocateDiaryClient() {
                   <div className="text-right">
                     <p className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Next Date</p>
                     <p className="font-serif text-lg font-bold text-[var(--accent-navy)]">
-                      {selectedMatter.nextHearingDate}
+                      <DateTimeValue value={selectedMatter.nextHearingDate} />
                     </p>
                   </div>
                 </div>
@@ -728,7 +729,7 @@ export function AdvocateDiaryClient() {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                             <span>
-                              {adj.previousDate} → {adj.nextDate}
+                              <DateTimeValue value={adj.previousDate} /> → <DateTimeValue value={adj.nextDate} />
                             </span>
                             <span className="text-[var(--ink-muted)]">{adj.updatedStage}</span>
                           </div>
@@ -821,7 +822,7 @@ export function AdvocateDiaryClient() {
                           {task.title}
                         </p>
                         <p className="text-[11px] text-[var(--ink-muted)]">
-                          Due: {task.dueDate} · Category: {task.category.replace('_', ' ')}
+                          Due: <DateTimeValue value={task.dueDate} /> · Category: {task.category.replace('_', ' ')}
                         </p>
                       </div>
                     </li>

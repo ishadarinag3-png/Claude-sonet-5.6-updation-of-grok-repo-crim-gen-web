@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -517,7 +518,7 @@ export function PrecedentIntelligenceClient() {
                 <Gavel className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 {selectedChain.benchLabel}
               </span>
-              <span>Date: {selectedChain.decisionDate}</span>
+              <span>Date: <DateTimeValue value={selectedChain.decisionDate} /></span>
               <span className="font-mono break-all">{selectedChain.citation}</span>
             </div>
           </div>

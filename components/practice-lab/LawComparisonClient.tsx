@@ -1,6 +1,7 @@
 'use client';
 
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -346,7 +347,7 @@ export function LawComparisonClient() {
                   </div>
                   <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                     <p className="font-semibold uppercase tracking-wider text-[10px] text-[var(--ink-muted)] mb-1">
-                      New Provision(s) — w.e.f. {item.commencementDate}
+                      New Provision(s) — w.e.f. <DateTimeValue value={item.commencementDate} />
                     </p>
                     {item.newProvisions.length === 0 ? (
                       <p className="italic text-[var(--ink-muted)]">None (Repealed / omitted)</p>
@@ -539,7 +540,7 @@ export function LawComparisonClient() {
 
                 <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--ink-muted)]">
                   <span>
-                    Effective date: <strong className="text-[var(--ink-primary)]">{entry.effectiveDate}</strong> ·{' '}
+                    Effective date: <strong className="text-[var(--ink-primary)]"><DateTimeValue value={entry.effectiveDate} /></strong> ·{' '}
                     {entry.applicableScope}
                   </span>
                   <a

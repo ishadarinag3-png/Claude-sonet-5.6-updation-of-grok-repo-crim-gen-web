@@ -1,6 +1,7 @@
 'use client';
 
 import { handleTabListKeyDown } from '@/components/ui/tablist-keyboard';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -779,7 +780,7 @@ export function CourtWorkflowsClient() {
                         Treatment: {upd.precedentTreatment} · Stage: {upd.editorialStage}
                       </div>
                       <div className="text-[11px] text-[var(--ink-muted)]">
-                        Court: {upd.court} · Date: {upd.draftPreparedDate}
+                        Court: {upd.court} · Date: <DateTimeValue value={upd.draftPreparedDate} />
                       </div>
                     </div>
                   ))

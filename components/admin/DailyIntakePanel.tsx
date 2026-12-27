@@ -1,5 +1,6 @@
 'use client';
 import {academyDay} from '@/lib/phase08/daily-judgments-adapters';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import {readPages} from '@/lib/read-pages';
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -1261,7 +1262,7 @@ export function DailyIntakePanel({
                       {item.documentClass}
                     </span>
                     <span className="text-[var(--ink-muted)]">
-                      {item.decisionDate} {item.isSample ? '· SAMPLE' : item.intakeStatus === 'approved_published' ? '· PUBLISHED' : '· UNVERIFIED'}
+                      <DateTimeValue value={item.decisionDate} /> {item.isSample ? '· SAMPLE' : item.intakeStatus === 'approved_published' ? '· PUBLISHED' : '· UNVERIFIED'}
                     </span>
                   </div>
 

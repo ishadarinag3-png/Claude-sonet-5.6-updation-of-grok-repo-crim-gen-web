@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DateTimeValue } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   FileSearch,
@@ -348,7 +349,7 @@ export function FirEvidenceAnalysisClient() {
                 Police Charge-Sheet / Challan ({dossier.chargeSheetSummary.syntheticChallanNumber})
               </h3>
               <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                Filed: {dossier.chargeSheetSummary.filingDate}
+                Filed: <DateTimeValue value={dossier.chargeSheetSummary.filingDate} />
               </span>
             </div>
             <p className="text-xs text-[var(--ink-secondary)] leading-relaxed break-words">
@@ -386,7 +387,7 @@ export function FirEvidenceAnalysisClient() {
                 <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                   <span className="font-bold text-[var(--ink-primary)]">{ws.witnessCode}</span>
                   <span className="text-[var(--ink-muted)]">
-                    {ws.provisionRef} · {ws.recordedDate}
+                    {ws.provisionRef} · <DateTimeValue value={ws.recordedDate} />
                   </span>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] leading-relaxed break-words">

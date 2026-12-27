@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
+import { TemplatedDateTime } from '@/components/ui/DateTimeValue';
 import Link from 'next/link';
 import {
   Activity,
@@ -1172,7 +1173,7 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   )}
                   <span>
                     {j.courtName} ·{' '}
-                    {results.decidedOn.replace('{date}', j.decisionDate)} · {j.citation}
+                    <TemplatedDateTime template={results.decidedOn} value={j.decisionDate} /> · {j.citation}
                     {' · '}
                     {j.isSample
                       ? results.samplePreview
@@ -1195,9 +1196,17 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
                   {j.caseNumbers && j.caseNumbers.length > 0
                     ? ` · ${results.caseNos.replace('{numbers}', j.caseNumbers.join(', '))}`
                     : ''}
-                  {j.academyPublicationDate
-                    ? ` · ${results.academyPublished.replace('{date}', j.academyPublicationDate)}`
-                    : ''}
+                  {j.academyPublicationDate ? (
+                    <>
+                      {' · '}
+                      <TemplatedDateTime
+                        template={results.academyPublished}
+                        value={j.academyPublicationDate}
+                      />
+                    </>
+                  ) : (
+                    ''
+                  )}
                 </p>
                 <p className="text-sm text-[var(--ink-secondary)] mt-3 leading-relaxed">
                   {language === 'pa' && j.headnotePa
