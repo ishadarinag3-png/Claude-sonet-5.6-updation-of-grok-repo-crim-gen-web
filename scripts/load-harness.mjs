@@ -15,7 +15,11 @@
  * not clamped. Node built-ins only; no new dependencies.
  *
  * Output: one JSON report on stdout (p50/p95/p99 latency, error rate,
- * status histogram). Diagnostics go to stderr. Ctrl-C / SIGTERM stops
+ * status histogram). Diagnostics go to stderr. An optional
+ * --max-error-rate gate (owner-set posture; unset = report only, the
+ * historical behaviour) makes a breached run exit 1 instead of 0, so
+ * a wrapper trusting the exit code cannot silently pass total
+ * failure. Ctrl-C / SIGTERM stops
  * scheduling new requests, lets in-flight requests settle (bounded by
  * the per-request timeout) and still prints a partial report.
  *
@@ -125,6 +129,21 @@ function validatePaths(paths) {
   return [...paths];
 }
 
+/**
+ * Validate the optional error-rate gate. Unset (undefined) means no
+ * gate — report only. Anything supplied must be a finite number in
+ * [0, 1]: NaN, infinities, negatives, >1, strings and an explicit
+ * null all refuse, so a malformed threshold can never silently drop
+ * or widen the gate the operator asked for.
+ */
+function validateMaxErrorRate(value) {
+  if (value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) {
+    throw new Error('--max-error-rate (maxErrorRate) must be a number between 0 and 1 (value not echoed)');
+  }
+  return value;
+}
+
 /** Validate + normalise run options. Throws on any cap/guard violation. */
 export function validateOptions(options = {}) {
   if (!options.url) throw new Error('--url is required (localhost target, e.g. http://127.0.0.1:3000)');
@@ -136,6 +155,7 @@ export function validateOptions(options = {}) {
     requests: requireBoundedInt('requests', options.requests ?? DEFAULTS.requests, CAPS.maxRequests),
     timeoutMs: requireBoundedInt('timeoutMs', options.timeoutMs ?? DEFAULTS.timeoutMs, CAPS.maxTimeoutMs),
     paths: validatePaths(options.paths ?? [...DEFAULTS.paths]),
+    maxErrorRate: validateMaxErrorRate(options.maxErrorRate),
   };
 }
 
@@ -146,6 +166,7 @@ const VALUE_FLAGS = {
   '--requests': 'requests',
   '--timeout-ms': 'timeoutMs',
   '--paths': 'paths',
+  '--max-error-rate': 'maxErrorRate',
 };
 
 /** Strict CLI parsing: unknown flags / missing values refuse.
@@ -164,6 +185,14 @@ export function parseArgs(argv) {
     i += 1;
     if (key === 'url') {
       options.url = value;
+    } else if (key === 'maxErrorRate') {
+      // Plain decimal in [0, 1] only: Number() would silently accept
+      // 'NaN' (comparisons always false = gate never trips), '1e-2',
+      // '.5', '5%' spellings and '' — none is the rate typed.
+      if (!/^(?:0(?:\.\d+)?|1(?:\.0+)?)$/.test(value)) {
+        throw new Error('--max-error-rate (maxErrorRate) must be a plain decimal between 0 and 1 (value not echoed)');
+      }
+      options.maxErrorRate = Number(value);
     } else if (key === 'paths') {
       options.paths = value.split(',').map((p) => p.trim()).filter(Boolean);
     } else {
@@ -226,6 +255,31 @@ export function summarize(results, { durationMs = 0 } = {}) {
       max: latencies.length ? round(latencies[latencies.length - 1]) : null,
     },
   };
+}
+
+/**
+ * Error-rate gate verdict: null when no threshold is set (report
+ * only), otherwise true only when at least one request completed and
+ * the error rate is at or below the maximum. Zero completed requests
+ * is no evidence and fails a set gate; malformed summary values fail
+ * too — a set gate must never pass on NaN comparisons.
+ */
+export function evaluateErrorThreshold(summary, maxErrorRate) {
+  if (maxErrorRate === null || maxErrorRate === undefined) return null;
+  const total = summary?.total;
+  const errorRate = summary?.errorRate;
+  if (!Number.isInteger(total) || total < 1) return false;
+  if (typeof errorRate !== 'number' || !Number.isFinite(errorRate)) return false;
+  if (errorRate < 0 || errorRate > 1) return false;
+  return errorRate <= maxErrorRate;
+}
+
+/** Process exit code for a finished report: abort 130 wins, then a
+ * breached error-rate gate exits 1, everything else 0. */
+export function exitCodeForReport(report) {
+  if (report?.aborted) return 130;
+  if (report?.errorRateWithinThreshold === false) return 1;
+  return 0;
 }
 
 /**
@@ -320,6 +374,8 @@ export async function runLoad(options, deps = {}) {
     requestedRequests: opts.requests,
     aborted: Boolean(signal?.aborted),
     ...summary,
+    maxErrorRate: opts.maxErrorRate,
+    errorRateWithinThreshold: evaluateErrorThreshold(summary, opts.maxErrorRate),
   };
 }
 
@@ -335,6 +391,10 @@ Options (hard caps in brackets; out-of-range values are refused):
   --requests <n>        Total request cap       [default ${DEFAULTS.requests}, max ${CAPS.maxRequests}]
   --timeout-ms <n>      Per-request timeout     [default ${DEFAULTS.timeoutMs}, max ${CAPS.maxTimeoutMs}]
   --paths </a,/b>       Comma-separated paths   [default /, max ${CAPS.maxPaths} paths]
+  --max-error-rate <r>  Optional error-rate gate, plain decimal 0..1
+                        (e.g. 0, 0.05, 1). Unset = report only, exit 0.
+                        Set: exit 1 when errorRate exceeds r, or when
+                        no request completed. Invalid values refuse.
   --help                Show this help.
 
 Prints one JSON report (p50/p95/p99, error rate, status histogram) to
@@ -365,7 +425,12 @@ async function main(argv) {
   try {
     const report = await runLoad(options, { signal: controller.signal });
     console.log(JSON.stringify(report, null, 2));
-    return report.aborted ? 130 : 0;
+    if (!report.aborted && report.errorRateWithinThreshold === false) {
+      console.error(
+        `load-harness: error-rate gate breached (errors ${report.errors}/${report.total}); exiting 1`,
+      );
+    }
+    return exitCodeForReport(report);
   } finally {
     process.removeListener('SIGINT', onSignal);
     process.removeListener('SIGTERM', onSignal);
