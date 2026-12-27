@@ -211,10 +211,10 @@ test('CI residual: exact action refs locked, no shell interpolation, Java 21 ass
     assert.equal(m[2].trim(), "''", 'external AI key must stay empty in CI');
   }
   // Every emulator step asserts the JDK major version, not just prints it.
-  assert.equal(ci.match(/grep -Eq 'version "21/g)?.length, 3, 'each emulator step asserts Java 21');
+  assert.equal(ci.match(/grep -Eq 'version "21/g)?.length, 4, 'toolchain step + each emulator step asserts Java 21 (ops6)');
   assert.doesNotMatch(ci, /^\s+java -version\s*$/m, 'bare java -version is not an assertion');
   // Fail-closed core gates present with exact commands, nothing swallowed.
-  for (const cmd of ['bun run typecheck', 'bun run lint', 'bun run test\n', 'bun run test:security', 'bun run build']) {
+  for (const cmd of ['bun run typecheck', 'bun run lint', 'bun run test 2>&1 | tee', 'bun run test:security', 'bun run build']) {
     assert.ok(ci.includes(cmd), cmd);
   }
   assert.doesNotMatch(ci, /continue-on-error|set \+e/);

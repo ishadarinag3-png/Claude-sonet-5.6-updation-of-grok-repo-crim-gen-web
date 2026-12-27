@@ -82,7 +82,7 @@ describe('infra config residual audit', () => {
 
   it('CI: telemetry disabled workflow-wide, quality steps present, actions tag-pinned not branch-pinned', () => {
     assert.match(workflow, /^env:\n {2}NEXT_TELEMETRY_DISABLED: '1'$/m);
-    for (const step of ['bun run typecheck', 'bun run lint', 'bun run test\n', 'bun run test:security', 'bun run build']) {
+    for (const step of ['bun run typecheck', 'bun run lint', 'bun run test 2>&1 | tee'  /* ops6 pipefail+tee count floor */, 'bun run test:security', 'bun run build']) {
       assert.ok(workflow.includes(step), step.trim());
     }
     for (const m of workflow.matchAll(/uses:\s*([\w.-]+\/[\w.-]+)@([^\s]+)/g)) {
