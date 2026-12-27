@@ -60,7 +60,8 @@ describe('statute Hindi draft staging (QP-STATUTE)', () => {
   });
 
   it('renders Hindi draft block with label and fallback in client', () => {
-    const src = readFileSync('components/practice-lab/SpecialStatutesClient.tsx', 'utf8');
+    // perf4: Hindi block markup moved verbatim into the lazy lesson panel.
+    const src = readFileSync('components/practice-lab/SpecialStatuteLessonPanel.tsx', 'utf8');
     assert.match(src, /resolveStatuteHindi\(selectedLesson\)/);
     assert.match(src, /hindi\.label/);
     assert.match(src, /hindi\.sourceUnitId/);

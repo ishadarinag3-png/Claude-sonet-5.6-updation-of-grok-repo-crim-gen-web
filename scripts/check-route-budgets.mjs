@@ -44,6 +44,11 @@ const BUDGETS_GZIP_KB = {
   '/courses/[courseSlug]/[lessonSlug]/page': 216,
   '/precedents/page': 201,
   '/practice-lab/page': 236,
+  // Special statutes at 70b9635: 595 kB First Load (static 18-lesson
+  // corpus + react-markdown in the client). After per-statute dynamic
+  // lesson chunks + lazy markdown (perf4): 204 kB First Load, 200 gzip
+  // kB; budget = measured + ~5% headroom.
+  '/special-statutes/page': 210,
 };
 
 try {

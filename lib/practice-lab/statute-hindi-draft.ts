@@ -3,7 +3,7 @@ import {
   HINDI_FALLBACK_LABEL,
   HINDI_PARTIAL_FALLBACK_LABEL,
 } from '@/lib/academic-phases/section-language';
-import type { SpecialStatuteLesson } from './special-statute-lessons';
+import type { SpecialStatuteLesson } from './special-statute-lesson-types';
 
 /**
  * Hindi draft staging for special-statute lessons (QP-STATUTE units).
