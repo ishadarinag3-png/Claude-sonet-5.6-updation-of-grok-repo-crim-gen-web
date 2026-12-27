@@ -310,6 +310,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
             {saved ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{saved ? detail.bookmarked : detail.saveToNotebook}</span>
           </button>
+          <span className="sr-only" role="status">{saved ? detail.bookmarked : ''}</span>
 
           {safePdfUrl && (
             <a

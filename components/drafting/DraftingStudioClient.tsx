@@ -366,6 +366,7 @@ export function DraftingStudioClient() {
                   {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                   <span>{copied ? 'Copied Draft' : 'Copy Practice Draft'}</span>
                 </button>
+                <span className="sr-only" role="status">{copied ? 'Copied Draft' : ''}</span>
                 <button
                   type="button"
                   disabled={!compiled.ok}

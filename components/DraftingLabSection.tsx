@@ -200,6 +200,7 @@ export function DraftingLabSection() {
                   {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                   <span>{copied ? 'Copied' : 'Copy Text'}</span>
                 </button>
+                <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
                 <button
                   type="button"
                   suppressHydrationWarning
@@ -219,6 +220,7 @@ export function DraftingLabSection() {
                   <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{savedDraft ? 'Saved!' : 'Save to Notebook'}</span>
                 </button>
+                <span className="sr-only" role="status">{savedDraft ? 'Saved!' : ''}</span>
               </div>
             </div>
 
