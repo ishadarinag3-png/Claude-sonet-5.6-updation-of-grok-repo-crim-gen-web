@@ -77,10 +77,13 @@ describe('S-04: special-statute workspace draft lesson bodies (18 subjects, EN +
   });
 
   it('contains no pipe characters, no good-law claims and no case citations', () => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), 'lib/practice-lab/special-statute-lessons.ts'),
-      'utf8'
-    );
+    // perf4: lesson bodies live one file per statute; scan them all.
+    const dataDir = path.join(process.cwd(), 'lib/practice-lab/special-statute-lessons-data');
+    const src = fs
+      .readdirSync(dataDir)
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => fs.readFileSync(path.join(dataDir, f), 'utf8'))
+      .join('\n');
     for (const lesson of Object.values(SPECIAL_STATUTE_LESSONS)) {
       // EN/PA fields only: staged Hindi drafts (titleHi/bodyHi, 3/18) are
       // governed by education-statute-hindi-staging.test.ts.
@@ -95,11 +98,18 @@ describe('S-04: special-statute workspace draft lesson bodies (18 subjects, EN +
   });
 
   it('renders the lesson body in the Special Statutes client', () => {
+    // perf4: the client mounts the lazy lesson panel; the panel loads the
+    // selected statute per-slug and carries the draft badge copy.
     const client = fs.readFileSync(
       path.join(process.cwd(), 'components/practice-lab/SpecialStatutesClient.tsx'),
       'utf8'
     );
-    assert.ok(client.includes('getSpecialStatuteLesson'));
-    assert.ok(client.includes('Draft — Legal Verification Pending'));
+    const panel = fs.readFileSync(
+      path.join(process.cwd(), 'components/practice-lab/SpecialStatuteLessonPanel.tsx'),
+      'utf8'
+    );
+    assert.ok(client.includes('SpecialStatuteLessonPanel'));
+    assert.ok(panel.includes('loadSpecialStatuteLesson'));
+    assert.ok(panel.includes('Draft — Legal Verification Pending'));
   });
 });

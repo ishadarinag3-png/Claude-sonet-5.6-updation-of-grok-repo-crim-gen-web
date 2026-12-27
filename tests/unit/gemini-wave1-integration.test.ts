@@ -126,7 +126,8 @@ describe('Gemini Wave 1 — NDPS and Excise supplements', () => {
         }
       }
     }
-    const client = read('components/practice-lab/SpecialStatutesClient.tsx');
+    // perf4: supplements markup moved verbatim into the lazy lesson panel.
+    const client = read('components/practice-lab/SpecialStatuteLessonPanel.tsx');
     assert.ok(client.includes('supplements'));
   });
 });
