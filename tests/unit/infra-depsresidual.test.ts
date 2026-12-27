@@ -24,7 +24,7 @@ test('package.json declares no deploy/publish/spend script and stays private', (
 test('every declared range is bounded registry semver (no wildcard/latest/URL/git/file)', () => {
   const pkg = JSON.parse(read('package.json'));
   const declared = { ...pkg.dependencies, ...pkg.devDependencies };
-  assert.equal(Object.keys(declared).length, 29, 'direct dependency count changed: re-audit before updating');
+  assert.equal(Object.keys(declared).length, 25, 'direct dependency count changed: re-audit before updating');
   for (const [name, range] of Object.entries<string>(declared)) {
     assert.match(range, /^(\^|~)?\d+\.\d+\.\d+$|^(\^|~)?\d+$/, `${name} range must be bounded semver, got ${range}`);
   }
@@ -50,6 +50,16 @@ test('checker runs green offline and surfaces residual warnings with counts', ()
   const out = execFileSync('node', ['scripts/check-dependencies.mjs'], { cwd: root, encoding: 'utf8' });
   assert.match(out, /Dependency check: lockfiles integrity-hashed/);
   assert.match(out, /WARN direct dependency postcss resolves to multiple versions in tree: 8\.4\.31, 8\.5\.35/);
-  assert.match(out, /caret ranges: 24 of 29 direct dependencies/);
+  assert.match(out, /caret ranges: 20 of 25 direct dependencies/);
   assert.match(out, /Licence exceptions registered: 6/);
+});
+
+test('removed unused dependencies stay removed (zero-import proof 2026-12-27)', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+  for (const name of ['motion', '@hookform/resolvers', 'class-variance-authority', '@tailwindcss/typography']) {
+    assert.ok(!(name in declared), `${name} was removed as unused; re-adding needs an actual import`);
+  }
+  assert.ok(!read('next.config.ts').includes('transpilePackages'), 'no stale transpilePackages for removed motion');
+  assert.match(read('scripts/check-dependencies.mjs'), /const UNUSED_CANDIDATES = \[\];/);
 });
