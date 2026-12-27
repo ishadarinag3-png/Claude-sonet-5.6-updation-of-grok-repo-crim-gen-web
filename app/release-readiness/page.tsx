@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ReleaseReadinessClient } from '@/components/release/ReleaseReadinessClient';
+import { ReleaseReadinessLazy } from '@/components/release/ReleaseReadinessLazy';
 
 export const metadata: Metadata = {
   title: 'Release Readiness Gate (Phase 55 & 65) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function ReleaseReadinessPage() {
-  return <ReleaseReadinessClient />;
+  return <ReleaseReadinessLazy />;
 }

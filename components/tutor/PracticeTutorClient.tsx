@@ -30,7 +30,19 @@ import {
   type TutorEvaluationSuccess,
   type TutorLanguageMode,
 } from '@/lib/practice-tutor-analytics';
-import { AdvancedLegalTutorPanel } from '@/components/tutor/AdvancedLegalTutorPanel';
+import dynamic from 'next/dynamic';
+
+// Code-split (perf7): the below-the-fold advanced panel statically
+// imports the 142 kB advanced-legal-tutor library; load it lazily so
+// it is not in the practice-tutor First Load bundle. Same props,
+// content and design.
+const AdvancedLegalTutorPanel = dynamic(
+  () =>
+    import('@/components/tutor/AdvancedLegalTutorPanel').then(
+      (m) => m.AdvancedLegalTutorPanel,
+    ),
+  { loading: () => <div aria-hidden="true" className="min-h-[400px]" /> },
+);
 
 const LANGUAGE_OPTIONS: ReadonlyArray<{ id: TutorLanguageMode; label: string }> = [
   { id: 'en', label: 'English' },
