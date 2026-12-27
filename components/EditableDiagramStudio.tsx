@@ -328,7 +328,7 @@ export function EditableDiagramStudio() {
               onClick={handleExportSvg}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Export SVG</span>
             </button>
           </div>
@@ -384,9 +384,9 @@ export function EditableDiagramStudio() {
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-11"
           >
             {generating ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Wand2 className="w-4 h-4" />
+              <Wand2 className="w-4 h-4" aria-hidden="true" />
             )}
             <span>{generating ? 'Generating Layers...' : 'Generate Diagram'}</span>
           </button>
@@ -437,7 +437,7 @@ export function EditableDiagramStudio() {
             {/* Layer Visibility & Z-Order */}
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
               <div className="flex items-center gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)]">
-                <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" />
+                <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
                   Vector Layers ({layers.length})
                 </h3>
@@ -464,7 +464,7 @@ export function EditableDiagramStudio() {
                           onClick={() => moveLayer(idx, -1)}
                           className="p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30"
                         >
-                          <ArrowUp className="w-3.5 h-3.5" />
+                          <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -473,7 +473,7 @@ export function EditableDiagramStudio() {
                           onClick={() => moveLayer(idx, 1)}
                           className="p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30"
                         >
-                          <ArrowDown className="w-3.5 h-3.5" />
+                          <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -482,9 +482,9 @@ export function EditableDiagramStudio() {
                           className="p-1 text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)]"
                         >
                           {layer.visible ? (
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           ) : (
-                            <EyeOff className="w-3.5 h-3.5" />
+                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                           )}
                         </button>
                       </div>

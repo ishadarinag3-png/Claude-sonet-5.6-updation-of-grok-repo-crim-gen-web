@@ -811,7 +811,7 @@ export default function OwnerAdminPage() {
   if (!user || !isOwner) {
     return (
       <div className="mx-auto max-w-[760px] px-4 sm:px-6 py-20 text-center">
-        <ShieldCheck className="w-10 h-10 mx-auto text-[var(--accent-burgundy)] mb-3" />
+        <ShieldCheck className="w-10 h-10 mx-auto text-[var(--accent-burgundy)] mb-3" aria-hidden="true" />
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
           Sole-Owner Administration Studio (M09 / M21)
         </p>
@@ -1087,7 +1087,7 @@ export default function OwnerAdminPage() {
               disabled={submitting}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)]"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>{submitting ? 'Publishing...' : 'Save Judgment Record'}</span>
             </button>
           </form>
@@ -1120,7 +1120,7 @@ export default function OwnerAdminPage() {
                         onClick={() => void handleDeleteJudgment(j.id)}
                         className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)] shrink-0"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1496,7 +1496,7 @@ export default function OwnerAdminPage() {
               disabled={submitting}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)]"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>{submitting ? 'Publishing...' : 'Publish Module to Firestore'}</span>
             </button>
           </form>
@@ -1547,7 +1547,7 @@ export default function OwnerAdminPage() {
                         onClick={() => void handleDeleteCustomCourse(c.id)}
                         className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)] shrink-0"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </li>
                   ))}
@@ -1708,7 +1708,7 @@ export default function OwnerAdminPage() {
                         onClick={() => void handleResolveCorrection(c.id, 'resolved')}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--accent-navy)] text-white"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Mark Resolved</span>
                       </button>
                     )}

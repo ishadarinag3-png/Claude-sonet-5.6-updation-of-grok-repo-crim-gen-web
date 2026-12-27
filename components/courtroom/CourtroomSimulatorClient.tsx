@@ -170,7 +170,7 @@ export function CourtroomSimulatorClient() {
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
-                <Gavel className="h-3.5 w-3.5 text-[var(--accent-burgundy)] shrink-0" />
+                <Gavel className="h-3.5 w-3.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
                 Phase 60 · Punjab Criminal Practice
               </span>
               <StatusIndicator kind="pending" label="Draft / Unverified" />
@@ -212,16 +212,16 @@ export function CourtroomSimulatorClient() {
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-hairline)]">
           <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-700/30 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1 text-xs text-amber-950 dark:text-amber-200">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {copy.fictionalBadge}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs text-[var(--text-secondary)]">
-            <Lock className="h-3.5 w-3.5 shrink-0" />
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {copy.privacyBadge}
             {storagePolicy.memoryOnlyEnforced ? ' ✓' : ''}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-rose-700/30 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1 text-xs text-rose-950 dark:text-rose-200">
-            <Scale className="h-3.5 w-3.5 shrink-0" />
+            <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {copy.notLegalAdviceBadge}
           </span>
         </div>
@@ -250,7 +250,7 @@ export function CourtroomSimulatorClient() {
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                   <span className="inline-flex items-center gap-1 truncate">
-                    <Building2 className="h-3.5 w-3.5 shrink-0" />
+                    <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{scForum?.locality}</span>
                   </span>
                   <span className="shrink-0 font-medium">{sc.steps.length} steps</span>
@@ -282,7 +282,7 @@ export function CourtroomSimulatorClient() {
             onClick={handleResetScenario}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-burgundy)] shrink-0"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {copy.resetLabel}
           </button>
         </div>
@@ -373,7 +373,7 @@ export function CourtroomSimulatorClient() {
                   {linkedMapping && (
                     <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 space-y-1.5">
                       <p className="text-xs font-semibold text-[var(--accent-burgundy)] flex items-center gap-1.5">
-                        <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                        <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {copy.statutoryLinkHeading}
                       </p>
                       <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -387,7 +387,7 @@ export function CourtroomSimulatorClient() {
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline pt-1"
                       >
                         {copy.openComparisonLabel}
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>
                   )}
@@ -402,7 +402,7 @@ export function CourtroomSimulatorClient() {
                       {currentStepIndex < scenario.steps.length - 1
                         ? copy.nextStepLabel
                         : copy.viewDebriefLabel}
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -453,14 +453,14 @@ export function CourtroomSimulatorClient() {
                     onClick={handleResetScenario}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-burgundy)] px-4 py-2 text-xs font-semibold text-white"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     {copy.resetLabel}
                   </button>
                   <Link
                     href="/law-comparison"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-burgundy)]"
                   >
-                    <BookOpen className="h-3.5 w-3.5" />
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     {copy.openComparisonLabel}
                   </Link>
                 </div>

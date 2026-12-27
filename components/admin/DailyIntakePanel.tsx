@@ -1324,7 +1324,7 @@ export function DailyIntakePanel({
           )}
 
           <div className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--ink-muted)] flex items-start gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-burgundy)]" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
             <span>
               Approving an entry atomically writes the published record to{' '}
               <span className="font-mono-legal">/judgments/&#123;slug&#125;</span>, updates the

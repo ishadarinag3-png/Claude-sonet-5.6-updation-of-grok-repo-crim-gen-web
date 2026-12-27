@@ -688,7 +688,7 @@ export function LessonAuthoringPanel({
                       onClick={() => handleLoadForEdit(row)}
                       className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                     >
-                      <Edit3 className="w-4 h-4" />
+                      <Edit3 className="w-4 h-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -696,7 +696,7 @@ export function LessonAuthoringPanel({
                       onClick={() => void handleDeleteLesson(row)}
                       className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>

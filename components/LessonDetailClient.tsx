@@ -232,13 +232,13 @@ export function LessonDetailClient({
             onClick={() => void handleSaveNote()}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95"
           >
-            {savedNote ? <Check className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
+            {savedNote ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{savedNote ? 'Saved to Notebook' : 'Save Operational Brief to Notebook'}</span>
           </button>
 
           {existingProgress?.completed && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)]">
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               <span>
                 Completed (Canonical Progress: {existingProgress.mcqScore}/{existingProgress.mcqTotal})
               </span>

@@ -307,7 +307,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
             onClick={() => void handleBookmark()}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-navy)] text-white hover:opacity-95 whitespace-nowrap"
           >
-            {saved ? <Check className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
+            {saved ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
             <span>{saved ? detail.bookmarked : detail.saveToNotebook}</span>
           </button>
 
@@ -318,7 +318,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent-burgundy)] text-white hover:bg-[var(--accent-burgundy-hover)] whitespace-nowrap"
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{detail.openOfficialPdf}</span>
             </a>
           )}
@@ -330,7 +330,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)] whitespace-nowrap"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{detail.verifyOnPortal}</span>
             </a>
           )}
@@ -342,7 +342,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
             aria-controls="judgment-report-correction"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)] whitespace-nowrap"
           >
-            <Flag className="w-3.5 h-3.5" />
+            <Flag className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{detail.reportCorrection}</span>
           </button>
         </div>
