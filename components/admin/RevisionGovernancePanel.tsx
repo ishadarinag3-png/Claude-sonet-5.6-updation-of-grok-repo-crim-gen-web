@@ -228,9 +228,10 @@ export function RevisionGovernancePanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="revision-gov-target-domain" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Target Domain *
+              Target Domain <span aria-hidden="true">*</span>
             </label>
             <select id="revision-gov-target-domain"
+              required
               value={targetType}
               onChange={(e) => setTargetType(e.target.value as RevisionTargetType)}
               className="w-full px-3 py-2 text-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
@@ -245,7 +246,7 @@ export function RevisionGovernancePanel({
 
           <div>
             <label htmlFor="revision-gov-target-record-id" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Target Record ID *
+              Target Record ID <span aria-hidden="true">*</span>
             </label>
             <input id="revision-gov-target-record-id"
               type="text"
@@ -260,7 +261,7 @@ export function RevisionGovernancePanel({
 
           <div>
             <label htmlFor="revision-gov-version-label" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Version Label *
+              Version Label <span aria-hidden="true">*</span>
             </label>
             <input id="revision-gov-version-label"
               type="text"
@@ -289,7 +290,7 @@ export function RevisionGovernancePanel({
 
           <div className="sm:col-span-2">
             <label htmlFor="revision-gov-revision-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Revision Title *
+              Revision Title <span aria-hidden="true">*</span>
             </label>
             <input id="revision-gov-revision-title"
               type="text"
@@ -304,7 +305,7 @@ export function RevisionGovernancePanel({
 
           <div className="sm:col-span-2">
             <label htmlFor="revision-gov-legal-change-summary" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Legal Change Summary *
+              Legal Change Summary <span aria-hidden="true">*</span>
             </label>
             <textarea id="revision-gov-legal-change-summary"
               rows={3}

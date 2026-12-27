@@ -485,6 +485,7 @@ export function ChamberWorkspaceClient() {
               </button>
               {folderFeedback && (
                 <p
+                  role={folderFeedback.kind === 'err' ? 'alert' : 'status'}
                   className={`text-xs rounded-md p-2.5 border ${
                     folderFeedback.kind === 'ok'
                       ? 'border-emerald-700/30 bg-emerald-50 text-emerald-900'
@@ -714,6 +715,7 @@ export function ChamberWorkspaceClient() {
               </button>
               {taskFeedback && (
                 <p
+                  role={taskFeedback.kind === 'err' ? 'alert' : 'status'}
                   className={`text-xs rounded-md p-2.5 border ${
                     taskFeedback.kind === 'ok'
                       ? 'border-emerald-700/30 bg-emerald-50 text-emerald-900'

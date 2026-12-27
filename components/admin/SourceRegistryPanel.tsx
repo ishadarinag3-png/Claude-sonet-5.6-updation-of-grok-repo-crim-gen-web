@@ -260,7 +260,7 @@ export function SourceRegistryPanel({
 
           <div>
             <label htmlFor="source-reg-issuing-authority-index-name" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Issuing Authority / Index Name *
+              Issuing Authority / Index Name <span aria-hidden="true">*</span>
             </label>
             <input id="source-reg-issuing-authority-index-name"
               type="text"
@@ -275,7 +275,7 @@ export function SourceRegistryPanel({
 
           <div>
             <label htmlFor="source-reg-jurisdiction-scope" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Jurisdiction &amp; Scope *
+              Jurisdiction &amp; Scope <span aria-hidden="true">*</span>
             </label>
             <input id="source-reg-jurisdiction-scope"
               type="text"
@@ -321,7 +321,7 @@ export function SourceRegistryPanel({
 
           <div>
             <label htmlFor="source-reg-official-url" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Official URL *
+              Official URL <span aria-hidden="true">*</span>
             </label>
             <input id="source-reg-official-url"
               type="url"
@@ -336,7 +336,7 @@ export function SourceRegistryPanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="source-reg-last-verification-date" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Last Verification Date
+                Last Verification Date <span aria-hidden="true">*</span>
               </label>
               <input id="source-reg-last-verification-date"
                 type="date"
@@ -366,7 +366,7 @@ export function SourceRegistryPanel({
 
           <div>
             <label htmlFor="source-reg-permissions-citation-rule" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Permissions &amp; Citation Rule *
+              Permissions &amp; Citation Rule <span aria-hidden="true">*</span>
             </label>
             <input id="source-reg-permissions-citation-rule"
               type="text"

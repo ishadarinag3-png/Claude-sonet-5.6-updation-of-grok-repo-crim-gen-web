@@ -602,7 +602,7 @@ export function Phase19PunjabSpecialCyberFinancialPanel() {
                 {selfTestBusy ? 'Testing...' : 'Run Hard-Lock Self-Test'}
               </button>
             </div>
-            {briefError && <p className="text-[var(--status-danger-fg)]">{briefError}</p>}
+            {briefError && <p role="alert" className="text-[var(--status-danger-fg)]">{briefError}</p>}
             {compiledBrief && (
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
                 <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">

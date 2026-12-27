@@ -572,7 +572,7 @@ export function PrecedentGovernancePanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label htmlFor="precedent-gov-case-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Case Title *
+                Case Title <span aria-hidden="true">*</span>
               </label>
               <input id="precedent-gov-case-title"
                 type="text"
@@ -585,7 +585,7 @@ export function PrecedentGovernancePanel({
             </div>
 
             <div>
-              <label htmlFor="precedent-gov-court" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">Court *</label>
+              <label htmlFor="precedent-gov-court" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">Court <span aria-hidden="true">*</span></label>
               <input id="precedent-gov-court"
                 type="text"
                 required
@@ -596,7 +596,7 @@ export function PrecedentGovernancePanel({
             </div>
             <div>
               <label htmlFor="precedent-gov-case-type-number-year" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Case Type / Number / Year *
+                Case Type / Number / Year <span aria-hidden="true">*</span>
               </label>
               <input id="precedent-gov-case-type-number-year"
                 type="text"
@@ -674,7 +674,7 @@ export function PrecedentGovernancePanel({
 
             <div className="sm:col-span-2">
               <label htmlFor="precedent-gov-facts-procedural-posture" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Facts &amp; Procedural Posture *
+                Facts &amp; Procedural Posture <span aria-hidden="true">*</span>
               </label>
               <textarea id="precedent-gov-facts-procedural-posture"
                 rows={2}
@@ -687,7 +687,7 @@ export function PrecedentGovernancePanel({
 
             <div>
               <label htmlFor="precedent-gov-ratio-decidendi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Ratio Decidendi *
+                Ratio Decidendi <span aria-hidden="true">*</span>
               </label>
               <textarea id="precedent-gov-ratio-decidendi"
                 rows={3}
@@ -869,7 +869,7 @@ export function PrecedentGovernancePanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="precedent-gov-target-record-id" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Target Record ID *
+                Target Record ID <span aria-hidden="true">*</span>
               </label>
               <input id="precedent-gov-target-record-id"
                 type="text"
@@ -897,7 +897,7 @@ export function PrecedentGovernancePanel({
 
           <div>
             <label htmlFor="precedent-gov-target-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Target Title *
+              Target Title <span aria-hidden="true">*</span>
             </label>
             <input id="precedent-gov-target-title"
               type="text"
@@ -935,7 +935,7 @@ export function PrecedentGovernancePanel({
 
           <div>
             <label htmlFor="precedent-gov-correction-summary-required-10-chars" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Correction Summary (Required &gt;= 10 chars) *
+              Correction Summary (Required &gt;= 10 chars) <span aria-hidden="true">*</span>
             </label>
             <textarea id="precedent-gov-correction-summary-required-10-chars"
               rows={2}

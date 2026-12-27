@@ -75,6 +75,7 @@ export default function NotebookPage() {
   const [category, setCategory] = useState<'note' | 'bookmark' | 'draft' | 'checklist'>('note');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [missingFields, setMissingFields] = useState(false);
 
   const uid = user?.uid ?? null;
   const loading = Boolean(authReady && uid && loadedUid !== uid);
@@ -257,10 +258,12 @@ export default function NotebookPage() {
     e.preventDefault();
     if (!uid) return;
     if (!title.trim() || !content.trim()) {
+      setMissingFields(true);
       setFormError(nb.formErrorMissing);
       return;
     }
     setSaving(true);
+    setMissingFields(false);
     setFormError(null);
     try {
       await addDoc(collection(db, 'users', uid, 'notes'), {
@@ -657,6 +660,9 @@ export default function NotebookPage() {
             <input
               id="note-title"
               type="text"
+              aria-required="true"
+              aria-invalid={missingFields && !title.trim() || undefined}
+              aria-describedby={missingFields && !title.trim() ? 'note-form-error' : undefined}
               maxLength={180}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -690,6 +696,9 @@ export default function NotebookPage() {
             </label>
             <textarea
               id="note-content"
+              aria-required="true"
+              aria-invalid={missingFields && !content.trim() || undefined}
+              aria-describedby={missingFields && !content.trim() ? 'note-form-error' : undefined}
               rows={5}
               maxLength={8000}
               value={content}
@@ -699,7 +708,7 @@ export default function NotebookPage() {
             />
           </div>
 
-          {formError && <p className="text-xs text-[var(--accent-burgundy)]">{formError}</p>}
+          {formError && <p id="note-form-error" role="alert" className="text-xs text-[var(--accent-burgundy)]">{formError}</p>}
 
           <button
             type="submit"
