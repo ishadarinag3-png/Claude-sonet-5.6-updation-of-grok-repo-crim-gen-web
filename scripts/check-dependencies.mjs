@@ -65,7 +65,7 @@ for (const e of LICENCE_EXCEPTIONS) {
 
 /** Direct dependencies with no source import found 2026-12-25. Removal needs
  *  proof (build + tests without them), so they warn until removed. */
-const UNUSED_CANDIDATES = ['@hookform/resolvers', 'class-variance-authority', 'motion', '@tailwindcss/typography'];
+const UNUSED_CANDIDATES = []; // @hookform/resolvers, class-variance-authority, motion, @tailwindcss/typography removed 2026-12-27 (zero imports incl. dynamic/config; bun.lock deletions only)
 /** Build/type tooling currently in runtime dependencies. Moving them needs a
  *  lockfile update and production-install proof; warn until done. */
 const MISCLASSIFIED = ['@firebase/eslint-plugin-security-rules', '@types/dompurify', 'autoprefixer', 'postcss'];
