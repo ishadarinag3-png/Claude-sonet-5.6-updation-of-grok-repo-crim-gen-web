@@ -35,7 +35,7 @@ export default function AdminPlansPreviewPage() {
           owner gate is set. Seed prices are unapproved examples; editing is not available.
         </p>
       </header>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="plan-configuration-heading" tabIndex={0}>
         <table className="w-full text-sm" aria-labelledby="plan-configuration-heading">
           <thead>
             <tr className="text-left border-b border-[var(--border-hairline)]">

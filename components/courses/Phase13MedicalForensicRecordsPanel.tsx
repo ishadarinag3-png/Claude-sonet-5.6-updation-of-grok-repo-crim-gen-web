@@ -589,7 +589,7 @@ export function Phase13MedicalForensicRecordsPanel() {
             '4-तरफ़ा कानूनी पत्राचार तुलना (चिकित्सकीय एवं फोरेंसिक)'
           )}
         </h4>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto focus-visible:outline" role="region" aria-labelledby="phase13-crosswalk-heading" tabIndex={0}>
           <table className="w-full text-xs border-collapse" data-testid="phase13-crosswalk" aria-labelledby="phase13-crosswalk-heading">
             <thead>
               <tr className="text-left border-b border-[var(--border-hairline)] text-[var(--ink-primary)]">

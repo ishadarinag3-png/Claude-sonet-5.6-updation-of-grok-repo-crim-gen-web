@@ -1249,13 +1249,13 @@ function ReaderPortal({ initialFilter }: JudgmentsPortalClientProps = {}) {
         </div>
 
         {/* Right Sidebar: Official Links (M12) + Opt-In Reader Alerts (P08.26) */}
-        <aside className="lg:col-span-4 space-y-6">
+        <aside className="lg:col-span-4 space-y-6" aria-labelledby="official-court-links-heading">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
                 Official court websites
               </p>
-              <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)]">
+              <h3 id="official-court-links-heading" className="font-display text-xl font-semibold text-[var(--ink-primary)]">
                 Check on the official court website
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-1">
