@@ -2,7 +2,7 @@
  * J-01 Judgments archive draft records (additive).
  *
  * Maps the already-verified draft Supreme Court of India criminal judgment
- * records in lib/phase07/precedent-data.ts (DRAFT_VERIFIED_PRECEDENT_RECORDS,
+ * records in lib/phase07/precedent-data.ts (DRAFT_UNVERIFIED_PRECEDENT_RECORDS,
  * official api.sci.gov.in PDFs) into JudgmentRecord entries for /judgments
  * and /judgments/[slug]. Every record is labelled
  * "Draft — Legal Verification Pending" and stays status: 'draft'.
@@ -10,7 +10,7 @@
  * SAMPLE_JUDGMENTS is preserved unchanged as the structural sample fixtures.
  */
 import { SAMPLE_JUDGMENTS, type JudgmentRecord } from './sample-judgments';
-import { DRAFT_VERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
+import { DRAFT_UNVERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
 import { INDEXED_JUDGMENT_RECORDS } from './judgment-search';
 
 export const DRAFT_JUDGMENT_LABEL_EN = 'Draft — Legal Verification Pending';
@@ -18,7 +18,7 @@ export const DRAFT_JUDGMENT_LABEL_PA = 'ਡਰਾਫਟ — ਕਾਨੂੰਨ�
 
 const indexedById = new Map(INDEXED_JUDGMENT_RECORDS.map((r) => [r.id, r]));
 
-type Precedent = (typeof DRAFT_VERIFIED_PRECEDENT_RECORDS)[number];
+type Precedent = (typeof DRAFT_UNVERIFIED_PRECEDENT_RECORDS)[number];
 
 function usableCitation(v: unknown): v is string {
   // Trimmed, case-insensitive: ' verification pending…' is still pending
@@ -69,7 +69,7 @@ function frozenRecord(record: JudgmentRecord): JudgmentRecord {
 }
 
 export const J01_DRAFT_ARCHIVE_JUDGMENTS: JudgmentRecord[] = Object.freeze(
-  DRAFT_VERIFIED_PRECEDENT_RECORDS.filter(
+  DRAFT_UNVERIFIED_PRECEDENT_RECORDS.filter(
     (p) =>
       // Exact declarations only: a truthy/falsy non-boolean isSample,
       // a non-draft review state, a malformed date or a non-SCI PDF

@@ -65,47 +65,47 @@ export const PHASE_03_ACADEMY_COURSES: AcademyCourse[] = [
           {
             oldLaw: "Section 451 CrPC 1973",
             newLaw: "Section 497 BNSS 2023",
-            note: "partial_correspondence (with newly_introduced 14-day statement under s. 497(2), mobile/electronic photography & videography under s. 497(3), evidentiary use under s. 497(4), 30-day disposal/delivery order under s. 497(5), and explicit investigation-stage scope — verified against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF; Punjab state s. 497(2) rules notification VERIFICATION PENDING)",
+            note: "partial_correspondence (with newly_introduced 14-day statement under s. 497(2), mobile/electronic photography & videography under s. 497(3), evidentiary use under s. 497(4), 30-day disposal/delivery order under s. 497(5), and explicit investigation-stage scope — draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF; Punjab state s. 497(2) rules notification VERIFICATION PENDING)",
           },
           {
             oldLaw: "Section 452 CrPC 1973",
             newLaw: "Section 498 BNSS 2023",
-            note: "partial_correspondence — order for disposal of property at conclusion of investigation, inquiry, or trial (verified against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF; BNSS s. 498(1) explicitly adds 'investigation' alongside inquiry/trial)",
+            note: "partial_correspondence — order for disposal of property at conclusion of investigation, inquiry, or trial (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF; BNSS s. 498(1) explicitly adds 'investigation' alongside inquiry/trial)",
           },
           {
             oldLaw: "Section 457 CrPC 1973",
             newLaw: "Section 503 BNSS 2023",
-            note: "equivalent — procedure by police upon seizure of property and Magistrate order for interim delivery or six-month proclamation where owner unknown (verified against BNSS Gazette CG-DL-E-25122023-250884, India Code CrPC 1973 PDF, and express cross-mapping in Denash v. State of Tamil Nadu, 2025 INSC 1258)",
+            note: "equivalent — procedure by police upon seizure of property and Magistrate order for interim delivery or six-month proclamation where owner unknown (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884, India Code CrPC 1973 PDF, and express cross-mapping in Denash v. State of Tamil Nadu, 2025 INSC 1258)",
           },
           {
             oldLaw: "Section 458 CrPC 1973",
             newLaw: "Section 504 BNSS 2023",
-            note: "equivalent — procedure where no claimant appears within six months; disposal by State Government and right of appeal (verified against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
+            note: "equivalent — procedure where no claimant appears within six months; disposal by State Government and right of appeal (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
           },
           {
             oldLaw: "Section 459 CrPC 1973",
             newLaw: "Section 505 BNSS 2023",
-            note: "partial_correspondence — power to sell perishable or low-value property; statutory value threshold raised from Rs. 500 (CrPC s. 459) to Rs. 10,000 (BNSS s. 505) (verified against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
+            note: "partial_correspondence — power to sell perishable or low-value property; statutory value threshold raised from Rs. 500 (CrPC s. 459) to Rs. 10,000 (BNSS s. 505) (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
           },
           {
             oldLaw: "Section 102 CrPC 1973",
             newLaw: "Section 106 BNSS 2023",
-            note: "equivalent — power of police officer to seize certain property suspected stolen or found under circumstances creating suspicion of commission of an offence and forthwith report seizure to Magistrate (verified against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
+            note: "equivalent — power of police officer to seize certain property suspected stolen or found under circumstances creating suspicion of commission of an offence and forthwith report seizure to Magistrate (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884 & India Code CrPC 1973 PDF)",
           },
           {
             oldLaw: "Code of Criminal Procedure, 1973 (Repealed)",
             newLaw: "Section 531 BNSS 2023",
-            note: "repealed / newly_introduced — repeals CrPC 1973 while saving appeals, applications, trials, inquiries, or investigations pending immediately before 01.07.2024 (verified against BNSS Gazette CG-DL-E-25122023-250884)",
+            note: "repealed / newly_introduced — repeals CrPC 1973 while saving appeals, applications, trials, inquiries, or investigations pending immediately before 01.07.2024 (draft-checked (legal verification pending) against BNSS Gazette CG-DL-E-25122023-250884)",
           },
           {
             oldLaw: "NDPS Act, 1985 — Sections 60(3) & 63",
             newLaw: "Read with Sections 497 & 503 BNSS 2023",
-            note: "equivalent (Special Act continues alongside BNSS) — innocent-owner defence against confiscation u/s 60(3) and judicial confiscation inquiry after hearing claimant u/s 63 (verified against NDPS Act 1985 Gazette PDF, Bishwajit Dey 2025 INSC 32, and Denash 2025 INSC 1258)",
+            note: "equivalent (Special Act continues alongside BNSS) — innocent-owner defence against confiscation u/s 60(3) and judicial confiscation inquiry after hearing claimant u/s 63 (draft-checked (legal verification pending) against NDPS Act 1985 Gazette PDF, Bishwajit Dey 2025 INSC 32, and Denash 2025 INSC 1258)",
           },
           {
             oldLaw: "NDPS (Seizure, Storage, Sampling and Disposal) Rules, 2022 (G.S.R. 899(E))",
             newLaw: "Subordinate Rules under NDPS Act, 1985 (Rules 17, 20-23)",
-            note: "newly_introduced subordinate disposal rules — Drug Disposal Committee rules cannot override parent NDPS Act s. 60(3)/63 or divest Special Court jurisdiction u/s 497/503 BNSS (451/457 CrPC) to order interim release to an innocent owner (verified against Gazette G.S.R. 899(E) PDF & Denash 2025 INSC 1258)",
+            note: "newly_introduced subordinate disposal rules — Drug Disposal Committee rules cannot override parent NDPS Act s. 60(3)/63 or divest Special Court jurisdiction u/s 497/503 BNSS (451/457 CrPC) to order interim release to an innocent owner (draft-checked (legal verification pending) against Gazette G.S.R. 899(E) PDF & Denash 2025 INSC 1258)",
           },
           {
             oldLaw: "Punjab Excise Act, 1914 — Section 78(2) & Motor Vehicles Act, 1988 — Section 146",
@@ -160,7 +160,7 @@ export const PHASE_03_ACADEMY_COURSES: AcademyCourse[] = [
   - Empowers the Court, once inquiry or trial concludes, to order destruction, confiscation, or delivery to any person claiming entitlement to possession (\`VERIFICATION PENDING — official primary source retrieval pending\` for exact sub-section wording).
 - **Section 503 BNSS 2023 — Procedure by Police Upon Seizure of Property:**
 
-  - Applies where police seize property and report the seizure to a Magistrate, especially where the property has not yet been physically produced before the Criminal Court during an inquiry or trial (reference to Sections 503 and 504 BNSS confirmed in Gazette PDF \`https://egazette.gov.in/WriteReadData/2024/253386.pdf\`; verified against Gazette of India Extraordinary BNSS 2023 (\`CG-DL-E-25122023-250884\`)).
+  - Applies where police seize property and report the seizure to a Magistrate, especially where the property has not yet been physically produced before the Criminal Court during an inquiry or trial (reference to Sections 503 and 504 BNSS confirmed in Gazette PDF \`https://egazette.gov.in/WriteReadData/2024/253386.pdf\`; draft-checked (legal verification pending) against Gazette of India Extraordinary BNSS 2023 (\`CG-DL-E-25122023-250884\`)).
   - The Magistrate may order delivery of the property to the person entitled to possession on appropriate conditions, or order custody/production if the rightful owner is not ascertained.
   - Confirmed in *Denash v. State of Tamil Nadu* (\`2025 INSC 1258\`) as the BNSS counterpart to Section 457 CrPC alongside Section 497 BNSS (counterpart to Section 451 CrPC).
 - **Section 504 BNSS 2023 — Procedure Where No Claimant Appears Within Six Months:**
@@ -1138,7 +1138,7 @@ Through Counsel: [Fictional Advocate Name], Advocate
               "Retention at the Police Station Malkhana for a minimum of 180 days before any Supurdari application can be entertained.",
             ],
             correctIndex: 1,
-            explanation: "Verified against the BNSS 2023 Gazette (CG-DL-E-25122023-250884), Section 497(2) mandates preparing a statement of the property within 14 days of production, Section 497(3)-(4) provides for photography and (if necessary) videography on mobile phone or electronic media usable as evidence, and Section 497(5) requires an order of disposal, destruction, confiscation, or delivery within 30 days thereafter.",
+            explanation: "Draft-checked (legal verification pending) against the BNSS 2023 Gazette (CG-DL-E-25122023-250884), Section 497(2) mandates preparing a statement of the property within 14 days of production, Section 497(3)-(4) provides for photography and (if necessary) videography on mobile phone or electronic media usable as evidence, and Section 497(5) requires an order of disposal, destruction, confiscation, or delivery within 30 days thereafter.",
             statuteRef: "Sections 497(2)-(5) & 503 BNSS 2023 (Old Sections 451 & 457 CrPC 1973); Denash v. State of Tamil Nadu, 2025 INSC 1258",
           },
         ],
@@ -2120,8 +2120,8 @@ District judges and High Court admission benches hear dozens of miscellaneous ap
 **Grok Independent Verification Record (20 Dec 2026)**
 
 - **Verified statutes:** BNSS 2023 ss. 105 (audio-video recording of search and seizure; no CrPC equivalent), 106 (cf. CrPC s. 102), 107 (attachment/forfeiture/restoration of proceeds of crime; newly introduced), 438(1)–(3) (cf. CrPC s. 397), 497(1)–(5) (14-day property statement; photograph and, if necessary, videograph; use as evidence; 30-day order for disposal, destruction, confiscation or delivery), 498–505 (cf. CrPC ss. 452–459; note BNSS s. 505 raises the perishable-property sale threshold to less than ten thousand rupees from CrPC s. 459's five hundred rupees), 528 and 531(2)(a) — Gazette CG-DL-E-25122023-250884. CrPC 1973 ss. 102, 397, 451–459, 482, 484 — official CrPC text.
-- **Verified NDPS provisions:** s. 51 (CrPC applies unless inconsistent), s. 52, s. 52A(1)–(4) (inventory, photographs and samples certified by the Magistrate; certified inventory/photographs/sample list treated as primary evidence), s. 55 (SHO safe custody; accompanying/deputed officer may affix seal; SHO seal on samples), s. 60(3) (conveyance liable to confiscation unless owner proves absence of knowledge or connivance and reasonable precautions), s. 63(1)–(2) (court decides confiscation in trial whether accused is convicted, acquitted or discharged; proviso: no confiscation until one month from seizure or without hearing a claimant).
-- **Verified NDPS Rules, 2022:** Rule 6(2) (godown register in Form-3), Rule 6(3) (seized material excluding conveyances stored in safes/vaults with double lock), Rule 8 (inventory in Form-4 and application to Magistrate in Form-5), Rule 13, Rule 17 (disposal action after receipt of chemical analysis report), Rules 18–22 (Drug Disposal Committee). Form-3 includes vehicle description and removal/re-deposit entries.
+- **Draft-checked NDPS provisions (legal verification pending):** s. 51 (CrPC applies unless inconsistent), s. 52, s. 52A(1)–(4) (inventory, photographs and samples certified by the Magistrate; certified inventory/photographs/sample list treated as primary evidence), s. 55 (SHO safe custody; accompanying/deputed officer may affix seal; SHO seal on samples), s. 60(3) (conveyance liable to confiscation unless owner proves absence of knowledge or connivance and reasonable precautions), s. 63(1)–(2) (court decides confiscation in trial whether accused is convicted, acquitted or discharged; proviso: no confiscation until one month from seizure or without hearing a claimant).
+- **Draft-checked NDPS Rules (legal verification pending), 2022:** Rule 6(2) (godown register in Form-3), Rule 6(3) (seized material excluding conveyances stored in safes/vaults with double lock), Rule 8 (inventory in Form-4 and application to Magistrate in Form-5), Rule 13, Rule 17 (disposal action after receipt of chemical analysis report), Rules 18–22 (Drug Disposal Committee). Form-3 includes vehicle description and removal/re-deposit entries.
 - **Verified Supreme Court PDFs (\`api.sci.gov.in\`):** *Bishwajit Dey* \`https://api.sci.gov.in/supremecourt/2024/19464/19464_2024_15_1501_58331_Judgement_07-Jan-2025.pdf\`; *Denash* \`https://api.sci.gov.in/supremecourt/2025/19950/19950_2025_3_1501_65256_Judgement_27-Oct-2025.pdf\`; *Tarun Kumar Majhi* \`https://api.sci.gov.in/supremecourt/2024/45691/45691_2024_14_36_59720_Order_03-Mar-2025.pdf\`; *General Insurance Council* \`https://api.sci.gov.in/jonew/judis/36239.pdf\`; *Union of India v. Mohanlal* \`https://api.sci.gov.in/jonew/judis/43312.pdf\`.
 - **Pending:** standalone *Sunderbhai Ambalal Desai* and *Sainaba* PDFs; *Amar Nath* and *Madhu Limaye*; all P&H High Court judgments (*Gurbinder Singh @ Shinder*, *Darshan Singh*); Punjab Excise Act as amended for Punjab (the India Code copy on the box is the Act as extended to NCT of Delhi, whose s. 78(2) contains no cash/bank-guarantee condition); Punjab Police Rules Register No. 19 / 21 extracts — \`VERIFICATION PENDING — official primary source retrieval pending\`. Sangrur/Sunam/Dhuri/Moonak Malkhana and court desk practices — \`PENDING LOCAL VERIFICATION\`.
 - **Status:** \`Draft — Legal Verification Pending\`.`,
@@ -3056,7 +3056,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
         whichOffice:
           'Concerned Trial Courtroom (Sunam Sub-Division / Sessions Division Sangrur) after Supply of Copies u/s 230 BNSS.',
         requiredDocument:
-          'Complete Challan Set (verified against Ahlmad judicial file), Written Discharge Application, Ingredient-to-Evidence Comparison Chart.',
+          'Complete Challan Set (draft-checked (legal verification pending) against Ahlmad judicial file), Written Discharge Application, Ingredient-to-Evidence Comparison Chart.',
         governingStatute:
           'Sections 250–251 (Sessions Trial) & Sections 262–263 (Warrant Case on Police Report) BNSS 2023 (Old Sections 227–228 & 239–240 CrPC 1973).',
         nextStep:
@@ -3079,52 +3079,52 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
                   {
                             "oldLaw": "Section 207 CrPC 1973",
                             "newLaw": "Section 230 BNSS 2023",
-                            "note": "partial_correspondence — free supply of police report and relied-upon documents; BNSS adds 14-day outer timeline, electronic supply, and copy to victim represented by an advocate (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+                            "note": "partial_correspondence — free supply of police report and relied-upon documents; BNSS adds 14-day outer timeline, electronic supply, and copy to victim represented by an advocate (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
                   },
                   {
                             "oldLaw": "Section 209 CrPC 1973",
                             "newLaw": "Section 232 BNSS 2023",
-                            "note": "partial_correspondence — committal to Court of Session; BNSS introduces 90-day timeline from taking cognizance (extendable up to 180 days for reasons recorded in writing) and forwards pending applications with committal (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "partial_correspondence — committal to Court of Session; BNSS introduces 90-day timeline from taking cognizance (extendable up to 180 days for reasons recorded in writing) and forwards pending applications with committal (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "No exact CrPC 1973 counterpart",
                             "newLaw": "Section 250(1) BNSS 2023",
-                            "note": "newly_introduced — newly prescribes a 60-day period from the date of commitment under Section 232 BNSS for preferring a Sessions discharge application (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "newly_introduced — newly prescribes a 60-day period from the date of commitment under Section 232 BNSS for preferring a Sessions discharge application (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "Section 227 CrPC 1973",
                             "newLaw": "Section 250(2) BNSS 2023",
-                            "note": "equivalent — preserves Sessions discharge test ('not sufficient ground for proceeding against the accused') with mandatory recording of reasons (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+                            "note": "equivalent — preserves Sessions discharge test ('not sufficient ground for proceeding against the accused') with mandatory recording of reasons (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
                   },
                   {
                             "oldLaw": "Section 228 CrPC 1973",
                             "newLaw": "Section 251 BNSS 2023",
-                            "note": "partial_correspondence — framing of charge in Sessions trial; adds 60-day timeline from date of first hearing on charge under s. 251(1)(b) and reading/explaining via audio-video electronic means under s. 251(2) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "partial_correspondence — framing of charge in Sessions trial; adds 60-day timeline from date of first hearing on charge under s. 251(1)(b) and reading/explaining via audio-video electronic means under s. 251(2) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "No exact CrPC 1973 counterpart",
                             "newLaw": "Section 262(1) BNSS 2023",
-                            "note": "newly_introduced — newly prescribes a 60-day period from the date of supply of copies of documents under Section 230 BNSS for preferring a Magistrate warrant-case discharge application (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "newly_introduced — newly prescribes a 60-day period from the date of supply of copies of documents under Section 230 BNSS for preferring a Magistrate warrant-case discharge application (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "Sections 239–240 CrPC 1973",
                             "newLaw": "Sections 262(2) & 263 BNSS 2023",
-                            "note": "partial_correspondence — preserves 'groundless' discharge test (with audio-video examination of accused u/s 262(2)) and adds 60-day charge-framing timeline from first hearing on charge u/s 263(1) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "partial_correspondence — preserves 'groundless' discharge test (with audio-video examination of accused u/s 262(2)) and adds 60-day charge-framing timeline from first hearing on charge u/s 263(1) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "Sections 211–213, 216–217 & 464 CrPC 1973",
                             "newLaw": "Sections 234–236, 239–240 & 510 BNSS 2023",
-                            "note": "equivalent — contents and particulars of charge, alteration/addition before judgment, witness recall upon alteration, and 'failure of justice' test for omission or error in charge (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+                            "note": "equivalent — contents and particulars of charge, alteration/addition before judgment, witness recall upon alteration, and 'failure of justice' test for omission or error in charge (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
                   },
                   {
                             "oldLaw": "Section 197 CrPC 1973",
                             "newLaw": "Section 218 BNSS 2023",
-                            "note": "partial_correspondence — prior prosecution sanction for Judges and public servants; BNSS adds 120-day deemed-sanction proviso under s. 218(1) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+                            "note": "partial_correspondence — prior prosecution sanction for Judges and public servants; BNSS adds 120-day deemed-sanction proviso under s. 218(1) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
                   },
                   {
                             "oldLaw": "Code of Criminal Procedure, 1973 (Repealed)",
                             "newLaw": "Section 531 BNSS 2023 (read with Section 23 BSA 2023)",
-                            "note": "repealed — repeals CrPC 1973 under s. 531(1) while saving pending appeals, applications, trials, inquiries, and investigations initiated prior to 01.07.2024 under s. 531(2)(a) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & Parvinder Singh v. Directorate of Enforcement, 2026 INSC 519)."
+                            "note": "repealed — repeals CrPC 1973 under s. 531(1) while saving pending appeals, applications, trials, inquiries, and investigations initiated prior to 01.07.2024 under s. 531(2)(a) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & Parvinder Singh v. Directorate of Enforcement, 2026 INSC 519)."
                   }
         ],
         contentEn: `Content Status: \`Draft — Legal Verification Pending\`
@@ -3152,8 +3152,8 @@ The charge stage operationalizes Article 21 of the Constitution of India (right 
 
 The Bharatiya Nagarik Suraksha Sanhita, 2023 (Act No. 46 of 2023), notified on December 25, 2023 and brought into force on July 1, 2024, replaced the Code of Criminal Procedure, 1973 (CrPC). While preserving the foundational judicial test for discharge and framing of charge, BNSS 2023 introduced statutory timelines and electronic procedure across the pre-charge pipeline:
 
-- 14-Day Document Supply (s. 230 BNSS): Mandates supply of the police report and relied-upon documents free of cost to the accused (and to the victim, if represented by an advocate), introducing a 14-day timeline and allowing supply in electronic form (verified directly against official BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 230: "without delay, and in no case beyond fourteen days from the date of production or appearance of the accused, furnish to the accused and the victim (if represented by an advocate) free of cost").
-- 90-Day / 180-Day Committal Timeline (s. 232 BNSS): Requires committal proceedings in Sessions-triable cases to be completed within 90 days from the date of taking cognizance, extendable for reasons recorded in writing up to 180 days (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 232 first & second provisos: 90 days from taking cognizance, extendable up to 180 days for reasons recorded in writing; pending applications forwarded to Court of Session with committal).
+- 14-Day Document Supply (s. 230 BNSS): Mandates supply of the police report and relied-upon documents free of cost to the accused (and to the victim, if represented by an advocate), introducing a 14-day timeline and allowing supply in electronic form (draft-checked (legal verification pending) directly against official BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 230: "without delay, and in no case beyond fourteen days from the date of production or appearance of the accused, furnish to the accused and the victim (if represented by an advocate) free of cost").
+- 90-Day / 180-Day Committal Timeline (s. 232 BNSS): Requires committal proceedings in Sessions-triable cases to be completed within 90 days from the date of taking cognizance, extendable for reasons recorded in writing up to 180 days (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 232 first & second provisos: 90 days from taking cognizance, extendable up to 180 days for reasons recorded in writing; pending applications forwarded to Court of Session with committal).
 - 60-Day Discharge Application Window (s. 250(1) & s. 262(1) BNSS): Newly introduced statutory window requiring the accused to prefer a discharge application within 60 days from committal in Sessions cases (s. 250(1)) and within 60 days from supply of copies under s. 230 in Magistrate warrant cases on a police report (s. 262(1)).
 - 60-Day Charge-Framing Timeline (s. 251(1)(b) & s. 263(1) BNSS): Directs the court to frame charge in writing within 60 days from the date of first hearing on charge.
 - Audio-Video Electronic Means (s. 251(2) & s. 262(2) BNSS): Expressly permits examination of the accused at the discharge stage and reading/explaining of the framed charge through audio-video electronic means (such as video conferencing from District Jail Sangrur).
@@ -3167,7 +3167,7 @@ Every correspondence below uses one of four strict categories: \`equivalent\`, \
 - Supply of Police Report & Documents:
   - BNSS 2023: Section 230 | CrPC 1973: Section 207
   - Category: \`partial_correspondence\`
-  - Key Shift: Retains free supply of challan copies; adds 14-day timeline, electronic supply for voluminous documents, and supply to victim represented by an advocate (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 230).
+  - Key Shift: Retains free supply of challan copies; adds 14-day timeline, electronic supply for voluminous documents, and supply to victim represented by an advocate (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 230).
 - Commitment of Case to Court of Session:
   - BNSS 2023: Section 232 | CrPC 1973: Section 209
   - Category: \`partial_correspondence\`
@@ -3175,7 +3175,7 @@ Every correspondence below uses one of four strict categories: \`equivalent\`, \
 - Opening Case for Prosecution (Sessions Trial):
   - BNSS 2023: Section 249 | CrPC 1973: Section 226
   - Category: \`equivalent\`
-  - Key Shift: Public Prosecutor opens the case by describing the charge and stating by what evidence prosecution proposes to prove guilt (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 249).
+  - Key Shift: Public Prosecutor opens the case by describing the charge and stating by what evidence prosecution proposes to prove guilt (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 249).
 - 60-Day Discharge Application Window (Sessions Trial):
   - BNSS 2023: Section 250(1) | CrPC 1973: No exact counterpart
   - Category: \`newly_introduced\`
@@ -3191,7 +3191,7 @@ Every correspondence below uses one of four strict categories: \`equivalent\`, \
 - Compliance with Supply of Copies (Warrant Case on Police Report):
   - BNSS 2023: Section 261 | CrPC 1973: Section 238
   - Category: \`equivalent\`
-  - Key Shift: Magistrate must satisfy themselves that Section 230 BNSS compliance is complete before proceeding to discharge/charge (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 261).
+  - Key Shift: Magistrate must satisfy themselves that Section 230 BNSS compliance is complete before proceeding to discharge/charge (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 261).
 - 60-Day Discharge Application Window (Warrant Case on Police Report):
   - BNSS 2023: Section 262(1) | CrPC 1973: No exact counterpart
   - Category: \`newly_introduced\`
@@ -3203,7 +3203,7 @@ Every correspondence below uses one of four strict categories: \`equivalent\`, \
 - Framing of Charge (Warrant Case on Police Report):
   - BNSS 2023: Section 263 | CrPC 1973: Section 240
   - Category: \`partial_correspondence\`
-  - Key Shift: Retains "ground for presuming" standard while adding a 60-day timeline from first hearing on charge (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 263(1): "he shall frame in writing a charge against the accused within a period of sixty days from the date of first hearing on charge").
+  - Key Shift: Retains "ground for presuming" standard while adding a 60-day timeline from first hearing on charge (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 263(1): "he shall frame in writing a charge against the accused within a period of sixty days from the date of first hearing on charge").
 - Contents, Particulars, Alteration, Recall & Joinder of Charges:
   - BNSS 2023: Sections 234–247 | CrPC 1973: Sections 211–224
   - Category: \`equivalent\`
@@ -3251,14 +3251,14 @@ Warrant cases are offences punishable with death, imprisonment for life, or impr
 - Verification of Supply (s. 261 BNSS): At appearance, the Magistrate verifies full compliance with Section 230 BNSS.
 - 60-Day Discharge Window (s. 262(1) BNSS): Unlike Sessions trials (where time runs from committal), here the accused may prefer an application for discharge within 60 days from the date of supply of copies of documents under Section 230.
 - Discharge if Charge Groundless (s. 262(2) BNSS): Upon considering the police report and documents sent under Section 193 BNSS (old s. 173 CrPC), making such examination of the accused (physically or via audio-video electronic means) as necessary, and hearing both sides, if the Magistrate considers the charge against the accused to be groundless, the Magistrate discharges the accused and records reasons.
-- Framing of Charge (s. 263 BNSS): If there is ground for presuming the accused committed a Magistrate-triable offence which the Magistrate is competent to try and adequately punish, the Magistrate frames the charge in writing within 60 days from the date of first hearing on charge, reads and explains it to the accused, and records the plea (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 263(1)–(2)).
-- Critical Distinction — No Discharge in Summons Cases: In summons-triable cases (offences punishable with imprisonment up to 2 years), there is no formal discharge provision equivalent to ss. 250 or 262 BNSS; instead, the Magistrate states the substance of the accusation (Notice of Accusation, corresponding to old s. 251 CrPC), and stoppage of proceedings is governed by separate provisions (Section 274 BNSS for stating substance of accusation, corresponding to s. 251 CrPC; Section 281 BNSS for power to stop proceedings in certain cases, corresponding to s. 258 CrPC — verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`). Likewise, complaint-based warrant cases follow a distinct pre-charge evidence pathway (s. 268 BNSS, corresponding to s. 245 CrPC).
+- Framing of Charge (s. 263 BNSS): If there is ground for presuming the accused committed a Magistrate-triable offence which the Magistrate is competent to try and adequately punish, the Magistrate frames the charge in writing within 60 days from the date of first hearing on charge, reads and explains it to the accused, and records the plea (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, s. 263(1)–(2)).
+- Critical Distinction — No Discharge in Summons Cases: In summons-triable cases (offences punishable with imprisonment up to 2 years), there is no formal discharge provision equivalent to ss. 250 or 262 BNSS; instead, the Magistrate states the substance of the accusation (Notice of Accusation, corresponding to old s. 251 CrPC), and stoppage of proceedings is governed by separate provisions (Section 274 BNSS for stating substance of accusation, corresponding to s. 251 CrPC; Section 281 BNSS for power to stop proceedings in certain cases, corresponding to s. 258 CrPC — draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`). Likewise, complaint-based warrant cases follow a distinct pre-charge evidence pathway (s. 268 BNSS, corresponding to s. 245 CrPC).
 
 ### Section G: Contents, Particulars & Alteration of Charge (Sections 234–240 & 510 BNSS)
 
 A charge is not a vague label; it is a precision legal instrument governed by Chapter XVIII BNSS (Sections 234–247, corresponding to Chapter XVII CrPC, Sections 211–224):
 
-- Mandatory Particulars (ss. 234–236 BNSS / old ss. 211–213 CrPC): Must state the offence, specific name/definition, law and section, exact time and place of the alleged offence, person against whom or thing in respect of which it was committed, and (where particulars are insufficient to give notice) the manner of commission (verified directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, ss. 234–236).
+- Mandatory Particulars (ss. 234–236 BNSS / old ss. 211–213 CrPC): Must state the offence, specific name/definition, law and section, exact time and place of the alleged offence, person against whom or thing in respect of which it was committed, and (where particulars are insufficient to give notice) the manner of commission (draft-checked (legal verification pending) directly against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, ss. 234–236).
 - Alteration or Addition of Charge (s. 239 BNSS / old s. 216 CrPC): "Any court may alter or add to any charge at any time before judgment is pronounced". Every alteration/addition must be read and explained to the accused; if it is likely to prejudice the defence or prosecutor, the court may direct a new trial or adjourn the trial. Crucially, under settled Supreme Court doctrine cited in official judicial training compilations, s. 239 BNSS / s. 216 CrPC cannot be used to delete an already framed charge or discharge an accused after framing of charge.
 - Recall of Witnesses (s. 240 BNSS / old s. 217 CrPC): Whenever a charge is altered or added after trial commencement, both prosecutor and accused have the statutory right to recall or re-summon and examine witnesses with reference to the alteration, unless the court records in writing that the request is for vexation, delay, or defeating justice.
 - Separate Charges & Joinder Exceptions (ss. 241–247 BNSS / old ss. 218–224 CrPC): General rule is a separate charge and separate trial for every distinct offence (s. 241 BNSS), subject to exceptions for offences of the same kind within a year, offences in the same transaction, doubtful offences, and joint trial of co-accused.
@@ -3388,7 +3388,7 @@ When the Trial Judge rejects discharge and proceeds to frame formal charges, jun
 Every trial and revisional argument in Sangrur, Sunam, and Chandigarh rests on six foundational Supreme Court pillars (verified strictly against official \`api.sci.gov.in\` records, with unretrieved metadata honestly flagged):
 
 - State of Bihar v. Ramesh Singh, (1977) 4 SCC 39 / [1978] 1 SCR 257
-  - Official Primary Source: \`https://api.sci.gov.in/jonew/judis/5255.pdf\` | Date: 02/08/1977 | Bench: N.L. Untwalia & P.N. Shingal, JJ. (verified directly from \`api.sci.gov.in/jonew/judis/5255.pdf\`).
+  - Official Primary Source: \`https://api.sci.gov.in/jonew/judis/5255.pdf\` | Date: 02/08/1977 | Bench: N.L. Untwalia & P.N. Shingal, JJ. (draft-checked (legal verification pending) directly from \`api.sci.gov.in/jonew/judis/5255.pdf\`).
   - Ratio: Reading Sections 227 and 228 CrPC (now ss. 250 and 251 BNSS) together, at the initial stage the court is not to see whether there is sufficient ground for conviction. If there is strong suspicion leading the court to think there is ground for presuming the accused committed an offence, the court cannot discharge the accused. Only if the evidence proposed by the prosecutor, even if fully accepted before cross-examination or defence rebuttal, cannot show that the accused committed the offence is discharge warranted.
 - Union of India v. Prafulla Kumar Samal & Anr., (1979) 3 SCC 4 / [1979] 2 SCR 229
   - Official Primary Source: \`https://api.sci.gov.in/jonew/judis/4949.pdf\` | Date: 06/11/1978 | Bench: Syed Murtaza Fazal Ali, J. & D.A. Desai, J..
@@ -3406,7 +3406,7 @@ Every trial and revisional argument in Sangrur, Sunam, and Chandigarh rests on s
   - Official Primary Source: \`https://api.sci.gov.in/supremecourt/2018/22535/22535_2018_8_1503_47486_Judgement_09-Oct-2023.pdf\` | Date: 09/10/2023 | Bench: S. Ravindra Bhat, J. & Aravind Kumar, J..
   - Ratio: Reaffirmed Debendra Nath Padhi (paras 8, 11): accused cannot produce defence documents at discharge, and submissions must stay strictly within prosecution material. Crucial on Revisional Jurisdiction (paras 13, 15): revisional jurisdiction against an order framing charge or refusing discharge is very limited; the revisional court cannot sit as an appellate court to appreciate evidence or spot witness inconsistencies. Further held (para 17) that a defence requiring proof at trial is itself sufficient to frame charge.
 - Vishnu Kumar Shukla & Anr. v. State of Uttar Pradesh & Anr., 2023 INSC 1026
-  - Official Primary Source: \`https://api.sci.gov.in/supremecourt/2017/28501/28501_2017_12_1501_48582_Judgement_28-Nov-2023.pdf\` | Date: 28/11/2023 | Bench: Vikram Nath & Ahsanuddin Amanullah, JJ. (authored by Ahsanuddin Amanullah, J.; verified directly from \`api.sci.gov.in\`, paras 18–25).
+  - Official Primary Source: \`https://api.sci.gov.in/supremecourt/2017/28501/28501_2017_12_1501_48582_Judgement_28-Nov-2023.pdf\` | Date: 28/11/2023 | Bench: Vikram Nath & Ahsanuddin Amanullah, JJ. (authored by Ahsanuddin Amanullah, J.; draft-checked (legal verification pending) directly from \`api.sci.gov.in\`, paras 18–25).
   - Ratio: Counter-balanced over-rigid framing of charges by emphasizing that courts must actively use discharge jurisdiction to ensure "protection against vexatious and unwanted prosecution" where the record fails to sustain a genuine prima facie case.
 - Kanchan Kumar v. State of Bihar, (2022) 9 SCC 577
   - Verification Status: \`VERIFICATION PENDING — official primary source retrieval pending\` (official \`api.sci.gov.in\` PDF was not directly retrieved; coram, date, and paragraph numbers are therefore intentionally withheld rather than guessed).
@@ -4220,7 +4220,7 @@ BNSS 2023 ਦਰਜ ਕਰੋ.]
                                       "Date of framing of formal charge in Sessions cases, and date of taking cognizance in Magistrate warrant cases."
                             ],
                             "correctIndex": 1,
-                            "explanation": "Section 250(1) BNSS prescribes 60 days 'from the date of commitment of the case under section 232' for Sessions trials, whereas Section 262(1) BNSS prescribes 60 days 'from the date of supply of copies of documents under section 230' for warrant cases instituted on a police report (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884).",
+                            "explanation": "Section 250(1) BNSS prescribes 60 days 'from the date of commitment of the case under section 232' for Sessions trials, whereas Section 262(1) BNSS prescribes 60 days 'from the date of supply of copies of documents under section 230' for warrant cases instituted on a police report (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884).",
                             "statuteRef": "Sections 250(1) & 262(1) BNSS 2023 (read with ss. 230 & 232 BNSS)"
                   },
                   {
@@ -4316,52 +4316,52 @@ BNSS 2023 ਦਰਜ ਕਰੋ.]
           {
             "oldLaw": "Section 313 CrPC 1973",
             "newLaw": "Section 351 BNSS 2023",
-            "note": "equivalent — power to examine accused: mandatory post-PE unsworn questioning u/s 351(1)(b), summons-case proviso, no oath u/s 351(2), immunity u/s 351(3), evidentiary consideration u/s 351(4), counsel assistance & written statement u/s 351(5) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — power to examine accused: mandatory post-PE unsworn questioning u/s 351(1)(b), summons-case proviso, no oath u/s 351(2), immunity u/s 351(3), evidentiary consideration u/s 351(4), counsel assistance & written statement u/s 351(5) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 314 CrPC 1973",
             "newLaw": "Section 352 BNSS 2023",
-            "note": "equivalent — oral arguments and memorandum of arguments: filing concise written arguments under distinct headings as part of the record with simultaneous copy to opposite party and bar on routine adjournments (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — oral arguments and memorandum of arguments: filing concise written arguments under distinct headings as part of the record with simultaneous copy to opposite party and bar on routine adjournments (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 315 CrPC 1973",
             "newLaw": "Section 353 BNSS 2023",
-            "note": "equivalent — accused person as competent defence witness strictly on own written request; absolute bar on comment or adverse presumption upon failure to testify; s. 353(2) lists ss. 101, 126–129, Ch. X & Ch. XI Parts B–D (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — accused person as competent defence witness strictly on own written request; absolute bar on comment or adverse presumption upon failure to testify; s. 353(2) lists ss. 101, 126–129, Ch. X & Ch. XI Parts B–D (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 232 CrPC 1973",
             "newLaw": "Section 255 BNSS 2023",
-            "note": "equivalent — acquittal in Sessions trial after PE, accused examination, and hearing parties where the Judge considers there is no evidence that the accused committed the offence (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — acquittal in Sessions trial after PE, accused examination, and hearing parties where the Judge considers there is no evidence that the accused committed the offence (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 233 CrPC 1973",
             "newLaw": "Section 256 BNSS 2023",
-            "note": "equivalent — entering upon defence in Sessions trial, filing written statement on record, and issuing process for defence witnesses/documents unless refused for reasons recorded as vexatious, dilatory, or defeating justice (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — entering upon defence in Sessions trial, filing written statement on record, and issuing process for defence witnesses/documents unless refused for reasons recorded as vexatious, dilatory, or defeating justice (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 234 CrPC 1973",
             "newLaw": "Section 257 BNSS 2023",
-            "note": "equivalent — sequence of final arguments in Sessions trial: prosecutor sums up, accused/advocate replies, and prosecutor may reply on a point of law with Judge's permission (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "equivalent — sequence of final arguments in Sessions trial: prosecutor sums up, accused/advocate replies, and prosecutor may reply on a point of law with Judge's permission (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 235 CrPC 1973",
             "newLaw": "Section 258 BNSS 2023",
-            "note": "partial_correspondence — judgment of acquittal or conviction and mandatory hearing on sentence u/s 258(2) (unless proceeding u/s 401 BNSS), modified by the new 30/45-day delivery clock in s. 258(1) (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "partial_correspondence — judgment of acquittal or conviction and mandatory hearing on sentence u/s 258(2) (unless proceeding u/s 401 BNSS), modified by the new 30/45-day delivery clock in s. 258(1) (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "No exact CrPC 1973 counterpart",
             "newLaw": "Section 258(1) BNSS 2023 (Judgment Timeline Clause)",
-            "note": "newly_introduced — mandates Sessions judgment as soon as possible within 30 days from completion of arguments, extendable up to 45 days strictly for reasons recorded in writing (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
+            "note": "newly_introduced — mandates Sessions judgment as soon as possible within 30 days from completion of arguments, extendable up to 45 days strictly for reasons recorded in writing (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884)."
           },
           {
             "oldLaw": "Section 243 CrPC 1973",
             "newLaw": "Section 266 BNSS 2023",
-            "note": "partial_correspondence — evidence for defence in Magistrate warrant cases instituted on police report; preserves s. 243(1)–(3) and adds second proviso to s. 266(2) permitting witness examination by audio-video electronic means at a State-notified designated place (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "partial_correspondence — evidence for defence in Magistrate warrant cases instituted on police report; preserves s. 243(1)–(3) and adds second proviso to s. 266(2) permitting witness examination by audio-video electronic means at a State-notified designated place (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           },
           {
             "oldLaw": "Section 484 CrPC 1973 (CrPC 1973 repealed)",
             "newLaw": "Section 531 BNSS 2023",
-            "note": "partial_correspondence / repealed — s. 531(1) repeals CrPC 1973 effective 01 July 2024; s. 531(2)(a) saves pending trials, inquiries, investigations, appeals, and applications immediately prior to commencement under CrPC 1973 (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
+            "note": "partial_correspondence / repealed — s. 531(1) repeals CrPC 1973 effective 01 July 2024; s. 531(2)(a) saves pending trials, inquiries, investigations, appeals, and applications immediately prior to commencement under CrPC 1973 (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884 & CrPC 1973 PDF)."
           }
         ],
         contentEn: `**Content Status:** \`Draft — Legal Verification Pending\`
@@ -4387,13 +4387,13 @@ Criminal trials in Indian District Courts do not end when the Public Prosecutor 
 
 ### Section B: Core Statutory Architecture — Section 351 BNSS 2023 vs. Section 313 CrPC 1973
 
-Section 351 BNSS 2023 ("Power to examine accused") carries forward the structure and wording of Section 313 of the repealed Code of Criminal Procedure, 1973 almost verbatim (\`equivalent\` correspondence). All five sub-sections and the summons-case proviso of Section 351 BNSS 2023 have been directly verified against the official Gazette of India Extraordinary (\`CG-DL-E-25122023-250884\`) and compared verbatim against Section 313 CrPC 1973 (India Code PDF):
+Section 351 BNSS 2023 ("Power to examine accused") carries forward the structure and wording of Section 313 of the repealed Code of Criminal Procedure, 1973 almost verbatim (\`equivalent\` correspondence). All five sub-sections and the summons-case proviso of Section 351 BNSS 2023 have been directly draft-checked (legal verification pending) against the official Gazette of India Extraordinary (\`CG-DL-E-25122023-250884\`) and compared verbatim against Section 313 CrPC 1973 (India Code PDF):
 
 - **Section 351(1) — Two-Limb Judicial Power and Duty:**
 
   - **Clause (a) — Optional Stage:** In every inquiry or trial, for the purpose of enabling the accused personally to explain any circumstances appearing in the evidence against him, the Court *may*, at any stage, without previously warning the accused, put such questions to him as the Court considers necessary.
   - **Clause (b) — Mandatory Stage:** The Court *shall*, after the witnesses for the prosecution have been examined and before the accused is called on for his defence, question him generally on the case.
-  - **Proviso on Summons Cases (Dispensation of Personal Examination):** As under old Section 313(1) proviso, in a summons-case where the Court has dispensed with the personal attendance of the accused, it may also dispense with his examination under clause (b) (directly verified against Gazette \`CG-DL-E-25122023-250884\`: *"Provided that in a summons case, where the Court has dispensed with the personal attendance of the accused, it may also dispense with his examination under clause (b)."*).
+  - **Proviso on Summons Cases (Dispensation of Personal Examination):** As under old Section 313(1) proviso, in a summons-case where the Court has dispensed with the personal attendance of the accused, it may also dispense with his examination under clause (b) (directly draft-checked (legal verification pending) against Gazette \`CG-DL-E-25122023-250884\`: *"Provided that in a summons case, where the Court has dispensed with the personal attendance of the accused, it may also dispense with his examination under clause (b)."*).
 - **Section 351(2) — Prohibition of Oath:** No oath shall be administered to the accused when he is examined under Section 351(1). Because there is no oath, the accused is not subject to cross-examination by the Public Prosecutor during this dialogue.
 - **Section 351(3) — Statutory Immunity for Silence or Falsehood:** The accused shall not render himself liable to punishment by refusing to answer such questions, or by giving false answers to them. Note the crucial distinction: while the accused cannot be prosecuted for perjury or contempt for a false answer, the trial court may draw permissible inferences from a demonstrably false plea or unexplained silence on matters within special knowledge when evaluating the totality of circumstantial evidence.
 - **Section 351(4) — Evidentiary Use of Answers:** The answers given by the accused may be taken into consideration in such inquiry or trial, and put in evidence for or against him in any other inquiry into, or trial for, any other offence which such answers may tend to show he has committed.
@@ -4406,25 +4406,25 @@ Section 351 never operates in isolation. Counsel must coordinate it with the sur
 - **Section 352 BNSS 2023 — Oral Arguments and Memorandum of Arguments (old Section 314 CrPC):**
 
   - **Section 352(1):** Any party to a proceeding may, as soon as may be, after the close of his evidence, address concise oral arguments, and may, before he concludes the oral arguments, if any, submit a memorandum to the Court setting forth concisely and under distinct headings, the arguments in support of his case, and every such memorandum shall form part of the record.
-  - **Section 352(2)–(4):** Requires a copy of the memorandum to be simultaneously furnished to the opposite party; bars adjournments for filing written arguments unless the Court, for reasons recorded in writing, considers it necessary; and empowers the Court to regulate oral arguments if they are not concise or relevant (directly verified against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, ss. 352(1)–(4)).
+  - **Section 352(2)–(4):** Requires a copy of the memorandum to be simultaneously furnished to the opposite party; bars adjournments for filing written arguments unless the Court, for reasons recorded in writing, considers it necessary; and empowers the Court to regulate oral arguments if they are not concise or relevant (directly draft-checked (legal verification pending) against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, ss. 352(1)–(4)).
 - **Section 353 BNSS 2023 — Accused Person to be Competent Witness (old Section 315 CrPC):**
 
   - **Section 353(1):** Any person accused of an offence before a Criminal Court shall be a competent witness for the defence and may give evidence on oath in disproof of the charges made against him or any person charged together with him at the same trial.
   - **Proviso (a):** He shall not be called as a witness except on his own request in writing.
   - **Proviso (b):** His failure to give evidence shall not be made the subject of any comment by any of the parties or the Court or give rise to any presumption against himself or any person charged together with him at the same trial.
-  - **Section 353(2):** Covers proceedings under specific preventive/maintenance chapters (directly verified against Gazette \`CG-DL-E-25122023-250884\`: explicitly enumerates proceedings under **ss. 101, 126, 127, 128, 129, Chapter X, and Part B, Part C or Part D of Chapter XI**, with the proviso barring adverse comment or presumption in proceedings u/ss. 127, 128, or 129).
+  - **Section 353(2):** Covers proceedings under specific preventive/maintenance chapters (directly draft-checked (legal verification pending) against Gazette \`CG-DL-E-25122023-250884\`: explicitly enumerates proceedings under **ss. 101, 126, 127, 128, 129, Chapter X, and Part B, Part C or Part D of Chapter XI**, with the proviso barring adverse comment or presumption in proceedings u/ss. 127, 128, or 129).
 - **Sessions Trial Progression (Chapter XIX — Sections 255 to 258 BNSS 2023):**
 
-  - **Section 255 BNSS (old Section 232 CrPC — Acquittal):** If, after taking the evidence for the prosecution, examining the accused (u/s 351), and hearing the prosecution and the defence on the point, the Judge considers that there is *no evidence* that the accused committed the offence, the Judge shall record an order of acquittal (directly verified against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
-  - **Section 256 BNSS (old Section 233 CrPC — Entering upon Defence):** Where the accused is not acquitted under Section 255, he shall be called upon to enter on his defence and adduce any evidence he may have in support thereof; if the accused puts in any written statement, the Judge shall file it with the record; if the accused applies for the issue of any process for compelling the attendance of any witness or production of any document or thing, the Judge shall issue such process unless he considers, for reasons to be recorded, that such application should be refused on the ground that it is made for the purpose of vexation or delay or for defeating the ends of justice (directly verified against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
-  - **Section 257 BNSS (old Section 234 CrPC — Arguments):** When the examination of the witnesses (if any) for the defence is complete, the prosecutor shall sum up his case and the accused or his advocate shall be entitled to reply, with a limited right of reply for the prosecutor on any point of law raised by the defence with the Judge's permission (directly verified against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
+  - **Section 255 BNSS (old Section 232 CrPC — Acquittal):** If, after taking the evidence for the prosecution, examining the accused (u/s 351), and hearing the prosecution and the defence on the point, the Judge considers that there is *no evidence* that the accused committed the offence, the Judge shall record an order of acquittal (directly draft-checked (legal verification pending) against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
+  - **Section 256 BNSS (old Section 233 CrPC — Entering upon Defence):** Where the accused is not acquitted under Section 255, he shall be called upon to enter on his defence and adduce any evidence he may have in support thereof; if the accused puts in any written statement, the Judge shall file it with the record; if the accused applies for the issue of any process for compelling the attendance of any witness or production of any document or thing, the Judge shall issue such process unless he considers, for reasons to be recorded, that such application should be refused on the ground that it is made for the purpose of vexation or delay or for defeating the ends of justice (directly draft-checked (legal verification pending) against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
+  - **Section 257 BNSS (old Section 234 CrPC — Arguments):** When the examination of the witnesses (if any) for the defence is complete, the prosecutor shall sum up his case and the accused or his advocate shall be entitled to reply, with a limited right of reply for the prosecutor on any point of law raised by the defence with the Judge's permission (directly draft-checked (legal verification pending) against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`).
   - **Section 258 BNSS (old Section 235 CrPC — Judgment of Acquittal or Conviction):**
 
     - **Sub-section (1) — Statutory Timeline Change (\`partial_correspondence\`):** After hearing arguments and points of law (if any), the Judge shall give a judgment in the case, as soon as possible, **within a period of thirty days from the date of completion of arguments, which may be extended to a period of forty-five days for reasons to be recorded in writing**. Old Section 235(1) CrPC contained no fixed 30/45-day deadline.
     - **Sub-section (2) — Mandatory Sentence Hearing:** If the accused is convicted, the Judge shall, unless he proceeds in accordance with the provisions of Section 401 BNSS (release on probation of good conduct or after admonition), hear the accused on the question of sentence, and then pass sentence on him according to law.
 - **Magistrate Warrant-Case Progression (Chapter XX — Sections 266, 270, 271 BNSS 2023):**
 
-  - **Section 266 BNSS (old Section 243 CrPC — Evidence for Defence):** Governs entering upon defence in warrant cases instituted on police report before a CJM/JMIC, filing written statement, summoning defence witnesses/documents, and court discretion regarding reasonable expenses of witnesses; **crucially, the newly inserted second proviso to Section 266(2) BNSS** expressly permits examination of a defence witness by audio-video electronic means at a designated place notified by the State Government (directly verified against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, \`partial_correspondence\` with s. 243 CrPC; see also Section 530 BNSS on electronic trials/proceedings).
+  - **Section 266 BNSS (old Section 243 CrPC — Evidence for Defence):** Governs entering upon defence in warrant cases instituted on police report before a CJM/JMIC, filing written statement, summoning defence witnesses/documents, and court discretion regarding reasonable expenses of witnesses; **crucially, the newly inserted second proviso to Section 266(2) BNSS** expressly permits examination of a defence witness by audio-video electronic means at a designated place notified by the State Government (directly draft-checked (legal verification pending) against BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, \`partial_correspondence\` with s. 243 CrPC; see also Section 530 BNSS on electronic trials/proceedings).
   - **Section 270 BNSS (old Section 247 CrPC — Evidence for Defence in Private Complaint Warrant Cases):** Applies the provisions of Section 266 to warrant cases instituted otherwise than on police report (\`VERIFICATION PENDING — official primary source retrieval pending\`).
   - **Section 271 BNSS (old Section 248 CrPC — Acquittal or Conviction by Magistrate):** Governs Magistrate's judgment of acquittal or conviction, hearing on sentence (unless proceeding u/s 364 or s. 401 BNSS), and previous conviction procedure (\`VERIFICATION PENDING — official primary source retrieval pending\`).
 - **Section 531 BNSS 2023 — Repeal and Savings (old Section 484 CrPC):**
@@ -4493,7 +4493,7 @@ Because Section 351 BNSS reproduces Section 313 CrPC almost word for word, the e
 **2. *Sanatan Naskar & Anr. v. State of West Bengal* (2010)**
 
 - **Official Primary Source:** \`https://api.sci.gov.in/jonew/judis/36521.pdf\` (directly downloaded and verified Supreme Court PDF: Criminal Appeal No. 686 of 2008, decided 08 July 2010, Dr. B.S. Chauhan & Swatanter Kumar, JJ.; authored by Swatanter Kumar, J., para 10).
-- **Verified Holdings:**
+- **Draft-noted holdings (legal verification pending):**
 
   - The answers given by an accused under Section 313 CrPC (now Section 351 BNSS) are of direct relevance for finding out the truth and examining the veracity of the prosecution case.
   - The scope of the provision is wide and is *not* a mere formality.
@@ -4504,7 +4504,7 @@ Because Section 351 BNSS reproduces Section 313 CrPC almost word for word, the e
 **3. *Kalicharan v. State of Uttar Pradesh*, (2023) 2 SCC 583**
 
 - **Official Primary Source:** \`https://api.sci.gov.in/supremecourt/2019/23703/23703_2019_2_1502_40593_Judgement_14-Dec-2022.pdf\` (directly downloaded and verified Supreme Court PDF: Criminal Appeal No. 122 of 2021, decided 14 December 2022, authored by Abhay S. Oka, J.; para 22).
-- **Verified Holding (Para 22):** Questioning an accused under Section 313 CrPC (now Section 351 BNSS) is not an empty formality. The accused must be explained the material circumstances appearing in the evidence against him so that he can offer an explanation and take an informed call on examining defence witnesses and leading defence evidence; putting an inaccurate or unproved prosecution theory defeats the accused's right to defend himself.
+- **Draft-noted holding (legal verification pending) (Para 22):** Questioning an accused under Section 313 CrPC (now Section 351 BNSS) is not an empty formality. The accused must be explained the material circumstances appearing in the evidence against him so that he can offer an explanation and take an informed call on examining defence witnesses and leading defence evidence; putting an inaccurate or unproved prosecution theory defeats the accused's right to defend himself.
 
 ### Section F: Omission, Prejudice Test & Appellate Remedies
 
@@ -4512,8 +4512,8 @@ While *Sharad Birdhichand Sarda* established the rule of exclusion, appellate co
 
 **1. *Nar Singh v. State of Haryana*, (2015) 1 SCC 496**
 
-- **Official Primary Source Status:** Pinpoint quotation of para 32 directly verified via downloaded official Supreme Court PDF *Hemudan Nanbha Gadhvi v. State of Gujarat*, Criminal Appeal No. 913 of 2016 (decided 28 September 2018; Ranjan Gogoi, Navin Sinha & K.M. Joseph, JJ.; \`https://api.sci.gov.in/supremecourt/2016/24993/24993_2016_Judgement_28-Sep-2018.pdf\`); standalone *Nar Singh* PDF remains \`VERIFICATION PENDING — official primary source retrieval pending\`.
-- **Verified Legal Framework:**
+- **Official Primary Source Status:** Pinpoint quotation of para 32 directly draft-checked (legal verification pending) via downloaded official Supreme Court PDF *Hemudan Nanbha Gadhvi v. State of Gujarat*, Criminal Appeal No. 913 of 2016 (decided 28 September 2018; Ranjan Gogoi, Navin Sinha & K.M. Joseph, JJ.; \`https://api.sci.gov.in/supremecourt/2016/24993/24993_2016_Judgement_28-Sep-2018.pdf\`); standalone *Nar Singh* PDF remains \`VERIFICATION PENDING — official primary source retrieval pending\`.
+- **Draft-noted legal framework (legal verification pending):**
 
   - Non-compliance or omission to put an important incriminating circumstance (for instance, a Ballistic Report) to the accused does *not* ipso facto vitiate the entire trial or automatically mandate acquittal.
   - The accused must demonstrate that the omission caused **prejudice** or a failure of justice.
@@ -4527,7 +4527,7 @@ While *Sharad Birdhichand Sarda* established the rule of exclusion, appellate co
 
 **3. *Indrakunwar v. State of Chhattisgarh* (2023)**
 
-- **Official Primary Source Status:** \`VERIFICATION PENDING — official primary source retrieval pending\` (direct \`api.sci.gov.in\` PDF was not retrieved during this research run; exact citation, coram, date, and numbered principles are intentionally not fabricated and must be verified directly from the official Supreme Court PDF before final publication).
+- **Official Primary Source Status:** \`VERIFICATION PENDING — official primary source retrieval pending\` (direct \`api.sci.gov.in\` PDF was not retrieved during this research run; exact citation, coram, date, and numbered principles are intentionally not fabricated and must be draft-checked (legal verification pending) directly from the official Supreme Court PDF before final publication).
 - **Doctrinal Pointer to Verify Before Publication:** Known in criminal trial practice for summarizing core principles governing Section 313 CrPC examination, including non-use of un-put circumstances, the right to silence, and how courts must evaluate the accused's explanation alongside prosecution evidence (\`VERIFICATION PENDING — official primary source retrieval pending\`).
 
 ### Section G: Evidentiary Value of Answers, Written Statements u/s 351(5) & Judicial Duty to Consider Defence
@@ -4536,7 +4536,7 @@ A widespread misconception among junior advocates is that a Section 351 statemen
 
 **1. *Reena Hazarika v. State of Assam*, (2019) 13 SCC 289 (decided 2018)**
 
-- **Official Primary Source Status:** Pinpoint citation \`(2019) 13 SCC 289, para 19\` and core ratio directly verified via downloaded official Supreme Court PDF *Parminder Kaur @ P.P. Kaur @ Soni v. State of Punjab*, Criminal Appeal No. 283 of 2011 (decided 28 July 2020; N.V. Ramana, Surya Kant & Krishna Murari, JJ.; authored by Surya Kant, J., \`https://api.sci.gov.in/supremecourt/2010/7711/7711_2010_32_1501_23126_Judgement_28-Jul-2020.pdf\`, paras 21–22); standalone PDF of *Reena Hazarika* remains \`VERIFICATION PENDING — official primary source retrieval pending\`.
+- **Official Primary Source Status:** Pinpoint citation \`(2019) 13 SCC 289, para 19\` and core ratio directly draft-checked (legal verification pending) via downloaded official Supreme Court PDF *Parminder Kaur @ P.P. Kaur @ Soni v. State of Punjab*, Criminal Appeal No. 283 of 2011 (decided 28 July 2020; N.V. Ramana, Surya Kant & Krishna Murari, JJ.; authored by Surya Kant, J., \`https://api.sci.gov.in/supremecourt/2010/7711/7711_2010_32_1501_23126_Judgement_28-Jul-2020.pdf\`, paras 21–22); standalone PDF of *Reena Hazarika* remains \`VERIFICATION PENDING — official primary source retrieval pending\`.
 - **Verified Legal Proposition:**
 
   - Under Section 313(4) CrPC (now Section 351(4) BNSS), any alternate version of events or explanation proffered by the accused during Section 313(1)(b)/351(1)(b) examination **must be carefully analysed and considered by the trial court**.
@@ -4546,7 +4546,7 @@ A widespread misconception among junior advocates is that a Section 351 statemen
 **2. *Ashok Debbarma @ Achak Debbarma v. State of Tripura* (04 March 2014)**
 
 - **Official Primary Source:** \`https://api.sci.gov.in/jonew/judis/41283.pdf\` (directly downloaded and verified 47-page Supreme Court PDF: Criminal Appeal Nos. 47–48 of 2013, decided 04 March 2014; K.S. Radhakrishnan & Vikramajit Sen, JJ.; authored by K.S. Radhakrishnan, J., para 21).
-- **Verified Holding (Para 21):** Citing *State of Maharashtra v. Sukhdev Singh* \`(1992) 3 SCC 700\` and *Hate Singh Bhagat Singh*, the Court held that since no oath is administered, a Section 313 CrPC (now Section 351 BNSS) statement is not evidence *stricto sensu* and the accused is not liable to punishment merely on its basis; however, under sub-section (4), answers or admissions given by the accused cannot be brushed aside and may be taken into consideration alongside prosecution evidence to evaluate guilt.
+- **Draft-noted holding (legal verification pending) (Para 21):** Citing *State of Maharashtra v. Sukhdev Singh* \`(1992) 3 SCC 700\` and *Hate Singh Bhagat Singh*, the Court held that since no oath is administered, a Section 313 CrPC (now Section 351 BNSS) statement is not evidence *stricto sensu* and the accused is not liable to punishment merely on its basis; however, under sub-section (4), answers or admissions given by the accused cannot be brushed aside and may be taken into consideration alongside prosecution evidence to evaluate guilt.
 
 **3. *Premchand v. State of Maharashtra* (2023)**
 
@@ -4556,7 +4556,7 @@ A widespread misconception among junior advocates is that a Section 351 statemen
 **4. Recent Supreme Court Reiteration — *Ramji Prasad Jaiswal @ Ramjee Prasad Jaiswal & Ors. v. State of Bihar*, \`2025 INSC 738\` (decided 20 May 2025)**
 
 - **Official Primary Source:** \`https://api.sci.gov.in/supremecourt/2012/7124/7124_2012_3_1506_61934_Judgement_20-May-2025.pdf\` (directly downloaded and verified 33-page Reportable Supreme Court PDF: Criminal Appeal No. 490 of 2025, decided 20 May 2025; Abhay S. Oka & Ujjal Bhuyan, JJ.; authored by Ujjal Bhuyan, J., paras 35–41).
-- **Verified Holding (Paras 35–41):** The trial court had put only four general, mechanical questions under Section 313 CrPC that failed to reflect the specific incriminating prosecution evidence against the appellants, breaching Section 313 and *audi alteram partem* and causing serious prejudice. Applying *Raj Kumar @ Suman* (2023), and noting that the alleged offence dated back to 1982 and the trial concluded in May 2006 (over 19 years earlier), the Supreme Court held that remanding the case for fresh s. 313 examination would cause a miscarriage of justice, allowed the appeal, and set aside both the trial court and High Court convictions.
+- **Draft-noted holding (legal verification pending) (Paras 35–41):** The trial court had put only four general, mechanical questions under Section 313 CrPC that failed to reflect the specific incriminating prosecution evidence against the appellants, breaching Section 313 and *audi alteram partem* and causing serious prejudice. Applying *Raj Kumar @ Suman* (2023), and noting that the alleged offence dated back to 1982 and the trial concluded in May 2006 (over 19 years earlier), the Supreme Court held that remanding the case for fresh s. 313 examination would cause a miscarriage of justice, allowed the appeal, and set aside both the trial court and High Court convictions.
 - **Note on 2024–2026 BNSS Section 351/352/258 Supreme Court Decisions:** As of December 2026, most criminal appeals reaching the Supreme Court still arise from pre-01.07.2024 FIRs governed by CrPC 1973; direct Supreme Court PDF rulings specifically interpreting the new 30/45-day judgment clock under Section 258(1) BNSS or post-2024 Section 351 BNSS procedures remain \`VERIFICATION PENDING — official primary source retrieval pending\`.
 
 ### Section H: Accused as Competent Witness u/s 353 BNSS vs. Unsworn Statement u/s 351 BNSS
@@ -5735,7 +5735,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
               "Any admission made during Section 351 examination automatically operates as substantive evidence sufficient by itself to convict without corroboration."
             ],
             "correctIndex": 1,
-            "explanation": "Under Section 351 BNSS (verified against Gazette CG-DL-E-25122023-250884), mandatory post-PE examination is conducted without oath (s. 351(2)), carries no right of prosecutorial cross-examination, grants immunity from punishment for silence or falsehood (s. 351(3)), and expressly permits filing a written statement under Section 351(5) as sufficient compliance.",
+            "explanation": "Under Section 351 BNSS (draft-checked (legal verification pending) against Gazette CG-DL-E-25122023-250884), mandatory post-PE examination is conducted without oath (s. 351(2)), carries no right of prosecutorial cross-examination, grants immunity from punishment for silence or falsehood (s. 351(3)), and expressly permits filing a written statement under Section 351(5) as sufficient compliance.",
             "statuteRef": "Sections 351(1)(b), 351(2), 351(3) & 351(5), BNSS 2023 (old s. 313 CrPC 1973)"
           },
           {
@@ -5761,7 +5761,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
               "The Court may compel the accused to testify on oath if prosecution evidence is circumstantial."
             ],
             "correctIndex": 2,
-            "explanation": "Section 353(1) Proviso (a) requires the accused's own request in writing to be called as a witness, and Proviso (b) strictly prohibits any comment by any party or the Court or any adverse presumption from the accused's failure to testify (verified against BNSS 2023 Gazette CG-DL-E-25122023-250884).",
+            "explanation": "Section 353(1) Proviso (a) requires the accused's own request in writing to be called as a witness, and Proviso (b) strictly prohibits any comment by any party or the Court or any adverse presumption from the accused's failure to testify (draft-checked (legal verification pending) against BNSS 2023 Gazette CG-DL-E-25122023-250884).",
             "statuteRef": "Section 353(1) Proviso (a) & (b), BNSS 2023 (old s. 315(1) CrPC 1973)"
           },
           {
@@ -5774,7 +5774,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
               "No fixed statutory timeline; identical to Section 235(1) CrPC."
             ],
             "correctIndex": 1,
-            "explanation": "Section 258(1) BNSS (verified against Gazette CG-DL-E-25122023-250884) mandates delivery of judgment in a Sessions trial as soon as possible within 30 days from completion of arguments, extendable up to 45 days strictly for reasons recorded in writing.",
+            "explanation": "Section 258(1) BNSS (draft-checked (legal verification pending) against Gazette CG-DL-E-25122023-250884) mandates delivery of judgment in a Sessions trial as soon as possible within 30 days from completion of arguments, extendable up to 45 days strictly for reasons recorded in writing.",
             "statuteRef": "Section 258(1), BNSS 2023 (newly introduced clock; partial_correspondence with s. 235(1) CrPC)"
           },
           {
@@ -5847,7 +5847,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
           {
             "oldLaw": "Section 5 IEA 1872",
             "newLaw": "Section 3 BSA 2023",
-            "note": "[equivalent] Evidence restricted strictly to facts in issue and statutorily relevant facts (verified against BSA 2023 Gazette Act No. 47 of 2023)."
+            "note": "[equivalent] Evidence restricted strictly to facts in issue and statutorily relevant facts (draft-checked (legal verification pending) against BSA 2023 Gazette Act No. 47 of 2023)."
           },
           {
             "oldLaw": "Section 6 IEA 1872",
@@ -5867,7 +5867,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
           {
             "oldLaw": "Sections 24, 28 & 29 IEA 1872",
             "newLaw": "Section 22 BSA 2023",
-            "note": "[partial_correspondence] Consolidates old ss. 24, 28, and 29 IEA into one section with two provisos and adds the new statutory vitiating ground of 'coercion' (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Consolidates old ss. 24, 28, and 29 IEA into one section with two provisos and adds the new statutory vitiating ground of 'coercion' (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Section 25 IEA 1872",
@@ -5887,7 +5887,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
           {
             "oldLaw": "Section 30 IEA 1872",
             "newLaw": "Section 24 BSA 2023",
-            "note": "[partial_correspondence] Co-accused confession in joint trial; adds Explanation II deeming trial in absence of an absconding/proclaimed accused u/s 84 BNSS to be a joint trial (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Co-accused confession in joint trial; adds Explanation II deeming trial in absence of an absconding/proclaimed accused u/s 84 BNSS to be a joint trial (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Indian Evidence Act, 1872 (Repealed)",
@@ -5897,7 +5897,7 @@ FICTIONAL EDUCATIONAL SPECIMEN · FILING-READY: FALSE
           {
             "oldLaw": "No direct equivalent in CrPC 1973",
             "newLaw": "Section 105 BNSS 2023",
-            "note": "[newly_introduced] Mandatory audio-video recording (preferably mobile phone) of search, seizure, seizure-list preparation, and witness signing, with prompt forwarding to DM/SDM/JMIC (verified against BNSS 2023 Act No. 46 of 2023)."
+            "note": "[newly_introduced] Mandatory audio-video recording (preferably mobile phone) of search, seizure, seizure-list preparation, and witness signing, with prompt forwarding to DM/SDM/JMIC (draft-checked (legal verification pending) against BNSS 2023 Act No. 46 of 2023)."
           },
           {
             "oldLaw": "Section 164 CrPC 1973",
@@ -5950,7 +5950,7 @@ Every piece of evidence offered by the Public Prosecutor in a criminal trial mus
 **Core Relevancy Provisions Surrounding Confessions and Recoveries (Sections 3–14 BSA 2023):**
 
 - **Section 3 BSA 2023 (old s. 5 IEA — \`equivalent\`):** Restricts proof exclusively to facts in issue and statutorily relevant facts.
-- **Section 4 BSA 2023 (old s. 6 IEA — \`equivalent\`):** *Res gestae* — facts which, though not in issue, are so connected with a fact in issue as to form part of the **same transaction**, whether occurring at the same time and place or at different times and places (verified directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 4). In criminal trials, spontaneous cries of bystanders or immediate utterances during an assault may enter under Section 4 BSA, whereas post-arrest police interrogation hours or days later cannot be smuggled in as *res gestae*.
+- **Section 4 BSA 2023 (old s. 6 IEA — \`equivalent\`):** *Res gestae* — facts which, though not in issue, are so connected with a fact in issue as to form part of the **same transaction**, whether occurring at the same time and place or at different times and places (draft-checked (legal verification pending) directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 4). In criminal trials, spontaneous cries of bystanders or immediate utterances during an assault may enter under Section 4 BSA, whereas post-arrest police interrogation hours or days later cannot be smuggled in as *res gestae*.
 - **Section 5 BSA 2023 (old s. 7 IEA — \`equivalent\`):** Facts which are the **occasion, cause, or effect** (immediate or otherwise) of relevant facts or facts in issue, or which constitute the state of things under which they happened, or afforded an opportunity for their occurrence (e.g., footprints at a farmhouse in Sangrur district, blood spatter patterns, or freshly dug earth).
 - **Section 6 BSA 2023 (old s. 8 IEA — \`equivalent\`):** **Motive, preparation, and previous or subsequent conduct.** Explanation 1 explicitly clarifies that the word "conduct" does **not** include statements unless those statements accompany and explain acts other than statements.
 
@@ -5964,8 +5964,8 @@ Every piece of evidence offered by the Public Prosecutor in a criminal trial mus
 
 Practitioners in Sangrur and Sunam currently conduct trials straddling two statutory eras: cases instituted before **01 July 2024** and cases arising on or after **01 July 2024**. Citing the wrong Act in an objection application or written submission signals carelessness to the Presiding Officer and can create avoidable confusion on appellate review.
 
-- **Statutory Repeal & Savings under Section 170 BSA 2023 (\`newly_introduced\`):** **Section 170(1) BSA 2023** repeals the **Indian Evidence Act, 1872**. Under **Section 170(2) BSA 2023**, notwithstanding such repeal, if immediately before the date on which the Adhiniyam comes into force (01 July 2024), there is any **application, trial, inquiry, investigation, proceeding, or appeal pending**, then such pending proceeding shall be dealt with and disposed of in accordance with the provisions of the **Indian Evidence Act, 1872**, as if the BSA 2023 had not been enacted (verified directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 170(1)–(2)).
-- **Coordinated Procedural Savings under Section 531 BNSS 2023 (\`newly_introduced\`):** Mirrors the same transitional rule for **CrPC 1973 vs. BNSS 2023**, preserving pending investigations, inquiries, trials, and appeals initiated prior to 01 July 2024 under CrPC 1973 (verified directly against the official BNSS 2023 India Code / Gazette text, Act No. 46 of 2023, s. 531(1)–(2)(a)).
+- **Statutory Repeal & Savings under Section 170 BSA 2023 (\`newly_introduced\`):** **Section 170(1) BSA 2023** repeals the **Indian Evidence Act, 1872**. Under **Section 170(2) BSA 2023**, notwithstanding such repeal, if immediately before the date on which the Adhiniyam comes into force (01 July 2024), there is any **application, trial, inquiry, investigation, proceeding, or appeal pending**, then such pending proceeding shall be dealt with and disposed of in accordance with the provisions of the **Indian Evidence Act, 1872**, as if the BSA 2023 had not been enacted (draft-checked (legal verification pending) directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 170(1)–(2)).
+- **Coordinated Procedural Savings under Section 531 BNSS 2023 (\`newly_introduced\`):** Mirrors the same transitional rule for **CrPC 1973 vs. BNSS 2023**, preserving pending investigations, inquiries, trials, and appeals initiated prior to 01 July 2024 under CrPC 1973 (draft-checked (legal verification pending) directly against the official BNSS 2023 India Code / Gazette text, Act No. 46 of 2023, s. 531(1)–(2)(a)).
 - **Practical Cutoff Analysis for Trial Lawyers:**
 
   - *FIR registered on or after 01 July 2024:* Investigation, search/seizure videography (**Section 105 BNSS**), judicial confessions (**Section 183 BNSS**), and trial admissibility (**Sections 22–24 BSA 2023**) are squarely governed by **BNSS 2023 + BSA 2023**.
@@ -5980,7 +5980,7 @@ Before examining the police-specific embargo in Section 23, trial counsel must m
 
 - **Structural Consolidation (\`partial_correspondence\`):** Parliament merged three separate sections of the 1872 Act into one unified provision:
 
-  1. **Main Body of Section 22 BSA 2023** (corresponds to old **Section 24 IEA 1872**, with a major textual addition): Renders a confession made by an accused person irrelevant in a criminal proceeding if the making of the confession appears to the Court to have been caused by any **inducement, threat, coercion, or promise** having reference to the charge against the accused person, proceeding from a person in authority, and sufficient in the opinion of the Court to give the accused grounds which would appear to them reasonable for supposing that by making it they would gain any advantage or avoid any evil of a temporal nature in reference to the proceedings (verified directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 22).
+  1. **Main Body of Section 22 BSA 2023** (corresponds to old **Section 24 IEA 1872**, with a major textual addition): Renders a confession made by an accused person irrelevant in a criminal proceeding if the making of the confession appears to the Court to have been caused by any **inducement, threat, coercion, or promise** having reference to the charge against the accused person, proceeding from a person in authority, and sufficient in the opinion of the Court to give the accused grounds which would appear to them reasonable for supposing that by making it they would gain any advantage or avoid any evil of a temporal nature in reference to the proceedings (draft-checked (legal verification pending) directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 22).
   2. **First Proviso to Section 22 BSA 2023** (corresponds to old **Section 28 IEA 1872**): If such a confession is made **after the impression** caused by any such inducement, threat, coercion, or promise has, in the opinion of the Court, been **fully removed**, it is relevant.
   3. **Second Proviso to Section 22 BSA 2023** (corresponds to old **Section 29 IEA 1872**): If such a confession is **otherwise relevant**, it does not become irrelevant merely because it was made under a promise of secrecy, or in consequence of a deception practised on the accused for obtaining it, or when the accused was drunk, or in answer to questions which the accused need not have answered, or because the accused was not warned that they were not bound to make such confession.
 - **Legislative Expansion — The Word "Coercion":** Old Section 24 IEA spoke only of *"inducement, threat or promise"*. **Section 22 BSA 2023** expressly inserts **"coercion"**. In criminal trials—especially involving extra-judicial confessions before a village *Sarpanch*, *Numberdar*, or municipal councillor, or statements recorded under pressure by non-police statutory authorities—defense counsel can now invoke psychological, physical, custodial, or situational **coercion** directly from the statutory text without stretching the meaning of "threat."
@@ -6037,7 +6037,7 @@ In Punjab criminal practice—particularly in gang robbery, murder with common i
 - **Explanations to Section 24 BSA 2023 (Including Absconding / Trial-in-Absentia Nuance):**
 
   - *Explanation I:* Defines "offence" to include the abetment of, or attempt to commit, the offence.
-  - *Explanation II (\`newly_introduced\` addition in BSA 2023):* Clarifies that a trial of more persons than one held in the **absence of the accused who has absconded or who fails to comply with a proclamation** issued under Section 84 of the BNSS, 2023 shall be deemed to be a **joint trial** for the purpose of Section 24 (verified directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 24 Explanation II, expressly referencing section 84 BNSS 2023).
+  - *Explanation II (\`newly_introduced\` addition in BSA 2023):* Clarifies that a trial of more persons than one held in the **absence of the accused who has absconded or who fails to comply with a proclamation** issued under Section 84 of the BNSS, 2023 shall be deemed to be a **joint trial** for the purpose of Section 24 (draft-checked (legal verification pending) directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 24 Explanation II, expressly referencing section 84 BNSS 2023).
   - *Illustrations (a) and (b) to Section 24 BSA 2023:* Preserve the classic rule that if A and B are jointly tried for murder of C and A's proved confession states *"B and I murdered C"*, the Court may consider it against B; whereas if B is **not** being jointly tried with A (e.g., separate challan or trial split without joint-trial deeming), B's statement cannot be considered against A.
 
 ### Section H: Typed Statutory Crosswalk (BSA 2023 vs. IEA 1872 & BNSS 2023 vs. CrPC 1973)
@@ -6083,7 +6083,7 @@ In Punjab criminal practice—particularly in gang robbery, murder with common i
 10. **Section 24 BSA 2023 <-> Section 30 IEA 1872**
 
     - **Tag:** \`partial_correspondence\`
-    - **Substantive Scope:** Co-accused proved confession in a joint trial; adds Explanation II deeming trial in absence of an absconding/proclaimed accused to be a joint trial (verified directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 24 Explanation II).
+    - **Substantive Scope:** Co-accused proved confession in a joint trial; adds Explanation II deeming trial in absence of an absconding/proclaimed accused to be a joint trial (draft-checked (legal verification pending) directly against the official Gazette of India Extraordinary, Act No. 47 of 2023, s. 24 Explanation II).
 11. **Section 170 BSA 2023 <-> Indian Evidence Act, 1872 (Repeal & Savings)**
 
     - **Tag:** \`newly_introduced\` (repealing IEA 1872, which carries status \`repealed\` with savings for proceedings pending before 01 July 2024).
@@ -6094,7 +6094,7 @@ In Punjab criminal practice—particularly in gang robbery, murder with common i
 13. **Section 183 BNSS 2023 <-> Section 164 CrPC 1973**
 
     - **Tag:** \`partial_correspondence\`
-    - **Substantive Scope:** Recording of confessions and statements by Magistrate (verified directly against BNSS 2023 Act No. 46 of 2023, s. 183(1) & provisos — confers jurisdiction on any Magistrate of the District where information is registered and permits audio-video recording in the presence of the accused's advocate).
+    - **Substantive Scope:** Recording of confessions and statements by Magistrate (draft-checked (legal verification pending) directly against BNSS 2023 Act No. 46 of 2023, s. 183(1) & provisos — confers jurisdiction on any Magistrate of the District where information is registered and permits audio-video recording in the presence of the accused's advocate).
 14. **Section 185 BNSS 2023 <-> Section 165 CrPC 1973**
 
     - **Tag:** \`partial_correspondence\`
@@ -7035,7 +7035,7 @@ Note: the generated answer contained source-style labels (for example Scribd, Me
               "It shifted the burden of proving voluntariness of an extra-judicial confession onto the accused."
             ],
             "correctIndex": 1,
-            "explanation": "Verified against the BSA 2023 Gazette (Act No. 47 of 2023): Parliament unified old Sections 24, 28, and 29 of the IEA 1872 into Section 22 BSA 2023 (main clause plus two provisos) and explicitly expanded the vitiating grounds to include 'coercion'.",
+            "explanation": "Draft-checked (legal verification pending) against the BSA 2023 Gazette (Act No. 47 of 2023): Parliament unified old Sections 24, 28, and 29 of the IEA 1872 into Section 22 BSA 2023 (main clause plus two provisos) and explicitly expanded the vitiating grounds to include 'coercion'.",
             "statuteRef": "Section 22 BSA 2023 (consolidating Sections 24, 28 & 29 IEA 1872)"
           },
           {
@@ -7131,57 +7131,57 @@ Note: the generated answer contained source-style labels (for example Scribd, Me
           {
             "oldLaw": "Section 61 IEA 1872",
             "newLaw": "Section 56 BSA 2023",
-            "note": "[equivalent] Proof of contents of documents either by primary or by secondary evidence (verified against BSA 2023 Gazette Act No. 47 of 2023)."
+            "note": "[equivalent] Proof of contents of documents either by primary or by secondary evidence (draft-checked (legal verification pending) against BSA 2023 Gazette Act No. 47 of 2023)."
           },
           {
             "oldLaw": "Section 62 IEA 1872",
             "newLaw": "Section 57 BSA 2023 (Explanations 1–7)",
-            "note": "[partial_correspondence] Primary evidence; retains Explanations 1–3 and adds transformative digital Explanations 4–7 (including Explanation 5 proper custody 'unless it is disputed') (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Primary evidence; retains Explanations 1–3 and adds transformative digital Explanations 4–7 (including Explanation 5 proper custody 'unless it is disputed') (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Section 63 IEA 1872 (clauses (1)–(5))",
             "newLaw": "Section 58 BSA 2023 (clauses (i)–(viii))",
-            "note": "[partial_correspondence] Secondary evidence; expands categories by adding (vi) oral admissions, (vii) written admissions, and (viii) skilled examiner of voluminous records (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Secondary evidence; expands categories by adding (vi) oral admissions, (vii) written admissions, and (viii) skilled examiner of voluminous records (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sections 64, 65 & 66 IEA 1872",
             "newLaw": "Sections 59, 60 & 64 BSA 2023",
-            "note": "[equivalent] Best evidence rule (s. 59), seven foundational gateways for secondary evidence (s. 60), and mandatory notice to produce (s. 64) (verified against BSA 2023 Gazette)."
+            "note": "[equivalent] Best evidence rule (s. 59), seven foundational gateways for secondary evidence (s. 60), and mandatory notice to produce (s. 64) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "No direct IEA 1872 counterpart",
             "newLaw": "Section 61 BSA 2023",
-            "note": "[newly_introduced] Legal parity and non-denial of admissibility of electronic or digital records, expressly 'subject to section 63' (verified against BSA 2023 Gazette)."
+            "note": "[newly_introduced] Legal parity and non-denial of admissibility of electronic or digital records, expressly 'subject to section 63' (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sections 65A & 65B IEA 1872",
             "newLaw": "Sections 62 & 63 BSA 2023 (with Schedule Part A & Part B)",
-            "note": "[partial_correspondence] Special provisions for electronic records; adds semiconductor memory/communication devices, submission at each instance, hash value, and dual-signatory Schedule Certificate (Part A party/custodian + Part B expert) (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Special provisions for electronic records; adds semiconductor memory/communication devices, submission at each instance, hash value, and dual-signatory Schedule Certificate (Part A party/custodian + Part B expert) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Section 67 IEA 1872",
             "newLaw": "Section 65 BSA 2023",
-            "note": "[equivalent] Proof of signature and handwriting of person alleged to have signed or written document produced (verified against BSA 2023 Gazette)."
+            "note": "[equivalent] Proof of signature and handwriting of person alleged to have signed or written document produced (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sections 74–79 IEA 1872",
             "newLaw": "Sections 74–78 BSA 2023",
-            "note": "[partial_correspondence] Public and private documents (merges old ss. 74 & 75 into s. 74(1)-(2) BSA), certified copies (s. 75), proof by certified copies (s. 76), official documents (s. 77), and presumption as to genuineness of certified copies (s. 78) (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Public and private documents (merges old ss. 74 & 75 into s. 74(1)-(2) BSA), certified copies (s. 75), proof by certified copies (s. 76), official documents (s. 77), and presumption as to genuineness of certified copies (s. 78) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sections 136–143 IEA 1872",
             "newLaw": "Sections 141–146 BSA 2023",
-            "note": "[partial_correspondence] Judge deciding admissibility (s. 141), examination stages (s. 142), order of examinations (s. 143), document-producer rule (s. 144), and consolidated leading-question rules (s. 146 merging old ss. 141–143 IEA) (verified against BSA 2023 Gazette)."
+            "note": "[partial_correspondence] Judge deciding admissibility (s. 141), examination stages (s. 142), order of examinations (s. 143), document-producer rule (s. 144), and consolidated leading-question rules (s. 146 merging old ss. 141–143 IEA) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Section 167 IEA 1872",
             "newLaw": "Section 169 BSA 2023",
-            "note": "[equivalent] No new trial or reversal solely for improper admission or rejection of evidence if independent sufficient evidence exists (verified against BSA 2023 Gazette)."
+            "note": "[equivalent] No new trial or reversal solely for improper admission or rejection of evidence if independent sufficient evidence exists (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sections 293 & 294 CrPC 1973",
             "newLaw": "Sections 329 & 330 BNSS 2023",
-            "note": "[partial_correspondence] Government scientific expert reports (s. 329) and admission/denial of genuineness of documents (s. 330 adding strict 30-day deadline after supply and Second Proviso barring summoning of undisputed experts) (verified against BNSS 2023 Gazette Act No. 46 of 2023)."
+            "note": "[partial_correspondence] Government scientific expert reports (s. 329) and admission/denial of genuineness of documents (s. 330 adding strict 30-day deadline after supply and Second Proviso barring summoning of undisputed experts) (draft-checked (legal verification pending) against BNSS 2023 Gazette Act No. 46 of 2023)."
           },
           {
             "oldLaw": "Indian Evidence Act, 1872 & Section 484 CrPC 1973 (Repealed)",
@@ -7841,7 +7841,7 @@ Before every Prosecution Evidence (PE) or Defence Evidence (DE) hearing in Sangr
   - **Four-Gate Documentary Filter:** (1) Relevance -> (2) Inherent Admissibility -> (3) Lawful Mode of Proof (Primary s. 57/59, Secondary s. 58/60/64, Electronic s. 63(4)(c) Schedule, Execution s. 65, Public s. 74–78) -> (4) Probative Weight & Truth of Contents.
   - **BSA 2023 Game-Changers:** Section 57 Explanations 4–7 expand primary digital evidence (remember to **dispute Explanation 5 proper custody** explicitly); Section 58 adds oral/written admissions and skilled examiners; Section 63(4)(c) mandates the **Part A + Part B Schedule Certificate with hash value and hash report** at each submission instance; Section 330 BNSS imposes a **30-day admission/denial window** and bars summoning undisputed experts.
   - **Golden Rule of Timing:** Object to mode of proof **before** the Exhibit stamp touches the paper (*Venkatachala Gounder*, *Sonu @ Amar*), demand an immediate or end-of-deposition ruling (*In Re: Criminal Trials Guidelines*, 2021), and verify that the Stenographer records your objection verbatim.
-- **Verification & Local Practice Caveat:** All Sangrur/Sunam desk-level Reader/Stenographer stamping practices, OSR phrasing, and red-ink conventions are marked \`PENDING LOCAL VERIFICATION\`. All statutory sub-clauses and judgment PDFs not directly retrieved in full are marked \`VERIFICATION PENDING — official primary source retrieval pending\` (verified directly against the BSA 2023 Gazette \`CG-DL-E-25122023-250882\`, BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, and 6 downloaded \`api.sci.gov.in\` Supreme Court PDFs; unretrieved standalone judgments remain explicitly marked \`VERIFICATION PENDING — official primary source retrieval pending\`). Status remains **\`Draft — Legal Verification Pending\`**.`,
+- **Verification & Local Practice Caveat:** All Sangrur/Sunam desk-level Reader/Stenographer stamping practices, OSR phrasing, and red-ink conventions are marked \`PENDING LOCAL VERIFICATION\`. All statutory sub-clauses and judgment PDFs not directly retrieved in full are marked \`VERIFICATION PENDING — official primary source retrieval pending\` (draft-checked (legal verification pending) directly against the BSA 2023 Gazette \`CG-DL-E-25122023-250882\`, BNSS 2023 Gazette \`CG-DL-E-25122023-250884\`, and 6 downloaded \`api.sci.gov.in\` Supreme Court PDFs; unretrieved standalone judgments remain explicitly marked \`VERIFICATION PENDING — official primary source retrieval pending\`). Status remains **\`Draft — Legal Verification Pending\`**.`,
         contentPa: `- **Lesson ID:** \`m07-l02\`
 - **ਕੋਰਸ:** ਮੋਡਿਊਲ 7: Criminal Evidence Academy — BSA 2023 ਬਨਾਮ IEA 1872 ਸਬੂਤ (\`module-7-criminal-evidence-bsa-courtroom-proof\`)
 - **Slug:** \`documentary-proof-exhibits-marks-and-objections\`
@@ -8550,67 +8550,67 @@ Note: the generated answer contained source-style labels (for example Cassie, De
           {
             "oldLaw": "Sec. 145 IEA 1872",
             "newLaw": "Sec. 148 BSA 2023",
-            "note": "equivalent — Cross-examination as to previous statements in writing; carries forward the mandatory two-limb confrontation rule almost verbatim (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Cross-examination as to previous statements in writing; carries forward the mandatory two-limb confrontation rule almost verbatim (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 162 CrPC 1973",
             "newLaw": "Sec. 181 BNSS 2023",
-            "note": "partial_correspondence — Statements to police and use thereof; retains bar on signatures, ban on corroboration, contradiction-only proviso, and Explanation on omissions, while updating heading and internal references to s. 148, s. 26(a), and proviso to s. 23(2) BSA (verified against BNSS 2023 India Code/Gazette)."
+            "note": "partial_correspondence — Statements to police and use thereof; retains bar on signatures, ban on corroboration, contradiction-only proviso, and Explanation on omissions, while updating heading and internal references to s. 148, s. 26(a), and proviso to s. 23(2) BSA (draft-checked (legal verification pending) against BNSS 2023 India Code/Gazette)."
           },
           {
             "oldLaw": "Sec. 161 CrPC 1973",
             "newLaw": "Sec. 180 BNSS 2023",
-            "note": "partial_correspondence — Examination of witnesses by police; retains separate recording and audio-video electronic means option u/s 180(3) while updating specified women-victim BNS section references in the second proviso (verified against BNSS 2023)."
+            "note": "partial_correspondence — Examination of witnesses by police; retains separate recording and audio-video electronic means option u/s 180(3) while updating specified women-victim BNS section references in the second proviso (draft-checked (legal verification pending) against BNSS 2023)."
           },
           {
             "oldLaw": "Sec. 164 CrPC 1973",
             "newLaw": "Sec. 183 BNSS 2023",
-            "note": "partial_correspondence — Recording of confessions and statements by Magistrate; usable for both corroboration (s. 160 BSA) and contradiction (s. 148 BSA), though not substantive evidence (Vijaya Singh, 2024 INSC 905; verified against BNSS 2023)."
+            "note": "partial_correspondence — Recording of confessions and statements by Magistrate; usable for both corroboration (s. 160 BSA) and contradiction (s. 148 BSA), though not substantive evidence (Vijaya Singh, 2024 INSC 905; draft-checked (legal verification pending) against BNSS 2023)."
           },
           {
             "oldLaw": "Sec. 172 CrPC 1973",
             "newLaw": "Sec. 192 BNSS 2023",
-            "note": "partial_correspondence — Diary of proceedings in investigation; retains bar on accused calling for case diary except when police officer uses it to refresh memory or Court uses it to contradict the police officer u/s 148/164 BSA (verified against BNSS 2023)."
+            "note": "partial_correspondence — Diary of proceedings in investigation; retains bar on accused calling for case diary except when police officer uses it to refresh memory or Court uses it to contradict the police officer u/s 148/164 BSA (draft-checked (legal verification pending) against BNSS 2023)."
           },
           {
             "oldLaw": "Sec. 138 IEA 1872",
             "newLaw": "Sec. 143 BSA 2023",
-            "note": "equivalent — Order of examinations; structures paragraphs into numbered sub-sections (1)–(3) governing examination-in-chief, cross-examination beyond chief, and restricted re-examination with right of further cross-examination on new matter (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Order of examinations; structures paragraphs into numbered sub-sections (1)–(3) governing examination-in-chief, cross-examination beyond chief, and restricted re-examination with right of further cross-examination on new matter (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Secs. 141, 142 & 143 IEA 1872",
             "newLaw": "Sec. 146 BSA 2023",
-            "note": "partial_correspondence — Leading questions; consolidates three separate IEA sections into sub-sections (1)–(4), retaining unrestricted leading questions in cross-examination u/s 146(4) (verified against BSA 2023 Gazette)."
+            "note": "partial_correspondence — Leading questions; consolidates three separate IEA sections into sub-sections (1)–(4), retaining unrestricted leading questions in cross-examination u/s 146(4) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 146 IEA 1872",
             "newLaw": "Sec. 149 BSA 2023",
-            "note": "partial_correspondence — Questions lawful in cross-examination; re-letters clauses (a)–(c) and updates the sexual-offence consent-character bar proviso to BNS ss. 64–71 (verified against BSA 2023 Gazette)."
+            "note": "partial_correspondence — Questions lawful in cross-examination; re-letters clauses (a)–(c) and updates the sexual-offence consent-character bar proviso to BNS ss. 64–71 (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 153 IEA 1872",
             "newLaw": "Sec. 156 BSA 2023",
-            "note": "equivalent — Exclusion of evidence to contradict answers to questions testing veracity; preserves collateral-credit finality rule along with Exceptions 1 (previous conviction) and 2 (impartiality/bias) and Illustrations (a)–(d) (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Exclusion of evidence to contradict answers to questions testing veracity; preserves collateral-credit finality rule along with Exceptions 1 (previous conviction) and 2 (impartiality/bias) and Illustrations (a)–(d) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 154 IEA 1872",
             "newLaw": "Sec. 157 BSA 2023",
-            "note": "equivalent — Question by party to his own witness (hostile witness); retains sub-sections (1) discretionary leave to cross-examine own witness and (2) right to rely on acceptable part of testimony (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Question by party to his own witness (hostile witness); retains sub-sections (1) discretionary leave to cross-examine own witness and (2) right to rely on acceptable part of testimony (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 155 IEA 1872",
             "newLaw": "Sec. 158 BSA 2023",
-            "note": "equivalent — Impeaching credit of witness; re-letters clauses (a)–(c) including former inconsistent statements u/s 158(c) (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Impeaching credit of witness; re-letters clauses (a)–(c) including former inconsistent statements u/s 158(c) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 157 IEA 1872",
             "newLaw": "Sec. 160 BSA 2023",
-            "note": "equivalent — Former statements of witness may be proved to corroborate later testimony as to same fact, subject to the s. 181 BNSS bar on police statements (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Former statements of witness may be proved to corroborate later testimony as to same fact, subject to the s. 181 BNSS bar on police statements (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "No direct IEA 1872 counterpart (repealed)",
             "newLaw": "Sec. 170 BSA 2023 & Sec. 531 BNSS 2023",
-            "note": "newly_introduced / repealed — Repeal and savings clauses repealing IEA 1872 and CrPC 1973 while saving proceedings pending immediately before 01 July 2024 (verified against BSA 2023 & BNSS 2023 Gazettes)."
+            "note": "newly_introduced / repealed — Repeal and savings clauses repealing IEA 1872 and CrPC 1973 while saving proceedings pending immediately before 01 July 2024 (draft-checked (legal verification pending) against BSA 2023 & BNSS 2023 Gazettes)."
           }
         ],
         contentEn: `### LEVEL 1: DOCTRINAL FOUNDATION & STATUTORY ARCHITECTURE
@@ -8705,7 +8705,7 @@ Section 148 BSA never operates in isolation. Effective cross-examination in a Sa
 
 #### Section E: *Tahsildar Singh* (1959) & the Doctrine of Omission Amounting to Contradiction
 
-The bedrock authority on Section 162 CrPC (now Section 181 BNSS) read with Section 145 IEA (now Section 148 BSA) is the 5-Judge Constitution Bench judgment in ***Tahsildar Singh & Anr. v. State of Uttar Pradesh***, AIR 1959 SC 1012 / 1959 Supp (2) SCR 875 (\`VERIFICATION PENDING — official primary source retrieval pending\` for standalone 1959 PDF; directly verified as quoted and applied in *Alauddin & Ors. v. State of Assam & Anr.*, 2024 INSC 376, and SCI judgment in *Laxman & Ors. v. State of Maharashtra* (\`judis/6406.pdf\`, AIR 1974 SC 303)).
+The bedrock authority on Section 162 CrPC (now Section 181 BNSS) read with Section 145 IEA (now Section 148 BSA) is the 5-Judge Constitution Bench judgment in ***Tahsildar Singh & Anr. v. State of Uttar Pradesh***, AIR 1959 SC 1012 / 1959 Supp (2) SCR 875 (\`VERIFICATION PENDING — official primary source retrieval pending\` for standalone 1959 PDF; directly draft-checked (legal verification pending) as quoted and applied in *Alauddin & Ors. v. State of Assam & Anr.*, 2024 INSC 376, and SCI judgment in *Laxman & Ors. v. State of Maharashtra* (\`judis/6406.pdf\`, AIR 1974 SC 303)).
 
 Justice K. Subba Rao, speaking for the majority, resolved two foundational problems that still arise daily in Sangrur and Sunam trial courts:
 
@@ -9541,67 +9541,67 @@ Note: the generated answer contained source-style labels (for example NyayGuru, 
           {
             "oldLaw": "Indian Evidence Act, 1872 (Repealed)",
             "newLaw": "Sec. 170 BSA 2023",
-            "note": "newly_introduced — Repeals the Indian Evidence Act, 1872 w.e.f. 01 July 2024 while saving applications, trials, inquiries, investigations, proceedings, and appeals pending immediately before commencement under IEA 1872 (verified against BSA 2023 Gazette)."
+            "note": "newly_introduced — Repeals the Indian Evidence Act, 1872 w.e.f. 01 July 2024 while saving applications, trials, inquiries, investigations, proceedings, and appeals pending immediately before commencement under IEA 1872 (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 484 CrPC 1973",
             "newLaw": "Sec. 531 BNSS 2023",
-            "note": "partial_correspondence — Repeals CrPC 1973 w.e.f. 01 July 2024 and saves pending appeals, applications, trials, inquiries, and investigations under CrPC 1973 u/s 531(2)(a) (verified against BNSS 2023 Gazette/India Code)."
+            "note": "partial_correspondence — Repeals CrPC 1973 w.e.f. 01 July 2024 and saves pending appeals, applications, trials, inquiries, and investigations under CrPC 1973 u/s 531(2)(a) (draft-checked (legal verification pending) against BNSS 2023 Gazette/India Code)."
           },
           {
             "oldLaw": "Secs. 25, 26 & 27 IEA 1872",
             "newLaw": "Sec. 23 BSA 2023",
-            "note": "partial_correspondence — Consolidates police-confession bars (s. 23(1) = s. 25 IEA; s. 23(2) = s. 26 IEA) and the custody-discovery exception (Proviso to s. 23(2) BSA = s. 27 IEA) into one section (verified against BSA 2023 Gazette)."
+            "note": "partial_correspondence — Consolidates police-confession bars (s. 23(1) = s. 25 IEA; s. 23(2) = s. 26 IEA) and the custody-discovery exception (Proviso to s. 23(2) BSA = s. 27 IEA) into one section (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Secs. 45 & 45A IEA 1872",
             "newLaw": "Sec. 39 BSA 2023",
-            "note": "partial_correspondence — Combines general expert opinion (s. 39(1)) and Examiner of Electronic Evidence (s. 39(2)), expanding s. 39(1) by adding 'or any other field' (verified against BSA 2023 Gazette)."
+            "note": "partial_correspondence — Combines general expert opinion (s. 39(1)) and Examiner of Electronic Evidence (s. 39(2)), expanding s. 39(1) by adding 'or any other field' (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Secs. 46 & 51 IEA 1872",
             "newLaw": "Secs. 40 & 45 BSA 2023",
-            "note": "equivalent — Governs facts supporting or inconsistent with expert opinions (s. 40 BSA) and relevancy of grounds on which an expert's opinion is based (s. 45 BSA) (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Governs facts supporting or inconsistent with expert opinions (s. 40 BSA) and relevancy of grounds on which an expert's opinion is based (s. 45 BSA) (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 65B IEA 1872",
             "newLaw": "Sec. 63 BSA 2023",
-            "note": "partial_correspondence — Governs admissibility and certification of electronic records (including s. 105 BNSS search/seizure videos), expanding scope to semiconductor memory and prescribing a two-part Schedule certificate (verified against BSA 2023 Gazette)."
+            "note": "partial_correspondence — Governs admissibility and certification of electronic records (including s. 105 BNSS search/seizure videos), expanding scope to semiconductor memory and prescribing a two-part Schedule certificate (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Secs. 138, 141–143, 145, 146 & 155 IEA 1872",
             "newLaw": "Secs. 143, 146, 148, 149 & 158 BSA 2023",
-            "note": "equivalent — Core cross-examination toolkit covering order/scope of examination, leading questions, contradiction by prior written statements, lawful veracity questions, and impeaching witness credit (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Core cross-examination toolkit covering order/scope of examination, leading questions, contradiction by prior written statements, lawful veracity questions, and impeaching witness credit (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Secs. 159, 160 & 161 IEA 1872",
             "newLaw": "Secs. 162, 163 & 164 BSA 2023",
-            "note": "equivalent — Governs refreshing memory by witnesses/experts, testifying to recorded facts, and the adverse party's right to inspect and cross-examine on any writing used to refresh memory (verified against BSA 2023 Gazette)."
+            "note": "equivalent — Governs refreshing memory by witnesses/experts, testifying to recorded facts, and the adverse party's right to inspect and cross-examine on any writing used to refresh memory (draft-checked (legal verification pending) against BSA 2023 Gazette)."
           },
           {
             "oldLaw": "Sec. 100 CrPC 1973",
             "newLaw": "Sec. 103 BNSS 2023",
-            "note": "equivalent — Mandates calling two or more independent and respectable inhabitants of the locality to attend and witness searches of closed places and sign the seizure list (verified against BNSS 2023 India Code)."
+            "note": "equivalent — Mandates calling two or more independent and respectable inhabitants of the locality to attend and witness searches of closed places and sign the seizure list (draft-checked (legal verification pending) against BNSS 2023 India Code)."
           },
           {
             "oldLaw": "None (No CrPC 1973 equivalent)",
             "newLaw": "Sec. 105 BNSS 2023",
-            "note": "newly_introduced — Mandates audio-video recording (preferably mobile phone) of search, seizure, preparation of seizure list, and witness signing under Chapter VII or s. 185 BNSS, forwarded without delay to the DM, SDM, or JMIC (verified against BNSS 2023 India Code)."
+            "note": "newly_introduced — Mandates audio-video recording (preferably mobile phone) of search, seizure, preparation of seizure list, and witness signing under Chapter VII or s. 185 BNSS, forwarded without delay to the DM, SDM, or JMIC (draft-checked (legal verification pending) against BNSS 2023 India Code)."
           },
           {
             "oldLaw": "Sec. 157 CrPC 1973",
             "newLaw": "Sec. 176 BNSS 2023",
-            "note": "partial_correspondence — Carries forward forthwith Special Report dispatch to the Magistrate (s. 176(1)) while newly introducing mandatory forensic-expert crime-scene visits and videography for offences punishable with 7+ years imprisonment u/s 176(3) (verified against BNSS 2023 India Code)."
+            "note": "partial_correspondence — Carries forward forthwith Special Report dispatch to the Magistrate (s. 176(1)) while newly introducing mandatory forensic-expert crime-scene visits and videography for offences punishable with 7+ years imprisonment u/s 176(3) (draft-checked (legal verification pending) against BNSS 2023 India Code)."
           },
           {
             "oldLaw": "Sec. 172 CrPC 1973",
             "newLaw": "Sec. 192 BNSS 2023",
-            "note": "partial_correspondence — Preserves day-by-day paginated case diary duties and the bar/exception on defence inspection, renumbering subsections so paginated volume is s. 192(3), court aid is s. 192(4), and defence access upon memory-refreshing/contradiction (linking s. 164 / s. 148 BSA) is s. 192(5) BNSS (verified against BNSS 2023 India Code)."
+            "note": "partial_correspondence — Preserves day-by-day paginated case diary duties and the bar/exception on defence inspection, renumbering subsections so paginated volume is s. 192(3), court aid is s. 192(4), and defence access upon memory-refreshing/contradiction (linking s. 164 / s. 148 BSA) is s. 192(5) BNSS (draft-checked (legal verification pending) against BNSS 2023 India Code)."
           },
           {
             "oldLaw": "Sec. 293 CrPC 1973",
             "newLaw": "Sec. 329 BNSS 2023",
-            "note": "partial_correspondence — Carries forward admissibility of listed Government scientific expert reports and court summoning power (s. 329(2)), while expanding s. 329(4)(g) to allow notification of additional experts by either the State Government or Central Government (verified against BNSS 2023 India Code)."
+            "note": "partial_correspondence — Carries forward admissibility of listed Government scientific expert reports and court summoning power (s. 329(2)), while expanding s. 329(4)(g) to allow notification of additional experts by either the State Government or Central Government (draft-checked (legal verification pending) against BNSS 2023 India Code)."
           }
         ],
         contentEn: `**Module 08, Chapter 02 (\`m08-l02\`)**
@@ -10967,7 +10967,7 @@ Note: the generated answer contained source-style labels (for example Manupatra 
           {
             "oldLaw": "Sec. 372 CrPC 1973",
             "newLaw": "Sec. 413 BNSS 2023",
-            "note": "equivalent — No appeal unless provided by law; preserves Victim's Proviso right to appeal against acquittal, conviction for lesser offence, or inadequate compensation (verified against BNSS 2023 Gazette/India Code & CrPC 1973)."
+            "note": "equivalent — No appeal unless provided by law; preserves Victim's Proviso right to appeal against acquittal, conviction for lesser offence, or inadequate compensation (draft-checked (legal verification pending) against BNSS 2023 Gazette/India Code & CrPC 1973)."
           },
           {
             "oldLaw": "Sec. 374 CrPC 1973",
@@ -11964,7 +11964,7 @@ Open with four rapid-fire facts before touching the merits:
 - **Section 531 BNSS <-> Section 484 CrPC:** Repeal of CrPC 1973 and savings of pending proceedings (\`partial_correspondence\` — governs post-01.07.2024 transition).
 - **Limitation Act, 1963:** Articles 114, 115, 131 & Sections 5 and 12(2) (unchanged primary limitation statute applicable to BNSS appeals and revisions).
 
-**Chapter Legal Verification Status:** \`Draft — Legal Verification Pending\`. Verified directly against the official BNSS 2023 Gazette/India Code text (ss. 413–442, 528, 531), CrPC 1973 India Code text (ss. 372–401, 482, 484), and 8 directly downloaded \`api.sci.gov.in\` Supreme Court PDFs (*Omprakash Sahni* \`2023 INSC 475\`, *Parvinder Singh* \`2026 INSC 519\`, *Ajay Malik* \`2025 INSC 118\`, *Mange Ram* \`2025 INSC 962\`, *State v. M. Maridoss* 2023, *Satender Kumar Antil* 2022, *K. Bharthi Devi* \`2024 INSC 750\`, and *Babu Sahebagouda Rudragoudar* \`2024 INSC 320\`). Unretrieved standalone pre-2020 SC/P&H HC judgments, Limitation Act 1963 Schedule bare-act PDF text, and Punjab & Haryana High Court Rules & Orders (Volume V) verbatim rules remain flagged \`VERIFICATION PENDING\`, and unwritten Sangrur/Sunam/Dhuri/Moonak/Chandigarh registry practices remain flagged \`PENDING LOCAL VERIFICATION\`.`,
+**Chapter Legal Verification Status:** \`Draft — Legal Verification Pending\`. Draft-checked (legal verification pending) directly against the official BNSS 2023 Gazette/India Code text (ss. 413–442, 528, 531), CrPC 1973 India Code text (ss. 372–401, 482, 484), and 8 directly downloaded \`api.sci.gov.in\` Supreme Court PDFs (*Omprakash Sahni* \`2023 INSC 475\`, *Parvinder Singh* \`2026 INSC 519\`, *Ajay Malik* \`2025 INSC 118\`, *Mange Ram* \`2025 INSC 962\`, *State v. M. Maridoss* 2023, *Satender Kumar Antil* 2022, *K. Bharthi Devi* \`2024 INSC 750\`, and *Babu Sahebagouda Rudragoudar* \`2024 INSC 320\`). Unretrieved standalone pre-2020 SC/P&H HC judgments, Limitation Act 1963 Schedule bare-act PDF text, and Punjab & Haryana High Court Rules & Orders (Volume V) verbatim rules remain flagged \`VERIFICATION PENDING\`, and unwritten Sangrur/Sunam/Dhuri/Moonak/Chandigarh registry practices remain flagged \`PENDING LOCAL VERIFICATION\`.`,
         contentPa: `# ਫੌਜਦਾਰੀ ਅਪੀਲਾਂ, ਸਜ਼ਾ ਦੀ ਮੁਅੱਤਲੀ (ਧਾਰਾ 430 BNSS) ਅਤੇ ਧਾਰਾ 528 BNSS ਅਧੀਨ ਐਫ.ਆਈ.ਆਰ. ਰੱਦ ਕਰਨਾ (Quashing)
 
 **ਅਧਿਆਇ ਸਥਿਤੀ:** Draft — Legal Verification Pending

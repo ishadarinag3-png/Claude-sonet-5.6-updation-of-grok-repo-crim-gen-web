@@ -7,7 +7,7 @@ const read = (p: string) => readFileSync(new URL('../../' + p, import.meta.url),
 // perf5: /judgments/[slug] First Load 256 kB and /notebook 229 kB at
 // 55e0c7a. Both statically imported lib/phase07/precedent-data (121 kB
 // source, ~23 gzip kB chunk): notebook directly, judgment detail via
-// lib/judgments-archive -> DRAFT_VERIFIED_PRECEDENT_RECORDS, plus
+// lib/judgments-archive -> DRAFT_UNVERIFIED_PRECEDENT_RECORDS, plus
 // sample-judgments/course-metadata in the detail client. The server page
 // already resolves the archive record, so the client receives it as a
 // prop; notebook only uses precedent data after sign-in, so it loads the

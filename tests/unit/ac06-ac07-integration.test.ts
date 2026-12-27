@@ -127,7 +127,7 @@ describe('Academic Content AC06 (Phase 16) & AC07 (Phase 17) additive Neon High 
     assert.equal(AC06_PHASE_META.sourceWordCount, 27345);
     const stats = getAc06Stats();
     assert.equal(stats.sectionCount, 25);
-    assert.equal(stats.totalWords, 27182);
+    assert.equal(stats.totalWords, 27219); // updated 2026-12-27: verification-lane corrections (Anil Daima date, NDPS boundary)
     assertSourceLinesPreserved('ac06-phase16-vigilance-ndps-arms.md', AC06_SECTIONS, AC06_PHASE_META.documentTitleLines, false);
   });
 
@@ -145,7 +145,7 @@ describe('Academic Content AC06 (Phase 16) & AC07 (Phase 17) additive Neon High 
     assert.equal(AC07_PHASE_META.sourceWordCount, 26503);
     const stats = getAc07Stats();
     assert.equal(stats.sectionCount, 25);
-    assert.equal(stats.totalWords, 26238);
+    assert.equal(stats.totalWords, 26307); // updated 2026-12-27: verification-lane corrections (Pune Bar caveat, Rupali Devi venue)
     assertSourceLinesPreserved('ac07-phase17-matrimonial-protective.md', AC07_SECTIONS, AC07_PHASE_META.documentTitleLines, true);
   });
 

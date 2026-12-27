@@ -216,7 +216,7 @@ Do not argue facts that the judgment has rejected; if disputed, use the appeal.`
 
 Gagan is convicted of voluntarily causing grievous hurt and of hurt arising from the same assault at Sunam. The order imposes two terms, does not say whether they run together, fines him twenty thousand rupees and is silent on the injured person Rani.
 
-Work through: section 9 and overlapping punishment; concurrency and the route to raise it; default term; set-off; compensation to Rani under section 395; what to file under section 415 and for suspension; and how Rani may be heard.
+Work through: section 9 and overlapping punishment; concurrency and the route to raise it; default term; set-off; compensation to Rani under section 395; what the convicted person files under section 415 and for suspension; and, separately, Rani's own remedy as victim under the proviso to section 413 BNSS (appeal against acquittal, conviction for a lesser offence, or inadequate compensation — check the applicable limitation period and forum from the bare Act and current authority, draft pending), which must not be routed through section 415, the convicted person's appeal provision.
 
 Draft the operative order you would ask the appellate court to pass.`,
     ],

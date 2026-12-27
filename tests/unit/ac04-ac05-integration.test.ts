@@ -108,7 +108,7 @@ describe('Academic Content AC04 (Phase 14) & AC05 (Phase 15) additive Neon High 
     assert.equal(AC04_PHASE_META.sourceWordCount, 24033);
     const stats = getAc04Stats();
     assert.equal(stats.sectionCount, 25);
-    assert.equal(stats.totalWords, 23546);
+    assert.equal(stats.totalWords, 23949); // updated 2026-12-27: verification-lane corrections (Parvinder/Pune Bar caveats)
     assertSourceLinesPreserved('ac04-phase14-evidence-electronic.md', AC04_SECTIONS);
   });
 

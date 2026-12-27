@@ -295,7 +295,7 @@ export const INITIAL_SOURCE_REGISTRY: SourceRegistryEntry[] = deepFreeze([
     permissions: 'Public official court portal; non-automated educational linking permitted.',
     verificationDate: '2026-12-01',
     healthStatus: 'healthy',
-    notes: 'Primary source for Supreme Court neutral citations ([Year] INSC No.) and direct signed api.sci.gov.in PDFs; 16 draft case briefs indexed in DRAFT_VERIFIED_PRECEDENT_RECORDS awaiting Sole-Owner 4-part review.',
+    notes: 'Primary source for Supreme Court neutral citations ([Year] INSC No.) and direct signed api.sci.gov.in PDFs; 16 draft case briefs indexed in DRAFT_UNVERIFIED_PRECEDENT_RECORDS awaiting Sole-Owner 4-part review.',
     status: 'active',
   },
   {
@@ -729,7 +729,7 @@ export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
 
 /**
  * Draft Primary Supreme Court Precedent Records (16 draft records linking
- * api.sci.gov.in PDFs; not official-verified — Level A count is 0).
+ * api.sci.gov.in PDFs; not official-verified — draft/unverified, Level A count is 0).
  *
  * EDITORIAL & VERIFICATION POLICY:
  * - Every record below links an api.sci.gov.in Supreme Court PDF retrieved
@@ -738,9 +738,9 @@ export const SAMPLE_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
  * - Any metadata field not directly extracted from the retrieved PDF is explicitly flagged
  *   `VERIFICATION PENDING — official primary source retrieval pending` and listed in `unavailableFields`.
  * - Every record remains strictly `reviewState: 'draft'` and `reviewedBindingStatus: 'sample_preview_unverified'`
- *   until Sole-Owner 4-part legal verification is completed. Zero records are marked as unverified binding law.
+ *   until Sole-Owner 4-part legal verification is completed. Zero records are marked as verified binding law.
  */
-export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
+export const DRAFT_UNVERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
   {
     precedentId: 'prec-sci-sushila-aggarwal-2020',
     slug: 'sushila-aggarwal-v-state-nct-delhi-2020-anticipatory-bail',
@@ -749,7 +749,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'Sushila Aggarwal and others v. State (NCT of Delhi) and another',
     decisionDate: '2020-01-29',
     coram: '5-Judge Constitution Bench — Arun Mishra, Indira Banerjee, Vineet Saran, M.R. Shah, and S. Ravindra Bhat, JJ.',
-    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2020) official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2020) official PDF retrieved in draft; legal verification pending',
     reportedCitation: 'VERIFICATION PENDING — official primary source retrieval pending',
     applicableLaw: ['Sec. 482 BNSS 2023', 'Sec. 438 CrPC 1973'],
     facts:
@@ -800,7 +800,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'Satender Kumar Antil v. Central Bureau of Investigation & Anr. (2022 Judgment)',
     decisionDate: '2022-07-11',
     coram: '2-Judge Bench — Sanjay Kishan Kaul, J. and M.M. Sundresh, J. (authored by M.M. Sundresh, J.)',
-    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2022) official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2022) official PDF retrieved in draft; legal verification pending',
     reportedCitation: 'VERIFICATION PENDING — official primary source retrieval pending',
     applicableLaw: ['Sec. 35 BNSS 2023', 'Sec. 41 CrPC 1973', 'Sec. 41A CrPC 1973', 'Sec. 480 BNSS 2023', 'Sec. 483 BNSS 2023'],
     facts:
@@ -902,7 +902,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'Rakesh Kumar Paul v. State of Assam',
     decisionDate: '2017-08-16',
     coram: '3-Judge Bench — Madan B. Lokur, J., Deepak Gupta, J. (concurring), and Prafulla C. Pant, J. (dissenting in part)',
-    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2017) official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2017) official PDF retrieved in draft; legal verification pending',
     reportedCitation: 'VERIFICATION PENDING — official primary source retrieval pending',
     applicableLaw: ['Sec. 187(3) BNSS 2023', 'Sec. 167(2) CrPC 1973'],
     facts:
@@ -953,7 +953,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'Deepak Yadav v. State of U.P. & Anr.',
     decisionDate: '2022-05-20',
     coram: '3-Judge Bench — N.V. Ramana, CJI, Krishna Murari, J. (author), and Hima Kohli, J.',
-    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2022) official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2022) official PDF retrieved in draft; legal verification pending',
     reportedCitation: 'VERIFICATION PENDING — official primary source retrieval pending',
     applicableLaw: ['Sec. 483(3) BNSS 2023', 'Sec. 439(2) CrPC 1973'],
     facts:
@@ -1055,7 +1055,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'In Re: Inhuman Conditions in 1382 Prisons (Section 479 BNSS Retroactive Application Order)',
     decisionDate: '2024-11-19',
     coram: '2-Judge Bench — Hrishikesh Roy, J. and S.V.N. Bhatti, J.',
-    neutralCitation: 'VERIFICATION PENDING — Order dated 19-Nov-2024 official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — Order dated 19-Nov-2024 official PDF retrieved in draft; legal verification pending',
     reportedCitation: 'VERIFICATION PENDING — official primary source retrieval pending',
     applicableLaw: ['Sec. 479 BNSS 2023', 'Sec. 436A CrPC 1973'],
     facts:
@@ -1106,7 +1106,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     title: 'General Insurance Council & Ors. v. State of Andhra Pradesh',
     decisionDate: '2010-04-19',
     coram: 'Authored by Hon\u2019ble Mr. Justice Deepak Verma (full co-judge Coram audit: VERIFICATION PENDING — official primary source retrieval pending)',
-    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2010) official PDF verified',
+    neutralCitation: 'VERIFICATION PENDING — pre-INSC (2010) official PDF retrieved in draft; legal verification pending',
     reportedCitation: '(2010) 6 SCC 768',
     applicableLaw: ['Sec. 497 BNSS 2023', 'Sec. 451 CrPC 1973', 'Sec. 503 BNSS 2023', 'Sec. 457 CrPC 1973'],
     facts:
@@ -1255,7 +1255,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-parvinder-singh-2026-insc-519',
     slug: 'parvinder-singh-v-directorate-of-enforcement-2026-insc-519-bnss-223-531',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 44465/2025 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 44465/2025 PDF retrieved in draft; legal verification pending)',
     title: 'Parvinder Singh v. Directorate of Enforcement',
     decisionDate: '2026-05-19',
     coram: '2-Judge Bench — M.M. Sundresh, J. and Nongmeikapam Kotiswar Singh, J. (authored by M.M. Sundresh, J.)',
@@ -1306,7 +1306,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-kushal-kumar-agarwal-2025-insc-760',
     slug: 'kushal-kumar-agarwal-v-directorate-of-enforcement-2025-insc-760-bnss-223',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 4952/2025 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 4952/2025 PDF retrieved in draft; legal verification pending)',
     title: 'Kushal Kumar Agarwal v. Directorate of Enforcement',
     decisionDate: '2025-05-09',
     coram: '2-Judge Bench — Abhay S. Oka, J. and Ujjal Bhuyan, J.',
@@ -1357,7 +1357,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-sanjabij-tari-2025-insc-1158',
     slug: 'sanjabij-tari-v-kishore-s-borcar-2025-insc-1158-ni-act-138',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 31112/2009 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 31112/2009 PDF retrieved in draft; legal verification pending)',
     title: 'Sanjabij Tari v. Kishore S. Borcar & Anr.',
     decisionDate: '2025-09-25',
     coram: 'Supreme Court of India (full Coram audit: VERIFICATION PENDING — official primary source retrieval pending)',
@@ -1408,7 +1408,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-rakesh-ranjan-shrivastava-2024-insc-205',
     slug: 'rakesh-ranjan-shrivastava-v-state-of-jharkhand-2024-insc-205-ni-act-143a',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 7859/2023 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 7859/2023 PDF retrieved in draft; legal verification pending)',
     title: 'Rakesh Ranjan Shrivastava v. State of Jharkhand',
     decisionDate: '2024-03-15',
     coram: 'Supreme Court of India (full Coram audit: VERIFICATION PENDING — official primary source retrieval pending)',
@@ -1459,7 +1459,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-srikant-upadhyay-2024-insc-202',
     slug: 'srikant-upadhyay-v-state-of-bihar-2024-insc-202-po-anticipatory-bail-bar',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 24813/2023 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 24813/2023 PDF retrieved in draft; legal verification pending)',
     title: 'Srikant Upadhyay & Ors. v. State of Bihar & Anr.',
     decisionDate: '2024-03-14',
     coram: 'Supreme Court of India (full Coram audit: VERIFICATION PENDING — official primary source retrieval pending)',
@@ -1510,7 +1510,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
     precedentId: 'prec-sci-daljit-singh-2025-insc-21',
     slug: 'daljit-singh-v-state-of-haryana-2025-insc-21-sec-174a-ipc-209-bns',
     court: 'Supreme Court of India',
-    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 35994/2023 PDF verified)',
+    caseTypeNumberYear: 'VERIFICATION PENDING — official primary source retrieval pending (Diary No. 35994/2023 PDF retrieved in draft; legal verification pending)',
     title: 'Daljit Singh v. State of Haryana & Anr.',
     decisionDate: '2025-01-02',
     coram: 'Supreme Court of India (full Coram audit: VERIFICATION PENDING — official primary source retrieval pending)',
@@ -1567,7 +1567,7 @@ export const DRAFT_VERIFIED_PRECEDENT_RECORDS: PrecedentRecord[] = deepFreeze([
  */
 export const ALL_PRECEDENT_LIBRARY_RECORDS: PrecedentRecord[] = deepFreeze([
   ...SAMPLE_PRECEDENT_RECORDS,
-  ...DRAFT_VERIFIED_PRECEDENT_RECORDS,
+  ...DRAFT_UNVERIFIED_PRECEDENT_RECORDS,
 ]);
 
 export const SAMPLE_STUDY_CHANGE_NOTICES: StudyChangeNotice[] = deepFreeze([

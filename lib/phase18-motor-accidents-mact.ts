@@ -193,7 +193,7 @@ export const PHASE18_STATUTORY_CROSSWALK: Phase18StatutoryCrosswalkRow[] = [
   {
     id: 'p18-cw-rash-driving',
     topic: 'Rash driving or riding on a public way',
-    newLawProvision: 'Sec. 281 BNS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 281 BNS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 279 IPC 1860',
     correspondenceCategory: 'equivalent',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -217,7 +217,7 @@ export const PHASE18_STATUTORY_CROSSWALK: Phase18StatutoryCrosswalkRow[] = [
   {
     id: 'p18-cw-endangering-life',
     topic: 'Act endangering life or personal safety / causing hurt by negligence',
-    newLawProvision: 'Sec. 125, 125(a), 125(b) BNS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 125, 125(a), 125(b) BNS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 336, 337, 338 IPC 1860',
     correspondenceCategory: 'partial_correspondence',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -229,7 +229,7 @@ export const PHASE18_STATUTORY_CROSSWALK: Phase18StatutoryCrosswalkRow[] = [
   {
     id: 'p18-cw-supurdari',
     topic: 'Interim custody and release of seized motor vehicle (Supurdari)',
-    newLawProvision: 'Sec. 497 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 497 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 451 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -371,7 +371,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     titleEn: 'FIR, Site Plan, MLR / Post-Mortem & Mechanical Inspection Report',
     titlePa: 'ਐਫ.ਆਈ.ਆਰ., ਨਕਸ਼ਾ-ਮੌਕਾ, ਐਮ.ਐਲ.ਆਰ. / ਪੋਸਟ-ਮਾਰਟਮ ਅਤੇ ਮਕੈਨੀਕਲ ਰਿਪੋਰਟ',
     titleHi: "एफ.आई.आर. (FIR), नक्शा मौका (Site Plan), एम.एल.आर./पोस्ट-मार्टम रिपोर्ट (MLR/Post-Mortem) और यांत्रिक निरीक्षण रिपोर्ट (Mechanical Inspection Report): प्रारंभिक जांच अभिलेखों का व्यावहारिक विश्लेषण",
-    newLawProvision: 'Sec. 173 & Sec. 193 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 173 & Sec. 193 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 154 & Sec. 173 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
     correspondenceNoteEn:
@@ -563,7 +563,7 @@ export const MOTOR_ACCIDENT_MACT_JOURNEY_STAGES: MotorAccidentMactJourneyStage[]
     titleEn: 'Vehicle Supurdari (Sec. 497 BNSS) & Insurance / Document Verification',
     titlePa: 'ਵਾਹਨ ਸਪੁਰਦਾਰੀ (ਧਾਰਾ 497 ਬੀ.ਐਨ.ਐਸ.ਐਸ.) ਅਤੇ ਬੀਮਾ/ਦਸਤਾਵੇਜ਼ ਜਾਂਚ',
     titleHi: "वाहन सुपुर्दगी (Vehicle Supurdari) और बीमा व दस्तावेज़ सत्यापन: पंजाब आपराधिक न्यायालयों में ज़ब्त वाहनों की अंतरिम अभिरक्षा एवं विधिक जांच की व्यावहारिक प्रक्रिया",
-    newLawProvision: 'Sec. 497 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 497 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 451 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
     correspondenceNoteEn:
@@ -916,7 +916,7 @@ export const PHASE18_ASSESSMENT_QUESTIONS: Phase18AssessmentQuestion[] = [
       },
     ],
     correctOptionId: 'b',
-    statutoryRef: 'Sec. 497 BNSS 2023 (Gazette verified)',
+    statutoryRef: 'Sec. 497 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     rationaleEn:
       'Sec. 497 BNSS governs interim custody and disposal of property produced during investigation, inquiry, or trial, with photography/videography safeguards.',
     rationalePa:

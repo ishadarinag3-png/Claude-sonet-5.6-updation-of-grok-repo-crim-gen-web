@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SAMPLE_JUDGMENTS } from '../../lib/legal-data';
-import { DRAFT_VERIFIED_PRECEDENT_RECORDS } from '../../lib/phase07/precedent-data';
+import { DRAFT_UNVERIFIED_PRECEDENT_RECORDS } from '../../lib/phase07/precedent-data';
 import {
   DRAFT_JUDGMENT_LABEL_EN,
   J01_ARCHIVE_JUDGMENTS,
@@ -18,7 +18,7 @@ const FORBIDDEN_TREATMENT = ['good', 'law'].join('_');
 
 describe('J-01 judgments archive draft Supreme Court records', () => {
   it('preserves the SAMPLE_JUDGMENTS fixtures and adds the verified draft Supreme Court records', () => {
-    const expected = DRAFT_VERIFIED_PRECEDENT_RECORDS.filter(
+    const expected = DRAFT_UNVERIFIED_PRECEDENT_RECORDS.filter(
       (p) => !p.isSample && p.reviewState === 'draft' && p.pdfUrl?.startsWith('https://api.sci.gov.in/')
     );
     assert.equal(SAMPLE_JUDGMENTS.length, 3);

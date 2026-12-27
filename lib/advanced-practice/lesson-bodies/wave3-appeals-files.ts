@@ -2,7 +2,7 @@
  * Wave 3 bilingual lesson bodies — Appeals, Post-Order Compliance, Court Orientation & Reading the Case File.
  * Covers 18 chapters across Phase 20 (9), Phase 21 (2), and Phase 25 (7).
  *
- * Primary statutory sources verified against cached official India Code BNSS 2023, Gazette BSA 2023,
+ * Primary statutory sources draft-checked (legal verification pending) against cached official India Code BNSS 2023, Gazette BSA 2023,
  * CrPC 1973, IEA 1872, Constitution of India, P&H High Court Rules & Orders Vol. IV, and the academy
  * owner's Punjab court-staff notes (File 03).
  * English + Punjabi (Gurmukhi) only. Strictly 0 Devanagari characters (incl. U+0964/U+0965).

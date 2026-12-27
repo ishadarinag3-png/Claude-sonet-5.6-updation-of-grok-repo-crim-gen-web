@@ -64,7 +64,7 @@ First advice: cooperate lawfully, say nothing untrue, preserve CCTV, photograph 
     ],
     [
       'Remand and default bail',
-      `Section 187 BNSS governs detention beyond twenty-four hours. The outer periods under sub-section (3) are ninety days where the offence is punishable with death, life or ten years or more, and sixty days for other offences. On expiry, the accused is to be released on bail if prepared to furnish it.
+      `Section 187 BNSS governs detention beyond twenty-four hours. The outer periods under sub-section (3) are ninety days where the offence is punishable with death, imprisonment for life, or imprisonment for a term of not less than ten years (s. 187(3)(i) BNSS statutory wording — not merely a maximum of ten years or more), and sixty days for other offences. On expiry, the accused is to be released on bail if prepared to furnish it.
 
 At each remand ask: why is custody needed now; what remains to be done; which kind of custody; and the health of the accused.
 
@@ -142,7 +142,7 @@ Write the answer you fear for each and decide whether to ask at all.`,
       'Examination of the accused and defence evidence',
       `Section 351 BNSS lets the accused explain circumstances appearing against him. Go through each incriminating circumstance with the client and keep the answers consistent with cross-examination.
 
-If the defence is private defence, identify sections 34 to 44 BNS and remember that section 108 BSA places the burden of the exception on the accused. See AC32.
+If the defence is private defence, identify sections 34 to 44 BNS and remember that section 108 BSA places the burden of the exception on the accused. (Cross-reference corrected: AC32 covers accessible/electronic practice, not private defence; no companion cross-reference for private defence is asserted here — verification pending.)
 
 Decide whether to lead evidence: the photograph maker, a neighbouring shopkeeper, the repair bill, CCTV. Weak defence evidence can harm more than silence. Record the client's informed choice.`,
     ],

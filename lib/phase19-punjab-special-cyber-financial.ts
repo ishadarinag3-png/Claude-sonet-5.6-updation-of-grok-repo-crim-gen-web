@@ -193,7 +193,7 @@ export const PHASE19_STATUTORY_CROSSWALK: Phase19StatutoryCrosswalkRow[] = [
   {
     id: 'p19-cw-production-94',
     topic: 'Summons / written order to produce documents & electronic communications',
-    newLawProvision: 'Sec. 94 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 94 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 91 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -205,7 +205,7 @@ export const PHASE19_STATUTORY_CROSSWALK: Phase19StatutoryCrosswalkRow[] = [
   {
     id: 'p19-cw-electronic-63',
     topic: 'Admissibility of electronic records and hash certification',
-    newLawProvision: 'Sec. 63 BSA 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 63 BSA 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 65B Indian Evidence Act, 1872',
     correspondenceCategory: 'partial_correspondence',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -217,7 +217,7 @@ export const PHASE19_STATUTORY_CROSSWALK: Phase19StatutoryCrosswalkRow[] = [
   {
     id: 'p19-cw-seizure-106',
     topic: 'Police power to seize property / freeze suspect bank accounts',
-    newLawProvision: 'Sec. 106 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 106 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 102 CrPC 1973',
     correspondenceCategory: 'equivalent',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -229,7 +229,7 @@ export const PHASE19_STATUTORY_CROSSWALK: Phase19StatutoryCrosswalkRow[] = [
   {
     id: 'p19-cw-attachment-107',
     topic: 'Attachment, forfeiture or restoration of proceeds of crime',
-    newLawProvision: 'Sec. 107 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 107 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'No general CrPC 1973 equivalent for domestic offences',
     correspondenceCategory: 'newly_introduced',
     statutoryReviewStatus: 'research_lead_pending_legal_review',
@@ -241,7 +241,7 @@ export const PHASE19_STATUTORY_CROSSWALK: Phase19StatutoryCrosswalkRow[] = [
   {
     id: 'p19-cw-cheating-318',
     topic: 'Cheating & dishonest inducement of property in financial/cyber fraud',
-    newLawProvision: 'Sec. 318 BNS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 318 BNS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 415–420 IPC 1860',
     correspondenceCategory: 'equivalent',
     statutoryReviewStatus: 'standard_reference_pending_legal_review',
@@ -371,7 +371,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Punjab Excise, Gambling & Arms Act Files — Recovery, Seals & Sanction',
     titlePa: 'ਪੰਜਾਬ ਆਬਕਾਰੀ, ਜੂਆ ਅਤੇ ਅਸਲਾ ਐਕਟ ਫਾਈਲਾਂ — ਬਰਾਮਦਗੀ, ਸੀਲ ਅਤੇ ਮਨਜ਼ੂਰੀ',
     titleHi: "पंजाब आबकारी अधिनियम, सार्वजनिक जुआ अधिनियम एवं शस्त्र अधिनियम: बरामदगी (Recovery), सील/लिंक एविडेंस (Seals & Link Evidence) और अभियोजन स्वीकृति (Prosecution Sanction) की व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 105 BNSS 2023 (Audio-video search/seizure — Gazette verified) & Special Acts (VERIFICATION PENDING)',
+    newLawProvision: 'Sec. 105 BNSS 2023 (Audio-video search/seizure — draft-checked against Gazette text; legal verification pending) & Special Acts (VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 100 CrPC 1973, Punjab Excise Act 1914 (s. 61), Public Gambling Act 1867, Arms Act 1959 (s. 25/39)',
     correspondenceCategory: 'partial_correspondence',
     correspondenceNoteEn:
@@ -417,7 +417,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     },
     officialSourceLocator: {
       actTitle: 'BNSS 2023 (Sec. 105) & Punjab Excise Act, 1914 / Arms Act, 1959',
-      sectionLocator: 'Sec. 105 BNSS (Gazette verified); Punjab Excise & Arms Rules (VERIFICATION PENDING)',
+      sectionLocator: 'Sec. 105 BNSS (draft-checked against Gazette text; legal verification pending); Punjab Excise & Arms Rules (VERIFICATION PENDING)',
       officialSourceUrl: 'https://www.indiacode.nic.in/',
       officialDomain: 'indiacode.nic.in',
       fourPartStatus: 'pending_sole_owner_4_part_verification',
@@ -435,7 +435,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Cyber Fraud FIRs — Zero FIR / e-FIR, IT Act & Sec. 318 BNS',
     titlePa: 'ਸਾਇਬਰ ਧੋਖਾਧੜੀ ਐਫ.ਆਈ.ਆਰ. — ਜ਼ੀਰੋ ਐਫ.ਆਈ.ਆਰ. / ਈ-ਐਫ.ਆਈ.ਆਰ., ਆਈ.ਟੀ. ਐਕਟ ਅਤੇ ਧਾਰਾ 318 ਬੀ.ਐਨ.ਐਸ.',
     titleHi: "साइबर धोखाधड़ी एफ.आई.आर. (Cyber Fraud FIRs), ज़ीरो एफ.आई.आर. (Zero FIR), ई-एफ.आई.आर. (e-FIR), सूचना प्रौद्योगिकी अधिनियम, 2000 (IT Act) और बी.एन.एस. (BNS) छल प्रावधान: पंजाब व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 173 BNSS 2023 & Sec. 318 BNS 2023 (Gazette verified); IT Act ss. 43, 66C, 66D (VERIFICATION PENDING)',
+    newLawProvision: 'Sec. 173 BNSS 2023 & Sec. 318 BNS 2023 (draft-checked against Gazette text; legal verification pending); IT Act ss. 43, 66C, 66D (VERIFICATION PENDING)',
     oldLawProvision: 'Sec. 154 CrPC 1973 & Sec. 420 IPC 1860; IT Act ss. 43, 66C, 66D',
     correspondenceCategory: 'partial_correspondence',
     correspondenceNoteEn:
@@ -481,7 +481,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     },
     officialSourceLocator: {
       actTitle: 'BNSS 2023 (Sec. 173), BNS 2023 (Sec. 318) & IT Act, 2000',
-      sectionLocator: 'Sec. 173 BNSS & Sec. 318 BNS (Gazette verified); IT Act ss. 43, 66C, 66D, 78 (VERIFICATION PENDING)',
+      sectionLocator: 'Sec. 173 BNSS & Sec. 318 BNS (draft-checked against Gazette text; legal verification pending); IT Act ss. 43, 66C, 66D, 78 (VERIFICATION PENDING)',
       officialSourceUrl: 'https://www.indiacode.nic.in/',
       officialDomain: 'indiacode.nic.in',
       fourPartStatus: 'pending_sole_owner_4_part_verification',
@@ -499,7 +499,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Sec. 63 BSA Certificates, Sec. 94 BNSS Telecom/Bank Orders & Deepfake Checks',
     titlePa: 'ਧਾਰਾ 63 ਬੀ.ਐਸ.ਏ. ਸਰਟੀਫਿਕੇਟ, ਧਾਰਾ 94 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਰਿਕਾਰਡ ਅਤੇ ਡੀਪਫੇਕ ਜਾਂਚ',
     titleHi: "भारतीय साक्ष्य अधिनियम, 2023 (BSA) धारा 63 प्रमाण-पत्र, बी.एन.एस.एस. (BNSS) धारा 94 टेलीकॉम व बैंक आदेश और डीपफेक/डिजिटल हेरफेर जांच: पंजाब व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 63 BSA 2023 & Sec. 94 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 63 BSA 2023 & Sec. 94 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 65B Indian Evidence Act, 1872 & Sec. 91 CrPC 1973',
     correspondenceCategory: 'partial_correspondence',
     correspondenceNoteEn:
@@ -563,7 +563,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Bank Account Freezing (Sec. 106 BNSS) & De-Freezing Remedies',
     titlePa: 'ਬੈਂਕ ਖਾਤਾ ਫ੍ਰੀਜ਼ (ਧਾਰਾ 106 ਬੀ.ਐਨ.ਐਸ.ਐਸ.) ਅਤੇ ਡੀ-ਫ੍ਰੀਜ਼ ਉਪਚਾਰ',
     titleHi: "बैंक खाता फ्रीज़िंग (BNSS धारा 106 बनाम धारा 107) और डी-फ्रीज़िंग के विधिक उपाय (De-Freezing Remedies): पंजाब व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 106 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 106 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 102 CrPC 1973',
     correspondenceCategory: 'equivalent',
     correspondenceNoteEn:
@@ -627,7 +627,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Economic Offences & Newly Introduced Sec. 107 BNSS Property Attachment',
     titlePa: 'ਆਰਥਿਕ ਅਪਰਾਧ ਅਤੇ ਨਵੀਂ ਧਾਰਾ 107 ਬੀ.ਐਨ.ਐਸ.ਐਸ. ਸੰਪਤੀ ਕੁਰਕੀ',
     titleHi: "आर्थिक अपराध (Economic Offences) और बी.एन.एस.एस. (BNSS) धारा 107 के अंतर्गत संपत्ति कुर्की, समपहरण एवं पीड़ित वितरण: पंजाब व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 107 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 107 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'No general CrPC 1973 equivalent (distinct from PMLA 2002 special attachment — VERIFICATION PENDING)',
     correspondenceCategory: 'newly_introduced',
     correspondenceNoteEn:
@@ -755,7 +755,7 @@ export const PUNJAB_SPECIAL_CYBER_JOURNEY_STAGES: PunjabSpecialCyberJourneyStage
     titleEn: 'Bail, Territorial Jurisdiction & P&H High Court Remedies (Sec. 528 BNSS)',
     titlePa: 'ਜ਼ਮਾਨਤ, ਖੇਤਰੀ ਅਧਿਕਾਰ-ਖੇਤਰ ਅਤੇ ਪੰਜਾਬ ਤੇ ਹਰਿਆਣਾ ਹਾਈ ਕੋਰਟ ਉਪਚਾਰ (ਧਾਰਾ 528 ਬੀ.ਐਨ.ਐਸ.ਐਸ.)',
     titleHi: "जमानत (Bail), क्षेत्रीय अधिकारिता (Territorial Jurisdiction) और पंजाब एवं हरियाणा उच्च न्यायालय के उपाय (BNSS धारा 528, पुनरीक्षण एवं रिट): व्यावहारिक कार्यप्रणाली",
-    newLawProvision: 'Sec. 482, Sec. 483 & Sec. 528 BNSS 2023 (Gazette verified)',
+    newLawProvision: 'Sec. 482, Sec. 483 & Sec. 528 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     oldLawProvision: 'Sec. 438, Sec. 439 & Sec. 482 CrPC 1973',
     correspondenceCategory: 'equivalent',
     correspondenceNoteEn:
@@ -844,7 +844,7 @@ export const PHASE19_ASSESSMENT_QUESTIONS: Phase19AssessmentQuestion[] = [
       },
     ],
     correctOptionId: 'a',
-    statutoryRef: 'Sec. 107(1) BNSS 2023 (Gazette verified)',
+    statutoryRef: 'Sec. 107(1) BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     rationaleEn:
       'Sec. 107(1) BNSS expressly requires approval of the Superintendent of Police or Commissioner of Police before applying to the Court/Magistrate.',
     rationalePa:
@@ -880,7 +880,7 @@ export const PHASE19_ASSESSMENT_QUESTIONS: Phase19AssessmentQuestion[] = [
       },
     ],
     correctOptionId: 'a',
-    statutoryRef: 'Sec. 63 & Schedule BSA 2023 (Gazette verified)',
+    statutoryRef: 'Sec. 63 & Schedule BSA 2023 (draft-checked against Gazette text; legal verification pending)',
     rationaleEn:
       'Sec. 63 BSA requires Schedule certification identifying the device and hash value, signed by both the person in charge (Part A) and an expert (Part B).',
     rationalePa:
@@ -916,7 +916,7 @@ export const PHASE19_ASSESSMENT_QUESTIONS: Phase19AssessmentQuestion[] = [
       },
     ],
     correctOptionId: 'a',
-    statutoryRef: 'Sec. 106 BNSS 2023 (Gazette verified)',
+    statutoryRef: 'Sec. 106 BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     rationaleEn:
       'Restricting the lien to the disputed amount protects the investigation while preventing disproportionate destruction of an innocent merchant’s working capital.',
     rationalePa:
@@ -952,7 +952,7 @@ export const PHASE19_ASSESSMENT_QUESTIONS: Phase19AssessmentQuestion[] = [
       },
     ],
     correctOptionId: 'a',
-    statutoryRef: 'Sec. 94(1) BNSS 2023 (Gazette verified)',
+    statutoryRef: 'Sec. 94(1) BNSS 2023 (draft-checked against Gazette text; legal verification pending)',
     rationaleEn:
       'Sec. 94(1) BNSS expands former Sec. 91 CrPC to explicitly include electronic communications and communication devices.',
     rationalePa:

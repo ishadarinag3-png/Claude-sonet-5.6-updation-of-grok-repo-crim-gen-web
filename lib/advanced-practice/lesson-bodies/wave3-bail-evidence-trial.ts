@@ -2,7 +2,7 @@
  * Wave 3 bilingual lesson bodies — Phases 28 (Bail, sureties, bonds and actual release),
  * 29 (Evidence, exhibits and trial objections), and 30 (Examination and cross-examination masterclass).
  *
- * Primary-source verified against official India Code / Gazette texts of BNSS 2023, CrPC 1973,
+ * Primary-source draft-checked (legal verification pending) against official India Code / Gazette texts of BNSS 2023, CrPC 1973,
  * BSA 2023, and IEA 1872, and integrating trial-advocacy practices from the academy owner's notes.
  * Bilingual ONLY: English (contentEn) + script-pure Gurmukhi Punjabi (contentPa).
  * Strictly 0 Devanagari characters (incl. U+0964 / U+0965) and 0 GFM pipe tables.

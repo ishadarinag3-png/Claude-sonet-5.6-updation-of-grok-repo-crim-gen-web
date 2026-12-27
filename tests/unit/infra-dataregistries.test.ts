@@ -26,7 +26,7 @@ import { ACADEMIC_STUDY_PHASES } from '../../lib/academic-phases/registry';
 import { MEDIA_ASSET_REGISTRY } from '../../lib/design/media-registry';
 import {
   ALL_PRECEDENT_LIBRARY_RECORDS,
-  DRAFT_VERIFIED_PRECEDENT_RECORDS,
+  DRAFT_UNVERIFIED_PRECEDENT_RECORDS,
   INITIAL_SOURCE_REGISTRY,
   SAMPLE_PRECEDENT_RECORDS,
   SAMPLE_STUDY_CHANGE_NOTICES,
@@ -323,7 +323,7 @@ describe('infra-dataregistries: sample / verified-claim honesty (Level A 0)', ()
     }
     // Non-sample draft records must not borrow the sample marker, and must
     // stay draft + unverified-binding while Level A is 0.
-    for (const record of DRAFT_VERIFIED_PRECEDENT_RECORDS) {
+    for (const record of DRAFT_UNVERIFIED_PRECEDENT_RECORDS) {
       assert.equal(record.isSample, false);
       assert.equal(record.title.includes('[Sample Citation'), false);
       assert.equal(record.reviewState, 'draft', record.precedentId);

@@ -13,7 +13,7 @@ import {
 } from './legal-verification';
 import { SAMPLE_JUDGMENTS } from './sample-judgments';
 import type { LanguageMode } from './legal-data';
-import { SAMPLE_PRECEDENT_RECORDS, DRAFT_VERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
+import { SAMPLE_PRECEDENT_RECORDS, DRAFT_UNVERIFIED_PRECEDENT_RECORDS } from './phase07/precedent-data';
 import { STATUTORY_MAPPINGS, type StatutoryMappingRecord } from './statutory-comparison';
 
 export type CourtFacetKey = 'supreme_court' | 'phhc' | 'district_sessions';
@@ -32,7 +32,7 @@ export interface LocalizedText {
 export interface IndexedJudgmentRecord {
   id: string;
   slug: string;
-  sourceDataset: 'legal_data_sample' | 'phase07_precedent_sample' | 'synthetic_demo_fixture' | 'verified_sci_draft_brief';
+  sourceDataset: 'legal_data_sample' | 'phase07_precedent_sample' | 'synthetic_demo_fixture' | 'draft_sci_brief_unverified';
   caseTitle: string;
   citation: string;
   neutralCitation?: string;
@@ -164,7 +164,7 @@ const SOURCE_DATASETS: readonly string[] = [
   'legal_data_sample',
   'phase07_precedent_sample',
   'synthetic_demo_fixture',
-  'verified_sci_draft_brief',
+  'draft_sci_brief_unverified',
 ];
 const MAX_SEARCH_QUERY_CHARS = 500;
 const MAX_SEARCH_TERMS = 32;
@@ -490,7 +490,9 @@ const SYNTHETIC_FACET_FIXTURES: IndexedJudgmentRecord[] = [
 ];
 
 
-const VERIFIED_SCI_BILINGUAL_HEADNOTES: Record<string, { pa: string; hi: string }> = {
+// Draft SCI headnotes — unverified. Verified education is 0 and Level A is 0;
+// nothing in this dataset may be presented as verified.
+const DRAFT_SCI_BILINGUAL_HEADNOTES_UNVERIFIED: Record<string, { pa: string; hi: string }> = {
   'prec-sci-sushila-aggarwal-2020': {
     pa: '5-ਜੱਜ ਸੰਵਿਧਾਨਕ ਬੈਂਚ ਨੇ ਫੈਸਲਾ ਦਿੱਤਾ ਕਿ ਧਾਰਾ 438 CrPC (ਹੁਣ ਧਾਰਾ 482 BNSS) ਅਧੀਨ ਅਗਾਊਂ ਜ਼ਮਾਨਤ ਦੀ ਸੁਰੱਖਿਆ ਨੂੰ ਲਾਜ਼ਮੀ ਤੌਰ ਉੱਤੇ ਕਿਸੇ ਨਿਸ਼ਚਿਤ ਸਮੇਂ ਤੱਕ ਸੀਮਤ ਨਹੀਂ ਕੀਤਾ ਜਾਣਾ ਚਾਹੀਦਾ ਅਤੇ ਇਹ ਆਮ ਤੌਰ ਉੱਤੇ ਮੁਕੱਦਮੇ ਦੇ ਅੰਤ ਤੱਕ ਜਾਰੀ ਰਹਿੰਦੀ ਹੈ, ਜਦਕਿ ਵਿਸ਼ੇਸ਼ ਹਾਲਾਤਾਂ ਵਿੱਚ ਅਦਾਲਤ ਉਚਿਤ ਸ਼ਰਤਾਂ ਲਗਾ ਸਕਦੀ ਹੈ.',
     hi: '5-न्यायाधीश संविधान पीठ ने निर्धारित किया कि धारा 438 CrPC (अब धारा 482 BNSS) के अंतर्गत अग्रिम जमानत की सुरक्षा को अनिवार्य रूप से निश्चित अवधि तक सीमित नहीं किया जाना चाहिए और यह सामान्यतः विचारण के अंत तक जारी रहती है।',
@@ -557,8 +559,8 @@ const VERIFIED_SCI_BILINGUAL_HEADNOTES: Record<string, { pa: string; hi: string 
   },
 };
 
-const FROM_VERIFIED_SCI_DRAFT_RECORDS: IndexedJudgmentRecord[] = DRAFT_VERIFIED_PRECEDENT_RECORDS.map((p) => {
-  const localized = VERIFIED_SCI_BILINGUAL_HEADNOTES[p.precedentId] ?? {
+const FROM_DRAFT_SCI_RECORDS_UNVERIFIED: IndexedJudgmentRecord[] = DRAFT_UNVERIFIED_PRECEDENT_RECORDS.map((p) => {
+  const localized = DRAFT_SCI_BILINGUAL_HEADNOTES_UNVERIFIED[p.precedentId] ?? {
     pa: `[ਡਰਾਫਟ — ਕਾਨੂੰਨੀ ਤਸਦੀਕ ਬਾਕੀ] ${p.ratio}`,
     hi: `[ड्राफ्ट — कानूनी सत्यापन लंबित] ${p.ratio}`,
   };
@@ -572,7 +574,7 @@ const FROM_VERIFIED_SCI_DRAFT_RECORDS: IndexedJudgmentRecord[] = DRAFT_VERIFIED_
   return {
     id: p.precedentId,
     slug: p.slug,
-    sourceDataset: 'verified_sci_draft_brief',
+    sourceDataset: 'draft_sci_brief_unverified',
     caseTitle: p.title,
     citation: citationLabel,
     neutralCitation: p.neutralCitation,
@@ -606,7 +608,7 @@ export const INDEXED_JUDGMENT_RECORDS: IndexedJudgmentRecord[] = [
   ...FROM_SAMPLE_JUDGMENTS,
   ...FROM_PRECEDENT_RECORDS,
   ...SYNTHETIC_FACET_FIXTURES,
-  ...FROM_VERIFIED_SCI_DRAFT_RECORDS,
+  ...FROM_DRAFT_SCI_RECORDS_UNVERIFIED,
 ];
 
 export function assertJudgmentSearchStorageSafety(): JudgmentSearchStoragePolicy {

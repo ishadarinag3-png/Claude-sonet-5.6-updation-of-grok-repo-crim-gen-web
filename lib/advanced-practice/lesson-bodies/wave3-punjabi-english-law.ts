@@ -4,7 +4,7 @@
  *
  * Sources: Academy owner's Gemini research notes (01-punjab-court-glossary.md,
  * 03-punjab-court-staff.md, 07-indian-criminal-procedure-mentor.md,
- * 14-notebook-examination-criminal-law.md), verified against cached official
+ * 14-notebook-examination-criminal-law.md), draft-checked (legal verification pending) against cached official
  * BNSS 2023, CrPC 1973, BSA 2023, and IEA 1872 bare acts where marked.
  *
  * English + Punjabi (script-pure Gurmukhi) only. Strictly 0 Devanagari characters (incl. U+0964).
