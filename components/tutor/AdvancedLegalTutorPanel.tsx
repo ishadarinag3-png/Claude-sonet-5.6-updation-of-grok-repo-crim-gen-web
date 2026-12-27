@@ -825,7 +825,7 @@ export function AdvancedLegalTutorPanel({
                 htmlFor="phase63-term-search"
                 className="block text-xs font-semibold text-[var(--ink-primary)] mb-1"
               >
-                Search EN / ਪੰਜਾਬੀ / हिन्दी Legal Terms &amp; Latin Maxims
+                Search EN / <span lang="pa">ਪੰਜਾਬੀ</span> / <span lang="hi">हिन्दी</span> Legal Terms &amp; Latin Maxims
               </label>
               <input
                 id="phase63-term-search"

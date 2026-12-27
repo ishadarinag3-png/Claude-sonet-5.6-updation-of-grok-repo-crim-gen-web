@@ -1009,7 +1009,7 @@ export default function OwnerAdminPage() {
                 <label htmlFor="admin-headnote-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Punjabi Gurmukhi Headnote (Optional)
                 </label>
-                <textarea id="admin-headnote-pa"
+                <textarea id="admin-headnote-pa" lang="pa"
                   rows={2}
                   value={headnotePa}
                   onChange={(e) => setHeadnotePa(e.target.value)}
@@ -1021,7 +1021,7 @@ export default function OwnerAdminPage() {
                 <label htmlFor="admin-headnote-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Hindi Devanagari Headnote (Optional)
                 </label>
-                <textarea id="admin-headnote-hi"
+                <textarea id="admin-headnote-hi" lang="hi"
                   rows={2}
                   value={headnoteHi}
                   onChange={(e) => setHeadnoteHi(e.target.value)}
@@ -1231,9 +1231,9 @@ export default function OwnerAdminPage() {
 
             <div>
               <label htmlFor="admin-stage-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Punjabi Gurmukhi Title (ਪੰਜਾਬੀ)
+                Punjabi Gurmukhi Title (<span lang="pa">ਪੰਜਾਬੀ</span>)
               </label>
-              <input id="admin-stage-title-pa"
+              <input id="admin-stage-title-pa" lang="pa"
                 type="text"
                 maxLength={220}
                 value={stageTitlePa}
@@ -1244,9 +1244,9 @@ export default function OwnerAdminPage() {
 
             <div>
               <label htmlFor="admin-stage-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Hindi Devanagari Title (हिन्दी)
+                Hindi Devanagari Title (<span lang="hi">हिन्दी</span>)
               </label>
-              <input id="admin-stage-title-hi"
+              <input id="admin-stage-title-hi" lang="hi"
                 type="text"
                 maxLength={220}
                 value={stageTitleHi}
@@ -1411,7 +1411,7 @@ export default function OwnerAdminPage() {
                 <label htmlFor="admin-course-title-pa" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Punjabi Gurmukhi Title (Optional)
                 </label>
-                <input id="admin-course-title-pa"
+                <input id="admin-course-title-pa" lang="pa"
                   type="text"
                   maxLength={240}
                   value={courseTitlePa}
@@ -1424,7 +1424,7 @@ export default function OwnerAdminPage() {
                 <label htmlFor="admin-course-title-hi" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Hindi Devanagari Title (Optional)
                 </label>
-                <input id="admin-course-title-hi"
+                <input id="admin-course-title-hi" lang="hi"
                   type="text"
                   maxLength={240}
                   value={courseTitleHi}

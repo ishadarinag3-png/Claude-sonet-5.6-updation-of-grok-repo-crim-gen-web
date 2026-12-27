@@ -421,9 +421,9 @@ export function LessonAuthoringPanel({
 
           <div>
             <label htmlFor="lesson-authoring-punjabi-gurmukhi-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Punjabi Gurmukhi Title (ਪੰਜਾਬੀ)
+              Punjabi Gurmukhi Title (<span lang="pa">ਪੰਜਾਬੀ</span>)
             </label>
-            <input id="lesson-authoring-punjabi-gurmukhi-title"
+            <input id="lesson-authoring-punjabi-gurmukhi-title" lang="pa"
               type="text"
               maxLength={240}
               value={titlePa}
@@ -434,9 +434,9 @@ export function LessonAuthoringPanel({
 
           <div>
             <label htmlFor="lesson-authoring-hindi-devanagari-title" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-              Hindi Devanagari Title (हिन्दी)
+              Hindi Devanagari Title (<span lang="hi">हिन्दी</span>)
             </label>
-            <input id="lesson-authoring-hindi-devanagari-title"
+            <input id="lesson-authoring-hindi-devanagari-title" lang="hi"
               type="text"
               maxLength={240}
               value={titleHi}
@@ -478,7 +478,7 @@ export function LessonAuthoringPanel({
             <label htmlFor="lesson-authoring-punjabi-gurmukhi-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Punjabi Gurmukhi Content (Optional)
             </label>
-            <textarea id="lesson-authoring-punjabi-gurmukhi-content-optional"
+            <textarea id="lesson-authoring-punjabi-gurmukhi-content-optional" lang="pa"
               rows={3}
               maxLength={20000}
               value={contentPa}
@@ -491,7 +491,7 @@ export function LessonAuthoringPanel({
             <label htmlFor="lesson-authoring-hindi-devanagari-content-optional" className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
               Hindi Devanagari Content (Optional)
             </label>
-            <textarea id="lesson-authoring-hindi-devanagari-content-optional"
+            <textarea id="lesson-authoring-hindi-devanagari-content-optional" lang="hi"
               rows={3}
               maxLength={20000}
               value={contentHi}

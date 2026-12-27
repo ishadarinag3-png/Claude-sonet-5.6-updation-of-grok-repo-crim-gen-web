@@ -600,16 +600,16 @@ export function LegalDigestsBilingualClient() {
                   </h3>
                   <div className="text-xs text-[var(--ink-secondary)] space-y-0.5 break-words">
                     <p>
-                      <span className="font-semibold text-[var(--ink-primary)]">ਪੰਜਾਬੀ (Gurmukhi):</span>{' '}
-                      {entry.punjabiGurmukhi}
+                      <span className="font-semibold text-[var(--ink-primary)]"><span lang="pa">ਪੰਜਾਬੀ</span> (Gurmukhi):</span>{' '}
+                      <span lang="pa">{entry.punjabiGurmukhi}</span>
                     </p>
                     <p>
                       <span className="font-semibold text-[var(--ink-primary)]">Transliteration:</span>{' '}
                       {entry.transliteration}
                     </p>
                     <p>
-                      <span className="font-semibold text-[var(--ink-primary)]">हिन्दी:</span>{' '}
-                      {entry.hindiDevanagari}
+                      <span className="font-semibold text-[var(--ink-primary)]"><span lang="hi">हिन्दी</span>:</span>{' '}
+                      <span lang="hi">{entry.hindiDevanagari}</span>
                     </p>
                   </div>
                 </div>

@@ -362,9 +362,9 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
         {(language === 'pa' || language === 'bilingual') && judgment.headnotePa && (
           <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
             <p className="text-xs font-semibold text-[var(--accent-burgundy)] mb-1">
-              ਪੰਜਾਬੀ ਸਾਰ (Punjabi Gurmukhi Headnote)
+              <span lang="pa">ਪੰਜਾਬੀ ਸਾਰ</span> (Punjabi Gurmukhi Headnote)
             </p>
-            <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
+            <p lang="pa" className="text-sm text-[var(--ink-primary)] leading-relaxed">
               {judgment.headnotePa}
             </p>
           </div>
@@ -373,9 +373,9 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
         {language === 'hi' && judgment.headnoteHi && (
           <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
             <p className="text-xs font-semibold text-[var(--accent-burgundy)] mb-1">
-              हिन्दी सार (Hindi Headnote)
+              <span lang="hi">हिन्दी सार</span> (Hindi Headnote)
             </p>
-            <p className="text-sm text-[var(--ink-primary)] leading-relaxed">
+            <p lang="hi" className="text-sm text-[var(--ink-primary)] leading-relaxed">
               {judgment.headnoteHi}
             </p>
           </div>

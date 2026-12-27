@@ -222,7 +222,7 @@ export function FirEvidenceAnalysisClient() {
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-serif text-lg font-bold text-[var(--ink-primary)]">
-              Punjabi-English Criminal Practice Glossary (ਰਪਟ · ਚਾਲਾਨ · ਮੌਕਾ ਨਕਸ਼ਾ · ਬਰਾਮਦਗੀ ਮੀਮੋ)
+              Punjabi-English Criminal Practice Glossary (<span lang="pa">ਰਪਟ · ਚਾਲਾਨ · ਮੌਕਾ ਨਕਸ਼ਾ · ਬਰਾਮਦਗੀ ਮੀਮੋ</span>)
             </h2>
             <span className="text-xs font-medium text-[var(--ink-secondary)]">
               {PUNJABI_CRIMINAL_GLOSSARY.length} Core Terms

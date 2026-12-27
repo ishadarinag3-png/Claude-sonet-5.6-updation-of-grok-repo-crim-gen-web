@@ -1158,7 +1158,7 @@ export function DailyIntakePanel({
 
             <div className="sm:col-span-2">
               <label htmlFor="daily-intake-punjabi-headnote-optional" className="block text-[var(--ink-muted)] mb-1">Punjabi Headnote (Optional)</label>
-              <textarea id="daily-intake-punjabi-headnote-optional"
+              <textarea id="daily-intake-punjabi-headnote-optional" lang="pa"
                 rows={2}
                 value={stageHeadnotePa}
                 onChange={(e) => setStageHeadnotePa(e.target.value)}

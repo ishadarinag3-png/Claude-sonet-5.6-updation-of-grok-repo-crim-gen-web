@@ -75,7 +75,7 @@ export function JudgmentsHomeSection() {
                     <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
                       {j.caseTitle}
                     </h3>
-                    <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+                    <p lang={language === 'pa' && j.headnotePa ? 'pa' : language === 'hi' && j.headnoteHi ? 'hi' : 'en'} className="text-sm text-[var(--ink-secondary)] leading-relaxed">
                       {language === 'pa'
                         ? j.headnotePa
                         : language === 'hi'

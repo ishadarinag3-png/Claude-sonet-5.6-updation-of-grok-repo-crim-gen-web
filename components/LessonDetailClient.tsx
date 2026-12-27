@@ -284,7 +284,7 @@ export function LessonDetailClient({
             </div>
             <div lang="pa" className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-3">
-                ਪੰਜਾਬੀ ਅਮਲੀ ਵਿਆਖਿਆ (Punjabi Gurmukhi)
+                <span lang="pa">ਪੰਜਾਬੀ ਅਮਲੀ ਵਿਆਖਿਆ</span> <span lang="en">(Punjabi Gurmukhi)</span>
               </p>
               <div className="legal-prose text-sm">
                 <Markdown>{lesson.contentPa}</Markdown>
