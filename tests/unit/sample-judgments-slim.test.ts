@@ -54,8 +54,11 @@ describe('Sample judgments slimming (judgment-route payload)', () => {
     // JudgmentDetailClient only reads course/lesson slug + lesson title for
     // affected-lesson links, all carried by the parity-tested slim
     // ACADEMY_COURSE_METADATA projection, so it needs no legal-data import.
+    // perf5: it lazy-loads that projection only when a record flags
+    // affected lessons, instead of statically importing it.
     const detail = readFileSync(join(root, 'components/JudgmentDetailClient.tsx'), 'utf8');
-    assert.match(detail, /ACADEMY_COURSE_METADATA \} from '@\/lib\/course-metadata'/);
+    assert.match(detail, /import\('@\/lib\/course-metadata'\)/);
+    assert.ok(!/^import \{ ACADEMY_COURSE_METADATA \} from '@\/lib\/course-metadata'/m.test(detail));
     assert.ok(!detail.includes("from '@/lib/legal-data'"), 'JudgmentDetailClient must not import lib/legal-data');
     const daily = readFileSync(join(root, 'components/daily-judgments/DailyJudgmentsClient.tsx'), 'utf8');
     assert.match(daily, /OFFICIAL_AUTHORITATIVE_SOURCES \} from '@\/lib\/official-sources'/);

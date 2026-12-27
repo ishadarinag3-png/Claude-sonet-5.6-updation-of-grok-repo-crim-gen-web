@@ -28,5 +28,7 @@ export default async function JudgmentSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  return <JudgmentDetailClient slug={slug} />;
+  // Resolve the bundled archive record server-side (perf5) so the client
+  // bundle does not statically import the archive/precedent corpus.
+  return <JudgmentDetailClient slug={slug} initialJudgment={findArchiveJudgmentBySlug(slug)} />;
 }

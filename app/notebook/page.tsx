@@ -16,17 +16,16 @@ import { useAcademy } from '@/components/AcademyProvider';
 import { getUiStrings } from '@/lib/i18n/ui-strings';
 import { ACADEMY_COURSE_METADATA } from '@/lib/course-metadata';
 import { isSafeHttpUrl } from '@/lib/governance';
-import {
-  CONTENT_CLASSIFICATION_LABELS,
-  SAMPLE_PRECEDENT_RECORDS,
-  SAMPLE_STUDY_CHANGE_NOTICES,
-  exportResearchCardsRestricted,
-  filterApprovedStudyNotices,
-  propagateCorrectionOrWithdrawal,
-  type PrecedentRecord,
-  type PrivateResearchCard,
-  type StudyChangeNotice,
+import type {
+  PrecedentRecord,
+  PrivateResearchCard,
+  StudyChangeNotice,
 } from '@/lib/phase07/precedent-data';
+
+// perf5: precedent-data (121 kB source) is only used for signed-in
+// research cards, so it loads on demand after auth instead of sitting in
+// /notebook First Load for every guest.
+type PrecedentDataModule = typeof import('@/lib/phase07/precedent-data');
 
 async function loadFirestore() {
   const { publicFirestoreClient } = await import('@/lib/public-firestore-client');
@@ -47,10 +46,9 @@ export default function NotebookPage() {
   const nb = strings.notebook;
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [researchCards, setResearchCards] = useState<PrivateResearchCard[]>([]);
-  const [precedents, setPrecedents] = useState<PrecedentRecord[]>(SAMPLE_PRECEDENT_RECORDS);
-  const [notices, setNotices] = useState<StudyChangeNotice[]>(() =>
-    filterApprovedStudyNotices(SAMPLE_STUDY_CHANGE_NOTICES)
-  );
+  const [precedentData, setPrecedentData] = useState<PrecedentDataModule | null>(null);
+  const [precedents, setPrecedents] = useState<PrecedentRecord[]>([]);
+  const [notices, setNotices] = useState<StudyChangeNotice[]>([]);
   const [loadedUid, setLoadedUid] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
@@ -167,6 +165,7 @@ export default function NotebookPage() {
         return Promise.all([
           fetchNotesList(uid),
           fetchResearchCardsList(uid),
+          import('@/lib/phase07/precedent-data'),
           loaded
             .getDocs(
               loaded.query(
@@ -187,19 +186,20 @@ export default function NotebookPage() {
             .catch(() => null),
         ]);
       })
-      .then(([list, cards, precSnap, noticeSnap]) => {
+      .then(([list, cards, precedentModule, precSnap, noticeSnap]) => {
         if (cancelled) return;
+        setPrecedentData(precedentModule);
         setNotes(list);
         setResearchCards(cards);
 
         if (precSnap && !precSnap.empty) {
           const merged = new Map<string, PrecedentRecord>(
-            SAMPLE_PRECEDENT_RECORDS.map((p) => [p.precedentId, p])
+            precedentModule.SAMPLE_PRECEDENT_RECORDS.map((p) => [p.precedentId, p])
           );
           precSnap.forEach((docSnap) => {
             const d = docSnap.data();
             merged.set(docSnap.id, {
-              ...(SAMPLE_PRECEDENT_RECORDS[0]),
+              ...(precedentModule.SAMPLE_PRECEDENT_RECORDS[0]),
               precedentId: String(d.precedentId || docSnap.id),
               slug: String(d.slug || docSnap.id),
               title: String(d.title || ''),
@@ -213,11 +213,13 @@ export default function NotebookPage() {
             });
           });
           setPrecedents(Array.from(merged.values()));
+        } else {
+          setPrecedents(precedentModule.SAMPLE_PRECEDENT_RECORDS);
         }
 
         if (noticeSnap && !noticeSnap.empty) {
           const mergedNotices = new Map<string, StudyChangeNotice>(
-            filterApprovedStudyNotices(SAMPLE_STUDY_CHANGE_NOTICES).map((n) => [n.noticeId, n])
+            precedentModule.filterApprovedStudyNotices(precedentModule.SAMPLE_STUDY_CHANGE_NOTICES).map((n) => [n.noticeId, n])
           );
           noticeSnap.forEach((docSnap) => {
             const d = docSnap.data();
@@ -244,6 +246,8 @@ export default function NotebookPage() {
             }
           });
           setNotices(Array.from(mergedNotices.values()));
+        } else {
+          setNotices(precedentModule.filterApprovedStudyNotices(precedentModule.SAMPLE_STUDY_CHANGE_NOTICES));
         }
 
         setLoadedUid(uid);
@@ -340,7 +344,8 @@ export default function NotebookPage() {
   };
 
   const handleExportResearchCards = () => {
-    const result = exportResearchCardsRestricted(researchCards, precedents, notices, exportFormat);
+    if (!precedentData) return;
+    const result = precedentData.exportResearchCardsRestricted(researchCards, precedents, notices, exportFormat);
     setExportPreview(result.exportedText);
     setExportSummary(
       nb.exportSummary
@@ -526,7 +531,7 @@ export default function NotebookPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {propagateCorrectionOrWithdrawal(researchCards, precedents, notices).map((state) => {
+            {(precedentData ? precedentData.propagateCorrectionOrWithdrawal(researchCards, precedents, notices) : []).map((state) => {
               const { card } = state;
               const isWithdrawn = state.effectiveStatus === 'withdrawn';
               const isCorrected = state.effectiveStatus === 'corrected';
@@ -538,7 +543,7 @@ export default function NotebookPage() {
                   <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-2">
                     <div className="space-y-1">
                       <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
-                        {CONTENT_CLASSIFICATION_LABELS[card.contentClassification]} ·{' '}
+                        {precedentData?.CONTENT_CLASSIFICATION_LABELS[card.contentClassification] ?? ''} ·{' '}
                         {nb.locatorLine
                           .replace('{locator}', card.passageLocator)
                           .replace('{version}', card.sourceVersion)
