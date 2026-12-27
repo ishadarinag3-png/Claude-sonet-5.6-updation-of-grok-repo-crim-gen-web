@@ -184,7 +184,7 @@ export function PracticeHubClient() {
 
         {/* Legal Verification & Ethics Guardrail Notice */}
         <div className="flex items-start gap-3 p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs text-[var(--ink-secondary)]">
-          <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+          <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1 min-w-0">
             <p className="font-semibold text-[var(--ink-primary)]">
               Please check the law yourself: this hub never marks a case as good law, nothing here is ready to file in court, paid AI is {PRACTICE_HUB_POLICY.paidAiEnabled ? 'on' : 'off'}, and unencrypted client notes are {PRACTICE_HUB_POLICY.unencryptedClientNotesAllowed ? 'allowed' : 'not allowed'}.
@@ -207,7 +207,7 @@ export function PracticeHubClient() {
               id="unified-search-heading"
               className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
             >
-              <Search className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <Search className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               {strings.practiceHub.crossAcademyHeading}
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
@@ -336,7 +336,7 @@ export function PracticeHubClient() {
                   <div className="space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)]">
-                        <Icon className="w-3 h-3 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                        <Icon className="w-3 h-3 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                         {formatHubLocalizedText(DOMAIN_LABELS[item.domain], viewLanguage === 'bilingual' ? 'en' : viewLanguage)}
                       </span>
                       <span className="px-2 py-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
@@ -376,7 +376,7 @@ export function PracticeHubClient() {
                     </div>
                     <Link
                       href={item.href}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline shrink-0"
                     >
                       {strings.practiceHub.openModule}
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -404,7 +404,7 @@ export function PracticeHubClient() {
             id="topic-hubs-heading"
             className="font-serif text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
           >
-            <Compass className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Compass className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {strings.practiceHub.topicHubsHeading}
           </h2>
           <p className="text-xs text-[var(--ink-secondary)]">
@@ -479,7 +479,7 @@ export function PracticeHubClient() {
           <div className="border border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] p-5 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="space-y-1.5 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                   {strings.practiceHub.activeTopicHub} · {formatHubLocalizedText(selectedHubDetail.punjabCourtFocus, viewLanguage)}
                 </p>
                 <h3 className="font-serif text-xl font-bold text-[var(--ink-primary)] break-words">
@@ -519,7 +519,7 @@ export function PracticeHubClient() {
             {/* Practice Verification Checklist */}
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 {strings.practiceHub.verificationChecklistHeading}
               </h4>
               <ul className="space-y-1.5 text-xs text-[var(--ink-secondary)] list-disc pl-5">
@@ -547,7 +547,7 @@ export function PracticeHubClient() {
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                          <span className="inline-flex items-center gap-1 text-[var(--accent-burgundy)]">
+                          <span className="inline-flex items-center gap-1 text-[var(--accent-burgundy-ink)]">
                             <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                             {formatHubLocalizedText(DOMAIN_LABELS[item.domain], viewLanguage === 'bilingual' ? 'en' : viewLanguage)}
                           </span>
@@ -571,7 +571,7 @@ export function PracticeHubClient() {
             {packError && (
               <div
                 role="alert"
-                className="p-3 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy)] font-semibold"
+                className="p-3 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy-ink)] font-semibold"
               >
                 {packError}
               </div>

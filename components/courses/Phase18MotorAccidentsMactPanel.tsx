@@ -49,7 +49,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -224,7 +224,7 @@ export function Phase18MotorAccidentsMactPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 18 Subject Module · Motor Accidents &amp; MACT Coordination (Sunam · Sangrur · P&amp;H HC)
             </p>
             <h3 id="phase18-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -247,7 +247,7 @@ export function Phase18MotorAccidentsMactPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -274,7 +274,7 @@ export function Phase18MotorAccidentsMactPanel() {
           </div>
         </div>
         <p className="text-xs text-[var(--ink-secondary)] flex items-start gap-1.5">
-          <Scale className="w-3.5 h-3.5 mt-0.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+          <Scale className="w-3.5 h-3.5 mt-0.5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
           <span>{PHASE18_POLICY_LOCKS.dualTrackSeparationNote}</span>
         </p>
       </div>
@@ -287,7 +287,7 @@ export function Phase18MotorAccidentsMactPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {PHASE18_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
-              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">{rec.badge}</span>
+              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">{rec.badge}</span>
               <p className="text-sm font-semibold text-[var(--ink-primary)]">{pick(rec.titleEn, rec.titlePa)}</p>
               <p className="text-[var(--ink-muted)]">{rec.localityEn} · {rec.forumEn}</p>
               <p className="text-[var(--ink-secondary)] leading-relaxed">{rec.descriptionEn}</p>
@@ -312,7 +312,7 @@ export function Phase18MotorAccidentsMactPanel() {
               onClick={() => setActiveStageId(stage.id)}
               className={`text-left p-3.5 border transition-colors ${
                 isSelected
-                  ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy)]'
+                  ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy-ink)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]'
               }`}
             >
@@ -335,7 +335,7 @@ export function Phase18MotorAccidentsMactPanel() {
       <div role="tabpanel" id="phase18-stage-panel" aria-labelledby={`phase18-stage-tab-${activeStage.id}`} tabIndex={0} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="space-y-1">
-            <p className="text-xs font-mono-legal text-[var(--accent-burgundy)]">
+            <p className="text-xs font-mono-legal text-[var(--accent-burgundy-ink)]">
               STAGE {activeStage.stageNumber} OF {MOTOR_ACCIDENT_MACT_JOURNEY_STAGES.length} · {activeStage.editorialStage.toUpperCase()} · PRECEDENT: {activeStage.precedentTreatmentStatus.toUpperCase()}
             </p>
             <h4 lang={stageTitle(activeStage).lang} className="font-display text-xl sm:text-2xl font-semibold text-[var(--ink-primary)]">
@@ -366,7 +366,7 @@ export function Phase18MotorAccidentsMactPanel() {
         <div className="space-y-3 text-sm text-[var(--ink-secondary)] leading-relaxed">
           <p lang={stageSummary(activeStage).lang}>{stageSummary(activeStage).text}</p>
           {stageSummary(activeStage).label && (
-            <p className="text-xs font-semibold text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold text-[var(--accent-burgundy-ink)]">
               {stageSummary(activeStage).label}
               {activeStage.hindiDraft ? ` · ${activeStage.hindiDraft.sourceUnitId}` : ''}
             </p>
@@ -386,7 +386,7 @@ export function Phase18MotorAccidentsMactPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
             <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Stage Checklist (Memory-Only)
             </h5>
             <ul className="space-y-2 text-xs text-[var(--ink-secondary)]">
@@ -413,11 +413,11 @@ export function Phase18MotorAccidentsMactPanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h5 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <FileText className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 {pick(activeStage.syntheticFileExcerpt.documentTitleEn, activeStage.syntheticFileExcerpt.documentTitlePa)}
               </h5>
             </div>
-            <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+            <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">
               {activeStage.syntheticFileExcerpt.syntheticMarker}
             </p>
             <p className="text-xs text-[var(--ink-muted)]">
@@ -445,7 +445,7 @@ export function Phase18MotorAccidentsMactPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Layers className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Parallel Tracks — Criminal Prosecution vs MACT Compensation
           </h4>
           <div className="flex flex-wrap gap-1.5">
@@ -516,7 +516,7 @@ export function Phase18MotorAccidentsMactPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Phase 18 Bilingual Assessment (5 Questions)
           </h4>
           <div className="space-y-4">
@@ -561,7 +561,7 @@ export function Phase18MotorAccidentsMactPanel() {
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Printer className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Printer className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Study Brief Compiler &amp; Policy Lock Self-Test
           </h4>
           <div className="space-y-2 text-xs">
@@ -609,7 +609,7 @@ export function Phase18MotorAccidentsMactPanel() {
             {briefError && <p role="alert" className="text-[var(--status-danger-fg)]">{briefError}</p>}
             {compiledBrief && (
               <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">
                   COMPILED BRIEF · FILING-READY: {String(compiledBrief.filingReady).toUpperCase()} · {compiledBrief.stagesIncluded.length} STAGES
                 </p>
                 <p className="text-[var(--ink-secondary)]">Synthetic Records: {compiledBrief.syntheticRecordIds.join(', ')}</p>

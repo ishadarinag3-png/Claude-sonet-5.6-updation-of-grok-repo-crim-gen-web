@@ -218,7 +218,7 @@ export function PunjabLegalUpdatesClient() {
       <header className="rounded-xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="space-y-2 min-w-0">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               <Newspaper className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Phase 46 · Official-Source Criminal Law Desk</span>
             </div>
@@ -266,7 +266,7 @@ export function PunjabLegalUpdatesClient() {
 
         {/* Storage Privacy Policy Notice */}
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--ink-secondary)] flex items-start gap-2">
-          <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           <span>{formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.storagePolicyBanner, language)}</span>
         </div>
       </header>
@@ -292,7 +292,7 @@ export function PunjabLegalUpdatesClient() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.searchPlaceholder, language)}
                 aria-label="Search legal updates"
-                className="w-full pl-9 pr-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+                className="w-full pl-9 pr-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy-ink)]"
               />
             </div>
           </label>
@@ -305,7 +305,7 @@ export function PunjabLegalUpdatesClient() {
               value={courtFilter}
               onChange={(e) => setCourtFilter(e.target.value)}
               aria-label="Filter by court"
-              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy-ink)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allCourts, language)} ({queryResult.facets.byCourt.phhc + queryResult.facets.byCourt['supreme-court'] + queryResult.facets.byCourt['sangrur-sunam-district']})
@@ -326,7 +326,7 @@ export function PunjabLegalUpdatesClient() {
               value={topicFilter}
               onChange={(e) => setTopicFilter(e.target.value)}
               aria-label="Filter by topic"
-              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy-ink)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allTopics, language)}
@@ -347,7 +347,7 @@ export function PunjabLegalUpdatesClient() {
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
               aria-label="Filter by editorial stage"
-              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy)]"
+              className="w-full px-3 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-burgundy-ink)]"
             >
               <option value="all">
                 {formatLegalUpdateText(LEGAL_UPDATES_UI_COPY.allStages, language)}
@@ -467,7 +467,7 @@ export function PunjabLegalUpdatesClient() {
                 </p>
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs sm:text-sm text-[var(--ink-primary)]">
-                  <span className="font-semibold text-[var(--accent-burgundy)]">Punjab Practice Note: </span>
+                  <span className="font-semibold text-[var(--accent-burgundy-ink)]">Punjab Practice Note: </span>
                   {formatLegalUpdateText(item.punjabPracticeNote, language)}
                 </div>
 
@@ -566,7 +566,7 @@ export function PunjabLegalUpdatesClient() {
         className="rounded-xl border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm space-y-4"
       >
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
             <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Live Server-Side Enforcement · POST /api/punjab-legal-updates</span>
           </div>

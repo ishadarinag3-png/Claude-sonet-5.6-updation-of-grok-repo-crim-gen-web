@@ -291,7 +291,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
         )}
 
         {judgment.withdrawalReason && (
-          <div className="mt-3 p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy)] flex items-start gap-2">
+          <div className="mt-3 p-3.5 border border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-xs text-[var(--accent-burgundy-ink)] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="font-semibold">{detail.withdrawalHeading}</p>
@@ -341,7 +341,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
             onClick={() => setShowReport((prev) => !prev)}
             aria-expanded={showReport}
             aria-controls="judgment-report-correction"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy)] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-burgundy-ink)] whitespace-nowrap"
           >
             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{detail.reportCorrection}</span>
@@ -362,7 +362,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
 
         {(language === 'pa' || language === 'bilingual') && judgment.headnotePa && (
           <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-            <p className="text-xs font-semibold text-[var(--accent-burgundy)] mb-1">
+            <p className="text-xs font-semibold text-[var(--accent-burgundy-ink)] mb-1">
               <span lang="pa">ਪੰਜਾਬੀ ਸਾਰ</span> (Punjabi Gurmukhi Headnote)
             </p>
             <p lang="pa" className="text-sm text-[var(--ink-primary)] leading-relaxed">
@@ -373,7 +373,7 @@ export function JudgmentDetailClient({ slug, initialJudgment }: { slug: string; 
 
         {language === 'hi' && judgment.headnoteHi && (
           <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-            <p className="text-xs font-semibold text-[var(--accent-burgundy)] mb-1">
+            <p className="text-xs font-semibold text-[var(--accent-burgundy-ink)] mb-1">
               <span lang="hi">हिन्दी सार</span> (Hindi Headnote)
             </p>
             <p lang="hi" className="text-sm text-[var(--ink-primary)] leading-relaxed">

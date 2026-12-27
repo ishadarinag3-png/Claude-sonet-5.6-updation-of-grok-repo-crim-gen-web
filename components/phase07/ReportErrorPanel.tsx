@@ -161,7 +161,7 @@ export function ReportErrorPanel({
           aria-expanded={open}
           aria-controls={`report-error-panel-${targetId}`}
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy)] min-h-11"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--accent-burgundy-ink)] min-h-11"
         >
           <Flag className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{buttonLabel}</span>
@@ -175,7 +175,7 @@ export function ReportErrorPanel({
           className="p-5 sm:p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4"
         >
           <div className="border-b border-[var(--border-hairline)] pb-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               Editorial Verification &amp; Local Variation Queue (P07.14–P07.15)
             </p>
             <h3 className="font-display text-xl font-semibold text-[var(--ink-primary)] mt-1">
@@ -188,7 +188,7 @@ export function ReportErrorPanel({
 
           {submitted ? (
             <div className="p-4 border border-[var(--accent-navy)] bg-[var(--bg-canvas)] flex items-start gap-2.5 text-sm text-[var(--ink-primary)]">
-              <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy)] shrink-0 mt-0.5" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-semibold">Report queued for Owner editorial verification.</p>
                 <p className="text-xs text-[var(--ink-muted)] mt-1">
@@ -373,7 +373,7 @@ export function ReportErrorPanel({
               </div>
 
               {errorMsg && (
-                <p id={`report-error-${targetId}`} role="alert" className="text-xs text-[var(--accent-burgundy)] flex items-center gap-1.5">
+                <p id={`report-error-${targetId}`} role="alert" className="text-xs text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{errorMsg}</span>
                 </p>

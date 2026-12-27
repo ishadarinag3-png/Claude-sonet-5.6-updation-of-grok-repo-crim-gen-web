@@ -125,7 +125,7 @@ export function PublicCourtStatusDesk({
                   <span
                     className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 border ${
                       isDegraded
-                        ? 'border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]'
+                        ? 'border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)]'
                         : 'border-[var(--status-success-fg)] text-[var(--status-success-fg)]'
                     }`}
                   >

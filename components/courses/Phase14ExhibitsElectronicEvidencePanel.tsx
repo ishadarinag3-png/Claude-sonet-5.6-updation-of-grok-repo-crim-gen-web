@@ -52,7 +52,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -240,7 +240,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 14 Subject Module · Exhibits &amp; Electronic Evidence (Sunam · Sangrur)
             </p>
             <h3 id="phase14-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -264,7 +264,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -366,7 +366,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Exhibit &amp; Electronic-Evidence Records
               </h5>
@@ -377,7 +377,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -400,7 +400,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Advocate Inspection Checklist (memory-only)
               </h5>
               <ul className="space-y-1.5">
@@ -426,7 +426,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
                 <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">Treatment: {activeStage.precedentTreatmentStatus}</span>
@@ -453,7 +453,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Fingerprint className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Fingerprint className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {pick('Hash Integrity Checker (study aid)', 'ਹੈਸ਼ ਅਖੰਡਤਾ ਜਾਂਚਕ (ਅਧਿਐਨ ਸਹਾਇਕ)', 'हैश अखंडता जांचक (अध्ययन सहायक)')}
           </h4>
           <p className="text-xs text-[var(--ink-secondary)]">
@@ -493,7 +493,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Link2 className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {pick('Synthetic Exhibit Register & Chain-of-Custody Gaps', 'ਕਾਲਪਨਿਕ ਪ੍ਰਦਰਸ਼ਨੀ ਰਜਿਸਟਰ ਅਤੇ ਹਿਰਾਸਤ ਲੜੀ ਦੀਆਂ ਕਮੀਆਂ', 'काल्पनिक प्रदर्श रजिस्टर एवं अभिरक्षा श्रृंखला की कमियां')}
           </h4>
           <div>
@@ -585,7 +585,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 14 Exhibits &amp; Electronic Evidence Assessment (5 Questions)
             </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
@@ -689,7 +689,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
                 {briefBusy ? 'Compiling...' : 'Compile Study Brief'}
               </button>
               {compiledBrief && (
-                <button type="button" onClick={() => window.print()} className="px-4 py-2 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] min-h-11">
+                <button type="button" onClick={() => window.print()} className="px-4 py-2 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] min-h-11">
                   Print Study Brief
                 </button>
               )}
@@ -697,7 +697,7 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
             {briefError && <p role="alert" className="text-xs text-[var(--status-danger-fg)]">{briefError}</p>}
             {compiledBrief && (
               <div data-testid="phase14-compiled-brief" className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2 text-xs">
-                <p className="font-mono-legal font-semibold text-[var(--accent-burgundy)]">FILING-READY: FALSE · {compiledBrief.syntheticRecordId}</p>
+                <p className="font-mono-legal font-semibold text-[var(--accent-burgundy-ink)]">FILING-READY: FALSE · {compiledBrief.syntheticRecordId}</p>
                 <p className="text-[var(--ink-secondary)]">{compiledBrief.advocateVerificationBanner}</p>
                 <ul className="list-disc pl-4 text-[var(--ink-secondary)]">
                   {compiledBrief.stagesIncluded.map((s) => (
@@ -721,14 +721,14 @@ export function Phase14ExhibitsElectronicEvidencePanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
               </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white"
               >
                 {selfTestBusy ? 'Running...' : 'Run 7 HTTP 422 Checks'}
               </button>

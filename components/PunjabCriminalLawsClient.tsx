@@ -216,7 +216,7 @@ export function PunjabCriminalLawsClient() {
                     {item.practicalChecklist.map((step) => (
                       <li key={step} className="flex items-start gap-2">
                         <CheckCircle2
-                          className="w-3.5 h-3.5 text-[var(--accent-burgundy)] shrink-0 mt-0.5"
+                          className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5"
                           aria-hidden="true"
                         />
                         <span>{step}</span>
@@ -249,7 +249,7 @@ export function PunjabCriminalLawsClient() {
               Essential Police Station Registers for Criminal Cross-Examination
             </h2>
           </div>
-          <Scale className="w-5 h-5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Scale className="w-5 h-5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
         </div>
 
         <div className="overflow-x-auto focus-visible:outline" role="region" aria-label="Scrollable reference table" tabIndex={0}>

@@ -178,7 +178,7 @@ export default async function ExploreTopicPage({
           <div className="flex flex-wrap items-center gap-4">
             <Link
               href="/judgments"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline whitespace-nowrap"
             >
               <span>Search Judgments Archive</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

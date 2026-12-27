@@ -186,7 +186,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             id="bilingual-audio-parity-heading"
             className="font-display text-xl font-bold text-[var(--ink-primary)] flex items-start gap-2"
           >
-            <Accessibility className="w-5 h-5 mt-1 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+            <Accessibility className="w-5 h-5 mt-1 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
             <span className="break-words">{t(lang, COPY.heading)}</span>
           </h2>
           <p className="text-xs sm:text-sm text-[var(--ink-secondary)] break-words">{t(lang, COPY.intro)}</p>
@@ -204,19 +204,19 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
       {/* 1. Script-parity scorecard */}
       <div className="space-y-3" data-testid="phase52-scorecard">
         <h3 className="font-display text-base font-bold text-[var(--ink-primary)] flex items-center gap-2">
-          <Languages className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+          <Languages className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
           <span>{t(lang, COPY.scorecard)}</span>
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Gurmukhi (PA) overall</p>
-            <p className="font-display text-2xl font-bold text-[var(--accent-burgundy)]" data-testid="phase52-overall-pa">
+            <p className="font-display text-2xl font-bold text-[var(--accent-burgundy-ink)]" data-testid="phase52-overall-pa">
               {report.overallGurmukhiParityPercent}%
             </p>
           </div>
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">Devanagari (HI) overall</p>
-            <p className="font-display text-2xl font-bold text-[var(--accent-burgundy)]" data-testid="phase52-overall-hi">
+            <p className="font-display text-2xl font-bold text-[var(--accent-burgundy-ink)]" data-testid="phase52-overall-hi">
               {report.overallDevanagariParityPercent}%
             </p>
           </div>
@@ -255,7 +255,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
           {CORRESPONDENCE_ORDER.map((cat) => (
             <span
               key={cat}
-              className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]"
+              className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy-ink)]"
               data-testid={'phase52-correspondence-' + cat}
             >
               {cat} · {lang === 'bilingual'
@@ -270,7 +270,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
       {/* 2. Narration studio */}
       <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4" data-testid="phase52-studio">
         <h3 className="font-display text-base font-bold text-[var(--ink-primary)] flex items-center gap-2">
-          <Volume2 className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+          <Volume2 className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
           <span>{t(lang, COPY.studio)}</span>
         </h3>
 
@@ -286,7 +286,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
                 setSelectedId(e.target.value);
                 setSheetText(null);
               }}
-              className="w-full max-w-full px-2 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+              className="w-full max-w-full px-2 py-2 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
             >
               <optgroup label="Statutory comparisons (Phase 41)">
                 {items
@@ -319,7 +319,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
                   aria-pressed={locale === opt.id}
                   data-testid={'phase52-locale-' + opt.id}
                   className={
-                    'px-2.5 py-1.5 text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] ' +
+                    'px-2.5 py-1.5 text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] ' +
                     (locale === opt.id
                       ? 'bg-[var(--accent-burgundy)] text-[#FBF7F0] border-[var(--accent-burgundy)]'
                       : 'bg-[var(--bg-canvas)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)]')
@@ -344,7 +344,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
               {selectedItem.correspondence.map((cat) => (
                 <span
                   key={cat}
-                  className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)]"
+                  className="text-[11px] font-semibold px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)]"
                   data-testid="phase52-item-correspondence"
                 >
                   {cat} · {CORRESPONDENCE_BADGE_LABELS[cat][badgeLang]}
@@ -387,7 +387,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             type="button"
             onClick={handleCompileSheet}
             data-testid="phase52-compile-sheet"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-[#FBF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)] text-[#FBF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-offset-1"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
             {t(lang, COPY.compile)}
@@ -396,9 +396,9 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
             type="button"
             onClick={handleLockTest}
             data-testid="phase52-lock-test"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
           >
-            <Lock className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Lock className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {t(lang, COPY.lockTest)}
           </button>
           {sheetText && (
@@ -406,7 +406,7 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
               type="button"
               onClick={() => window.print()}
               data-testid="phase52-print-sheet"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               Print
@@ -433,14 +433,14 @@ export function BilingualAudioParityPanel({ language }: { language: DigestLangua
       </div>
 
       <div className="flex items-start gap-2 p-3 border-l-2 border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] text-xs text-[var(--ink-primary)]">
-        <ShieldAlert className="w-4 h-4 mt-0.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+        <ShieldAlert className="w-4 h-4 mt-0.5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
         <p className="break-words">
           Hard locks: externalTtsEnabled: {String(BILINGUAL_AUDIO_PARITY_POLICY.externalTtsEnabled)} · paidAiEnabled:{' '}
           {String(BILINGUAL_AUDIO_PARITY_POLICY.paidAiEnabled)} · goodLawAllowed:{' '}
           {String(BILINGUAL_AUDIO_PARITY_POLICY.goodLawAllowed)} · filingReady: {String(BILINGUAL_AUDIO_PARITY_POLICY.filingReady)} ·
           confidential client notes in unencrypted localStorage: blocked. Script parity is a coverage measure, not legal
           verification; native-language legal review by the Sole Owner remains pending.{' '}
-          <Link href="/law-comparison" className="underline text-[var(--accent-burgundy)]">
+          <Link href="/law-comparison" className="underline text-[var(--accent-burgundy-ink)]">
             Open statutory comparison
           </Link>
         </p>

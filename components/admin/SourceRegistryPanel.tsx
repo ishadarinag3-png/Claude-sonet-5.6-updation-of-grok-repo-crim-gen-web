@@ -208,7 +208,7 @@ export function SourceRegistryPanel({
   return (
     <section className="space-y-6" aria-labelledby="source-reg-heading">
       <div className="border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
           <Database className="w-4 h-4" aria-hidden="true" />
           <span>Phase 07 Official Source Registry Governance (P07.01–P07.04)</span>
         </p>
@@ -226,11 +226,11 @@ export function SourceRegistryPanel({
           className={`border p-3.5 text-xs flex items-center gap-2 ${
             feedback.kind === 'ok'
               ? 'border-[var(--accent-navy)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
-              : 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)]'
+              : 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)]'
           }`}
         >
           {feedback.kind === 'ok' ? (
-            <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy)] shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy-ink)] shrink-0" aria-hidden="true" />
           ) : (
             <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
@@ -415,7 +415,7 @@ export function SourceRegistryPanel({
             {sources.map((src) => (
               <div key={src.sourceId} className="py-3 flex items-start justify-between gap-3 text-xs">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                  <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">
                     {src.sourceClass === 'primary_official' ? 'PRIMARY OFFICIAL' : 'DISCOVERY INDEX'} · {src.status.toUpperCase()} · {src.healthStatus}
                   </p>
                   <p className="font-semibold text-[var(--ink-primary)]">{src.issuer}</p>

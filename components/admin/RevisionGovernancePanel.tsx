@@ -400,7 +400,7 @@ export function RevisionGovernancePanel({
                 <article key={rev.id} className="py-4 space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                         {rev.status.replace('_', ' ').toUpperCase()} · {rev.versionLabel} ·{' '}
                         {rev.targetType}/{rev.targetId}
                       </p>
@@ -508,7 +508,7 @@ export function RevisionGovernancePanel({
                           <button
                             type="button"
                             onClick={() => void handleDeleteDraft(rev)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)]"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Delete Draft</span>

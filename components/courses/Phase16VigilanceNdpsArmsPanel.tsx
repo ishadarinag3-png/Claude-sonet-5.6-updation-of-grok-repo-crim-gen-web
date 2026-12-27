@@ -60,7 +60,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -241,7 +241,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 16 Subject Module · Vigilance, NDPS &amp; Arms Act (Sunam · Sangrur)
             </p>
             <h3 id="phase16-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -266,7 +266,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -340,7 +340,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
               onClick={() => setActiveStageId(stage.id)}
               className={`text-left p-3 border transition-colors min-h-[60px] ${
                 isSelected
-                  ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-burgundy)]'
+                  ? 'border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] ring-1 ring-[var(--accent-burgundy-ink)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-burgundy)]/60'
               }`}
             >
@@ -390,7 +390,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Special-Statute Records
               </h5>
@@ -401,7 +401,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -425,7 +425,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Advocate Inspection Checklist (memory-only)
               </h5>
               <ul className="space-y-1.5">
@@ -451,7 +451,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
                 <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
@@ -600,7 +600,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Phase 16 Assessment ({PHASE16_ASSESSMENT_QUESTIONS.length} Questions)
           </h4>
           <ol className="space-y-4">
@@ -648,7 +648,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
           </button>
           {assessmentResult && (
             <p data-testid="phase16-assessment-score" className="inline-flex items-center gap-1.5 text-xs font-mono-legal text-[var(--ink-primary)]">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Score {assessmentResult.score}/{assessmentResult.total} ({assessmentResult.percentage}%) · {assessmentResult.masteryBand}
             </p>
           )}
@@ -696,7 +696,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
             {compiledBrief && (
               <div data-testid="phase16-compiled-brief" className="border-2 border-dashed border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] p-4 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy)]">FILING-READY: FALSE · NOT FILING-READY</span>
+                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy-ink)]">FILING-READY: FALSE · NOT FILING-READY</span>
                   <button
                     type="button"
                     onClick={() => window.print()}
@@ -705,7 +705,7 @@ export function Phase16VigilanceNdpsArmsPanel() {
                     <Printer className="w-3 h-3" aria-hidden="true" /> Print
                   </button>
                 </div>
-                <p className="font-mono-legal text-[var(--accent-burgundy)]">{compiledBrief.syntheticBadge}</p>
+                <p className="font-mono-legal text-[var(--accent-burgundy-ink)]">{compiledBrief.syntheticBadge}</p>
                 <p className="text-[var(--ink-secondary)]">{compiledBrief.advocateVerificationBanner}</p>
                 <p className="font-mono-legal text-[var(--ink-muted)]">
                   Generated {compiledBrief.generatedAt} · Language: {compiledBrief.language} · filingReady: {String(compiledBrief.filingReady)}
@@ -738,14 +738,14 @@ export function Phase16VigilanceNdpsArmsPanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
               </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 8 HTTP 422 Checks'}
               </button>

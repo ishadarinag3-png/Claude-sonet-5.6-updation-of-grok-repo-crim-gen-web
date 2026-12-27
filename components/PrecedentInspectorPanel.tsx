@@ -50,7 +50,7 @@ export function PrecedentInspectorPanel() {
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-1">
             {strings.eyebrow}
           </p>
           <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
@@ -98,7 +98,7 @@ export function PrecedentInspectorPanel() {
         {result && (
           <div role="status" className="p-4 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-mono-legal font-semibold text-[var(--accent-burgundy)]">
+              <p className="text-xs font-mono-legal font-semibold text-[var(--accent-burgundy-ink)]">
                 {result.formatLabel}
                 {result.year ? ` · ${strings.yearLabel.replace('{year}', String(result.year))}` : ''}
               </p>
@@ -122,7 +122,7 @@ export function PrecedentInspectorPanel() {
       {/* 6-Point Courtroom Precedent Inspection Checklist */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Scale className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
             {strings.protocolHeading}
           </h3>
@@ -149,7 +149,7 @@ export function PrecedentInspectorPanel() {
               >
                 {done ? (
                   <CheckSquare
-                    className="w-4 h-4 text-[var(--accent-navy)] shrink-0 mt-0.5"
+                    className="w-4 h-4 text-[var(--accent-navy-ink)] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                 ) : (

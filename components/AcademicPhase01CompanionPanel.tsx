@@ -78,7 +78,7 @@ export function AcademicPhase01CompanionPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
+              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-canvas)]">
                 {AC01_PHASE_META.academicPhase} · Deep Study Companion
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -142,7 +142,7 @@ export function AcademicPhase01CompanionPanel({
 
         <div className="flex items-start gap-2.5 p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-secondary)]">
           <AlertTriangle
-            className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5"
+            className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <p className="leading-relaxed">
@@ -174,7 +174,7 @@ export function AcademicPhase01CompanionPanel({
                       }}
                       className={btnClass}
                     >
-                      <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)] mr-1.5">
+                      <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)] mr-1.5">
                         {ch.proposedChapterId}
                       </span>
                       <span>
@@ -233,7 +233,7 @@ export function AcademicPhase01CompanionPanel({
                       className="p-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-legal font-semibold text-[var(--accent-burgundy)]">
+                        <span className="font-mono-legal font-semibold text-[var(--accent-burgundy-ink)]">
                           {item.chapterId}
                           {item.isFlagship ? ' · Flagship' : ''}
                         </span>
@@ -273,7 +273,7 @@ export function AcademicPhase01CompanionPanel({
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <p className="font-mono-legal text-xs text-[var(--accent-burgundy)]">
+                  <p className="font-mono-legal text-xs text-[var(--accent-burgundy-ink)]">
                     {activeChapter.proposedChapterId} ·{' '}
                     {activeChapter.status} · Tags:{' '}
                     {activeChapter.relatedSubjectTags.join(', ')}
@@ -374,7 +374,7 @@ export function AcademicPhase01CompanionPanel({
                 </div>
                 {activeChapter.sourceGaps.length > 0 && (
                   <div className="pt-2 border-t border-[var(--border-hairline)] space-y-1.5">
-                    <p className="font-semibold text-[var(--accent-burgundy)]">
+                    <p className="font-semibold text-[var(--accent-burgundy-ink)]">
                       Source Gaps &amp; Primary Verification Queue
                     </p>
                     <ul className="list-disc pl-5 space-y-1 text-[var(--ink-secondary)]">
@@ -417,7 +417,7 @@ export function AcademicPhase01CompanionPanel({
                       }}
                       className={
                         openSections[sec.code]
-                          ? 'font-mono-legal text-[11px] px-2 py-0.5 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy)] font-semibold'
+                          ? 'font-mono-legal text-[11px] px-2 py-0.5 border border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] text-[var(--accent-burgundy-ink)] font-semibold'
                           : 'font-mono-legal text-[11px] px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                       }
                     >
@@ -469,7 +469,7 @@ export function AcademicPhase01CompanionPanel({
                       className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-canvas)] transition-colors"
                     >
                       <div className="flex items-baseline gap-2.5 min-w-0">
-                        <span className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy)] shrink-0">
+                        <span className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy-ink)] shrink-0">
                           {sec.code}
                         </span>
                         <span

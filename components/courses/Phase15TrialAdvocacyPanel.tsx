@@ -52,7 +52,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -261,7 +261,7 @@ export function Phase15TrialAdvocacyPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 15 Subject Module · Trial Advocacy (Court of Session, Sangrur · Sunam)
             </p>
             <h3 id="phase15-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -285,7 +285,7 @@ export function Phase15TrialAdvocacyPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -319,13 +319,13 @@ export function Phase15TrialAdvocacyPanel() {
         data-testid="phase15-synthetic-record"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal">
-          <span className="px-2 py-0.5 border border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)] font-semibold">
+          <span className="px-2 py-0.5 border border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)] font-semibold">
             {PHASE15_SYNTHETIC_TRIAL_RECORD.badge}
           </span>
           <span className="text-[var(--ink-muted)]">{PHASE15_SYNTHETIC_TRIAL_RECORD.id}</span>
         </div>
         <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-          <Gavel className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Gavel className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           {PHASE15_SYNTHETIC_TRIAL_RECORD.caseTitleEn}
         </h4>
         <p className="text-xs text-[var(--ink-muted)]">
@@ -341,7 +341,7 @@ export function Phase15TrialAdvocacyPanel() {
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {witnesses.map((w) => (
             <li key={w.id} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs space-y-1">
-              <p className="font-mono-legal text-[var(--accent-burgundy)] flex items-center gap-1">
+              <p className="font-mono-legal text-[var(--accent-burgundy-ink)] flex items-center gap-1">
                 <Users className="w-3 h-3" aria-hidden="true" /> {w.id}
               </p>
               <p className="font-semibold text-[var(--ink-primary)]">{w.labelEn}</p>
@@ -424,7 +424,7 @@ export function Phase15TrialAdvocacyPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Trial Records
               </h5>
@@ -442,7 +442,7 @@ export function Phase15TrialAdvocacyPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -465,7 +465,7 @@ export function Phase15TrialAdvocacyPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Advocate Trial Checklist (memory-only)
               </h5>
               <ul className="space-y-1.5">
@@ -492,7 +492,7 @@ export function Phase15TrialAdvocacyPanel() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
                 <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
@@ -521,7 +521,7 @@ export function Phase15TrialAdvocacyPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-            <Scale className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Scale className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             {pick(
               'Cross-Examination Contradiction Planner (BSA s. 148 / IEA s. 145)',
               'ਜਿਰ੍ਹਾ ਵਿਰੋਧਾਭਾਸ ਯੋਜਨਾਕਾਰ (BSA ਧਾਰਾ 148 / IEA ਧਾਰਾ 145)',
@@ -670,7 +670,7 @@ export function Phase15TrialAdvocacyPanel() {
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 15 Trial Advocacy Assessment (5 Questions)
             </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
@@ -783,7 +783,7 @@ export function Phase15TrialAdvocacyPanel() {
             {compiledBrief && (
               <div data-testid="phase15-compiled-brief" className="border-2 border-dashed border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] p-4 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy)]">
+                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy-ink)]">
                     FILING-READY: FALSE · NOT FILING-READY
                   </span>
                   <button
@@ -794,7 +794,7 @@ export function Phase15TrialAdvocacyPanel() {
                     <Printer className="w-3 h-3" aria-hidden="true" /> Print
                   </button>
                 </div>
-                <p className="font-mono-legal text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[var(--accent-burgundy-ink)]">
                   {compiledBrief.syntheticBadge} · {compiledBrief.syntheticRecordId}
                 </p>
                 <p className="text-[var(--ink-secondary)]">{compiledBrief.advocateVerificationBanner}</p>
@@ -832,14 +832,14 @@ export function Phase15TrialAdvocacyPanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
               </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 8 HTTP 422 Checks'}
               </button>

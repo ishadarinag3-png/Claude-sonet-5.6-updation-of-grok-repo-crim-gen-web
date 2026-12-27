@@ -170,7 +170,7 @@ export function CourtroomSimulatorClient() {
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
-                <Gavel className="h-3.5 w-3.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+                <Gavel className="h-3.5 w-3.5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
                 Phase 60 · Punjab Criminal Practice
               </span>
               <StatusIndicator kind="pending" label="Draft / Unverified" />
@@ -244,7 +244,7 @@ export function CourtroomSimulatorClient() {
                 className={[
                   'text-left rounded-xl border p-4 transition-all space-y-2',
                   isSelected
-                    ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy)] shadow-sm'
+                    ? 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-burgundy-ink)] shadow-sm'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)]',
                 ].join(' ')}
               >
@@ -270,7 +270,7 @@ export function CourtroomSimulatorClient() {
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="space-y-1 min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               {formatSimulatorText(forum.name, language)}
             </p>
             <h2 className="font-serif text-xl font-semibold text-[var(--text-primary)] break-words">
@@ -306,7 +306,7 @@ export function CourtroomSimulatorClient() {
             </div>
 
             <div className="rounded-xl border-l-4 border-[var(--accent-burgundy)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-burgundy)]">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-burgundy-ink)]">
                 {currentStep.speakerRole}
               </p>
               <p className="font-serif text-base sm:text-lg text-[var(--text-primary)] leading-relaxed">
@@ -331,11 +331,11 @@ export function CourtroomSimulatorClient() {
                       className={[
                         'w-full text-left rounded-xl border p-4 transition-all text-sm leading-relaxed',
                         chosen
-                          ? 'border-[var(--accent-burgundy)] bg-[var(--bg-elevated)] ring-1 ring-[var(--accent-burgundy)] font-medium text-[var(--text-primary)]'
+                          ? 'border-[var(--accent-burgundy)] bg-[var(--bg-elevated)] ring-1 ring-[var(--accent-burgundy-ink)] font-medium text-[var(--text-primary)]'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-burgundy)] hover:text-[var(--text-primary)]',
                       ].join(' ')}
                     >
-                      <span className="font-semibold text-[var(--accent-burgundy)] mr-2">
+                      <span className="font-semibold text-[var(--accent-burgundy-ink)] mr-2">
                         Option {String.fromCharCode(65 + idx)}.
                       </span>
                       {formatSimulatorText(choice.label, language)}
@@ -372,7 +372,7 @@ export function CourtroomSimulatorClient() {
 
                   {linkedMapping && (
                     <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 space-y-1.5">
-                      <p className="text-xs font-semibold text-[var(--accent-burgundy)] flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                         <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {copy.statutoryLinkHeading}
                       </p>
@@ -384,7 +384,7 @@ export function CourtroomSimulatorClient() {
                       </p>
                       <Link
                         href="/law-comparison"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline pt-1"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline pt-1"
                       >
                         {copy.openComparisonLabel}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

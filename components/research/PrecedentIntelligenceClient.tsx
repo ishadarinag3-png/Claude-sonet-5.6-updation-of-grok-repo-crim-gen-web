@@ -359,7 +359,7 @@ export function PrecedentIntelligenceClient() {
       <header className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-burgundy)] flex items-center gap-1.5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
               <GitBranch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {copy.eyebrow}
             </p>
@@ -398,13 +398,13 @@ export function PrecedentIntelligenceClient() {
         {/* Legal verification & privacy guard banners */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-ornamental)] flex items-start gap-2.5 text-xs text-[var(--ink-primary)]">
-            <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
               {formatPrecedentLocalizedText(PRECEDENT_INTELLIGENCE_DISCLAIMER, language)}
             </p>
           </div>
           <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] flex items-start gap-2.5 text-xs text-[var(--ink-primary)]">
-            <Lock className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5" aria-hidden="true" />
+            <Lock className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
               <strong>Memory-Only Privacy Guard:</strong> {allData.storagePolicy.clientNoteGuardReason}
             </p>
@@ -525,7 +525,7 @@ export function PrecedentIntelligenceClient() {
 
           <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] space-y-1">
             <p className="font-semibold flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+              <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
               Evidence Derivation Rationale
             </p>
             <p className="text-[var(--ink-muted)]">{selectedChain.rationale}</p>
@@ -535,7 +535,7 @@ export function PrecedentIntelligenceClient() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
             <div className="space-y-3 min-w-0">
               <h3 className="font-display text-base font-bold text-[var(--ink-primary)] flex items-center gap-2 border-b border-[var(--border-hairline)] pb-2">
-                <ArrowLeft className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+                <ArrowLeft className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
                 {copy.citedByHeading} ({selectedChain.citedByLinks.length})
               </h3>
               {selectedChain.citedByLinks.length === 0 ? (
@@ -549,7 +549,7 @@ export function PrecedentIntelligenceClient() {
 
             <div className="space-y-3 min-w-0">
               <h3 className="font-display text-base font-bold text-[var(--ink-primary)] flex items-center gap-2 border-b border-[var(--border-hairline)] pb-2">
-                <ArrowRight className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
                 {copy.citingHeading} ({selectedChain.citingLinks.length})
               </h3>
               {selectedChain.citingLinks.length === 0 ? (
@@ -568,7 +568,7 @@ export function PrecedentIntelligenceClient() {
       <section className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4">
         <div className="space-y-1">
           <h2 className="font-display text-lg font-bold text-[var(--ink-primary)] flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+            <ShieldCheck className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
             {copy.validatorTitle}
           </h2>
           <p className="text-xs text-[var(--ink-muted)]">{copy.validatorSubtitle}</p>

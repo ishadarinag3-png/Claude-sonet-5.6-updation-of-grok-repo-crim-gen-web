@@ -147,7 +147,7 @@ export function ReadAloudButton({
   };
 
   const btn =
-    'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
     <div className="space-y-2 min-w-0" data-testid={testId}>
@@ -158,7 +158,7 @@ export function ReadAloudButton({
           disabled={!supported}
           aria-label={(state === 'paused' ? t.resumeAria : t.playAria).replace('{label}', effectiveLabel)}
           data-testid={testId + '-play'}
-          className={btn + ' border-[var(--accent-burgundy)] text-[var(--accent-burgundy)]'}
+          className={btn + ' border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)]'}
         >
           <Play className="w-3.5 h-3.5" aria-hidden="true" />
           {state === 'paused' ? t.resume : t.play}
@@ -186,14 +186,14 @@ export function ReadAloudButton({
           {t.stop}
         </button>
         <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
-          <Volume2 className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Volume2 className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           <span>{t.speed}</span>
           <select
             value={String(rate)}
             onChange={(e) => setRate(Number(e.target.value))}
             aria-label={t.rateAria}
             data-testid={testId + '-rate'}
-            className="px-2 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+            className="px-2 py-1 text-xs border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
           >
             {READ_ALOUD_RATES.map((r) => (
               <option key={r} value={String(r)}>
@@ -204,7 +204,7 @@ export function ReadAloudButton({
         </label>
       </div>
       {!supported && (
-        <p className="text-xs text-[var(--accent-burgundy)]" data-testid={testId + '-fallback'}>
+        <p className="text-xs text-[var(--accent-burgundy-ink)]" data-testid={testId + '-fallback'}>
           {t.fallback}
         </p>
       )}

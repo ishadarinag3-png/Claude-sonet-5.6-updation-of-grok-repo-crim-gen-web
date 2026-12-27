@@ -82,7 +82,7 @@ export function LadyJusticeArtwork({ priority = true }: { priority?: boolean } =
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-            <Scale className="w-10 h-10 text-[var(--accent-burgundy)] mb-3" aria-hidden="true" />
+            <Scale className="w-10 h-10 text-[var(--accent-burgundy-ink)] mb-3" aria-hidden="true" />
             <p className="font-display text-lg font-semibold">{label.fallback}</p>
             <p className="text-xs text-[var(--ink-muted)] mt-1">Asset CLPA-ART-001</p>
           </div>

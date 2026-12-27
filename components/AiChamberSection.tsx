@@ -401,7 +401,7 @@ export function AiChamberSection() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
+            <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy-ink)] mb-2">
               Virtual Junior Advocate’s Chamber · AI Legal Intelligence
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] text-balance">
@@ -534,7 +534,7 @@ export function AiChamberSection() {
                     type="button"
                     suppressHydrationWarning
                     onClick={() => setTutorQuestion(sample)}
-                    className="text-xs text-left underline decoration-[var(--border-hairline)] hover:decoration-[var(--accent-burgundy)] text-[var(--ink-secondary)]"
+                    className="text-xs text-left underline decoration-[var(--border-hairline)] hover:decoration-[var(--accent-burgundy-ink)] text-[var(--ink-secondary)]"
                   >
                     {sample}
                   </button>
@@ -567,7 +567,7 @@ export function AiChamberSection() {
                         tutorAnswer
                       )
                     }
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy-ink)] hover:underline"
                   >
                     {savedNotice ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />}
                     <span>{savedNotice ? 'Saved to Notebook' : 'Save to Notebook'}</span>
@@ -577,7 +577,7 @@ export function AiChamberSection() {
               </div>
 
               {tutorError && (
-                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{tutorError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy-ink)] mb-4">{tutorError}</p>
               )}
 
               {tutorAnswer ? (
@@ -719,7 +719,7 @@ export function AiChamberSection() {
                         researchReport
                       )
                     }
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy-ink)] hover:underline"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{strings.deepResearch.saveMemo}</span>
@@ -728,7 +728,7 @@ export function AiChamberSection() {
               </div>
 
               {researchError && (
-                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{researchError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy-ink)] mb-4">{researchError}</p>
               )}
 
               {researchReport ? (
@@ -752,7 +752,7 @@ export function AiChamberSection() {
                               href={src.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[var(--accent-burgundy)] hover:underline break-all"
+                              className="inline-flex items-center gap-1.5 text-[var(--accent-burgundy-ink)] hover:underline break-all"
                             >
                               <span>{src.title}</span>
                               <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -889,7 +889,7 @@ export function AiChamberSection() {
                         docResult
                       )
                     }
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy-ink)] hover:underline"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Save Analysis</span>
@@ -898,7 +898,7 @@ export function AiChamberSection() {
               </div>
 
               {docError && (
-                <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{docError}</p>
+                <p role="alert" className="text-sm text-[var(--accent-burgundy-ink)] mb-4">{docError}</p>
               )}
 
               {docResult ? (
@@ -923,6 +923,7 @@ export function AiChamberSection() {
         {activeTab === 'semantic' && (
           <div role="tabpanel" id="ai-chamber-panel-semantic" aria-labelledby="ai-chamber-tab-semantic" tabIndex={0} className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
             <form
+              role="search"
               suppressHydrationWarning
               onSubmit={handleSemanticSearch}
               className="flex flex-col sm:flex-row gap-3 mb-6"
@@ -958,7 +959,7 @@ export function AiChamberSection() {
                     key={q}
                     type="button"
                     onClick={() => setSemanticQuery(q)}
-                    className="underline decoration-[var(--border-hairline)] hover:text-[var(--accent-burgundy)]"
+                    className="underline decoration-[var(--border-hairline)] hover:text-[var(--accent-burgundy-ink)]"
                   >
                     {q}
                   </button>
@@ -967,7 +968,7 @@ export function AiChamberSection() {
             </div>
 
             {semanticError && (
-              <p role="alert" className="text-sm text-[var(--accent-burgundy)] mb-4">{semanticError}</p>
+              <p role="alert" className="text-sm text-[var(--accent-burgundy-ink)] mb-4">{semanticError}</p>
             )}
 
             {semanticMatches.length > 0 ? (
@@ -989,7 +990,7 @@ export function AiChamberSection() {
                         {m.subtitle}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-[var(--accent-burgundy)] whitespace-nowrap shrink-0">
+                    <span className="text-xs font-medium text-[var(--accent-burgundy-ink)] whitespace-nowrap shrink-0">
                       Open Reference →
                     </span>
                   </Link>

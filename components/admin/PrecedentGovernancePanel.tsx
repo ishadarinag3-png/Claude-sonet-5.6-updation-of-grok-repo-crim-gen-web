@@ -529,7 +529,7 @@ export function PrecedentGovernancePanel({
   return (
     <section className="space-y-8" aria-labelledby="prec-gov-heading">
       <div className="border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-5 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
           <Scale className="w-4 h-4" aria-hidden="true" />
           <span>Phase 07 Precedents, Pinpoint Repair &amp; Study Change Propagation (P07.05–P07.17)</span>
         </p>
@@ -547,11 +547,11 @@ export function PrecedentGovernancePanel({
           className={`border p-3.5 text-xs flex items-center gap-2 ${
             feedback.kind === 'ok'
               ? 'border-[var(--accent-navy)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
-              : 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)]'
+              : 'border-[var(--accent-burgundy)] bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)]'
           }`}
         >
           {feedback.kind === 'ok' ? (
-            <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy)] shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--accent-navy-ink)] shrink-0" aria-hidden="true" />
           ) : (
             <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
@@ -787,7 +787,7 @@ export function PrecedentGovernancePanel({
           <div className="divide-y divide-[var(--border-hairline)] max-h-[500px] overflow-y-auto">
             {precedents.map((p) => (
               <div key={p.precedentId} className="py-3 space-y-2 text-xs">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">
                   {p.reviewState.toUpperCase()} · {p.revisionLabel} · {p.court}
                 </p>
                 <p className="font-semibold text-[var(--ink-primary)]">{p.title}</p>
@@ -824,7 +824,7 @@ export function PrecedentGovernancePanel({
           className="lg:col-span-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3.5"
         >
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Bell className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
               Publish Study Change Notice (P07.16–P07.17)
             </h3>
@@ -1026,7 +1026,7 @@ export function PrecedentGovernancePanel({
           <div tabIndex={0} role="region" aria-labelledby="precedent-gov-notices-heading" className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
             {notices.map((n) => (
               <div key={n.noticeId} className="py-3 space-y-1 text-xs">
-                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">
                   {n.editorialStatus.toUpperCase()} · {n.changeType} · {n.revisionFrom} → {n.revisionTo}
                 </p>
                 <p className="font-semibold text-[var(--ink-primary)]">{n.targetTitle}</p>

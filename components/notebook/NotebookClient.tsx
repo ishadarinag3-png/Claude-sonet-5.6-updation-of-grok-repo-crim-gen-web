@@ -367,7 +367,7 @@ export function NotebookClient() {
   if (!user) {
     return (
       <div className="mx-auto max-w-[760px] px-4 sm:px-6 py-20 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-2">
           {nb.signInEyebrow}
         </p>
         <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
@@ -403,7 +403,7 @@ export function NotebookClient() {
     <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-12">
       <div className="pb-8 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy)] mb-2">
+          <p className="text-xs font-medium tracking-wider uppercase text-[var(--accent-burgundy-ink)] mb-2">
             {nb.workspaceEyebrow}
           </p>
           <h1 className="font-display text-4xl font-semibold text-[var(--ink-primary)]">
@@ -438,7 +438,7 @@ export function NotebookClient() {
                 <p className="text-sm font-semibold text-[var(--ink-primary)] mt-1 line-clamp-2">
                   {lesson.title}
                 </p>
-                <p className="text-xs mt-3 inline-flex items-center gap-1.5 text-[var(--accent-burgundy)]">
+                <p className="text-xs mt-3 inline-flex items-center gap-1.5 text-[var(--accent-burgundy-ink)]">
                   {p?.completed ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -465,7 +465,7 @@ export function NotebookClient() {
       <section className="py-8 border-b border-[var(--border-hairline)] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-1">
               {nb.researchEyebrow}
             </p>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
@@ -507,7 +507,7 @@ export function NotebookClient() {
         {exportPreview && (
           <div className="p-4 border border-[var(--accent-navy)] bg-[var(--bg-surface)] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--accent-navy)]">{exportSummary}</span>
+              <span className="font-semibold text-[var(--accent-navy-ink)]">{exportSummary}</span>
               <button
                 type="button"
                 onClick={() => setExportPreview(null)}
@@ -543,7 +543,7 @@ export function NotebookClient() {
                 >
                   <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-2">
                     <div className="space-y-1">
-                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+                      <p className="text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                         {precedentData?.CONTENT_CLASSIFICATION_LABELS[card.contentClassification] ?? ''} ·{' '}
                         <TemplatedDateTime
                           template={nb.locatorLine
@@ -560,7 +560,7 @@ export function NotebookClient() {
                       type="button"
                       aria-label={nb.deleteCardAria.replace('{title}', card.precedentTitle)}
                       onClick={() => void handleDeleteCard(card.id)}
-                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
+                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)]"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -570,7 +570,7 @@ export function NotebookClient() {
                     <div
                       className={`p-3 border text-xs flex items-start gap-2 ${
                         isWithdrawn
-                          ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]'
+                          ? 'border-[var(--accent-burgundy)] bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]'
                           : 'border-[var(--accent-navy)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
                       }`}
                     >
@@ -733,7 +733,7 @@ export function NotebookClient() {
             <p id="note-content-count" className="mt-1 text-right text-xs text-[var(--ink-muted)]">{content.length} / 8000</p>
           </div>
 
-          {formError && <p id="note-form-error" role="alert" className="text-xs text-[var(--accent-burgundy)]">{formError}</p>}
+          {formError && <p id="note-form-error" role="alert" className="text-xs text-[var(--accent-burgundy-ink)]">{formError}</p>}
 
           <button
             type="submit"
@@ -793,7 +793,7 @@ export function NotebookClient() {
                 >
                   <div className="flex items-start justify-between gap-3 pb-2 border-b border-[var(--border-hairline)]">
                     <div>
-                      <p className="text-xs uppercase tracking-wider text-[var(--accent-burgundy)]">
+                      <p className="text-xs uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                         {
                           {
                             note: nb.filterNote,
@@ -811,7 +811,7 @@ export function NotebookClient() {
                       type="button"
                       aria-label={nb.deleteNoteAria.replace('{title}', note.title)}
                       onClick={() => void handleDeleteNote(note.id)}
-                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy)]"
+                      className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--accent-burgundy-ink)]"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>

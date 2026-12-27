@@ -169,7 +169,7 @@ export function LegalDigestsBilingualClient() {
       {/* Header & Hard-Locked Safety Badges */}
       <header className="border-b border-[var(--border-ornamental)] pb-6 space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider">
-          <span className="px-2.5 py-1 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]">
+          <span className="px-2.5 py-1 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy-ink)]">
             Phase 47 &amp; 48
           </span>
           <span className="px-2.5 py-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]">
@@ -229,7 +229,7 @@ export function LegalDigestsBilingualClient() {
           <a
             href="#bilingual-audio-parity"
             data-testid="phase52-jump-link"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold border border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy)]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold border border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-burgundy-ink)]"
           >
             ↓ Phase 52 · Bilingual Punjabi/Hindi &amp; Audio Accessibility Parity (#bilingual-audio-parity)
           </a>
@@ -244,28 +244,28 @@ export function LegalDigestsBilingualClient() {
             href="/legal-updates"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
           >
-            <Newspaper className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <Newspaper className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Punjab Legal Updates (Phase 46)
           </Link>
           <Link
             href="/law-comparison"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <BookOpen className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             BNS/BNSS/BSA Comparison (Phase 41)
           </Link>
           <Link
             href="/drafting-studio"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
           >
-            <FileSignature className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <FileSignature className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             Drafting Studio (Phase 56)
           </Link>
           <Link
             href="/fir-evidence-analysis"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
           >
-            <FileSearch className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+            <FileSearch className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
             FIR &amp; Evidence Analysis ({RELATED_FIR_GLOSSARY_COUNT} Glossary Terms)
           </Link>
         </nav>
@@ -282,7 +282,7 @@ export function LegalDigestsBilingualClient() {
               id="personalised-digest-heading"
               className="font-display text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
             >
-              <Sparkles className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+              <Sparkles className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
               <span>Personalised Criminal Practice Digest (Phase 47–48)</span>
             </h2>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)]">
@@ -406,7 +406,7 @@ export function LegalDigestsBilingualClient() {
             className={`p-3 text-xs sm:text-sm border ${
               digestFeedback.kind === 'ok'
                 ? 'border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]'
-                : 'border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]'
+                : 'border-[var(--accent-burgundy)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy-ink)]'
             }`}
           >
             {digestFeedback.message}
@@ -424,7 +424,7 @@ export function LegalDigestsBilingualClient() {
                 {compiledDigest.summary}
               </p>
             </div>
-            <span className="px-2.5 py-1 text-xs font-bold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)] shrink-0">
+            <span className="px-2.5 py-1 text-xs font-bold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-canvas)] shrink-0">
               filingReady: {String(compiledDigest.exportReadiness.filingReady)}
             </span>
           </div>
@@ -442,7 +442,7 @@ export function LegalDigestsBilingualClient() {
                   className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5 min-w-0"
                 >
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
-                    <span className="px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy)]">
+                    <span className="px-2 py-0.5 border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] text-[var(--accent-burgundy-ink)]">
                       {compiledDigest.syntheticDemoBadge}
                     </span>
                     <span className="px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]">
@@ -463,7 +463,7 @@ export function LegalDigestsBilingualClient() {
                       <Link
                         key={mapId}
                         href="/law-comparison"
-                        className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
+                        className="inline-flex items-center min-h-6 text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)] hover:underline"
                       >
                         Statute: {mapId}
                       </Link>
@@ -476,7 +476,7 @@ export function LegalDigestsBilingualClient() {
 
           {/* Mandatory Advocate Verification Gate */}
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-subtle)] p-4 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
               <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Mandatory Advocate Verification Gate (filingReady: false)</span>
             </div>
@@ -509,7 +509,7 @@ export function LegalDigestsBilingualClient() {
               id="bilingual-lexicon-heading"
               className="font-display text-xl font-bold text-[var(--ink-primary)] flex items-center gap-2"
             >
-              <Languages className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+              <Languages className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
               <span>Bilingual Punjabi-English-Hindi Courtroom Lexicon &amp; Phrasebook</span>
             </h2>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)]">
@@ -591,7 +591,7 @@ export function LegalDigestsBilingualClient() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
                     {formatDigestBilingualText(LEXICON_CATEGORY_LABELS[entry.category], viewLanguage)}
                   </span>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-ornamental)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)]">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--border-ornamental)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-surface)]">
                     {entry.editorialStage} · {entry.verificationStatus}
                   </span>
                 </div>
@@ -631,7 +631,7 @@ export function LegalDigestsBilingualClient() {
                       <Link
                         key={mapping.id}
                         href="/law-comparison"
-                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy)] hover:underline"
+                        className="inline-flex items-center min-h-6 gap-1 text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-burgundy-ink)] hover:underline"
                       >
                         <Scale className="w-3 h-3 shrink-0" aria-hidden="true" />
                         <span>

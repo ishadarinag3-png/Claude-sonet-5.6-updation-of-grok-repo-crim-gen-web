@@ -218,7 +218,7 @@ export function LessonDetailClient({
               : lesson.title}
         </h1>
         {language === 'bilingual' && (
-          <p lang="pa" className="text-lg text-[var(--accent-burgundy)] mt-1.5">{lesson.titlePa}</p>
+          <p lang="pa" className="text-lg text-[var(--accent-burgundy-ink)] mt-1.5">{lesson.titlePa}</p>
         )}
         <p lang={language === 'pa' ? 'pa' : 'en'} className="text-sm sm:text-base text-[var(--ink-secondary)] mt-3">
           {language === 'pa' ? lesson.summaryPa : language === 'hi' ? 'English summary · '+lesson.summary : lesson.summary}
@@ -238,7 +238,7 @@ export function LessonDetailClient({
           <span className="sr-only" role="status">{savedNote ? 'Saved to Notebook' : ''}</span>
 
           {existingProgress?.completed && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy)]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-burgundy-ink)]">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               <span>
                 Completed (Canonical Progress: {existingProgress.mcqScore}/{existingProgress.mcqTotal})
@@ -284,7 +284,7 @@ export function LessonDetailClient({
               </div>
             </div>
             <div lang="pa" className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] mb-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] mb-3">
                 <span lang="pa">ਪੰਜਾਬੀ ਅਮਲੀ ਵਿਆਖਿਆ</span> <span lang="en">(Punjabi Gurmukhi)</span>
               </p>
               <div className="legal-prose text-sm">
@@ -346,7 +346,7 @@ export function LessonDetailClient({
           <div className="divide-y divide-[var(--border-hairline)]">
             {lesson.bareActRefs.map((ref, idx) => (
               <div key={idx} className="py-3">
-                <p className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy)]">
+                <p className="font-mono-legal text-xs font-semibold text-[var(--accent-burgundy-ink)]">
                   {ref.newLaw}
                 </p>
                 <p className="font-mono-legal text-xs text-[var(--ink-muted)] mt-0.5">
@@ -372,13 +372,13 @@ export function LessonDetailClient({
           {lesson.mcqs.map((q, qIdx) => {
             const selected = mcqAnswers[q.id];
             return (
-              <div
+              <fieldset
                 key={q.id}
-                className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                className="p-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] min-w-0"
               >
-                <p className="text-sm font-semibold text-[var(--ink-primary)] mb-4">
+                <legend className="text-sm font-semibold text-[var(--ink-primary)] mb-4 px-1">
                   {qIdx + 1}. {q.question}
-                </p>
+                </legend>
                 <div className="space-y-2.5">
                   {q.options.map((opt, optIdx) => {
                     const isPicked = selected === optIdx;
@@ -413,14 +413,14 @@ export function LessonDetailClient({
                   <div className="mt-4 p-4 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-xs space-y-1">
                     <p className="font-semibold text-[var(--ink-primary)]">
                       {selected === q.correctIndex ? 'Correct Answer' : 'Review Explanation'} ·{' '}
-                      <span className="font-mono-legal text-[var(--accent-burgundy)]">
+                      <span className="font-mono-legal text-[var(--accent-burgundy-ink)]">
                         {q.statuteRef}
                       </span>
                     </p>
                     <p className="text-[var(--ink-secondary)] leading-relaxed">{q.explanation}</p>
                   </div>
                 )}
-              </div>
+              </fieldset>
             );
           })}
         </div>
@@ -447,7 +447,7 @@ export function LessonDetailClient({
                     : 'Sync still failing. Check connection and retry.'
                 );
               }}
-              className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--bg-subtle)]"
+              className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--bg-subtle)]"
             >
               Retry failed sync ({pendingProgressRetries})
             </button>

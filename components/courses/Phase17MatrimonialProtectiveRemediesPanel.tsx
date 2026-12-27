@@ -52,7 +52,7 @@ const CORRESPONDENCE_LABELS: Record<StatutoryCorrespondenceCategory, { badge: st
   },
   newly_introduced: {
     badge: 'newly_introduced',
-    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy)]',
+    tone: 'border-[var(--accent-burgundy)]/40 bg-[var(--accent-burgundy)]/10 text-[var(--accent-burgundy-ink)]',
   },
   repealed: {
     badge: 'repealed',
@@ -235,7 +235,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-burgundy-ink)]">
               Phase 17 Subject Module · Matrimonial &amp; Protective Remedies (Sunam · Sangrur · P&amp;H HC)
             </p>
             <h3 id="phase17-heading" className="font-display text-2xl sm:text-3xl font-semibold text-[var(--ink-primary)]">
@@ -260,7 +260,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono-legal border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -287,7 +287,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
           </div>
         </div>
         <p className="text-xs text-[var(--ink-secondary)] flex items-start gap-1.5" data-testid="phase17-respectful-note">
-          <HeartHandshake className="w-3.5 h-3.5 mt-0.5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+          <HeartHandshake className="w-3.5 h-3.5 mt-0.5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
           <span>{PHASE17_POLICY_LOCKS.respectfulPracticeNote}</span>
         </p>
       </div>
@@ -300,7 +300,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {PHASE17_SYNTHETIC_RECORDS.map((rec) => (
             <div key={rec.recordId} className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5 text-xs">
-              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">{rec.badge}</span>
+              <span className="font-mono-legal text-[11px] text-[var(--accent-burgundy-ink)]">{rec.badge}</span>
               <p className="text-sm font-semibold text-[var(--ink-primary)]">{pick(rec.titleEn, rec.titlePa, rec.titleHi)}</p>
               <p className="text-[var(--ink-muted)]">{rec.localityEn} · {rec.forumEn}</p>
               <p className="text-[var(--ink-secondary)] leading-relaxed">{rec.descriptionEn}</p>
@@ -378,7 +378,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)] flex items-center gap-1.5">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Practical Matrimonial &amp; Protective-Relief Records
               </h5>
@@ -391,7 +391,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-legal text-[var(--accent-burgundy-ink)]">
                 <span>{activeStage.syntheticFileExcerpt.syntheticMarker}</span>
                 <span>{activeStage.syntheticFileExcerpt.courtForum}</span>
               </div>
@@ -412,7 +412,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             </div>
 
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2" data-testid="phase17-proof-questions">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Separate Proof Questions
               </h5>
               <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--ink-secondary)]">
@@ -425,7 +425,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
 
           <div className="space-y-4">
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2">
-              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy)]">
+              <h5 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                 Advocate Inspection Checklist (memory-only)
               </h5>
               <ul className="space-y-1.5">
@@ -451,7 +451,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             <div className="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <Scale className="w-3.5 h-3.5 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Official Source Locator ({activeStage.officialSourceLocator.officialDomain})
                 </span>
                 <span className="font-mono-legal text-[11px] text-[var(--ink-muted)]">
@@ -482,7 +482,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
       {/* Parallel Tracks */}
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3" data-testid="phase17-tracks">
         <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-          <Layers className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+          <Layers className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
           Parallel Tracks — Legal Test, Party, Forum, Material, Relief, Burden &amp; Remedy
         </h4>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select parallel track">
@@ -572,7 +572,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+              <BookOpenCheck className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
               Phase 17 Matrimonial &amp; Protective Remedies Assessment (5 Questions)
             </h4>
             <span className="text-xs font-mono-legal text-[var(--ink-muted)]">Deterministic</span>
@@ -685,7 +685,7 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
             {compiledBrief && (
               <div data-testid="phase17-compiled-brief" className="border-2 border-dashed border-[var(--accent-burgundy)] bg-[var(--bg-canvas)] p-4 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy)]">
+                  <span className="font-mono-legal font-bold text-[var(--accent-burgundy-ink)]">
                     FILING-READY: FALSE · NOT FILING-READY
                   </span>
                   <button
@@ -732,14 +732,14 @@ export function Phase17MatrimonialProtectiveRemediesPanel() {
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                 Live HTTP 422 Legal &amp; Privacy Lock Self-Test
               </h4>
               <button
                 type="button"
                 disabled={selfTestBusy}
                 onClick={handleRunSelfTest}
-                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
+                className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] hover:bg-[var(--accent-burgundy)] hover:text-white transition-colors min-h-11"
               >
                 {selfTestBusy ? 'Running...' : 'Run 7 HTTP 422 Checks'}
               </button>

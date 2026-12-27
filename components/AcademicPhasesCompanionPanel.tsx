@@ -103,7 +103,7 @@ function AcademicStudyPhaseBlock({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-canvas)]">
+              <span className="font-mono-legal text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-canvas)]">
                 {phase.academicPhase} · CLPAV4 Phase {phaseNo} · Deep Study Companion
               </span>
               <span className="text-[11px] font-medium px-2 py-0.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
@@ -160,7 +160,7 @@ function AcademicStudyPhaseBlock({
 
         <div className="flex items-start gap-2.5 p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-secondary)]">
           <AlertTriangle
-            className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5"
+            className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <p className="leading-relaxed">
@@ -212,7 +212,7 @@ function AcademicStudyPhaseBlock({
                   </div>
                 )}
                 <p className="text-[var(--ink-secondary)]">
-                  <span className="font-mono-legal text-[var(--accent-burgundy)]">
+                  <span className="font-mono-legal text-[var(--accent-burgundy-ink)]">
                     {phase.proposedChapterId}
                   </span>{' '}
                   · Source: {phase.sourceModel} · {phase.studyKind ? 'Original independent draft (no imported monograph)' : 'Source length: ' + phase.sourceWordCount.toLocaleString() + ' words'}
@@ -274,7 +274,7 @@ function AcademicStudyPhaseBlock({
                       className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--bg-canvas)]"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="font-mono-legal text-[11px] font-semibold text-[var(--accent-burgundy)] mt-0.5">
+                        <span className="font-mono-legal text-[11px] font-semibold text-[var(--accent-burgundy-ink)] mt-0.5">
                           {sec.code}
                         </span>
                         {hindi ? (

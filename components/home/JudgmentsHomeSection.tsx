@@ -177,7 +177,7 @@ export function JudgmentsHomeSection() {
                         href={portal.directSearchUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy)] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-burgundy-ink)] hover:underline"
                       >
                         <span>{portal.directSearchLabel || 'Direct Search'}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />

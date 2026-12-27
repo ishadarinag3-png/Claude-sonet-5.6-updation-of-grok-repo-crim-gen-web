@@ -210,7 +210,7 @@ export function PracticeTutorClient() {
               <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
               Phase 63 &amp; 52
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-paper)]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-paper)]">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               FILING-READY: FALSE
             </span>
@@ -248,7 +248,7 @@ export function PracticeTutorClient() {
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-burgundy)]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-burgundy-ink)]">
             {TUTOR_DEMO_BADGE}
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink-primary)] leading-tight">
@@ -312,7 +312,7 @@ export function PracticeTutorClient() {
                 id="tutor-drills-heading"
                 className="font-display text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2"
               >
-                <Scale className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+                <Scale className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
                 5 Punjab Criminal-Practice Viva &amp; Issue-Spotting Drills
               </h2>
               <span className="text-xs font-medium text-[var(--ink-muted)]">
@@ -376,7 +376,7 @@ export function PracticeTutorClient() {
               <p className="text-sm text-[var(--ink-primary)] bg-[var(--bg-paper)] border-l-4 border-[var(--accent-burgundy)] p-3 leading-relaxed">
                 {formatTutorText(activeDrill.factPattern, language)}
               </p>
-              <p className="text-sm font-semibold text-[var(--accent-burgundy)] pt-1">
+              <p className="text-sm font-semibold text-[var(--accent-burgundy-ink)] pt-1">
                 {formatTutorText(activeDrill.vivaQuestion, language)}
               </p>
             </div>
@@ -415,14 +415,14 @@ export function PracticeTutorClient() {
             <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                  <HelpCircle className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                  <HelpCircle className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                   Progressive Socratic Hints ({revealedHintCount}/{activeDrill.socraticHints.length})
                 </h4>
                 <button
                   type="button"
                   onClick={revealNextHint}
                   disabled={revealedHintCount >= activeDrill.socraticHints.length}
-                  className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy)] bg-[var(--bg-surface)] hover:bg-[var(--accent-burgundy)] hover:text-white disabled:opacity-50 transition-colors min-h-11"
+                  className="px-3 py-1.5 text-xs font-semibold border border-[var(--accent-burgundy)] text-[var(--accent-burgundy-ink)] bg-[var(--bg-surface)] hover:bg-[var(--accent-burgundy)] hover:text-white disabled:opacity-50 transition-colors min-h-11"
                 >
                   {revealedHintCount >= activeDrill.socraticHints.length
                     ? 'All Hints Revealed'
@@ -489,7 +489,7 @@ export function PracticeTutorClient() {
             {statusMessage && (
               <p
                 role="status"
-                className="text-xs font-semibold text-[var(--accent-burgundy)] bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] px-3 py-2"
+                className="text-xs font-semibold text-[var(--accent-burgundy-ink)] bg-[var(--bg-paper)] border border-[var(--accent-burgundy)] px-3 py-2"
               >
                 {statusMessage}
               </p>
@@ -587,7 +587,7 @@ export function PracticeTutorClient() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] p-3 space-y-2">
                   <h4 className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                    <BookOpen className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                     Linked Phase 41 Statutory Comparisons
                   </h4>
                   {displayedEvaluation.linkedStatutoryMappings.map((m) => (
@@ -604,7 +604,7 @@ export function PracticeTutorClient() {
 
                 <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] p-3 space-y-2">
                   <h4 className="font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-                    <Languages className="w-4 h-4 text-[var(--accent-burgundy)]" aria-hidden="true" />
+                    <Languages className="w-4 h-4 text-[var(--accent-burgundy-ink)]" aria-hidden="true" />
                     Linked Punjabi-English Courtroom Terms
                   </h4>
                   {displayedEvaluation.linkedBilingualTerms.map((term) => (
@@ -645,7 +645,7 @@ export function PracticeTutorClient() {
                   id="study-analytics-heading"
                   className="font-display text-lg font-bold text-[var(--ink-primary)] flex items-center gap-2"
                 >
-                  <BarChart3 className="w-5 h-5 text-[var(--accent-burgundy)] shrink-0" aria-hidden="true" />
+                  <BarChart3 className="w-5 h-5 text-[var(--accent-burgundy-ink)] shrink-0" aria-hidden="true" />
                   Phase 52 · Guided Study Analytics
                 </h2>
                 <span className="px-2.5 py-1 text-xs font-bold bg-[var(--accent-burgundy)] text-white">
@@ -660,7 +660,7 @@ export function PracticeTutorClient() {
 
               {/* Weakest Track Callout */}
               <div className="bg-[var(--bg-paper)] border-l-4 border-[var(--accent-burgundy)] p-3 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-burgundy)]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-burgundy-ink)]">
                   Priority Focus Area (Weakest Track)
                 </span>
                 <p className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -680,7 +680,7 @@ export function PracticeTutorClient() {
                       <button
                         type="button"
                         onClick={() => setSelectedDrillId(track.drillId)}
-                        className="font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-burgundy)] text-left truncate"
+                        className="font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-burgundy-ink)] text-left truncate"
                       >
                         {formatTutorText(track.trackTitle, language)}
                       </button>
@@ -726,7 +726,7 @@ export function PracticeTutorClient() {
                         </div>
                       </div>
                       <ArrowUpRight
-                        className="w-4 h-4 text-[var(--accent-burgundy)] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-[var(--accent-burgundy-ink)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                     </Link>
