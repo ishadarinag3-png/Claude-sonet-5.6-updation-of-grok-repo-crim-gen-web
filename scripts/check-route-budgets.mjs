@@ -74,6 +74,24 @@ const BUDGETS_GZIP_KB = {
   // react-markdown). After slim lesson-status + lazy markdown (perf6):
   // 196 kB First Load, 192 gzip kB; budget = measured + ~5% headroom.
   '/advanced-practice/[phase]/[chapter]/page': 201,
+  // Release-readiness, verification-audit, practice-tutor and
+  // practice-hub at e081974: 364/356/351/340 kB First Load (356/348/
+  // 344/333 gzip kB page-entry) — each page statically imported its
+  // whole client, which statically imports its full data library and
+  // the corpora behind it. After lazy clients via tiny client wrappers
+  // (perf7; dynamic in a Server Component preloads and still counts,
+  // measured) plus a lazy AdvancedLegalTutorPanel inside the tutor:
+  // 106 kB First Load each, 104 gzip kB page-entry; budgets = measured
+  // + ~5% headroom. Accounting note: these page entries no longer
+  // share chunks with the root layout, so the layout shell (~98 gzip
+  // kB) is not in the page-entry sum — layout+page union is 202 gzip
+  // kB and the lazy client chunks preload at low priority. The budget
+  // still ratchets the regression that matters: a static client import
+  // puts the entry back at 333-356 gzip kB.
+  '/release-readiness/page': 109,
+  '/verification-audit/page': 109,
+  '/practice-tutor/page': 109,
+  '/practice-hub/page': 109,
 };
 
 try {

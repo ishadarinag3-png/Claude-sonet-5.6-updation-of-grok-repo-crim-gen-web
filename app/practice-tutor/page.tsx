@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PracticeTutorClient } from '@/components/tutor/PracticeTutorClient';
+import { PracticeTutorLazy } from '@/components/tutor/PracticeTutorLazy';
 
 export const metadata: Metadata = {
   title: 'Practice Tutor & Study Analytics (Phase 63 & 52) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function PracticeTutorPage() {
-  return <PracticeTutorClient />;
+  return <PracticeTutorLazy />;
 }

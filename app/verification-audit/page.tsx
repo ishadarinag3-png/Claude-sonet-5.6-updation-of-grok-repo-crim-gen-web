@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { VerificationAuditClient } from '@/components/audit/VerificationAuditClient';
+import { VerificationAuditLazy } from '@/components/audit/VerificationAuditLazy';
 
 export const metadata: Metadata = {
   title: 'Verification Audit & Editorial Queue (Phase 53 & 54) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function VerificationAuditPage() {
-  return <VerificationAuditClient />;
+  return <VerificationAuditLazy />;
 }

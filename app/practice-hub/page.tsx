@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PracticeHubClient } from '@/components/hub/PracticeHubClient';
+import { PracticeHubLazy } from '@/components/hub/PracticeHubLazy';
 
 export const metadata: Metadata = {
   title: 'Unified Cross-Academy Search & Criminal-Practice Topic Hubs (Demo) | Criminal Law Practice Academy',
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function PracticeHubPage() {
-  return <PracticeHubClient />;
+  return <PracticeHubLazy />;
 }
