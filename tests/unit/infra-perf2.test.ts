@@ -40,10 +40,10 @@ test('Lady Justice priority preload only where above the fold', () => {
   assert.match(art, /priority=\{priority\}/);
   // Design-system specimen sits in section 05, far below the fold: no preload.
   const ds = read('app/design-system/page.tsx');
-  assert.match(ds, /<LadyJusticeArtwork priority=\{false\} \/>/);
+  assert.match(ds, /<LadyJusticeArtworkLazy priority=\{false\} \/>/);
   // Hero and roadmap header keep the default priority preload.
   assert.match(read('components/home/HeroSection.tsx'), /<LadyJusticeArtwork \/>/);
-  assert.match(read('app/development-roadmap/page.tsx'), /<LadyJusticeArtwork \/>/);
+  assert.match(read('app/development-roadmap/page.tsx'), /<LadyJusticeArtworkLazy \/>/);
 });
 
 test('every next/image declares sizes and no raw img tags bypass the optimizer', () => {

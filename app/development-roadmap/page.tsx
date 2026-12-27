@@ -3,9 +3,9 @@ import Link from 'next/link';
 import plan from '@/lib/final-phase-plan.json';
 import { PHASES } from '@/lib/advanced-practice/catalogue';
 import { DATA } from '@/public/demo/data.mjs';
-import { ReadingToolbar } from '@/components/ui/ReadingToolbar';
-import { LadyJusticeArtwork } from '@/components/LadyJusticeArtwork';
-import { FinalPhaseLabs } from '@/components/development/FinalPhaseLabs';
+import { ReadingToolbarLazy } from '@/components/ui/ReadingToolbarLazy';
+import { LadyJusticeArtworkLazy } from '@/components/LadyJusticeArtworkLazy';
+import { FinalPhaseLabsLazy } from '@/components/development/FinalPhaseLabsLazy';
 
 import { EXTENDED_PHASES, FOUNDATION_LINKS, EARLY_PHASE_STATUS, ENGINEERING_PHASE_STATUS, ROADMAP_GROUPS } from '@/lib/development-roadmap';
 
@@ -14,7 +14,7 @@ const card = 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 
 const navLink = 'inline-flex min-h-11 items-center underline underline-offset-4 font-medium';
 export default function DevelopmentRoadmapPage() {
   return <div>
-    <ReadingToolbar showJurisdiction />
+    <ReadingToolbarLazy showJurisdiction />
     <div className="mx-auto max-w-6xl space-y-9 px-4 py-6 sm:px-8">
       <nav className="text-sm" aria-label="Roadmap breadcrumb"><Link href="/" className="underline">Academy home</Link> / 65-phase development roadmap</nav>
       <header className="grid gap-6 lg:grid-cols-2 items-center border-y border-[var(--border-ornamental)] py-5">
@@ -32,7 +32,7 @@ export default function DevelopmentRoadmapPage() {
             </ul>
           </nav>
         </div>
-        <LadyJusticeArtwork />
+        <LadyJusticeArtworkLazy />
       </header>
       <aside className="border-l-4 border-[var(--border-ornamental)] bg-[var(--bg-subtle)] p-4 text-sm" role="note"><strong>Private development preview — acceptance remains open.</strong> Academic and engineering milestones share Phase 30, not a second phase number. The 40-phase original register and its X/XA requirements remain intact. Phases 41–65 are reconciled against the existing repository workspaces, not represented as newly approved work. Practice simulations use fictional/sample-labelled records; the judgment archive also contains 16 non-sample draft judgment briefs requiring primary-source verification. Legal, locality, owner, and independent release acceptance remain open. No payments, live AI, or production release are authorized here. Punjabi titles are available; Hindi and full lesson translations require review.</aside>
       <section id="foundations" className="space-y-4 scroll-mt-24" aria-labelledby="foundation-title">
@@ -82,7 +82,7 @@ export default function DevelopmentRoadmapPage() {
       </section>)}
       <section aria-labelledby="original-labs-title">
         <h2 id="original-labs-title" className="font-display text-2xl font-semibold mb-4">Original Phases 30–40 training labs</h2>
-        <FinalPhaseLabs cases={DATA.cases} records={DATA.records} />
+        <FinalPhaseLabsLazy cases={DATA.cases} records={DATA.records} />
       </section>
       <p className="text-sm"><Link href="/" className="underline">Return to academy home</Link> · <Link href="/advanced-practice" className="underline">Advanced practice directory</Link></p>
     </div>
