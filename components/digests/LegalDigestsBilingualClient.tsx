@@ -389,6 +389,8 @@ export function LegalDigestsBilingualClient() {
               <button
                 type="button"
                 onClick={() => setShowPrintable((v) => !v)}
+                aria-expanded={showPrintable}
+                aria-controls="printable-legal-digest"
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold border border-[var(--border-ornamental)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
@@ -489,7 +491,7 @@ export function LegalDigestsBilingualClient() {
           </div>
 
           {showPrintable && (
-            <pre tabIndex={0} role="region" aria-label="Printable legal digest" className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto">
+            <pre id="printable-legal-digest" tabIndex={0} role="region" aria-label="Printable legal digest" className="p-4 text-xs font-mono bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--ink-primary)] whitespace-pre-wrap break-words overflow-x-auto">
               {compiledDigest.printableDigestText}
             </pre>
           )}

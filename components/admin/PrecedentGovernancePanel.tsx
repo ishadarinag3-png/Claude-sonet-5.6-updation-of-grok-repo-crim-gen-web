@@ -1020,10 +1020,10 @@ export function PrecedentGovernancePanel({
         </form>
 
         <div className="lg:col-span-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-3">
-          <h3 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+          <h3 id="precedent-gov-notices-heading" className="font-display text-lg font-semibold text-[var(--ink-primary)]">
             Editorial Study Change Notices ({notices.length})
           </h3>
-          <div className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
+          <div tabIndex={0} role="region" aria-labelledby="precedent-gov-notices-heading" className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
             {notices.map((n) => (
               <div key={n.noticeId} className="py-3 space-y-1 text-xs">
                 <p className="font-mono-legal text-[11px] text-[var(--accent-burgundy)]">
