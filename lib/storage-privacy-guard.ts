@@ -32,7 +32,24 @@ const TEN_PLUS_DIGITS_RE = /\b\d{10,}\b/;
 /** Digit groups separated by spaces/hyphens totalling 10+ digits
  *  (spaced phone / Aadhaar shapes a plain \d{10,} scan would miss). */
 const SEPARATED_DIGITS_RE = /\b\d[\d -]*\d\b/g;
-const PAN_RE = /\b[A-Z]{5}\d{4}[A-Z]\b/;
+// Case-insensitive and hyphen-grouped forms are the same identifier;
+// space-grouped forms are not matched (ordinary prose like
+// "phase 2026 a" has that shape).
+const PAN_RE = /\b[A-Z]{5}(?:\d{4}[A-Z]|-\d{4}-[A-Z])\b/i;
+/** Devanagari, Gurmukhi and fullwidth digits are the same phone/Aadhaar
+ *  digits in this trilingual app; fold them to ASCII before scanning. */
+const INDIC_DIGIT_RE = /[\u0966-\u096F\u0A66-\u0A6F\uFF10-\uFF19]/g;
+function foldIndicDigits(text: string): string {
+  return text.replace(INDIC_DIGIT_RE, (ch) => {
+    const code = ch.charCodeAt(0);
+    const zero = code >= 0xff10 ? 0xff10 : code >= 0x0a66 ? 0x0a66 : 0x0966;
+    return String(code - zero);
+  });
+}
+/** Largest legitimate value is the study-time bucket list (35 retained
+ *  days, bounded at 2.5M chars on read); anything larger is refused
+ *  before the PII scan or a quota-throwing write. */
+const MAX_STORAGE_VALUE_CHARS = 2_500_000;
 // Bounded quantifiers (RFC local-part/domain limits): the unbounded form
 // backtracks quadratically on a long non-email string (ReDoS).
 const EMAIL_RE = /[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,253}\.[A-Z]{2,63}/i;
@@ -66,13 +83,14 @@ export function detectConfidentialOrPiiContent(text: string): {
   }
   const reasons: string[] = [];
   const lower = text.toLowerCase();
+  const folded = foldIndicDigits(text);
 
-  const separated = text.match(SEPARATED_DIGITS_RE) ?? [];
-  if (TEN_PLUS_DIGITS_RE.test(text) ||
+  const separated = folded.match(SEPARATED_DIGITS_RE) ?? [];
+  if (TEN_PLUS_DIGITS_RE.test(folded) ||
       separated.some((group) => group.replace(/\D/g, '').length >= 10)) {
     reasons.push('Contains 10+ digit identifier or phone/Aadhaar-like number.');
   }
-  if (PAN_RE.test(text)) {
+  if (PAN_RE.test(folded)) {
     reasons.push('Contains PAN-like identifier.');
   }
   if (EMAIL_RE.test(text)) {
@@ -118,8 +136,8 @@ function snapshotStorageWrite(input: unknown): StorageWriteSnapshot | { error: s
   if (typeof key !== 'string' || !key || key.length > 256 || CONTROL_RE.test(key)) {
     return { error: 'Blocked by privacy guard: malformed storage key.' };
   }
-  if (typeof value !== 'string') {
-    return { error: 'Blocked by privacy guard: storage value must be text.' };
+  if (typeof value !== 'string' || value.length > MAX_STORAGE_VALUE_CHARS) {
+    return { error: 'Blocked by privacy guard: storage value must be bounded text.' };
   }
   if (typeof dataKind !== 'string' || !DATA_KINDS.has(dataKind as ClientStorageDataKind)) {
     return { error: 'Blocked by privacy guard: unknown storage data kind.' };
@@ -202,16 +220,25 @@ export function safeSetLocalStorageItem(
     };
   }
 
-  const targetStorage: StorageLike | null =
-    storageRaw !== undefined
-      ? (isRecord(storageRaw) && typeof storageRaw.setItem === 'function'
-          ? (storageRaw as unknown as StorageLike)
-          : null)
+  // Resolve the writer exactly once, inside a guard: merely accessing
+  // window.localStorage throws in sandboxed frames / blocked-cookie
+  // contexts, and a flipping setItem getter must not swap the writer
+  // between the capability check and the write.
+  let targetStorage: unknown = null;
+  let setItem: unknown = null;
+  try {
+    targetStorage = storageRaw !== undefined
+      ? storageRaw
       : typeof window !== 'undefined'
         ? window.localStorage
         : null;
+    if (isRecord(targetStorage)) setItem = targetStorage.setItem;
+  } catch {
+    targetStorage = null;
+    setItem = null;
+  }
 
-  if (!targetStorage) {
+  if (!isRecord(targetStorage) || typeof setItem !== 'function') {
     return {
       persisted: false,
       blockedByPrivacyGuard: false,
@@ -220,7 +247,7 @@ export function safeSetLocalStorageItem(
   }
 
   try {
-    targetStorage.setItem(snapshot.key, snapshot.value);
+    (setItem as StorageLike['setItem']).call(targetStorage, snapshot.key, snapshot.value);
     return {
       persisted: true,
       blockedByPrivacyGuard: false,
