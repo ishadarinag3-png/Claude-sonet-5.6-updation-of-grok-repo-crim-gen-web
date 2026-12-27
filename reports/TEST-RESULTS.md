@@ -1146,3 +1146,17 @@ Infrastructure implemented 85.9/100 and subsystem-verified
 scoring for the 277 commits since `b00f094` is still owed, no
 invented movement. Next-slice queue: perf5 route budgets (judgment + notebook, and the flagged pre-existing-route `check-route-budgets` drift), a11y next25, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items above). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or
 launch claim. See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `e081974` — reports10 (supersedes `55e0c7a` as current head)
+
+Manager-verified at canonical `e081974`; this reports10 refresh is docs-only on branch `monkey/reports10` in worktree `CLPAV4-reports10`. Slices merged since `55e0c7a` (13 commits): reports refresh at `55e0c7a` `b60ebf3` (docs only, figures held), a11y next25 `347c92e` (NDPS radiogroup keyboard pattern, `aria-keyshortcuts` on Ctrl+K triggers, `<time dateTime>` for displayed dates), perf5 `07fb3ec` (lazy precedent corpus on judgment detail + notebook, route budgets recalibrated — closes the perf4-flagged pre-existing-route `check-route-budgets` drift), ops4 `b2da744` (fail-closed opt-in load-harness error-rate gate), a11y next26 `255e042` (`lang` attributes for mixed-language labels, PA/HI blocks and authoring fields, WCAG 3.1.2), perf6 `a27d1b8` (advanced-practice chapter First Load 495->196 kB), test fix `e081974` (ChapterReader option assertions include next26 `lang` attributes).
+
+| Check | Result | Exit |
+|---|---|---|
+| Unit | **3731 pass / 0 fail, 390 files** | 0 |
+| Security | **7 pass / 0 fail** | 0 |
+| Typecheck (`tsc --noEmit`) | no output | 0 |
+| Build | exit 0 | 0 |
+| Route budgets | **15 route budgets OK** | 0 |
+
+Lint and integration are **not claimed for `e081974` itself**; last full verification worker-run at `35a11c8` (record `b4154c0`): unit 3607/3607, security 7/7, tsc/lint/build exit 0, integration 116/116 via the documented production harness. Infrastructure implemented 85.9/100 and subsystem-verified 56.4/100 are **held** internal estimates under frozen method v1 (never shorten subsystem-verified to "verified"); point-by-point scoring for the 290 commits since `b00f094` is still owed, no invented movement. Next-slice queue: a11y next27, perf next (remaining heavy routes under route budgets), durable transactional adapter / shared quota-lease wiring, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or launch claim. See INFRASTRUCTURE-SCORECARD.md.
