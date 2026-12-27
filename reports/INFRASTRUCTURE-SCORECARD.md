@@ -1,12 +1,12 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-27 IST · **Canonical:** `e081974` ·
-**Manager-verified at `e081974`**: unit **3731/3731 across 390 files**, security **7/7**, typecheck (`tsc --noEmit`) exit 0, build exit 0, **15 route budgets OK** · **Lint and integration are NOT claimed for `e081974` itself** and were not run in this reports refresh; the last full verification was worker-run at `35a11c8` (record `b4154c0`): unit 3607/3607, security 7/7, `tsc`/lint/build exit 0, production integration **116/116** exit 0 via the documented harness (see TEST-RESULTS.md) ·
-**Slices merged since `55e0c7a` (13 commits): reports refresh at `55e0c7a` `b60ebf3` (docs only, figures held), a11y next25 `347c92e` (NDPS radiogroup keyboard pattern, `aria-keyshortcuts` on Ctrl+K triggers, `<time dateTime>` for displayed dates), perf5 `07fb3ec` (lazy precedent corpus on judgment detail + notebook, route budgets recalibrated — closes the perf4-flagged pre-existing-route `check-route-budgets` drift), ops4 `b2da744` (fail-closed opt-in load-harness error-rate gate), a11y next26 `255e042` (`lang` attributes for mixed-language labels, PA/HI blocks and authoring fields, WCAG 3.1.2), perf6 `a27d1b8` (advanced-practice chapter First Load 495->196 kB), test fix `e081974` (ChapterReader option assertions include next26 `lang` attributes).** ·
-**Figures held, scoring refresh still owed:** implemented 85.9/100 and subsystem-verified 56.4/100 below are the internal estimates scored at `b00f094`/`a42a3b9`, **held unchanged** again in this refresh — do not move without a point-by-point audit; no invented movement. 290 commits have landed since `b00f094` and have not been credited point-by-point, once each, under frozen method v1; the slices since `55e0c7a` are perf/a11y/ops hardening and docs of already-scored subsystems, so no row movement is evidenced without that per-slice audit and moving the figures would invent percentages. Test-count growth alone (3704 -> 3731) earns no movement under method v1 ·
-**No green CI/emulator proof** at a named head; the storage-rules emulator suite `24498a1` has no local emulator proof (no Java on this host) and no recorded green CI run; firestore and storage rules undeployed ·
-Next-slice queue: a11y next27, perf next (remaining heavy routes under route budgets), durable transactional adapter / shared quota-lease wiring, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin). ·
-**Branch:** `monkey/reports10` (branch only; not merged, not deployed). IBM Bob worktree remains at baseline `1bb231a` with 0 commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
+**Refresh:** 2026-12-27 IST · **Canonical:** `61a4194` ·
+**Last manager-verified unit result: 3769/3769 at `098c983`** · **No manager full verification at `61a4194` is claimed**; slices since `098c983` (ops6 `032a346`, a11y next29 `dbf7a09`, perf9 `e4b0e38`) are worker-targeted only, pending manager full verify, and no `61a4194` unit/security/typecheck/build/lint/integration total is invented in this refresh · Prior manager-verified head `e081974`: unit 3731/3731 across 390 files, security 7/7, `tsc --noEmit` exit 0, build exit 0, 15 route budgets OK (historical, not a `61a4194` result); last full verification worker-run at `35a11c8` (record `b4154c0`), integration 116/116 via the documented harness (see TEST-RESULTS.md) ·
+**Slices merged since `e081974` (17 commits `e081974..61a4194`): reports10 refresh at `e081974` `e30fc9f` (docs only, figures held), a11y next27 `d913546` (copy-free input purpose hints on search/url inputs; digits-only `{length} / {max}` counters via `aria-describedby` for 12 public `maxLength` fields, no new copy), perf7 `163b34d` (lazy-load release/audit/tutor/hub clients, route budgets added), a11y next28 `51d9a4a` (digits-only counters for the remaining 42 admin `maxLength` fields; all 54 `maxLength` fields now countered, no new copy; `target=_blank` audit 40/40 already `rel=noopener noreferrer`), perf8 `ecd7178` (lazy-load workflows/judgments/digests/updates/lab/precedent/search clients, route budgets), ops5 `f350fae` (fail-closed scripts residual: argv refusal, lockfile shapes, route-budget gzip bytes, load-harness malformed-input refusal, empty pilot-evidence refusal), merges to `098c983`; then, since `098c983` (5 commits): ops6 `032a346` (fail-closed CI/emulator proof shape locks: suite count floors, toolchain assertions, step/script/firebase shape locks — shape locks only, not a green CI/emulator run), a11y next29 `dbf7a09` (88 decorative lucide icons hidden from assistive tech, last table wrapped in a scroll region), perf9 `e4b0e38` (lazy-load chamber/fir/phase/courtroom/diary/explore/law/drafting/evidence clients, route budgets), merges `abc5a63` and `61a4194`.** ·
+**Figures HELD, scoring refresh still owed:** Infrastructure implemented **85.9/100** and subsystem-verified **56.4/100** are **HELD** method-v1 **internal estimates scored 2026-12-26 at `b00f094`/`a42a3b9`** (85.91/56.44 unrounded), **not scored at, and never to be quoted as, current head `61a4194`**; never shorten subsystem-verified to "verified". Point-by-point scoring for the 307 commits since `b00f094` is still owed, so no movement is claimed and none is invented; test-count growth alone earns no movement under method v1. The slices since `e081974` are perf/a11y/ops hardening and docs of already-scored subsystems, so no row movement is evidenced without that per-slice audit and moving the figures would invent percentages ·
+**No green CI/emulator proof** at a named head; ops6 `032a346` locks the CI/emulator proof shape fail-closed (suite count floors, toolchain assertions, step/script/firebase shape locks) but is not a recorded green CI/emulator run; the storage-rules emulator suite `24498a1` still has no local emulator proof (no Java on this host); firestore and storage rules undeployed ·
+Next-slice queue: manager full verify at `61a4194` (or its successor head), a11y next30, perf next (remaining heavy routes under route budgets), durable transactional adapter / shared quota-lease wiring, Sim PA/HI review/sign-off, emulator/rules + recorded green CI proof at a named head, owner decisions (incl. the deps2 items: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin). ·
+**Branch:** `monkey/reports11` (branch only; not merged, not deployed; canonical untouched by this refresh). IBM Bob worktree remains at baseline `1bb231a` with 0 commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof at a named head, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No production deployment and no live-payments claim is made.
 
 ## Headline — never blended
 
@@ -31,6 +31,84 @@ Next-slice queue: a11y next27, perf next (remaining heavy routes under route bud
 
 Payments and external AI remain OFF. Indexing remains OFF. Firestore and storage rules remain undeployed.
 Gate 0 remains open. IBM Bob remains at `1bb231a` with 0 commits; this is Monkey work. Pilot remains separate and unintegrated.
+
+## Category and denominator explanation — for Knight King review (added reports11, 2026-12-27)
+
+This section explains what each scorecard category counts and why the exact
+fractions stay at zero. It **adds no score and moves no figure**: implemented
+85.9/100 and subsystem-verified 56.4/100 remain the HELD method-v1 internal
+estimates scored 2026-12-26 at `b00f094`/`a42a3b9`, not a measurement of
+current head `61a4194`. The 307 commits since `b00f094` — including perf7–perf9,
+a11y next27–next29 and ops5–ops6 — have not been credited point-by-point,
+once each, under method v1, so crediting them here would invent movement.
+
+### The four denominators, never blended
+
+| Measure | Denominator | Current value | What it counts |
+|---|---|---|---|
+| Verified phases | 65 phases | **0/65 = 0%** | Phases meeting the full verification bar below. Exact fraction, no partial credit. |
+| Commercial launch gates | 12 frozen gates (`CLPA-LAUNCH-GATES-2026-12-25 v1`) | **0/12 = 0%** | Gates closed on the frozen list below. Exact fraction, no partial credit. |
+| Infrastructure implemented | 100 weighted points (12 subsystems) | **85.9/100 HELD internal estimate**, scored 2026-12-26 at `b00f094`/`a42a3b9` | Working code in canonical, mock/sample/synthetic/dry-run/sandbox/provider-OFF work discounted and capped (see method v1). |
+| Infrastructure subsystem-verified | Same 100 weighted points | **56.4/100 HELD internal estimate**, scored 2026-12-26 at `b00f094`/`a42a3b9` | Implemented plus named test/axe/emulator/legal-language/owner evidence as applicable. Never shorten to "verified". |
+| Legal content | Unique judgments, by level (separate table below) | Level A **0** | Official-verified judgments only at Level A; pilot Level B/D and in-app sample counts are separate and earn no infrastructure points. |
+
+Sensitivity of the two weighted estimates is about ±5 points; the decimals
+(85.91/56.44 unrounded) are arithmetic from the frozen weights, not precision.
+Weights were assigned by the Muse scorecard lane on 2026-12-25 (first recorded
+at `7f071b3`), were not frozen before first scoring, and are frozen
+prospectively under method v1 (2026-12-25, at `1adb852`); any reweighting
+requires method v2 with restatement. Points map many-to-many and indicatively
+only to the 65 phases (mapping table in method v1 below) and cannot move any
+phase status.
+
+### What each of the 12 categories counts (held row values)
+
+Row percentages below are the held scored rows that sum to 85.91/56.44; they
+are reproduced for review, not re-scored at `61a4194`.
+
+| Category (weight) | Held impl. / subsystem-verified | Counts | Does not count |
+|---|---|---|---|
+| App shell / routes (10) | 86% / 54% | Routes, SEO/hreflang gating, PWA shell, trilingual error boundaries in canonical | Indexing (OFF), routes over sample/draft data as verified content |
+| Auth / identity (10) | 90% / 61% | Owner identity, secret guard, CSP, session-revocation watermark/CAS/issuance interfaces, fail-closed | Live UID pin/MFA/App Check configuration or a live durable revocation adapter (absent; 90% cap applies) |
+| Entitlements / billing (12) | 86% / 56% | Sandbox lifecycle, webhook idempotency, sandbox invoice/GST/refund/sequence/coordinator, dry-run renewal | Live provider, GST filing, live refund or any live payment (payments OFF) |
+| Quota / AI guard (10) | 90% / 63% | Reserve/commit/release, shared-quota interfaces, rate limits, kill-switch/approval gating of the AI path | A live cross-instance store or live AI (external AI OFF; 90% cap applies) |
+| Search (10) | 82% / 52% | Query parser, index adapter, signed cursor/facets, dry-run ingestion planning, offline evaluation harness | A live index or live-corpus relevance (indexing OFF, pilot unintegrated) |
+| RAG / AI grounding (10) | 70% / 43% | Citation grounding/abstention, provenance binding, fail-closed answer gates, synthetic evaluation | A qualified benchmark, provider answers, or any official-verified badge (provider OFF, Level A 0) |
+| Admin (6) | 90% / 56% | Delegated admin, audit hash chain, consent/retention and owner-decision register interfaces over injected stores | A live durable audit/consent store, or any owner decision actually made (all ten pending) |
+| i18n EN/PA/HI (8) | 90% / 46% | EN/PA/HI draft chrome and error boundaries | Sim language sign-off (absent, so subsystem-verified stays low; legal body remains authoritative English) |
+| Accessibility / performance (8) | 90% / 66% | Axe packs at named heads, keyboard patterns, route budgets, lazy-load work | Per-device/Lighthouse evidence or Sim sign-off for later slices (absent; 90% cap applies) |
+| Tests / CI (6) | 99% / 85% | Unit/security/typecheck/lint/build/integration evidence at named heads | Green CI/emulator proof (absent — ops6 shape locks are not a green run); suite growth alone earns no movement |
+| Deployment / ops (5) | 90% / 62% | Health, kill switches, backup drill, observability/alerting seams, fail-closed preflight composition | Live staging/monitoring/alert delivery/backup/load, or any deployment (none made) |
+| Data pipeline, infra only (5) | 71% / 38% | Corpus freeze/reconciliation, Gate 0 and privacy register interfaces/validators | Source legality, privacy clearance, pilot integration or content (Gate 0 open, Level A 0) |
+
+### Why verified phases are 0/65, gates 0/12, Level A 0 and Gate 0 open
+
+- **Verified phases 0/65:** phase verification requires, per phase,
+  requirement trace, prod-like acceptance, legal/language sign-off,
+  security/entitlement evidence, real (lawful) data and owner sign-off on a
+  dated commit. Implemented or subsystem-verified code satisfies none of
+  that by itself, so hardening slices (perf/a11y/ops included) move no phase
+  into "verified"; the distribution remains implemented-unverified 2/65,
+  partial 53/65, placeholder/sample/infrastructure 6/65, blocked 3/65,
+  not implemented 1/65.
+- **Commercial launch gates 0/12:** each frozen gate closes only on its named
+  live/owner/counsel evidence (frozen list below) and earns no partial
+  credit. Every gate still lacks that evidence: Gate 0 counsel, Level A
+  matching/integration, privacy disposition, live durable store, live shared
+  quota/lease, emulator-green CI plus owner rules decision, live owner
+  identity, live subscription lifecycle, pricing/conduct decisions, qualified
+  RAG benchmark, PA/HI device QA plus Sim sign-off, and staging/monitoring/
+  backup/load plus owner release.
+- **Level A 0:** Level A means an official-copy-matched, official-verified
+  judgment record. No such record exists; synthetic manifests, Level B pilot
+  records (10,731 live pilot, separate and unintegrated) and in-app
+  sample/draft records (25) can never be relabelled Level A, and only
+  Level A may carry an official-verified badge.
+- **Gate 0 open:** Gate 0 is source legality/privacy/counsel clearance for
+  judgment data (12 registered sources, none cleared). Register/validator
+  interfaces prove process shape only; without complete per-source evidence
+  plus counsel and owner/Sim sign-off, no source is cleared, bulk/commercial
+  ingestion stays blocked, and no coverage or launch claim follows.
 
 ## Implemented subsystems (denominator: 100 weighted points)
 
