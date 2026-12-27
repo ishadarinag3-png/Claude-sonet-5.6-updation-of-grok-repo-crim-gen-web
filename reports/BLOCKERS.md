@@ -369,3 +369,21 @@ Worker-verified at `92e2bb5`: unit 3687/3687 (382 files), security
 verified 56.4/100 are **held** internal estimates under frozen
 method v1; point-by-point scoring for the 265 commits since
 `b00f094` is still owed. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `55e0c7a` — blockers unchanged in kind
+
+Slices merged since `92e2bb5` (12 commits): reports refresh at `92e2bb5` `8fc174a` (docs only, figures held), a11y next23 `6328794` (required-asterisk parity and error-to-field association), perf `e2f451b` (lazy Firestore in judgment detail, notebook and home workbenches; slim home-reference-data), perf4 `ff2876e` (`/special-statutes` First Load 595->204 kB, per-statute lazy split, content SHA-verbatim, route budget 210 gzip kB added; `check-route-budgets` drift on pre-existing routes flagged, under investigation in perf5), a11y next24 `aa09fcf` (selection state on 34 selector buttons via `aria-pressed`), deps2 `8f489a7` (removed zero-import `motion`/`@hookform/resolvers`/`class-variance-authority`/`@tailwindcss/typography` + 7 orphans, direct deps 29->25, lockfile deletions only; owner decisions pending: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin).
+Blockers unchanged in kind: Gate 0 source legality/privacy/counsel
+open, Level A 0, privacy disposition open, live durable/shared
+store+quota open, rules emulator-green + owner deployment decision
+open (no local Java/emulator proof, no green CI run at a named
+head, rules undeployed), owner live identity config open, live
+billing/pricing/conduct open (payments OFF), qualified RAG
+benchmark open (external AI OFF), PA/HI device/Sim sign-off open,
+staging/monitoring/backup/load + owner release open. New flagged
+item, not a launch blocker change: `check-route-budgets` drift on
+pre-existing routes (perf4), under investigation in perf5.
+Manager-verified at `55e0c7a`: unit 3704/3704 (385 files), security 7/7, `tsc --noEmit` exit 0, `check:deps` exit 0. Build exit 0 at `70b9635` and on the perf4 branch; build/lint/integration not claimed for `55e0c7a` itself. Infrastructure implemented 85.9/100 and subsystem-
+verified 56.4/100 are **held** internal estimates under frozen
+method v1; point-by-point scoring for the 277 commits since
+`b00f094` is still owed. Next-slice queue: perf5 route budgets (judgment + notebook, and the flagged pre-existing-route `check-route-budgets` drift), a11y next25, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items above). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.

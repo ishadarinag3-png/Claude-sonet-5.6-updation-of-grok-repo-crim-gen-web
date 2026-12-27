@@ -147,3 +147,15 @@ BUG-005/009/010 implemented in canonical, not live-closed).
 Worker-verified at `92e2bb5`: unit 3687/3687 (382 files), security
 7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
 `92e2bb5`. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
+
+## Refresh 2026-12-27 IST at canonical `55e0c7a` — BUG-001…BUG-010 statuses unchanged
+
+Slices merged since `92e2bb5` (12 commits): reports refresh at `92e2bb5` `8fc174a` (docs only, figures held), a11y next23 `6328794` (required-asterisk parity and error-to-field association), perf `e2f451b` (lazy Firestore in judgment detail, notebook and home workbenches; slim home-reference-data), perf4 `ff2876e` (`/special-statutes` First Load 595->204 kB, per-statute lazy split, content SHA-verbatim, route budget 210 gzip kB added; `check-route-budgets` drift on pre-existing routes flagged, under investigation in perf5), a11y next24 `aa09fcf` (selection state on 34 selector buttons via `aria-pressed`), deps2 `8f489a7` (removed zero-import `motion`/`@hookform/resolvers`/`class-variance-authority`/`@tailwindcss/typography` + 7 orphans, direct deps 29->25, lockfile deletions only; owner decisions pending: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin).
+No BUG-001…BUG-010 status change is evidenced by these slices
+(perf/a11y/deps/docs hardening; perf4 route-budget drift on
+pre-existing routes is flagged for perf5 investigation and closes
+no registered bug); the operative status note remains as
+previously recorded (BUG-001/002/003/004/006 partial/open,
+BUG-007/008 open for the app, BUG-005/009/010 implemented in
+canonical, not live-closed).
+Manager-verified at `55e0c7a`: unit 3704/3704 (385 files), security 7/7, `tsc --noEmit` exit 0, `check:deps` exit 0. Build exit 0 at `70b9635` and on the perf4 branch; build/lint/integration not claimed for `55e0c7a` itself. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).

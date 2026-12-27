@@ -1119,3 +1119,30 @@ subsystem-verified to "verified"); point-by-point scoring for the
 265 commits since `b00f094` is still owed, no invented movement.
 Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or launch claim. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `55e0c7a` — reports9 (supersedes `92e2bb5` as current head)
+
+Manager-verified at canonical `55e0c7a`; this reports9 refresh is
+docs-only on branch `monkey/infra-reports9` in worktree
+`CLPAV4-infra-reports9` (`node_modules` symlinked from canonical,
+not committed). Slices merged since `92e2bb5` (12 commits): reports refresh at `92e2bb5` `8fc174a` (docs only, figures held), a11y next23 `6328794` (required-asterisk parity and error-to-field association), perf `e2f451b` (lazy Firestore in judgment detail, notebook and home workbenches; slim home-reference-data), perf4 `ff2876e` (`/special-statutes` First Load 595->204 kB, per-statute lazy split, content SHA-verbatim, route budget 210 gzip kB added; `check-route-budgets` drift on pre-existing routes flagged, under investigation in perf5), a11y next24 `aa09fcf` (selection state on 34 selector buttons via `aria-pressed`), deps2 `8f489a7` (removed zero-import `motion`/`@hookform/resolvers`/`class-variance-authority`/`@tailwindcss/typography` + 7 orphans, direct deps 29->25, lockfile deletions only; owner decisions pending: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin).
+
+| Check | Result | Exit |
+|---|---|---|
+| Unit | **3704 pass / 0 fail, 385 files** | 0 |
+| Security | **7 pass / 0 fail** | 0 |
+| Typecheck (`tsc --noEmit`) | no output | 0 |
+| `check:deps` | pass | 0 |
+
+Build exit 0 at `70b9635` and on the perf4 branch; build, lint
+and integration are **not claimed for `55e0c7a` itself**; last
+full verification worker-run at `35a11c8` (record `b4154c0`):
+unit 3607/3607, security 7/7, tsc/lint/build exit 0, integration
+116/116 via the documented production harness (symlinked-
+worktree/standalone-tracing caveats in that section).
+Infrastructure implemented 85.9/100 and subsystem-verified
+56.4/100 are **held** internal estimates under frozen method v1
+(never shorten subsystem-verified to "verified"); point-by-point
+scoring for the 277 commits since `b00f094` is still owed, no
+invented movement. Next-slice queue: perf5 route budgets (judgment + notebook, and the flagged pre-existing-route `check-route-budgets` drift), a11y next25, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items above). Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or
+launch claim. See INFRASTRUCTURE-SCORECARD.md.
