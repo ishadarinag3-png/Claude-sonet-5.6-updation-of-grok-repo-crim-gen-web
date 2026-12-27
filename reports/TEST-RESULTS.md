@@ -1093,3 +1093,29 @@ subsystem-verified to "verified"); point-by-point scoring for the
 252 commits since `b00f094` is still owed, no invented movement.
 Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or launch claim. See
 INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `92e2bb5` — reports8 (supersedes `98df642` as current head)
+
+Worker-run in worktree `CLPAV4-infra-reports8` on branch
+`monkey/infra-reports8`, branched from canonical `92e2bb5`;
+`node_modules` symlinked from canonical, not committed. Slices
+merged since `98df642` (13 commits): reports refresh at `98df642` `f17787e` (docs only, figures held), a11y next21 `e0121a8` (breadcrumb trails as ordered lists with aria-current), search/RAG residual `ca3dc56` (grounding, quarantine, PA/HI and weak-evidence guards), a11y next22 `6081ac0` (keyboard-scrollable table regions, named aside landmarks), hooks/lib client residual `58f4676` (legacy matchMedia, private-mode storage, PAN/Indic-digit PII, readPages timeout + dedupe), ops `deaf5fe` (redact Firestore/log PII, jsonNoStore override-proof), ops3 `92e2bb5` (split secret-shape fixtures so secret guard stays green).
+
+| Check | Command | Result | Exit |
+|---|---|---|---|
+| Unit | `bun test tests/unit` | **3687 pass / 0 fail, 382 files** | 0 |
+| Security | `bun test tests/security` | **7 pass / 0 fail, 1 file** | 0 |
+| Typecheck | `npx tsc --noEmit` | no output | 0 |
+
+Build, lint and integration were **not run** in this refresh and
+are **not claimed for `92e2bb5`**; last full verification
+worker-run at `35a11c8` (record `b4154c0`): unit 3607/3607,
+security 7/7, tsc/lint/build exit 0, integration 116/116 via the
+documented production harness (symlinked-worktree/standalone-
+tracing caveats in that section). Infrastructure implemented
+85.9/100 and subsystem-verified 56.4/100 are **held** internal
+estimates under frozen method v1 (never shorten
+subsystem-verified to "verified"); point-by-point scoring for the
+265 commits since `b00f094` is still owed, no invented movement.
+Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). No commercial coverage or launch claim. See
+INFRASTRUCTURE-SCORECARD.md.

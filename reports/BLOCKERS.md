@@ -351,3 +351,21 @@ Worker-verified at `98df642`: unit 3652/3652 (377 files), security
 verified 56.4/100 are **held** internal estimates under frozen
 method v1; point-by-point scoring for the 252 commits since
 `b00f094` is still owed. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.
+
+## Refresh 2026-12-27 IST at canonical `92e2bb5` — blockers unchanged in kind
+
+Slices merged since `98df642` (13 commits): reports refresh at `98df642` `f17787e` (docs only, figures held), a11y next21 `e0121a8` (breadcrumb trails as ordered lists with aria-current), search/RAG residual `ca3dc56` (grounding, quarantine, PA/HI and weak-evidence guards), a11y next22 `6081ac0` (keyboard-scrollable table regions, named aside landmarks), hooks/lib client residual `58f4676` (legacy matchMedia, private-mode storage, PAN/Indic-digit PII, readPages timeout + dedupe), ops `deaf5fe` (redact Firestore/log PII, jsonNoStore override-proof), ops3 `92e2bb5` (split secret-shape fixtures so secret guard stays green).
+Blockers unchanged in kind: Gate 0 source legality/privacy/counsel
+open, Level A 0, privacy disposition open, live durable/shared
+store+quota open, rules emulator-green + owner deployment decision
+open (no local Java/emulator proof, no green CI run at a named
+head, rules undeployed), owner live identity config open, live
+billing/pricing/conduct open (payments OFF), qualified RAG
+benchmark open (external AI OFF), PA/HI device/Sim sign-off open,
+staging/monitoring/backup/load + owner release open.
+Worker-verified at `92e2bb5`: unit 3687/3687 (382 files), security
+7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
+`92e2bb5`. Infrastructure implemented 85.9/100 and subsystem-
+verified 56.4/100 are **held** internal estimates under frozen
+method v1; point-by-point scoring for the 265 commits since
+`b00f094` is still owed. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made). See INFRASTRUCTURE-SCORECARD.md.

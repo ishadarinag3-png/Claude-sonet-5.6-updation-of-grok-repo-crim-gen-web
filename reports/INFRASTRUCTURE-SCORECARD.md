@@ -1,34 +1,34 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-27 IST · **Canonical:** `98df642` ·
-**Worker-verified at `98df642`** in worktree `CLPAV4-infra-reports7`
-(symlinked `node_modules`, not committed): unit **3652/3652 across
-377 files** (`bun test tests/unit`, exit 0), security **7/7**
+**Refresh:** 2026-12-27 IST · **Canonical:** `92e2bb5` ·
+**Worker-verified at `92e2bb5`** in worktree `CLPAV4-infra-reports8`
+(symlinked `node_modules`, not committed): unit **3687/3687 across
+382 files** (`bun test tests/unit`, exit 0), security **7/7**
 (`bun test tests/security`, exit 0), typecheck (`npx tsc --noEmit`)
 exit 0 · **Build, lint and integration are NOT claimed for
-`98df642`** and were not run in this reports refresh; the last full
+`92e2bb5`** and were not run in this reports refresh; the last full
 verification was worker-run at `35a11c8` (record `b4154c0`): unit
 3607/3607, security 7/7, `tsc`/lint/build exit 0, production
 integration **116/116** exit 0 via the documented harness (see
 TEST-RESULTS.md) ·
-**Slices merged since `de60b30`** (25 commits `de60b30..98df642`):
-data registries residual `334874a` (media registry dimensions, draft verified claim fixed), a11y next18 `8c6fb42` (prefers-reduced-motion honoured), reports refresh at `de60b30` `57efc67` (docs only, figures held), a11y next19 `da28fb4` (forced-colors, prefers-contrast, 24px target floor, contenteditable focus), components2 residual `15ac128` (AiChamber API hrefs guarded, notebook double-submit), full-verification record at `35a11c8` `b4154c0` (docs only), ops2 doc-drift `8736db5` (doc-consistency guard), perf2 `b403991` (root loading boundary, code-split below-fold panels, priority gate), testsresidual `af0474b` (strict AC source check, env/mock isolation guard), home dynamic count `c55462c` (count 10 after perf2 EvidenceSpotlight split), i18n parity `2e33dd4` (danda is not Devanagari proof; residual parity guard), api residual2 `7824526` (in-handler 405 method guard on all remaining route handlers), a11y next20 `31adbd8` (title-only names, duplicate alt, menu/live-region misuse) ·
+**Slices merged since `98df642`** (13 commits `98df642..92e2bb5`):
+reports refresh at `98df642` `f17787e` (docs only, figures held), a11y next21 `e0121a8` (breadcrumb trails as ordered lists with aria-current), search/RAG residual `ca3dc56` (grounding, quarantine, PA/HI and weak-evidence guards), a11y next22 `6081ac0` (keyboard-scrollable table regions, named aside landmarks), hooks/lib client residual `58f4676` (legacy matchMedia, private-mode storage, PAN/Indic-digit PII, readPages timeout + dedupe), ops `deaf5fe` (redact Firestore/log PII, jsonNoStore override-proof), ops3 `92e2bb5` (split secret-shape fixtures so secret guard stays green) ·
 **Figures held, scoring refresh still owed:** implemented 85.9/100
 and subsystem-verified 56.4/100 below are the internal estimates
 scored at `b00f094`/`a42a3b9`, **held unchanged** again in this
 refresh — do not move without a point-by-point audit; no invented
-movement. 252 commits have landed since `b00f094` and have not
+movement. 265 commits have landed since `b00f094` and have not
 been credited point-by-point, once each, under frozen method v1;
-the slices since `de60b30` are residual hardening, a11y guards,
-perf/test/i18n/api guards and docs of already-scored subsystems,
-so no row movement is evidenced without that per-slice audit and
-moving the figures would invent percentages. Test-count growth
-alone (3593 -> 3652) earns no movement under method v1 ·
+the slices since `98df642` are residual hardening, a11y/search-RAG/
+ops guards and docs of already-scored subsystems, so no row
+movement is evidenced without that per-slice audit and moving the
+figures would invent percentages. Test-count growth alone
+(3652 -> 3687) earns no movement under method v1 ·
 **No green CI/emulator proof** at a named head; the storage-rules
 emulator suite `24498a1` has no local emulator proof (no Java on
 this host) and no recorded green CI run; firestore and storage
 rules undeployed ·
-**Branch:** `monkey/infra-reports7` (branch only; not merged, not
+**Branch:** `monkey/infra-reports8` (branch only; not merged, not
 deployed). IBM Bob worktree remains at baseline `1bb231a` with 0
 commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
 

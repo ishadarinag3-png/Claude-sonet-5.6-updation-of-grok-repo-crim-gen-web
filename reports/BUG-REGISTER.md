@@ -134,3 +134,16 @@ BUG-005/009/010 implemented in canonical, not live-closed).
 Worker-verified at `98df642`: unit 3652/3652 (377 files), security
 7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
 `98df642`. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
+
+## Refresh 2026-12-27 IST at canonical `92e2bb5` — BUG-001…BUG-010 statuses unchanged
+
+Slices merged since `98df642` (13 commits): reports refresh at `98df642` `f17787e` (docs only, figures held), a11y next21 `e0121a8` (breadcrumb trails as ordered lists with aria-current), search/RAG residual `ca3dc56` (grounding, quarantine, PA/HI and weak-evidence guards), a11y next22 `6081ac0` (keyboard-scrollable table regions, named aside landmarks), hooks/lib client residual `58f4676` (legacy matchMedia, private-mode storage, PAN/Indic-digit PII, readPages timeout + dedupe), ops `deaf5fe` (redact Firestore/log PII, jsonNoStore override-proof), ops3 `92e2bb5` (split secret-shape fixtures so secret guard stays green).
+No BUG-001…BUG-010 status change is evidenced by these slices
+(residual a11y/search-RAG/ops/client/docs hardening; ops PII
+redaction and secret-fixture split close no registered bug); the
+operative status note remains as previously recorded (BUG-001/
+002/003/004/006 partial/open, BUG-007/008 open for the app,
+BUG-005/009/010 implemented in canonical, not live-closed).
+Worker-verified at `92e2bb5`: unit 3687/3687 (382 files), security
+7/7, `tsc --noEmit` exit 0; build/lint/integration not claimed for
+`92e2bb5`. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
