@@ -12,8 +12,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 # No secrets, no deployment, no artifact upload in this workflow (locked by
-# tests/unit/infra-ci-hardening.test.ts). Rules stay undeployed; a green run
-# at the exact head is the only emulator/rules proof.
+# tests/unit/infra-ci-hardening.test.ts and infra-ops6-ci-proof.test.ts).
+# Rules stay undeployed; a green run at the exact head is the only
+# emulator/rules proof.
+# OWNER DECISION pending: actions are major-tag pinned (checkout@v4,
+# setup-bun@v2), not SHA-pinned; Node is the runner-image default (asserted
+# >= 20 below, not setup-node pinned); Playwright installs from the registry
+# without a lockfile/integrity hash; branch protection requiring this check
+# is a repo setting outside this file. SHA-pin / pin Node / require the
+# check only on Babbu's decision with verified SHAs — none invented here.
 defaults:
   run:
     shell: bash
@@ -73,6 +80,19 @@ jobs:
         timeout-minutes: 5
         with:
           bun-version: '1.4.0'
+      - name: Assert toolchain versions (fail closed)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          # Pinned Bun must actually be the pinned Bun; Node is runner-default
+          # so require a supported major instead of assuming the image;
+          # Java 21 must exist before any emulator step can claim proof.
+          test "$(bun --version)" = '1.4.0' || { echo "Bun 1.4.0 required, got $(bun --version)"; exit 1; }
+          node_major=$(node -p 'process.versions.node.split(".")[0]')
+          test "$node_major" -ge 20 || { echo "Node >= 20 required, got $(node --version)"; exit 1; }
+          test -n "${JAVA_HOME_21_X64:-}" || { echo "JAVA_HOME_21_X64 unset: emulator proof cannot run, failing closed"; exit 1; }
+          "$JAVA_HOME_21_X64/bin/java" -version 2>&1 | grep -Eq 'version "21(\.|")' || { echo "Java 21 required for emulator proof, failing closed"; exit 1; }
+          echo "Toolchain: bun $(bun --version), node $(node --version), Java 21 asserted"
       - name: Offline dependency policy check (lockfile integrity, registry-only, licence register)
         timeout-minutes: 3
         run: node scripts/check-dependencies.mjs
@@ -261,10 +281,30 @@ jobs:
         run: bunx --no-install eslint firestore.rules
       - name: Unit tests
         timeout-minutes: 8
-        run: bun run test
+        run: |
+          set -euo pipefail
+          # Bun exits 0 on an empty suite: parse the summary and require a
+          # floor, so a gutted/deleted suite can never pass silently.
+          unit_log=$(mktemp "$RUNNER_TEMP/clpa-unit.XXXXXX.log")
+          trap 'rm -f "$unit_log"' EXIT
+          bun run test 2>&1 | tee "$unit_log"
+          unit_pass=$(sed -nE 's/^ *([0-9]+) pass$/\1/p' "$unit_log" | tail -n 1)
+          unit_fail=$(sed -nE 's/^ *([0-9]+) fail$/\1/p' "$unit_log" | tail -n 1)
+          echo "Unit summary: pass=${unit_pass:-missing} fail=${unit_fail:-missing}"
+          test -n "$unit_pass" && test "$unit_pass" -ge 1000
+          test "$unit_fail" = 0
       - name: Server security boundary checks
         timeout-minutes: 5
-        run: bun run test:security
+        run: |
+          set -euo pipefail
+          security_log=$(mktemp "$RUNNER_TEMP/clpa-security.XXXXXX.log")
+          trap 'rm -f "$security_log"' EXIT
+          bun run test:security 2>&1 | tee "$security_log"
+          security_pass=$(sed -nE 's/^ *([0-9]+) pass$/\1/p' "$security_log" | tail -n 1)
+          security_fail=$(sed -nE 's/^ *([0-9]+) fail$/\1/p' "$security_log" | tail -n 1)
+          echo "Security summary: pass=${security_pass:-missing} fail=${security_fail:-missing}"
+          test -n "$security_pass" && test "$security_pass" -ge 7
+          test "$security_fail" = 0
       - name: Production compilation (no deploy)
         timeout-minutes: 10
         run: bun run build
@@ -276,6 +316,8 @@ jobs:
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/clpav4-browser" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          # Exact pin must prove itself; registry install has no lockfile.
+          test "$("$RUNNER_TEMP/clpav4-browser/node_modules/.bin/playwright" --version)" = 'Version 1.56.1'
           "$RUNNER_TEMP/clpav4-browser/node_modules/.bin/playwright" install chromium
       - name: Local standalone HTTP and private browser integration tests
         timeout-minutes: 10
@@ -310,7 +352,13 @@ jobs:
             cat "$RUNNER_TEMP/clpav4-smoke.log" || true
             exit 1
           fi
-          bun run test:smoke
+          smoke_log=$(mktemp "$RUNNER_TEMP/clpa-smoke-suite.XXXXXX.log")
+          bun run test:smoke 2>&1 | tee "$smoke_log"
+          smoke_pass=$(sed -nE 's/^ *([0-9]+) pass$/\1/p' "$smoke_log" | tail -n 1)
+          smoke_fail=$(sed -nE 's/^ *([0-9]+) fail$/\1/p' "$smoke_log" | tail -n 1)
+          echo "Smoke summary: pass=${smoke_pass:-missing} fail=${smoke_fail:-missing}"
+          test -n "$smoke_pass" && test "$smoke_pass" -gt 0
+          test "$smoke_fail" = 0
           # Independent Phase 02 acceptance: guest-only keyboard motion controls.
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
