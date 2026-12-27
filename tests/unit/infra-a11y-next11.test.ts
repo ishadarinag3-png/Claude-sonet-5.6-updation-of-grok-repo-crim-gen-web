@@ -50,7 +50,7 @@ const ADMIN_FIELDS = [
 ] as const;
 
 test('owner admin page labels are associated with their controls via htmlFor/id', () => {
-  const src = read('app/admin/page.tsx');
+  const src = read('components/admin/AdminClient.tsx');
   assert.equal(ADMIN_FIELDS.length, 31);
   for (const id of ADMIN_FIELDS) {
     assert.match(src, new RegExp(`<label htmlFor="${id}"`), `label points at #${id}`);
@@ -73,7 +73,7 @@ test('owner admin page labels are associated with their controls via htmlFor/id'
 });
 
 test('notebook comment editor textarea is named from the existing i18n heading', () => {
-  const src = read('app/notebook/page.tsx');
+  const src = read('components/notebook/NotebookClient.tsx');
   const textarea = src.slice(src.indexOf('value={editingComment}'));
   assert.ok(textarea.length > 0, 'editing textarea exists');
   const before = src.slice(Math.max(0, src.indexOf('value={editingComment}') - 300));

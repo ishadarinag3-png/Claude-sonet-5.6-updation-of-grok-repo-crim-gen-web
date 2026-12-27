@@ -74,10 +74,10 @@ test('only the mutually-exclusive early-return files carry two h1s', () => {
   const multi = ALL.filter((file) => headingLevels(read(file)).filter((l) => l === 1).length > 1)
     .sort();
   assert.deepEqual(multi, [
-    'app/admin/page.tsx',
-    'app/notebook/page.tsx',
     'components/JudgmentDetailClient.tsx',
+    'components/admin/AdminClient.tsx',
     'components/admin/AdminPlansClient.tsx',
+    'components/notebook/NotebookClient.tsx',
   ]);
   for (const file of multi) {
     assert.equal(headingLevels(read(file)).filter((l) => l === 1).length, 2, file);

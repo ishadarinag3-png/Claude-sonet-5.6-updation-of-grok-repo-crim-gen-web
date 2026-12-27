@@ -157,7 +157,7 @@ test('next23: field-specific validation errors are associated via aria-invalid/a
     assert.match(input ?? '', /aria-describedby=\{evaluation\.dateRangeError \? 'filter-date-range-error' : undefined\}/, `${id} aria-describedby`);
   }
 
-  const notebook = read('app/notebook/page.tsx');
+  const notebook = read('components/notebook/NotebookClient.tsx');
   assert.match(notebook, /id="note-form-error"\s+role="alert"/, 'notebook form error must have id + role=alert');
   for (const [name, id] of [['input', 'note-title'], ['textarea', 'note-content']] as const) {
     const field = openingTags(notebook, name).find((t) => t.includes(`id="${id}"`));
@@ -168,7 +168,7 @@ test('next23: field-specific validation errors are associated via aria-invalid/a
 });
 
 test('next23: admin and chamber feedback regions are live regions', () => {
-  const admin = read('app/admin/page.tsx');
+  const admin = read('components/admin/AdminClient.tsx');
   assert.match(admin, /\{feedback && \(\s*<div role="status"/, 'admin feedback must be role=status');
   const chamber = read('components/chamber/ChamberWorkspaceClient.tsx');
   for (const name of ['folderFeedback', 'taskFeedback']) {

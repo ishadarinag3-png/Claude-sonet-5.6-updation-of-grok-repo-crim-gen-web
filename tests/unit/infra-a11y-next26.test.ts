@@ -30,10 +30,10 @@ function read(rel: string): string {
 // inside the wrapped form.
 const WRAPPED: Array<[string, string, string]> = [
   // Mixed EN + PA/HI labels: script part gets its own lang span.
-  ['app/admin/page.tsx',
+  ['components/admin/AdminClient.tsx',
     'Punjabi Gurmukhi Title (<span lang="pa">ਪੰਜਾਬੀ</span>)',
     'Punjabi Gurmukhi Title (ਪੰਜਾਬੀ)'],
-  ['app/admin/page.tsx',
+  ['components/admin/AdminClient.tsx',
     'Hindi Devanagari Title (<span lang="hi">हिन्दी</span>)',
     'Hindi Devanagari Title (हिन्दी)'],
   ['components/admin/LessonAuthoringPanel.tsx',
@@ -122,12 +122,12 @@ test('next26: PA/HI value blocks carry lang, dynamic headnotes derive it', () =>
 // Fields whose value is PA/HI text: lang on the control so entered
 // text is announced in its own language. [file, field id, lang]
 const FIELDS: Array<[string, string, string]> = [
-  ['app/admin/page.tsx', 'admin-headnote-pa', 'pa'],
-  ['app/admin/page.tsx', 'admin-headnote-hi', 'hi'],
-  ['app/admin/page.tsx', 'admin-stage-title-pa', 'pa'],
-  ['app/admin/page.tsx', 'admin-stage-title-hi', 'hi'],
-  ['app/admin/page.tsx', 'admin-course-title-pa', 'pa'],
-  ['app/admin/page.tsx', 'admin-course-title-hi', 'hi'],
+  ['components/admin/AdminClient.tsx', 'admin-headnote-pa', 'pa'],
+  ['components/admin/AdminClient.tsx', 'admin-headnote-hi', 'hi'],
+  ['components/admin/AdminClient.tsx', 'admin-stage-title-pa', 'pa'],
+  ['components/admin/AdminClient.tsx', 'admin-stage-title-hi', 'hi'],
+  ['components/admin/AdminClient.tsx', 'admin-course-title-pa', 'pa'],
+  ['components/admin/AdminClient.tsx', 'admin-course-title-hi', 'hi'],
   ['components/admin/LessonAuthoringPanel.tsx', 'lesson-authoring-punjabi-gurmukhi-title', 'pa'],
   ['components/admin/LessonAuthoringPanel.tsx', 'lesson-authoring-hindi-devanagari-title', 'hi'],
   ['components/admin/LessonAuthoringPanel.tsx', 'lesson-authoring-punjabi-gurmukhi-content-optional', 'pa'],

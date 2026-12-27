@@ -25,6 +25,6 @@ test('theme init script allowlists stored reading width/size', () => {
 });
 
 test('admin page does not call owner-published judgments verified (Level A 0)', () => {
-  const src = read('app/admin/page.tsx');
+  const src = read('components/admin/AdminClient.tsx');
   assert.doesNotMatch(src, /Publish your first verified judgment/);
 });

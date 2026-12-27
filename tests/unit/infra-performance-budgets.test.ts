@@ -107,7 +107,7 @@ test('judgment detail, notebook and home workbench sections lazy-load Firestore'
   // though every use is a mount effect or a save-to-notebook click.
   for (const file of [
     'components/JudgmentDetailClient.tsx',
-    'app/notebook/page.tsx',
+    'components/notebook/NotebookClient.tsx',
     'components/AiChamberSection.tsx',
     'components/CriminalRoadmapSection.tsx',
     'components/DraftingLabSection.tsx',

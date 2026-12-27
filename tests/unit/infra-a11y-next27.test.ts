@@ -82,9 +82,9 @@ const COUNTERS: Array<[string, string, string]> = [
   ['components/phase07/ReportErrorPanel.tsx', 'id={`report-url-count-${targetId}`}', '{sourceUrl.length} / 600'],
   ['components/phase07/ReportErrorPanel.tsx', 'id={`report-suggestion-count-${targetId}`}', '{suggestedChange.length} / 2000'],
   // Notebook (3) — edit-comment counter id is per-card.
-  ['app/notebook/page.tsx', 'id={`note-comment-count-${card.id}`}', '{editingComment.length} / 4000'],
-  ['app/notebook/page.tsx', 'id="note-title-count"', '{title.length} / 180'],
-  ['app/notebook/page.tsx', 'id="note-content-count"', '{content.length} / 8000'],
+  ['components/notebook/NotebookClient.tsx', 'id={`note-comment-count-${card.id}`}', '{editingComment.length} / 4000'],
+  ['components/notebook/NotebookClient.tsx', 'id="note-title-count"', '{title.length} / 180'],
+  ['components/notebook/NotebookClient.tsx', 'id="note-content-count"', '{content.length} / 8000'],
   // Precedent inspector citation input + library study comment.
   ['components/PrecedentInspectorPanel.tsx', 'id="precedent-citation-count"', '{citationInput.length} / 180'],
   ['components/precedents/PrecedentLibraryClient.tsx', 'id="learner-card-comment-count"', '{learnerComment.length} / 4000'],
@@ -110,7 +110,7 @@ test('error describedby is preserved alongside the counter', () => {
   const report = read('components/phase07/ReportErrorPanel.tsx');
   assert.ok(report.includes("errorField === 'summary' ? `report-error-${targetId} report-summary-count-${targetId}` : `report-summary-count-${targetId}`"));
   assert.ok(report.includes("errorField === 'url' ? `report-error-${targetId} report-url-count-${targetId}` : `report-url-count-${targetId}`"));
-  const notebook = read('app/notebook/page.tsx');
+  const notebook = read('components/notebook/NotebookClient.tsx');
   assert.ok(notebook.includes("missingFields && !title.trim() ? 'note-form-error note-title-count' : 'note-title-count'"));
   assert.ok(notebook.includes("missingFields && !content.trim() ? 'note-form-error note-content-count' : 'note-content-count'"));
 });
