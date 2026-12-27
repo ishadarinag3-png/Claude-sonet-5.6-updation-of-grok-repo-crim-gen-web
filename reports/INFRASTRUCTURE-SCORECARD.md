@@ -1,36 +1,12 @@
 # Infrastructure Scorecard — exact denominators
 
-**Refresh:** 2026-12-27 IST · **Canonical:** `55e0c7a` ·
-**Manager-verified at `55e0c7a`**: unit **3704/3704 across
-385 files**, security **7/7**, typecheck (`tsc --noEmit`) exit 0,
-`check:deps` exit 0 · **Build exit 0 at `70b9635`** and on the
-perf4 branch; **build, lint and integration are NOT claimed for
-`55e0c7a` itself** and were not run in this reports refresh; the
-last full verification was worker-run at `35a11c8` (record
-`b4154c0`): unit 3607/3607, security 7/7, `tsc`/lint/build exit 0,
-production integration **116/116** exit 0 via the documented
-harness (see TEST-RESULTS.md) ·
-**Slices merged since `92e2bb5`** (12 commits `92e2bb5..55e0c7a`):
-reports refresh at `92e2bb5` `8fc174a` (docs only, figures held), a11y next23 `6328794` (required-asterisk parity and error-to-field association), perf `e2f451b` (lazy Firestore in judgment detail, notebook and home workbenches; slim home-reference-data), perf4 `ff2876e` (`/special-statutes` First Load 595->204 kB, per-statute lazy split, content SHA-verbatim, route budget 210 gzip kB added; `check-route-budgets` drift on pre-existing routes flagged, under investigation in perf5), a11y next24 `aa09fcf` (selection state on 34 selector buttons via `aria-pressed`), deps2 `8f489a7` (removed zero-import `motion`/`@hookform/resolvers`/`class-variance-authority`/`@tailwindcss/typography` + 7 orphans, direct deps 29->25, lockfile deletions only; owner decisions pending: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin) ·
-**Figures held, scoring refresh still owed:** implemented 85.9/100
-and subsystem-verified 56.4/100 below are the internal estimates
-scored at `b00f094`/`a42a3b9`, **held unchanged** again in this
-refresh — do not move without a point-by-point audit; no invented
-movement. 277 commits have landed since `b00f094` and have not
-been credited point-by-point, once each, under frozen method v1;
-the slices since `92e2bb5` are perf/a11y/deps hardening and docs
-of already-scored subsystems, so no row movement is evidenced
-without that per-slice audit and moving the figures would invent
-percentages. Test-count growth alone (3687 -> 3704) earns no
-movement under method v1 ·
-**No green CI/emulator proof** at a named head; the storage-rules
-emulator suite `24498a1` has no local emulator proof (no Java on
-this host) and no recorded green CI run; firestore and storage
-rules undeployed ·
-Next-slice queue: perf5 route budgets (judgment + notebook, and the flagged pre-existing-route `check-route-budgets` drift), a11y next25, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items above). ·
-**Branch:** `monkey/infra-reports9` (branch only; not merged, not
-deployed). IBM Bob worktree remains at baseline `1bb231a` with 0
-commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
+**Refresh:** 2026-12-27 IST · **Canonical:** `e081974` ·
+**Manager-verified at `e081974`**: unit **3731/3731 across 390 files**, security **7/7**, typecheck (`tsc --noEmit`) exit 0, build exit 0, **15 route budgets OK** · **Lint and integration are NOT claimed for `e081974` itself** and were not run in this reports refresh; the last full verification was worker-run at `35a11c8` (record `b4154c0`): unit 3607/3607, security 7/7, `tsc`/lint/build exit 0, production integration **116/116** exit 0 via the documented harness (see TEST-RESULTS.md) ·
+**Slices merged since `55e0c7a` (13 commits): reports refresh at `55e0c7a` `b60ebf3` (docs only, figures held), a11y next25 `347c92e` (NDPS radiogroup keyboard pattern, `aria-keyshortcuts` on Ctrl+K triggers, `<time dateTime>` for displayed dates), perf5 `07fb3ec` (lazy precedent corpus on judgment detail + notebook, route budgets recalibrated — closes the perf4-flagged pre-existing-route `check-route-budgets` drift), ops4 `b2da744` (fail-closed opt-in load-harness error-rate gate), a11y next26 `255e042` (`lang` attributes for mixed-language labels, PA/HI blocks and authoring fields, WCAG 3.1.2), perf6 `a27d1b8` (advanced-practice chapter First Load 495->196 kB), test fix `e081974` (ChapterReader option assertions include next26 `lang` attributes).** ·
+**Figures held, scoring refresh still owed:** implemented 85.9/100 and subsystem-verified 56.4/100 below are the internal estimates scored at `b00f094`/`a42a3b9`, **held unchanged** again in this refresh — do not move without a point-by-point audit; no invented movement. 290 commits have landed since `b00f094` and have not been credited point-by-point, once each, under frozen method v1; the slices since `55e0c7a` are perf/a11y/ops hardening and docs of already-scored subsystems, so no row movement is evidenced without that per-slice audit and moving the figures would invent percentages. Test-count growth alone (3704 -> 3731) earns no movement under method v1 ·
+**No green CI/emulator proof** at a named head; the storage-rules emulator suite `24498a1` has no local emulator proof (no Java on this host) and no recorded green CI run; firestore and storage rules undeployed ·
+Next-slice queue: a11y next27, perf next (remaining heavy routes under route budgets), durable transactional adapter / shared quota-lease wiring, Sim PA/HI review/sign-off, emulator/rules + green CI proof, owner decisions (incl. the deps2 items: caret pinning, misclassified tooling to devDeps, eslint-config-next/next major, Actions SHA-pin). ·
+**Branch:** `monkey/reports10` (branch only; not merged, not deployed). IBM Bob worktree remains at baseline `1bb231a` with 0 commits. Verified phases **0/65**, commercial launch gates **0/12**, Gate 0 open, Level A 0, content separate (live pilot Level B 10,731 / Level D 216, pilot separate and unintegrated; in-app sample/draft 25), payments/external AI/indexing OFF, firestore/storage rules undeployed, no green CI/emulator proof, Bob baseline `1bb231a`, 0 commits, ten owner decisions pending (none made).
 
 ## Headline — never blended
 
