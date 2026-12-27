@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ACADEMY_COURSES } from '@/lib/legal-data';
-import { CourseOverviewClient } from '@/components/CourseOverviewClient';
+import { CourseOverviewLazy } from '@/components/CourseOverviewLazy';
 
 export async function generateMetadata({
   params,
@@ -35,5 +35,5 @@ export default async function CourseOverviewPage({
     notFound();
   }
 
-  return <CourseOverviewClient course={course} />;
+  return <CourseOverviewLazy course={course} />;
 }

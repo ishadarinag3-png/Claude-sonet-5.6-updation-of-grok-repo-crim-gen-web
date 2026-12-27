@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { JudgmentDetailClient } from '@/components/JudgmentDetailClient';
+import { JudgmentDetailLazy } from '@/components/JudgmentDetailLazy';
 import { findArchiveJudgmentBySlug } from '@/lib/judgments-archive';
 
 export async function generateMetadata({
@@ -30,5 +30,5 @@ export default async function JudgmentSlugPage({
   const { slug } = await params;
   // Resolve the bundled archive record server-side (perf5) so the client
   // bundle does not statically import the archive/precedent corpus.
-  return <JudgmentDetailClient slug={slug} initialJudgment={findArchiveJudgmentBySlug(slug)} />;
+  return <JudgmentDetailLazy slug={slug} initialJudgment={findArchiveJudgmentBySlug(slug)} />;
 }

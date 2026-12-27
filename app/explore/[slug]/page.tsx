@@ -4,9 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { getExploreTopicBySlug } from '@/lib/navigation/catalogue';
 import { ACADEMY_COURSES } from '@/lib/legal-data';
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { StatusIndicator } from '@/components/ui/StatusIndicator';
-import { EmptyState } from '@/components/ui/States';
+import { BreadcrumbsLazy, EmptyStateLazy, StatusIndicatorLazy } from '@/components/ExploreIslandsLazy';
 import { PunjabCriminalLawsLazy } from '@/components/PunjabCriminalLawsLazy';
 
 export async function generateMetadata({
@@ -49,7 +47,7 @@ export default async function ExploreTopicPage({
     <div
       className={`mx-auto ${isPunjabLawsDirectory ? 'max-w-[1140px]' : 'max-w-[980px]'} px-4 sm:px-6 py-10`}
     >
-      <Breadcrumbs
+      <BreadcrumbsLazy
         items={[
           { label: 'Home', href: '/' },
           { label: topic.parentLabel, href: topic.parentHref },
@@ -62,7 +60,7 @@ export default async function ExploreTopicPage({
 
       <header className="pb-6 border-b border-[var(--border-hairline)] space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusIndicator
+          <StatusIndicatorLazy
             kind={topic.status === 'available' ? 'available' : 'pending'}
             label={topic.status === 'available' ? 'Available' : 'Educational content pending'}
           />
@@ -132,8 +130,8 @@ export default async function ExploreTopicPage({
         ) : topic.status === 'available' ? (
           <div className="border border-[var(--border-ornamental)] bg-[var(--bg-surface)] p-6 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusIndicator kind="available" label={topic.targetPhase} />
-              <StatusIndicator kind="pending" label="Private mechanics test · Awaiting legal review" />
+              <StatusIndicatorLazy kind="available" label={topic.targetPhase} />
+              <StatusIndicatorLazy kind="pending" label="Private mechanics test · Awaiting legal review" />
             </div>
             <h2 className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
               Open {topic.title} Workspace
@@ -158,7 +156,7 @@ export default async function ExploreTopicPage({
             </div>
           </div>
         ) : (
-          <EmptyState
+          <EmptyStateLazy
             statusKind="pending"
             statusLabel={topic.targetPhase}
             title="Substantive Legal Content Scheduled for Upcoming Phase"

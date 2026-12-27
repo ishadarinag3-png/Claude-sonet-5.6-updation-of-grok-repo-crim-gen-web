@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ACADEMY_COURSES } from '@/lib/legal-data';
-import { LessonDetailClient } from '@/components/LessonDetailClient';
+import { LessonDetailLazy } from '@/components/LessonDetailLazy';
 
 export async function generateMetadata({
   params,
@@ -38,5 +38,5 @@ export default async function CourseLessonPage({
   }
 
   // Client never reads course.lessons; omit sibling lesson bodies from RSC payload.
-  return <LessonDetailClient course={{ ...course, lessons: [] }} lesson={lesson} />;
+  return <LessonDetailLazy course={{ ...course, lessons: [] }} lesson={lesson} />;
 }

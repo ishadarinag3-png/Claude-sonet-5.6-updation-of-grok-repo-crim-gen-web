@@ -53,8 +53,8 @@ const BUDGETS_GZIP_KB = {
   // ReportErrorPanel). After lazy public-firestore-client: lesson 209,
   // course overview 169, precedents 195, practice-lab 229 kB First Load;
   // gzip 205/165/191/224. Budgets = measured + ~5% headroom.
-  '/courses/[courseSlug]/page': 209,
-  '/courses/[courseSlug]/[lessonSlug]/page': 248,
+  '/courses/[courseSlug]/page': 109, // perf12 ratchet, see below
+  '/courses/[courseSlug]/[lessonSlug]/page': 109, // perf12 ratchet, see below
   '/precedents/page': 109, // perf11 ratchet, see below
   '/practice-lab/page': 109, // perf8 ratchet, see below
   // Special statutes at 70b9635: 595 kB First Load (static 18-lesson
@@ -66,14 +66,14 @@ const BUDGETS_GZIP_KB = {
   // phase07 precedent-data, directly and via judgments-archive). After
   // server-resolved archive record + on-demand precedent-data (perf5):
   // 199/206 kB First Load, 195/201 gzip kB; budgets = measured + ~5%.
-  '/judgments/[slug]/page': 205,
+  '/judgments/[slug]/page': 109, // perf12 ratchet, see below
   '/notebook/page': 212,
   // Advanced-practice chapter at 8aba87a: 495 kB First Load, 483 gzip kB
   // (ChapterReader static-imported the two draft-status strings from
   // lesson-bodies, pulling the whole ~1.1 MB lesson corpus, plus static
   // react-markdown). After slim lesson-status + lazy markdown (perf6):
   // 196 kB First Load, 192 gzip kB; budget = measured + ~5% headroom.
-  '/advanced-practice/[phase]/[chapter]/page': 201,
+  '/advanced-practice/[phase]/[chapter]/page': 113, // perf12 ratchet, see below
   // Release-readiness, verification-audit, practice-tutor and
   // practice-hub at e081974: 364/356/351/340 kB First Load (356/348/
   // 344/333 gzip kB page-entry) — each page statically imported its
@@ -128,10 +128,10 @@ const BUDGETS_GZIP_KB = {
   // no accounting caveat). All budgets = measured + ~5% headroom.
   '/chamber-workspace/page': 109,
   '/fir-evidence-analysis/page': 109,
-  '/advanced-practice/[phase]/page': 200,
+  '/advanced-practice/[phase]/page': 113, // perf12 ratchet, see below
   '/courtroom-simulator/page': 109,
   '/advocate-diary/page': 109,
-  '/explore/[slug]/page': 204,
+  '/explore/[slug]/page': 113, // perf12 ratchet, see below
   '/law-comparison/page': 109,
   '/drafting-studio/page': 109,
   '/evidence-workbench/page': 109,
@@ -162,6 +162,25 @@ const BUDGETS_GZIP_KB = {
   '/legal/notices/page': 110,
   '/advanced-practice/page': 113,
   '/admin/plans/page': 110,
+  // Lesson detail, course overview, judgment detail, advanced
+  // chapter, explore and advanced phase at 90bc759: 237/200/197/193/
+  // 193/190 gzip kB page-entry — the heaviest remaining guest routes.
+  // The detail pages statically imported their whole client; chapter/
+  // phase/explore statically imported shell-pulling client islands
+  // (ChapterReader/PracticeProgress/StudyTime, Breadcrumbs/
+  // StatusIndicator/EmptyState). After lazy clients/islands via tiny
+  // client wrappers (perf12, same pattern/accounting as perf7-11
+  // above; typed server-resolved props forwarded unchanged, SSR on):
+  // 104/104/104/108/108/108 gzip kB page-entry. Accounting note:
+  // these page entries no longer share chunks with the root layout,
+  // so the layout shell (~98 gzip kB) is not in the page-entry sum —
+  // layout+page union is ~202-206 gzip kB and the lazy chunks preload
+  // at low priority. The budgets still ratchet the regression that
+  // matters: a static client/island import puts the entry back at
+  // 190-237 gzip kB. Budgets = measured + ~5% headroom. Remaining
+  // heavy routes are /admin (406/424, owner-only) and /notebook
+  // (203/212); both are whole-page client bodies whose split churns
+  // a dozen source-reading test files, deferred to a dedicated slice.
   // Home, precedents, daily-judgments, courses, special-statutes
   // and pricing at c365818: the heaviest remaining guest routes,
   // each statically importing its whole client (route budgets
