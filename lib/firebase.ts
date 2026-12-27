@@ -83,19 +83,37 @@ export interface FirestoreErrorInfo {
 
 const OPERATION_TYPES: ReadonlySet<string> = new Set(Object.values(OperationType));
 
+function redactErrorText(value: string): string {
+  // Error text is logged and rethrown (callers may surface it), so it
+  // must not carry emails/UPI handles or user-scoped document paths.
+  return value
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g, '[redacted]')
+    .replace(/\busers\/[^/\s"']+/g, 'users/[redacted]')
+    .slice(0, 500);
+}
+
 function safeErrorMessage(error: unknown): string {
   // Never let a throwing message getter / toString mask the original
   // failure or leak whatever that getter throws.
   try {
     if (error instanceof Error) {
       const message: unknown = error.message;
-      return typeof message === 'string' && message ? message : 'Firestore error';
+      return typeof message === 'string' && message
+        ? redactErrorText(message)
+        : 'Firestore error';
     }
-    if (typeof error === 'string' && error) return error;
+    if (typeof error === 'string' && error) return redactErrorText(error);
     return 'Firestore error';
   } catch {
     return 'Firestore error';
   }
+}
+
+function safeErrorPath(path: unknown): string | null {
+  if (typeof path !== 'string') return null;
+  // Callers pass users/${uid}/... paths: the uid segment is a client
+  // identifier and must not reach logs or a surfaced error message.
+  return redactErrorText(path);
 }
 
 function safeStringField(value: unknown): string | null {
@@ -124,12 +142,17 @@ export function handleFirestoreError(
     if (currentUser && typeof currentUser === 'object' && !Array.isArray(currentUser)) {
       const u = currentUser as Record<string, unknown>;
       const providerData: unknown = u.providerData;
+      // Identifiers (uid, email, tenant, provider email) are never
+      // copied into the logged/rethrown error info — only coarse
+      // posture booleans and the provider name survive. The identifier
+      // fields are not even read, so a throwing getter there cannot
+      // mask the original failure either.
       authInfo = {
-        userId: safeStringField(u.uid),
-        email: safeStringField(u.email),
+        userId: null,
+        email: null,
         emailVerified: typeof u.emailVerified === 'boolean' ? u.emailVerified : null,
         isAnonymous: typeof u.isAnonymous === 'boolean' ? u.isAnonymous : null,
-        tenantId: safeStringField(u.tenantId),
+        tenantId: null,
         providerInfo: Array.isArray(providerData)
           ? providerData.flatMap((provider) => {
               try {
@@ -137,7 +160,7 @@ export function handleFirestoreError(
                 const record = provider as Record<string, unknown>;
                 return [{
                   providerId: safeStringField(record.providerId),
-                  email: safeStringField(record.email),
+                  email: null,
                 }];
               } catch {
                 return [];
@@ -156,7 +179,7 @@ export function handleFirestoreError(
       typeof operationType === 'string' && OPERATION_TYPES.has(operationType)
         ? operationType
         : OperationType.GET,
-    path: typeof path === 'string' ? path : null,
+    path: safeErrorPath(path),
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
