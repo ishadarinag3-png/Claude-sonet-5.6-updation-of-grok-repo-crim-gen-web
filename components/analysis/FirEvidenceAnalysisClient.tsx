@@ -161,6 +161,7 @@ export function FirEvidenceAnalysisClient() {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setLocalLanguage(opt.id)}
                   className={[
                     'px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer',
@@ -258,6 +259,7 @@ export function FirEvidenceAnalysisClient() {
               <button
                 key={d.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setSelectedDossierId(d.id);
                   setBriefPreview(null);
@@ -458,6 +460,7 @@ export function FirEvidenceAnalysisClient() {
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
+                aria-pressed={selectedCategory === 'all'}
                 onClick={() => setSelectedCategory('all')}
                 className={[
                   'px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer',
@@ -472,6 +475,7 @@ export function FirEvidenceAnalysisClient() {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={selectedCategory === cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={[
                     'px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer',
@@ -495,6 +499,7 @@ export function FirEvidenceAnalysisClient() {
                 <button
                   key={sev}
                   type="button"
+                  aria-pressed={selectedSeverity === sev}
                   onClick={() => setSelectedSeverity(sev)}
                   className={[
                     'px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer',

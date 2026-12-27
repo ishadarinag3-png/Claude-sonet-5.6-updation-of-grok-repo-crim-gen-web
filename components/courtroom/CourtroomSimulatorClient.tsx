@@ -194,6 +194,7 @@ export function CourtroomSimulatorClient() {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setLanguage(opt.id)}
                   className={[
                     'rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors',
@@ -238,6 +239,7 @@ export function CourtroomSimulatorClient() {
               <button
                 key={sc.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleSelectScenario(sc.id)}
                 className={[
                   'text-left rounded-xl border p-4 transition-all space-y-2',
@@ -323,6 +325,7 @@ export function CourtroomSimulatorClient() {
                     <button
                       key={choice.id}
                       type="button"
+                      aria-pressed={chosen}
                       data-choice-id={choice.id}
                       onClick={() => handleChooseOption(choice.id)}
                       className={[

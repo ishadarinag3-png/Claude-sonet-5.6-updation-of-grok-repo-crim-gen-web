@@ -873,6 +873,7 @@ export default function OwnerAdminPage() {
             <button
               key={t.id}
               type="button"
+              aria-pressed={activeTab === t.id}
               suppressHydrationWarning
               onClick={() => {
                 setActiveTab(t.id);

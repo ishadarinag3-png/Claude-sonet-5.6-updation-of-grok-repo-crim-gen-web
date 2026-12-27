@@ -529,6 +529,7 @@ export function PrecedentLibraryClient() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                aria-pressed={collectionFilter === 'all'}
                 onClick={() => setCollectionFilter('all')}
                 className={`px-3 py-1.5 text-xs font-medium border min-h-11 ${
                   collectionFilter === 'all'
@@ -542,6 +543,7 @@ export function PrecedentLibraryClient() {
                 <button
                   key={tag}
                   type="button"
+                  aria-pressed={collectionFilter === tag}
                   onClick={() => setCollectionFilter(tag)}
                   className={`px-3 py-1.5 text-xs font-medium border min-h-11 ${
                     collectionFilter === tag
@@ -573,6 +575,7 @@ export function PrecedentLibraryClient() {
                       <button
                         key={item.precedentId}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           setSelectedId(item.precedentId);
                           setSelectedPinpointId(item.pinpoints[0]?.id || '');
@@ -1064,6 +1067,7 @@ export function PrecedentLibraryClient() {
               <button
                 key={btn.id}
                 type="button"
+                aria-pressed={sourceClassFilter === btn.id}
                 onClick={() => setSourceClassFilter(btn.id)}
                 className={`px-3.5 py-2 text-xs font-semibold border min-h-11 ${
                   sourceClassFilter === btn.id
